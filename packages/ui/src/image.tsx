@@ -64,17 +64,29 @@ export interface ImageProps extends Omit<
    * `[{ srcSet: "/a.avif", type: "image/avif" }]` before `src` as a JPEG.
    */
   sources?: ReadonlyArray<ImageSource>;
-  /** The frame's width: a number of pixels or any length. Defaults to 100%. */
+  /**
+   * The frame's width: a number of pixels or any length.
+   * @default "100%"
+   */
   width?: number | string;
   /** The frame's height. Leave it out and give `aspectRatio` instead. */
   height?: number | string;
   /** Width over height, such as `16 / 9` or `2 / 3`, so the frame holds its shape. */
   aspectRatio?: number | `${number} / ${number}`;
-  /** How the picture fills the frame. Defaults to cover. */
+  /**
+   * How the picture fills the frame.
+   * @default "cover"
+   */
   fit?: "cover" | "contain" | "fill" | "none" | "scale-down";
-  /** The picture's position in the frame, as `object-position`. Defaults to center. */
+  /**
+   * The picture's position in the frame, as `object-position`.
+   * @default "center"
+   */
   position?: string;
-  /** The frame's corners. Defaults to none. */
+  /**
+   * The frame's corners.
+   * @default "none"
+   */
   radius?: "none" | "control" | "card" | "frame" | "pill";
   /**
    * A faint edge inside the frame, so a picture with a pale or dark border
@@ -82,9 +94,10 @@ export interface ImageProps extends Omit<
    */
   outlined?: boolean;
   /**
-   * What the frame shows while the picture loads: `skeleton`, a gentle
-   * pulse; `empty`, the bare frame; or a tiny version of the picture (a data
-   * URL), blurred. Defaults to skeleton.
+   * What the frame shows while the picture loads: `skeleton`, a gentle pulse;
+   * `empty`, the bare frame; or a tiny version of the picture (a data URL),
+   * blurred.
+   * @default "skeleton"
    */
   placeholder?: "skeleton" | "empty" | (string & {});
   /**

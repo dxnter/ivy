@@ -3296,7 +3296,6 @@ export const iconCategories = {
     iconSmartphone,
     iconTablet,
     iconTv,
-    iconPrinter,
     iconServer,
     iconDatabase,
     iconHardDrive,
@@ -3345,11 +3344,5 @@ export const iconCategories = {
     iconCctv,
     iconArmchair,
   ],
-  Work: [
-    iconBriefcase,
-    iconGraduationCap,
-    iconFlaskConical,
-    iconWrench,
-    iconLightbulb,
-  ],
+  Work: [iconBriefcase, iconGraduationCap, iconFlaskConical, iconWrench],
 } satisfies Readonly<Record<string, ReadonlyArray<IconDefinition>>>;

@@ -20,6 +20,9 @@ export const choice = stylex.create({
     WebkitTapHighlightColor: "transparent",
   },
   labelDisabled: { color: color.textDisabled, cursor: "not-allowed" },
+  // A read-only control keeps its label's color: only the pointer stops
+  // offering a press, as on a read-only Select.
+  labelReadOnly: { cursor: "default" },
   description: {
     margin: 0,
     fontSize: text.smallSize,

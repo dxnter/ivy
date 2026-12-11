@@ -11,7 +11,7 @@ import {
 import type { ReactNode } from "react";
 import { createPortal } from "react-dom";
 
-import { usePortalContainer } from "./theme-scope.tsx";
+import { useScopeTheme } from "./theme-scope.tsx";
 import { color, text } from "./tokens.stylex.ts";
 
 // A page pushed over the app, as a phone's navigation stack pushes a detail
@@ -20,6 +20,12 @@ import { color, text } from "./tokens.stylex.ts";
 
 /** The layers a shell stacks pages on: the shell itself, then each page. */
 export interface LayerStack {
+  /**
+   * Where pages pushed on the stack render: beside the shell, in its
+   * parent, so pinning the shell never takes them with it. Null until the
+   * shell's element is attached.
+   */
+  host: () => HTMLElement | null;
   /**
    * Pushes `element` over the top layer; returns how to take it off. `top`
    * is where the layer beneath was scrolled, when it was read before the
@@ -63,6 +69,7 @@ export function createLayerStack(
   };
   return {
     settle,
+    host: () => base()?.parentElement ?? null,
     push(element, top = window.scrollY) {
       layers.push({ element, top });
       settle();
@@ -157,7 +164,7 @@ export interface StackPageProps {
 
 /**
  * A page pushed over the app shell, such as an item opened from a list on a
- * phone. Render it while the page is open, inside AppShell.
+ * phone. Render it while the page is open, inside a full-height AppShell.
  *
  * - It is the document's own scrolling page, so iOS draws the blur beneath
  *   its status bar, and a pull past the top, from this page rather than
@@ -169,13 +176,20 @@ export interface StackPageProps {
  * - It runs edge to edge, under the status bar: pad its words, not its
  *   artwork. A shade beneath the status bar keeps the clock readable over
  *   artwork, and is nothing in a browser tab.
+ * - It renders beside the shell, wherever it sits inside it: in a
+ *   ThemeScope, a PortalContainer or a popup, it still covers the shell,
+ *   and keeps the theme of the ThemeScope it was opened from.
  *
  * Pair it with `startNavigation("push", …)` and `("pop", …)` to slide it
  * in and out. Pages stack: one pushed over another pins the first.
+ *
+ * Outside a full-height AppShell there is no shell to cover: it renders
+ * where it is, as an ordinary page, and covers nothing. Render it in place
+ * of the page it would have covered, as when a link opens it directly.
  */
 export function StackPage({ label, xstyle, children }: StackPageProps) {
   const stack = useContext(LayerStackContext);
-  const container = usePortalContainer();
+  const theme = useScopeTheme();
   const page = useRef<HTMLElement>(null);
   // Where the page beneath was scrolled and what had focus, read as this
   // page first renders: its children's layout effects run before its own,
@@ -191,20 +205,19 @@ export function StackPage({ label, xstyle, children }: StackPageProps) {
               : null,
         },
   );
-  // Under a ThemeScope, the container is set in the commit after the first
-  // render, so a null container may only mean "not yet". Until a commit has
-  // passed, the page waits rather than render into the body and move, which
-  // would mount it twice; the second render comes before the first paint.
-  const [settled, setSettled] = useState(container !== null);
-  // oxlint-disable-next-line react/set-state-in-effect -- marks the first commit, as the comment above says; it renders once more before paint
-  useLayoutEffect(() => setSettled(true), []);
-  const target =
-    !settled || typeof document === "undefined"
-      ? null
-      : (container ?? document.body);
+  // Over a shell, the page renders beside the shell's element, which is
+  // known once a commit has passed. Until then the page waits rather than
+  // render somewhere and move, which would mount it twice; the second render
+  // comes before the first paint. A shell whose element is not attached
+  // yet, opened with the page in its first commit, puts it in the body.
+  const [host, setHost] = useState<HTMLElement | null>(null);
+  useLayoutEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect -- reads where the shell sits after commit, as the comment above says; it renders once more before paint
+    setHost(stack === null ? null : (stack.host() ?? document.body));
+  }, [stack]);
   useLayoutEffect(() => {
     const element = page.current;
-    if (!element || !target) {
+    if (!element) {
       return;
     }
     const { top, opener } = beneath;
@@ -220,22 +233,26 @@ export function StackPage({ label, xstyle, children }: StackPageProps) {
         opener.focus({ preventScroll: true });
       }
     };
-  }, [stack, target, beneath]);
-  if (target === null) {
-    return null;
-  }
-  return createPortal(
+  }, [stack, host, beneath]);
+  const content = (
     <main
       ref={page}
       tabIndex={-1}
       {...(label === undefined ? {} : { "aria-label": label })}
+      // Rendered beside the shell, outside any scope it was opened from.
+      {...(stack !== null && theme !== undefined
+        ? { "data-theme": theme }
+        : {})}
       {...stylex.props(s.page, xstyle)}
     >
       <div aria-hidden="true" {...stylex.props(s.statusShade)} />
       {children}
-    </main>,
-    target,
+    </main>
   );
+  if (stack === null) {
+    return content;
+  }
+  return host === null ? null : createPortal(content, host);
 }
 
 const s = stylex.create({

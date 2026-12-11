@@ -21,7 +21,10 @@ export interface InputProps extends Omit<
   ComponentProps<typeof BaseInput>,
   "className" | "style" | "render" | "size"
 > {
-  /** Matches Button's sizes, so controls in a row line up. */
+  /**
+   * Matches Button's sizes, so controls in a row line up.
+   * @default "md"
+   */
   size?: ControlSize;
   /**
    * Shown inside the box before the text, such as an icon. Pressing it

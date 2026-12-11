@@ -6,12 +6,25 @@ import type { ComponentProps, ReactNode } from "react";
 
 const PortalContainerContext = createContext<HTMLElement | null>(null);
 
+type Theme = "light" | "dark";
+
+const ScopeThemeContext = createContext<Theme | undefined>(undefined);
+
 /**
  * Where Ivy's popups render: the nearest `PortalContainer` or `ThemeScope`,
  * or the body.
  */
 export function usePortalContainer(): HTMLElement | null {
   return useContext(PortalContainerContext);
+}
+
+/**
+ * The theme the nearest ThemeScope with one sets, for what renders outside
+ * the scope's element and should look as if it were inside, such as a
+ * StackPage. Undefined outside any.
+ */
+export function useScopeTheme(): Theme | undefined {
+  return useContext(ScopeThemeContext);
 }
 
 export interface PortalContainerProps {
@@ -47,14 +60,16 @@ export interface ThemeScopeProps extends Omit<
    * The theme for everything inside. Leave it out to keep the theme, or the
    * tokens, set on an ancestor.
    */
-  theme?: "light" | "dark";
+  theme?: Theme;
   xstyle?: stylex.StyleXStyles;
 }
 
 /**
  * A region with its own theme, such as a dark sidebar in a light app. Popups
  * opened inside it, like a select's list, render inside it too, so they take
- * its theme instead of the page's. An app themed only on the root needs none.
+ * its theme instead of the page's. A StackPage pushed from inside it covers
+ * the whole shell, and keeps the scope's theme. An app themed only on the
+ * root needs none.
  */
 export function ThemeScope({
   theme,
@@ -63,6 +78,7 @@ export function ThemeScope({
   ...props
 }: ThemeScopeProps) {
   const [node, setNode] = useState<HTMLDivElement | null>(null);
+  const outer = useScopeTheme();
   return (
     <div
       ref={setNode}
@@ -70,7 +86,9 @@ export function ThemeScope({
       {...props}
       {...stylex.props(xstyle)}
     >
-      <PortalContainer container={node}>{children}</PortalContainer>
+      <ScopeThemeContext value={theme ?? outer}>
+        <PortalContainer container={node}>{children}</PortalContainer>
+      </ScopeThemeContext>
     </div>
   );
 }

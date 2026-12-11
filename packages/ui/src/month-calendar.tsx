@@ -12,15 +12,15 @@ import {
   CalendarHeader,
   calendarParts,
   useGridPointer,
+  useToday,
 } from "./calendar.tsx";
+import { control } from "./control.ts";
 import {
   clamp,
   dateFormatting,
   isoOfMonth,
   monthOf,
-  parseDay,
   parseMonth,
-  today,
   yearOf,
 } from "./dates.ts";
 import type { IsoMonth, Month } from "./dates.ts";
@@ -62,6 +62,12 @@ export interface MonthCalendarProps {
    * out and the grid opens on the year of its value, or of today.
    */
   year?: number;
+  /**
+   * The year shown at first, when paging is not controlled. A server cannot
+   * know the person's today, so on a page rendered there a grid with no
+   * value and no year stays hidden until it runs in the browser; give it a
+   * year to draw it from the first paint.
+   */
   defaultYear?: number;
   onYearChange?: (year: number) => void;
   /** The earliest month that can be chosen or reached, as `"2020-01"`. */
@@ -124,17 +130,28 @@ export function MonthCalendar({
   const minMonth = parseMonth(min) ?? Number.NEGATIVE_INFINITY;
   const maxMonth = parseMonth(max) ?? Number.POSITIVE_INFINITY;
   const bound = (month: Month) => clamp(month, minMonth, maxMonth);
-  const current = monthOf(parseDay(today()) ?? 0);
+  // With no value and no year to open on, the grid opens on today's year.
+  // On a server, and while hydrating, today is not known yet: the grid draws
+  // a stand-in year, hidden, and settles on today's year once it runs in the
+  // browser. Until the person pages, it follows today.
+  const now = useToday();
+  const current = now === null ? null : monthOf(now);
+  const home = current === null ? null : bound(current);
 
   const [value, setValue] = useControlled(
     valueProp === undefined ? undefined : parseMonth(valueProp),
     parseMonth(defaultValue),
   );
-  const [focused, setFocused] = useState<Month>(() => bound(value ?? current));
-  const [year, setOwnYear] = useControlled(
-    yearProp,
-    defaultYear ?? yearOf(focused),
+  const [ownFocused, setFocused] = useState<Month | null>(() =>
+    value === null ? null : bound(value),
   );
+  const [ownYear, setOwnYear] = useControlled<number | null>(
+    yearProp,
+    defaultYear ?? (ownFocused === null ? null : yearOf(ownFocused)),
+  );
+  const pending = ownYear === null && home === null;
+  const year = ownYear ?? yearOf(home ?? bound(1970 * 12));
+  const focused = ownFocused ?? home ?? bound(year * 12);
   const setYear = (next: number) => {
     if (next === year) {
       return;
@@ -149,13 +166,13 @@ export function MonthCalendar({
 
   // The years in reach: from min to max, or twenty years past the shown
   // year and this one on a side with no bound.
-  const thisYear = yearOf(current);
+  const thisYear = current === null ? null : yearOf(current);
   const firstYear = Number.isFinite(minMonth)
     ? yearOf(minMonth)
-    : Math.min(year, thisYear) - 20;
+    : Math.min(year, thisYear ?? year) - 20;
   const lastYear = Number.isFinite(maxMonth)
     ? yearOf(maxMonth)
-    : Math.max(year, thisYear) + 20;
+    : Math.max(year, thisYear ?? year) + 20;
   const [choosingYear, setChoosingYear] = useState(false);
   const [yearFocus, setYearFocus] = useState(year);
 
@@ -316,7 +333,12 @@ export function MonthCalendar({
     <fieldset
       ref={root}
       aria-label={ariaLabel}
-      {...stylex.props(s.root, fill && s.rootFill, xstyle)}
+      {...stylex.props(
+        s.root,
+        fill && s.rootFill,
+        pending && s.pending,
+        xstyle,
+      )}
     >
       <CalendarHeader
         titleId={titleId}
@@ -539,20 +561,30 @@ export interface MonthPickerProps extends Omit<
    * the chosen month with a chevron, such as "December 2026".
    */
   trigger?: ReactElement;
-  /** What the default trigger says before a month is chosen. */
+  /**
+   * What the default trigger says before a month is chosen.
+   * @default "Choose a month"
+   */
   placeholder?: string;
-  /** The default trigger's size. */
+  /**
+   * The default trigger's size.
+   * @default "md"
+   */
   size?: "sm" | "md" | "lg";
+  /** Shows the month but does not open, as a read-only `DatePicker` does. */
+  readOnly?: boolean;
   /**
    * How the grid opens: `popover` below the trigger, `sheet` from the bottom
    * of the screen, or `auto`, a sheet on phones and a popover elsewhere.
+   * @default "auto"
    */
   presentation?: PickerPresentation;
 }
 
 /**
  * A month chosen from a popover: a button that shows the month opens a
- * MonthCalendar, and choosing a month closes it and returns focus.
+ * MonthCalendar, and choosing a month closes it and returns focus. A
+ * read-only picker shows its month, stays focusable and does not open.
  */
 export function MonthPicker({
   value: valueProp,
@@ -563,6 +595,7 @@ export function MonthPicker({
   size: sizeName = "md",
   locale,
   disabled = false,
+  readOnly = false,
   presentation = "auto",
   ...props
 }: MonthPickerProps) {
@@ -576,12 +609,19 @@ export function MonthPicker({
   return (
     <CalendarPopover
       open={open}
-      onOpenChange={setOpen}
+      onOpenChange={(next) => setOpen(next && !readOnly)}
       label="Choose a month"
       presentation={presentation}
       trigger={
         trigger ?? (
-          <Button variant="ghost" size={sizeName} disabled={disabled}>
+          <Button
+            variant="ghost"
+            size={sizeName}
+            disabled={disabled}
+            {...(readOnly && !disabled
+              ? { xstyle: [control.readOnly, s.triggerReadOnly] }
+              : {})}
+          >
             {month === null ? placeholder : format.monthYear(month)}
             <Icon icon={iconChevronDown} size="sm" />
           </Button>
@@ -623,6 +663,30 @@ const s = stylex.create({
     WebkitTouchCallout: "none",
   },
   rootFill: { width: "100%" },
+  // A read-only picker's button: the sunken box of a read-only control, still
+  // under the pointer as a read-only DatePicker is.
+  triggerReadOnly: {
+    backgroundColor: {
+      default: color.surfaceSunken,
+      ":active": color.surfaceSunken,
+      [media.hover]: {
+        default: color.surfaceSunken,
+        ":hover": color.surfaceSunken,
+      },
+    },
+    color: {
+      default: color.textSecondary,
+      ":active": color.textSecondary,
+      [media.hover]: {
+        default: color.textSecondary,
+        ":hover": color.textSecondary,
+      },
+    },
+    transform: "none",
+    cursor: "default",
+  },
+  // Drawn hidden, at its full size, until it knows which year to show.
+  pending: { visibility: "hidden" },
   // The year heading, a quiet button the width of its text.
   yearButton: { maxWidth: "100%", fontWeight: 600 },
   // Spacing between months, with the outer spacing pulled back so the grid

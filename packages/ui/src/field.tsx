@@ -43,7 +43,8 @@ export interface FieldProps {
   /**
    * What to say when a native constraint fails, in place of the browser's
    * wording: `{ valueMissing: "Enter a project name." }`. A constraint left
-   * out falls back to the browser's message.
+   * out falls back to the browser's message. An error a `Form` holds for the
+   * field, such as one from the server, still shows as given.
    */
   messages?: Partial<Record<Constraint, ReactNode>>;
   disabled?: boolean;
@@ -87,19 +88,30 @@ export function Field({
           {error}
         </BaseField.Error>
       ) : (
-        <BaseField.Error {...stylex.props(s.error)}>
-          {messages && (
-            <BaseField.Validity>
-              {({ validity, error: browserMessage }) => {
-                const failed = constraints.find(
-                  (constraint) =>
-                    validity[constraint] && messages[constraint] != null,
-                );
-                return failed ? messages[failed] : browserMessage;
-              }}
-            </BaseField.Validity>
-          )}
-        </BaseField.Error>
+        <BaseField.Error
+          {...stylex.props(s.error)}
+          // Base UI's own message is the Form's error for this field, such as
+          // one from the server, or else the browser's. A message from
+          // `messages` takes the place of the browser's for its constraint.
+          {...(messages
+            ? {
+                render: (props) => (
+                  <div {...props}>
+                    <BaseField.Validity>
+                      {({ validity }) => {
+                        const failed = constraints.find(
+                          (constraint) =>
+                            validity[constraint] &&
+                            messages[constraint] != null,
+                        );
+                        return failed ? messages[failed] : props.children;
+                      }}
+                    </BaseField.Validity>
+                  </div>
+                ),
+              }
+            : {})}
+        />
       )}
     </BaseField.Root>
   );

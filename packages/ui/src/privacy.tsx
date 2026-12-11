@@ -131,7 +131,10 @@ export interface MaskedProps {
   children: ReactNode;
   /** Hides or shows this one value, whatever the provider says. */
   hidden?: boolean;
-  /** What a screen reader says for the hidden value. Defaults to "Hidden". */
+  /**
+   * What a screen reader says for the hidden value.
+   * @default "Hidden"
+   */
   label?: string;
   /** Replaces the dots, such as with a shorter mask in a tight cell. */
   mask?: ReactNode;
@@ -168,11 +171,16 @@ export function Masked({
   );
 }
 
+// The button half of IconButtonProps: the toggle acts in place, so it takes
+// neither `href` nor `renderLink`.
 export type PrivacyToggleProps = Omit<
-  IconButtonProps,
-  "label" | "icon" | "onClick" | "aria-pressed" | "href"
+  Extract<IconButtonProps, { href?: never }>,
+  "label" | "icon" | "onClick" | "aria-pressed" | "href" | "renderLink"
 > & {
-  /** The button's name. Defaults to "Hide values". */
+  /**
+   * The button's name.
+   * @default "Hide values"
+   */
   label?: string;
   /** Shown in the tooltip, such as the provider's shortcut. */
   shortcut?: string;
@@ -194,7 +202,7 @@ export function PrivacyToggle({
       {...(shortcut ? { shortcut: formatShortcut(shortcut) } : {})}
     >
       <IconButton
-        {...(props as object)}
+        {...props}
         label={label}
         icon={hidden ? iconEyeOff : iconEye}
         aria-pressed={hidden}

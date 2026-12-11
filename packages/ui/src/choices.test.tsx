@@ -1,3 +1,4 @@
+import * as stylex from "@stylexjs/stylex";
 import {
   act,
   cleanup,
@@ -19,6 +20,8 @@ import {
   MenuChip,
   RemovableChip,
 } from "./chips.tsx";
+import { control } from "./control.ts";
+import { Form } from "./form.tsx";
 import { iconLayoutGrid, iconList } from "./icon-set.ts";
 import { Menu, MenuRadioGroup, MenuRadioItem } from "./menu.tsx";
 import { Radio, RadioGroup } from "./radio.tsx";
@@ -35,6 +38,15 @@ const describedBy = (element: HTMLElement) =>
     .split(" ")
     .map((id) => document.getElementById(id)?.textContent)
     .filter(Boolean);
+
+// Whether an element wears the read-only look every other control has.
+const looksReadOnly = (element: HTMLElement) => {
+  const classes = stylex.props(control.readOnly).className?.split(" ") ?? [];
+  return (
+    classes.length > 0 &&
+    classes.every((name) => element.classList.contains(name))
+  );
+};
 
 describe("Checkbox", () => {
   it("is a checkbox named by its label that toggles from it", () => {
@@ -75,6 +87,48 @@ describe("Checkbox", () => {
     expect(box.getAttribute("aria-checked")).toBe("false");
     expect(box.getAttribute("aria-disabled")).toBe("true");
   });
+
+  it("shows its error and is described by it", () => {
+    render(
+      <Checkbox
+        label="I accept the terms"
+        error="Accept the terms to continue."
+      />,
+    );
+    const box = screen.getByRole("checkbox");
+    expect(box.getAttribute("aria-invalid")).toBe("true");
+    expect(screen.getByText("Accept the terms to continue.")).toBeTruthy();
+    expect(describedBy(box)).toContain("Accept the terms to continue.");
+  });
+
+  it("shows a message when a required box is left unchecked", async () => {
+    render(
+      <Form>
+        <Checkbox label="I accept the terms" name="terms" required />
+        <button type="submit">Submit</button>
+      </Form>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Submit" }));
+    const box = screen.getByRole("checkbox");
+    await waitFor(() => expect(box.getAttribute("aria-invalid")).toBe("true"));
+    expect(describedBy(box).length).toBeGreaterThan(0);
+  });
+
+  it("looks read-only, as the other controls do, and does not toggle", () => {
+    render(
+      <>
+        <Checkbox label="Sync contacts" readOnly defaultChecked />
+        <Checkbox label="Share usage" />
+      </>,
+    );
+    const box = screen.getByRole("checkbox", { name: "Sync contacts" });
+    expect(looksReadOnly(box)).toBe(true);
+    expect(
+      looksReadOnly(screen.getByRole("checkbox", { name: "Share usage" })),
+    ).toBe(false);
+    fireEvent.click(screen.getByText("Sync contacts"));
+    expect(box.getAttribute("aria-checked")).toBe("true");
+  });
 });
 
 describe("Switch", () => {
@@ -84,6 +138,22 @@ describe("Switch", () => {
     expect(control.getAttribute("aria-checked")).toBe("false");
     fireEvent.click(screen.getByText("Email alerts"));
     expect(control.getAttribute("aria-checked")).toBe("true");
+  });
+
+  it("looks read-only, as the other controls do, and does not toggle", () => {
+    render(
+      <>
+        <Switch label="Auto-renew" readOnly defaultChecked />
+        <Switch label="Email alerts" />
+      </>,
+    );
+    const toggle = screen.getByRole("switch", { name: "Auto-renew" });
+    expect(looksReadOnly(toggle)).toBe(true);
+    expect(
+      looksReadOnly(screen.getByRole("switch", { name: "Email alerts" })),
+    ).toBe(false);
+    fireEvent.click(screen.getByText("Auto-renew"));
+    expect(toggle.getAttribute("aria-checked")).toBe("true");
   });
 });
 
@@ -118,6 +188,49 @@ describe("RadioGroup", () => {
   it("shows its error", () => {
     group({ error: "Choose where to store backups." });
     expect(screen.getByText("Choose where to store backups.")).toBeTruthy();
+  });
+
+  it("describes each option by its own description", () => {
+    render(
+      <RadioGroup label="Delivery" defaultValue="standard">
+        <Radio
+          value="standard"
+          label="Standard"
+          description="3 to 5 business days."
+        />
+        <Radio value="express" label="Express" description="Next day." />
+      </RadioGroup>,
+    );
+    const standard = describedBy(
+      screen.getByRole("radio", { name: "Standard" }),
+    );
+    expect(standard).toContain("3 to 5 business days.");
+    expect(standard).not.toContain("Next day.");
+    expect(
+      describedBy(screen.getByRole("radio", { name: "Express" })),
+    ).toContain("Next day.");
+  });
+
+  it("looks read-only, as the other controls do, and keeps its value", () => {
+    render(
+      <RadioGroup label="Storage" defaultValue="ssd" readOnly>
+        <Radio value="ssd" label="SSD" />
+        <Radio value="hdd" label="HDD" />
+      </RadioGroup>,
+    );
+    const ssd = screen.getByRole("radio", { name: "SSD" });
+    const hdd = screen.getByRole("radio", { name: "HDD" });
+    expect(looksReadOnly(ssd)).toBe(true);
+    expect(looksReadOnly(hdd)).toBe(true);
+    fireEvent.click(hdd);
+    expect(ssd.getAttribute("aria-checked")).toBe("true");
+  });
+
+  it("looks editable when not read-only", () => {
+    group();
+    expect(looksReadOnly(screen.getByRole("radio", { name: "SSD" }))).toBe(
+      false,
+    );
   });
 
   it("disables every option", () => {

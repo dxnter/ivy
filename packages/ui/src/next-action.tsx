@@ -31,8 +31,9 @@ export interface NextActionProps extends Omit<
    */
   eyebrow?: ReactNode;
   /**
-   * `accent` for the one thing to do now, `neutral` for a suggestion, and
-   * the statuses for an action a problem calls for. Defaults to accent.
+   * `accent` for the one thing to do now, `neutral` for a suggestion, and the
+   * statuses for an action a problem calls for.
+   * @default "accent"
    */
   tone?: Tone;
   /** An icon on a tile at the start, or false for none. Defaults to an arrow. */
@@ -41,6 +42,7 @@ export interface NextActionProps extends Omit<
   level?: 2 | 3 | 4;
   /** Shows a dismiss button that calls this. */
   onDismiss?: () => void;
+  /** @default "Dismiss" */
   dismissLabel?: string;
   xstyle?: stylex.StyleXStyles;
   /** More content under the description, such as a Progress. */

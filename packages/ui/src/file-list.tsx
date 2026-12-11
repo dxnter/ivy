@@ -65,7 +65,10 @@ export interface FileQueueOptions<Result> {
    * files, each `idle`.
    */
   upload?: (file: File, context: UploadContext) => Promise<Result>;
-  /** How many files go at once. Defaults to 3. */
+  /**
+   * How many files go at once.
+   * @default 3
+   */
   concurrency?: number;
   /** Files held from the start. */
   initial?: ReadonlyArray<File>;
@@ -178,7 +181,7 @@ export function useFileQueue<Result = unknown>({
             result,
           };
           update(item.id, { status: "done", progress: 1, result });
-          setAnnouncement(`${item.file.name} uploaded`);
+          setAnnouncement(`${item.file.name} uploaded.`);
           latest.current.onDone?.(done);
         },
         (error_: unknown) => {
@@ -189,9 +192,11 @@ export function useFileQueue<Result = unknown>({
           const error =
             error_ instanceof Error && error_.message !== ""
               ? error_.message
-              : "Could not upload";
+              : "Could not upload.";
           update(item.id, { status: "error", error });
-          setAnnouncement(`${item.file.name} failed to upload. ${error}`);
+          // A reason from the app's upload may end without a period.
+          const reason = /[.!?]$/.test(error) ? error : `${error}.`;
+          setAnnouncement(`${item.file.name} failed to upload. ${reason}`);
           latest.current.onError?.({ ...item, status: "error", error });
         },
       );
@@ -300,15 +305,19 @@ export interface FileRowProps {
   size?: number;
   /** The MIME type, for the icon when there is no preview. */
   type?: string;
-  /** Defaults to idle. */
+  /** @default "idle" */
   status?: FileStatus;
   /** From 0 to 1 while uploading; null while unknown. */
   progress?: number | null;
-  /** Why it failed. */
+  /**
+   * Why it failed.
+   * @default "Could not upload."
+   */
   error?: ReactNode;
   /**
-   * A picture of the file: a URL, true for a preview made from an image
-   * `file`, or false for the kind's icon. Defaults to true.
+   * A picture of the file: a URL, true for a preview made from an image `file`,
+   * or false for the kind's icon.
+   * @default true
    */
   preview?: string | boolean;
   /** Extra words on the second line, such as who added it. */
@@ -444,7 +453,7 @@ export function FileRow({
         {failed && (
           <span {...stylex.props(s.error)}>
             <Icon icon={iconCircleAlert} size="xs" xstyle={s.errorIcon} />
-            <span>{error ?? "Could not upload"}</span>
+            <span>{error ?? "Could not upload."}</span>
           </span>
         )}
       </span>

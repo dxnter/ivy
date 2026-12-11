@@ -4,6 +4,7 @@ import { Field as BaseField } from "@base-ui/react";
 import * as stylex from "@stylexjs/stylex";
 import type { ComponentProps } from "react";
 
+import { control } from "./control.ts";
 import { focus } from "./focus.ts";
 import { media } from "./media.stylex.ts";
 import { color, radius, text } from "./tokens.stylex.ts";
@@ -19,12 +20,14 @@ export interface TextareaProps extends Omit<
 
 /**
  * Multi-line text. Inside a `Field` it takes the field's label, description,
- * disabled state and validity, as `Input` does.
+ * disabled state and validity, as `Input` does, and it looks read-only when
+ * `readOnly`, as `Input` does.
  */
 export function Textarea({ rows = 3, xstyle, ...props }: TextareaProps) {
   const styled = (state: BaseField.Control.State) =>
     stylex.props(
       s.textarea,
+      props.readOnly && control.readOnly,
       state.valid === false && s.invalid,
       state.disabled && s.disabled,
       focus.ring,

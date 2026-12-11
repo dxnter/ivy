@@ -40,10 +40,19 @@ import { visuallyHidden } from "./visually-hidden.ts";
 
 /** Something the palette can do, or a page of more commands. */
 export interface Command {
+  /**
+   * Unique among the palette's commands. Another command's `parent` names
+   * it to be listed on its page.
+   */
   id: string;
+  /**
+   * Its name in the list, such as "Create project". What is typed matches
+   * the label first, then `keywords` and `subtitle`.
+   */
   label: string;
   /** The heading it is listed under. */
   section?: string;
+  /** A 16px icon before the label: an icon from the set, or an element. */
   icon?: IconSlot;
   /** Quiet words after the label, such as where it goes or what it acts on. */
   subtitle?: string;
@@ -57,8 +66,15 @@ export interface Command {
   perform?: () => void;
   /** The id of the command whose page lists this one. */
   parent?: string;
-  /** Higher comes first in its section, before anything is typed. */
+  /**
+   * Higher comes first in its section, before anything is typed.
+   * @default 0
+   */
   priority?: number;
+  /**
+   * Lists it, dimmed, but it cannot be chosen, and its shortcut is not
+   * bound.
+   */
   disabled?: boolean;
   /** Keeps the palette open after it runs, as for a toggle. */
   keepOpen?: boolean;
@@ -173,9 +189,15 @@ const CommandContext = createContext<CommandContextValue | null>(null);
 const noCommands: ReadonlyArray<Command> = [];
 
 export interface CommandProviderProps {
-  /** Opens and closes the palette. Defaults to $mod+K; false for none. */
+  /**
+   * Opens and closes the palette; false for none.
+   * @default "$mod+K"
+   */
   shortcut?: string | false;
-  /** Runs a command when its own shortcut is pressed. Defaults to true. */
+  /**
+   * Runs a command when its own shortcut is pressed.
+   * @default true
+   */
   bindShortcuts?: boolean;
   children: ReactNode;
 }
@@ -294,7 +316,10 @@ export interface CommandPaletteProps {
    * outside a provider; false for none.
    */
   shortcut?: string | false;
-  /** Names the palette. Defaults to "Command palette". */
+  /**
+   * Names the palette.
+   * @default "Command palette"
+   */
   label?: string;
   placeholder?: string;
   /** What to say when nothing matches. Gets what was typed. */

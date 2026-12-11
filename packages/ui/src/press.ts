@@ -20,11 +20,15 @@ export interface LongPress {
 export interface LongPressOptions {
   /** Runs once the pointer has been held still for `delay`. */
   onLongPress: (press: LongPress) => void;
-  /** How long the pointer is held, in milliseconds. Defaults to 500. */
+  /**
+   * How long the pointer is held, in milliseconds.
+   * @default 500
+   */
   delay?: number;
   /**
-   * How far the pointer may wander, in CSS pixels, before the press is a
-   * drag or a scroll instead. Defaults to 10.
+   * How far the pointer may wander, in CSS pixels, before the press is a drag
+   * or a scroll instead.
+   * @default 10
    */
   tolerance?: number;
   /**

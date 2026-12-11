@@ -13,3 +13,11 @@ export const focus = stylex.create({
     outlineOffset: 2,
   },
 });
+
+/**
+ * Ivy's focus ring, for an app's own focusable elements: a 2px outline in
+ * `color.focus`, 2px clear, for keyboard focus only. Pass it to
+ * `stylex.props` after the element's own styles, as
+ * `stylex.props(styles.row, focusRing)`.
+ */
+export const focusRing = focus.ring;

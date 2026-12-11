@@ -41,7 +41,8 @@ export interface MetricCardProps extends Omit<
   action?: ReactNode;
   /**
    * The value's color when the reading itself is the news: `warning` or
-   * `danger` past a threshold. `neutral` by default.
+   * `danger` past a threshold.
+   * @default "neutral"
    */
   tone?: "neutral" | "warning" | "danger";
   /**

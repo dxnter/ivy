@@ -11,13 +11,18 @@ export interface BadgeProps extends Omit<
   ComponentProps<"span">,
   "className" | "style"
 > {
-  /** What the badge means. `neutral` means nothing in particular. */
+  /**
+   * What the badge means. `neutral` means nothing in particular.
+   * @default "neutral"
+   */
   tone?: Tone;
   /**
    * `subtle` for most badges, `solid` for the one that must stand out (an
    * unread count), `outline` for a quiet label among others.
+   * @default "subtle"
    */
   variant?: "subtle" | "solid" | "outline";
+  /** @default "md" */
   size?: "sm" | "md";
   /** A dot in the tone before the label, for a status read at a glance. */
   dot?: boolean;

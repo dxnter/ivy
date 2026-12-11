@@ -9,7 +9,10 @@ export interface PageHeaderProps extends Omit<
 > {
   /** The page's name. */
   title: ReactNode;
-  /** The title's heading level: 1 for a page, lower inside one. */
+  /**
+   * The title's heading level: 1 for a page, lower inside one.
+   * @default 1
+   */
   level?: 1 | 2 | 3;
   /** A line under the title: what the page is, or when it last changed. */
   description?: ReactNode;

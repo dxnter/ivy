@@ -2,7 +2,7 @@
 
 import { Combobox as BaseCombobox } from "@base-ui/react";
 import * as stylex from "@stylexjs/stylex";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { ComponentProps, ReactNode } from "react";
 
 import { control, controlButton, controlSize } from "./control.ts";
@@ -63,7 +63,10 @@ interface ComboboxBaseProps<V extends OptionValue> extends Pick<
   /** Names the control when no `Field` label does. */
   "aria-label"?: string;
   placeholder?: string;
-  /** Matches Button's sizes, so controls in a row line up. */
+  /**
+   * Matches Button's sizes, so controls in a row line up.
+   * @default "md"
+   */
   size?: ControlSize;
   /**
    * Highlight the first match while typing, so Enter picks it.
@@ -80,7 +83,10 @@ interface ComboboxBaseProps<V extends OptionValue> extends Pick<
    * option as given, for results already filtered on a server.
    */
   filter?: ((option: Option<V>, query: string) => boolean) | null;
-  /** Shown when nothing matches. */
+  /**
+   * Shown when nothing matches.
+   * @default "No matches."
+   */
   emptyMessage?: ReactNode;
   /** Shows a spinner and "Searching…" while results load. */
   loading?: boolean;
@@ -107,7 +113,10 @@ interface ComboboxBaseProps<V extends OptionValue> extends Pick<
    * as a searchable select. Without it the field itself is the control.
    */
   searchInPopup?: boolean;
-  /** The search field's placeholder when `searchInPopup` is set. */
+  /**
+   * The search field's placeholder when `searchInPopup` is set.
+   * @default "Search"
+   */
   searchPlaceholder?: string;
   /** Shown at the start of the field, such as a search icon. */
   leading?: ReactNode;
@@ -160,7 +169,8 @@ const itemStyle = (state: BaseCombobox.Item.State) =>
 /**
  * Pick from a list by typing to filter it: one value, or several as chips.
  * The value is always one of the options; for free text with suggestions use
- * `Autocomplete`. Put it inside a `Field` for its label.
+ * `Autocomplete`. Put it inside a `Field` for its label. A read-only combobox
+ * shows its value but does not open, as a read-only `Select` does.
  */
 export function Combobox<V extends OptionValue = string>(
   props: ComboboxProps<V>,
@@ -190,10 +200,15 @@ export function Combobox<V extends OptionValue = string>(
     defaultValue,
     onValueChange,
     "aria-label": ariaLabel,
+    onOpenChange,
+    readOnly = false,
     ...rest
   } = props;
   const multiple = multipleProp === true;
   const container = usePortalContainer();
+  // Base UI names the open button by the field's label; naming it by its
+  // own aria-label says what it does.
+  const showOptions = useId();
   const { contains } = BaseCombobox.useFilter();
 
   const [value, setValue] = useControlled<V | null | ReadonlyArray<V>>(
@@ -353,7 +368,7 @@ export function Combobox<V extends OptionValue = string>(
       controlSize[size],
       s.trigger,
       state.open && s.triggerOpen,
-      state.readOnly && control.readOnly,
+      state.readOnly && [control.readOnly, s.triggerReadOnly],
       state.valid === false && control.invalid,
       state.disabled && [control.disabled, s.triggerDisabled],
       focus.ring,
@@ -429,6 +444,16 @@ export function Combobox<V extends OptionValue = string>(
     <BaseCombobox.Root
       {...rest}
       {...valueProps}
+      readOnly={readOnly}
+      // Read-only locks the value and keeps the list shut, as in a read-only
+      // Select: Base UI would open it to be browsed.
+      onOpenChange={(next, details) => {
+        if (next && readOnly) {
+          details.cancel();
+          return;
+        }
+        onOpenChange?.(next, details);
+      }}
       items={collection}
       itemToStringLabel={(v: V) => known.current.get(v)?.label ?? String(v)}
       filter={filter === null ? null : matches}
@@ -486,12 +511,14 @@ export function Combobox<V extends OptionValue = string>(
                     </span>
                   )}
                   <span {...stylex.props(s.chipLabel)}>{option.label}</span>
-                  <BaseCombobox.ChipRemove
-                    aria-label={`Remove ${option.label}`}
-                    {...stylex.props(s.chipRemove)}
-                  >
-                    <Icon icon={iconX} size="xs" />
-                  </BaseCombobox.ChipRemove>
+                  {!readOnly && (
+                    <BaseCombobox.ChipRemove
+                      aria-label={`Remove ${option.label}`}
+                      {...stylex.props(s.chipRemove)}
+                    >
+                      <Icon icon={iconX} size="xs" />
+                    </BaseCombobox.ChipRemove>
+                  )}
                 </BaseCombobox.Chip>
               ))}
               {input}
@@ -500,7 +527,7 @@ export function Combobox<V extends OptionValue = string>(
             input
           )}
           <span {...stylex.props(s.end)}>
-            {clearable && (
+            {clearable && !readOnly && (
               <BaseCombobox.Clear
                 aria-label={multiple ? "Clear all" : "Clear"}
                 {...stylex.props(
@@ -512,7 +539,9 @@ export function Combobox<V extends OptionValue = string>(
               </BaseCombobox.Clear>
             )}
             <BaseCombobox.Trigger
+              id={showOptions}
               aria-label="Show options"
+              aria-labelledby={showOptions}
               {...stylex.props(
                 controlButton.base,
                 size === "sm" && controlButton.sm,
@@ -688,6 +717,14 @@ const s = stylex.create({
     WebkitTapHighlightColor: "transparent",
   },
   triggerOpen: { backgroundColor: color.surfaceHover },
+  triggerReadOnly: {
+    backgroundColor: {
+      default: color.surfaceSunken,
+      ":hover": color.surfaceSunken,
+      ":active": color.surfaceSunken,
+    },
+    cursor: "default",
+  },
   triggerDisabled: {
     backgroundColor: {
       default: color.surfaceSunken,

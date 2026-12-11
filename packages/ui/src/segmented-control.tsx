@@ -45,7 +45,10 @@ export interface SegmentedControlProps {
   value?: string;
   defaultValue?: string;
   onValueChange?: (value: string) => void;
-  /** Matches Button's sizes, so it lines up in a toolbar or filter bar. */
+  /**
+   * Matches Button's sizes, so it lines up in a toolbar or filter bar.
+   * @default "md"
+   */
   size?: ControlSize;
   /**
    * Fill the available width, options sharing it equally, such as the days

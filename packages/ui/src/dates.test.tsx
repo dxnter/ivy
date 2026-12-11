@@ -1,4 +1,6 @@
+import * as stylex from "@stylexjs/stylex";
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -6,9 +8,14 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
+import type { ReactElement } from "react";
+import { hydrateRoot } from "react-dom/client";
+import type { Root } from "react-dom/client";
+import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { Calendar, CalendarFill, RangeCalendar } from "./calendar.tsx";
+import { control } from "./control.ts";
 import { DatePicker, DateRangePicker } from "./date-picker.tsx";
 import {
   addMonths,
@@ -43,6 +50,17 @@ const focused = () => document.activeElement?.getAttribute("aria-label");
 const press = (key: string, init: Partial<KeyboardEventInit> = {}) =>
   fireEvent.keyDown(document.activeElement as Element, { key, ...init });
 const cellOf = (name: string) => day(name).closest("td") as HTMLElement;
+// Tries every way a person opens a picker, then lets the popover settle.
+const tryToOpen = async (element: HTMLElement) => {
+  fireEvent.click(element);
+  fireEvent.keyDown(element, { key: "Enter" });
+  fireEvent.keyDown(element, { key: " " });
+  await act(async () => {
+    await new Promise((resolve) => {
+      setTimeout(resolve, 10);
+    });
+  });
+};
 
 describe("calendar dates", () => {
   it("round-trips ISO dates and rejects days that do not exist", () => {
@@ -692,6 +710,30 @@ describe("MonthPicker", () => {
   });
 });
 
+describe("MonthPicker, read-only", () => {
+  it("shows its month, stays focusable and does not open", async () => {
+    render(
+      <MonthPicker
+        locale={locale}
+        presentation="popover"
+        defaultValue="2026-04"
+        readOnly
+      />,
+    );
+    const trigger = screen.getByRole("button", { name: "April 2026" });
+    expect(trigger.hasAttribute("disabled")).toBe(false);
+    trigger.focus();
+    expect(document.activeElement).toBe(trigger);
+    await tryToOpen(trigger);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    const classes = stylex.props(control.readOnly).className?.split(" ") ?? [];
+    expect(classes.length).toBeGreaterThan(0);
+    for (const name of classes) {
+      expect(trigger.classList).toContain(name);
+    }
+  });
+});
+
 describe("DatePicker", () => {
   it("is named by its field and described by its date", () => {
     render(
@@ -747,6 +789,47 @@ describe("DatePicker", () => {
     ).toBe("2026-12-22");
   });
 
+  it("opens on defaultMonth when no date is chosen", async () => {
+    render(
+      <Field label="Check-in">
+        <DatePicker
+          locale={locale}
+          presentation="popover"
+          defaultMonth="2026-06"
+        />
+      </Field>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Check-in" }));
+    const dialog = await screen.findByRole("dialog", { name: "Choose a date" });
+    expect(
+      within(dialog).getByRole("grid", { name: "June 2026" }),
+    ).toBeTruthy();
+  });
+
+  it("draws its calendar at once with no value and no month", async () => {
+    const { container } = render(
+      <Calendar locale={locale} defaultMonth="2026-12" />,
+    );
+    const drawn = container.querySelector("fieldset")?.className;
+    cleanup();
+    render(
+      <DatePicker locale={locale} presentation="popover" aria-label="Due" />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Due" }));
+    const dialog = await screen.findByRole("dialog", { name: "Choose a date" });
+    expect(dialog.querySelector("fieldset")?.className).toBe(drawn);
+  });
+
+  it("does not open when read-only", async () => {
+    render(
+      <Field label="Closed on">
+        <DatePicker locale={locale} defaultValue="2026-08-21" readOnly />
+      </Field>,
+    );
+    await tryToOpen(screen.getByRole("button", { name: "Closed on" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
   it("does not open while disabled by its field", () => {
     render(
       <Field label="Due date" disabled>
@@ -788,6 +871,23 @@ describe("DateRangePicker", () => {
     expect(screen.getByText("Dec 4 – 10, 2026")).toBeTruthy();
   });
 
+  it("opens on defaultMonth when no range is chosen", async () => {
+    render(
+      <Field label="Room booking">
+        <DateRangePicker
+          locale={locale}
+          presentation="popover"
+          defaultMonth="2026-06"
+        />
+      </Field>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Room booking" }));
+    const dialog = await screen.findByRole("dialog", { name: "Choose dates" });
+    expect(
+      within(dialog).getByRole("grid", { name: "June 2026" }),
+    ).toBeTruthy();
+  });
+
   it("opens in a sheet when asked, with the calendar inside", async () => {
     render(
       <DateRangePicker
@@ -801,5 +901,94 @@ describe("DateRangePicker", () => {
     expect(
       within(sheet).getByRole("grid", { name: "December 2026" }),
     ).toBeTruthy();
+  });
+});
+
+describe("server rendering", () => {
+  // A page rendered on a server one day hydrates in a browser on another day,
+  // or in another time zone. The calendars render the same in both, then
+  // take the browser's today.
+  const roots: Array<{ root: Root; container: HTMLElement }> = [];
+  afterEach(() => {
+    for (const { root, container } of roots.splice(0)) {
+      act(() => root.unmount());
+      container.remove();
+    }
+  });
+
+  const hydrate = async (node: ReactElement, browserDate: Date) => {
+    const html = renderToString(node);
+    vi.setSystemTime(browserDate);
+    const container = document.createElement("div");
+    container.innerHTML = html;
+    document.body.append(container);
+    const errors: Array<unknown> = [];
+    const consoleError = vi
+      .spyOn(console, "error")
+      .mockImplementation((...args: Array<unknown>) => {
+        errors.push(args);
+      });
+    try {
+      await act(async () => {
+        roots.push({
+          container,
+          root: hydrateRoot(container, node, {
+            onRecoverableError: (error) => errors.push(error),
+          }),
+        });
+      });
+    } finally {
+      consoleError.mockRestore();
+    }
+    return errors;
+  };
+
+  it("hydrates a calendar with no value, then opens on the browser's month", async () => {
+    const errors = await hydrate(
+      <Calendar locale={locale} />,
+      new Date(2027, 0, 15, 12),
+    );
+    expect(errors).toEqual([]);
+    expect(grid("January 2027")).toBeTruthy();
+    expect(day("Friday, January 15, 2027").getAttribute("aria-current")).toBe(
+      "date",
+    );
+  });
+
+  it("hydrates a calendar with a value, then marks the browser's today", async () => {
+    const errors = await hydrate(
+      <RangeCalendar
+        locale={locale}
+        defaultValue={{ start: "2026-12-04", end: "2026-12-08" }}
+      />,
+      new Date(2026, 11, 11, 12),
+    );
+    expect(errors).toEqual([]);
+    expect(day("Friday, December 11, 2026").getAttribute("aria-current")).toBe(
+      "date",
+    );
+    expect(
+      day("Thursday, December 10, 2026").hasAttribute("aria-current"),
+    ).toBe(false);
+  });
+
+  it("hydrates a month grid with no value, then opens on the browser's year", async () => {
+    const errors = await hydrate(
+      <MonthCalendar locale={locale} />,
+      new Date(2027, 0, 15, 12),
+    );
+    expect(errors).toEqual([]);
+    expect(grid("2027")).toBeTruthy();
+    expect(day("January 2027").getAttribute("aria-current")).toBe("date");
+  });
+
+  it("hydrates a month grid with a value on its own year", async () => {
+    const errors = await hydrate(
+      <MonthCalendar locale={locale} defaultValue="2026-03" />,
+      new Date(2027, 0, 15, 12),
+    );
+    expect(errors).toEqual([]);
+    expect(grid("2026")).toBeTruthy();
+    expect(day("December 2026").hasAttribute("aria-current")).toBe(false);
   });
 });

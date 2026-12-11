@@ -56,16 +56,21 @@ interface SliderCommonProps {
   /**
    * A vertical slider fills its container's height, with `min` at the
    * bottom. Its labels and readouts sit on the inline-start side.
+   * @default "horizontal"
    */
   orientation?: "horizontal" | "vertical";
-  /** A 12, 16 or 20px thumb on a 4 or 6px track. Defaults to md. */
+  /**
+   * A 12, 16 or 20px thumb on a 4 or 6px track.
+   * @default "md"
+   */
   size?: Size;
   /**
-   * The fill's color. `accent`, the default, is the brand orange, for a
-   * value that is the point of the screen, such as where a video plays.
-   * `neutral` fills with the text color and draws a solid thumb, white on
-   * dark: a setting beside the content rather than the content, such as a
-   * player's volume, as a phone's own media controls draw it.
+   * The fill's color. `accent` is the brand orange, for a value that is the
+   * point of the screen, such as where a video plays. `neutral` fills with the
+   * text color and draws a solid thumb, white on dark: a setting beside the
+   * content rather than the content, such as a player's volume, as a phone's
+   * own media controls draw it.
+   * @default "accent"
    */
   tone?: SliderTone;
   disabled?: boolean;

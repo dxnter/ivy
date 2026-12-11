@@ -44,7 +44,10 @@ export interface IconDefinition {
 
 type DefineIconInput = {
   name: string;
-  /** Defaults to 24, the grid Ivy's set is drawn on. */
+  /**
+   * The grid the glyph is drawn on; Ivy's set is drawn on 24.
+   * @default 24
+   */
   grid?: number;
   filled?: boolean;
   directional?: boolean;
@@ -117,11 +120,20 @@ export interface IconProps extends Omit<
 > {
   /** An icon from the set (`iconTrash2` from `@dxnter/ui/icons`), or one from defineIcon. */
   icon: IconDefinition;
-  /** xs 12, sm 14, md 16, lg 20, xl 24, or any size in pixels. Defaults to md. */
+  /**
+   * xs 12, sm 14, md 16, lg 20, xl 24, or any size in pixels.
+   * @default "md"
+   */
   size?: IconSize | number;
-  /** The stroke's weight relative to the size's own. Defaults to regular. */
+  /**
+   * The stroke's weight relative to the size's own.
+   * @default "regular"
+   */
   weight?: IconWeight;
-  /** Defaults to inherit: the icon takes the surrounding text color. */
+  /**
+   * With `inherit` the icon takes the surrounding text color.
+   * @default "inherit"
+   */
   tone?: IconTone;
   /**
    * The icon's accessible name, for an icon that stands alone and means
@@ -246,12 +258,19 @@ export interface IconTileProps {
   icon?: IconDefinition;
   /** A mark of its own, such as an app's or a brand's image, on the tile. */
   children?: ReactNode;
-  /** Defaults to neutral. */
+  /** @default "neutral" */
   tone?: Tone;
-  /** Defaults to subtle: a tinted fill with the icon in the tone. */
+  /**
+   * `subtle` is a tinted fill with the icon in the tone.
+   * @default "subtle"
+   */
   variant?: "subtle" | "solid" | "outline";
-  /** sm 24, md 32, lg 40, xl 48. Defaults to md. */
+  /**
+   * sm 24, md 32, lg 40, xl 48.
+   * @default "md"
+   */
   size?: IconTileSize;
+  /** @default "square" */
   shape?: "square" | "circle";
   /** Names the tile for a reader when nothing beside it does. */
   label?: string;

@@ -1,8 +1,10 @@
+import * as stylex from "@stylexjs/stylex";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { Accordion, AccordionItem } from "./accordion.tsx";
 import { Disclosure } from "./disclosure.tsx";
+import { color } from "./tokens.stylex.ts";
 
 afterEach(cleanup);
 
@@ -116,4 +118,33 @@ describe("Disclosure", () => {
     );
     expect(details.open).toBe(true);
   });
+
+  it("tints its summary on press as it does on hover", () => {
+    const { container } = render(
+      <>
+        <Disclosure summary="View as table">Rows</Disclosure>
+        <Disclosure summary="Readings" size="sm">
+          Values
+        </Disclosure>
+      </>,
+    );
+    const [md, sm] = container.querySelectorAll("summary");
+    expect(has(md, pressed.md)).toBe(true);
+    expect(has(sm, pressed.sm)).toBe(true);
+  });
 });
+
+// The press tint each size should carry, the color its hover gives. StyleX
+// names a class for its property, condition and value, so the same
+// declaration here gives the same class.
+const pressed = stylex.create({
+  md: { color: { default: null, ":active": color.textPrimary } },
+  sm: { color: { default: null, ":active": color.textSecondary } },
+});
+
+const has = (element: Element | undefined, style: stylex.StyleXStyles) => {
+  const names = stylex.props(style).className?.split(" ") ?? [];
+  return (
+    names.length > 0 && names.every((name) => element?.classList.contains(name))
+  );
+};

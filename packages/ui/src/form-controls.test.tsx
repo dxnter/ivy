@@ -1,3 +1,4 @@
+import * as stylex from "@stylexjs/stylex";
 import {
   cleanup,
   fireEvent,
@@ -9,6 +10,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { Button } from "./button.tsx";
 import { CodeField } from "./code-field.tsx";
+import { control } from "./control.ts";
 import { DropZone } from "./drop-zone.tsx";
 import { Field } from "./field.tsx";
 import { FileInput, FileTrigger } from "./file-input.tsx";
@@ -23,6 +25,12 @@ import { Textarea } from "./textarea.tsx";
 import { ThemeScope } from "./theme-scope.tsx";
 
 afterEach(cleanup);
+
+const describedBy = (element: HTMLElement) =>
+  (element.getAttribute("aria-describedby") ?? "")
+    .split(" ")
+    .map((id) => document.getElementById(id)?.textContent)
+    .filter(Boolean);
 
 const regions = [
   { value: "north", label: "North" },
@@ -51,6 +59,20 @@ describe("Textarea", () => {
       "true",
     );
   });
+
+  it("looks read-only when read-only, as Input does", () => {
+    render(
+      <Field label="Notes">
+        <Textarea defaultValue="Imported from the archive." readOnly />
+      </Field>,
+    );
+    const textarea = screen.getByLabelText("Notes");
+    const classes = stylex.props(control.readOnly).className?.split(" ") ?? [];
+    expect(classes.length).toBeGreaterThan(0);
+    for (const name of classes) {
+      expect(textarea.classList).toContain(name);
+    }
+  });
 });
 
 describe("Select", () => {
@@ -73,6 +95,23 @@ describe("Select", () => {
     expect(
       screen.getByRole("combobox", { name: "Region" }).textContent,
     ).toContain("South");
+  });
+
+  it("does not open when read-only", async () => {
+    render(
+      <Field label="Region">
+        <Select items={regions} defaultValue="south" readOnly />
+      </Field>,
+    );
+    const trigger = screen.getByRole("combobox", { name: "Region" });
+    fireEvent.click(trigger);
+    fireEvent.keyDown(trigger, { key: "ArrowDown" });
+    fireEvent.keyDown(trigger, { key: "Enter" });
+    await new Promise((resolve) => {
+      setTimeout(resolve, 10);
+    });
+    expect(screen.queryByRole("listbox")).toBeNull();
+    expect(trigger.getAttribute("aria-expanded")).not.toBe("true");
   });
 });
 
@@ -127,6 +166,28 @@ describe("Form", () => {
     expect(
       await screen.findByText("Enter an email for the digest."),
     ).toBeTruthy();
+  });
+
+  it("shows a server error on a field with its own messages", () => {
+    render(
+      <Form errors={{ email: "Another account uses this email." }}>
+        <Field
+          label="Contact email"
+          messages={{ valueMissing: "Enter an email for the digest." }}
+        >
+          <Input
+            name="email"
+            type="email"
+            required
+            defaultValue="ana@example.com"
+          />
+        </Field>
+      </Form>,
+    );
+    const input = screen.getByLabelText("Contact email");
+    expect(input.getAttribute("aria-invalid")).toBe("true");
+    expect(screen.getByText("Another account uses this email.")).toBeTruthy();
+    expect(describedBy(input)).toContain("Another account uses this email.");
   });
 });
 
@@ -726,7 +787,7 @@ describe("FileInput", () => {
     });
     expect(onValueChange).not.toHaveBeenCalled();
     expect(onReject.mock.calls[0]?.[0][0].message).toBe(
-      "orchard.png must be smaller than 1 kB",
+      "orchard.png must be smaller than 1 kB.",
     );
     expect(screen.getByText("No file chosen")).toBeTruthy();
   });
@@ -783,7 +844,7 @@ describe("FileTrigger", () => {
     });
     const [accepted, rejected] = onSelect.mock.calls[0] ?? [[], []];
     expect(accepted.map((f) => f.name)).toEqual(["bed.png"]);
-    expect(rejected[0]?.message).toBe("notes.txt must be an image");
+    expect(rejected[0]?.message).toBe("notes.txt must be an image.");
   });
 });
 
@@ -823,7 +884,7 @@ describe("DropZone", () => {
     const [accepted, rejected] = onFiles.mock.calls[0] ?? [];
     expect(accepted).toHaveLength(1);
     expect(rejected).toHaveLength(1);
-    expect(screen.getByText("plan.pdf must be a PNG")).toBeTruthy();
+    expect(screen.getByText("plan.pdf must be a PNG.")).toBeTruthy();
     const live = container.querySelector("[aria-live=polite]");
     expect(live?.textContent).toBe("Added bed.png. plan.pdf must be a PNG.");
   });

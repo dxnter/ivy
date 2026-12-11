@@ -37,11 +37,15 @@ export interface TableProps extends Omit<
   ComponentProps<"table">,
   "className" | "style"
 > {
-  /** Row height: 28px compact, 36px regular, 44px relaxed. */
+  /**
+   * Row height: 28px compact, 36px regular, 44px relaxed.
+   * @default "regular"
+   */
   density?: Density;
   /**
    * The surface the table sits on, which pinned headers and columns are
    * painted with so rows do not show through them.
+   * @default "canvas"
    */
   surface?: "canvas" | "raised";
   /** Keeps the header row in view while the body scrolls. */
@@ -133,7 +137,14 @@ type SectionProps<T extends "thead" | "tbody" | "tfoot"> = Omit<
   "className" | "style"
 >;
 
-export function TableHeader(props: SectionProps<"thead">) {
+/** The props of `<thead>`, less `className` and `style`. */
+export type TableHeaderProps = SectionProps<"thead">;
+/** The props of `<tbody>`, less `className` and `style`. */
+export type TableBodyProps = SectionProps<"tbody">;
+/** The props of `<tfoot>`, less `className` and `style`. */
+export type TableFooterProps = SectionProps<"tfoot">;
+
+export function TableHeader(props: TableHeaderProps) {
   return (
     <Section section="head">
       <thead {...props} />
@@ -141,7 +152,7 @@ export function TableHeader(props: SectionProps<"thead">) {
   );
 }
 
-export function TableBody(props: SectionProps<"tbody">) {
+export function TableBody(props: TableBodyProps) {
   return (
     <Section section="body">
       <tbody {...props} />
@@ -149,7 +160,7 @@ export function TableBody(props: SectionProps<"tbody">) {
   );
 }
 
-export function TableFooter(props: SectionProps<"tfoot">) {
+export function TableFooter(props: TableFooterProps) {
   return (
     <Section section="foot">
       <tfoot {...props} />

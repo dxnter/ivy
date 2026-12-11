@@ -21,10 +21,17 @@ export interface CalloutProps extends Omit<
   ComponentProps<"div">,
   "className" | "style" | "title"
 > {
-  /** What the message means. Statuses are also announced by name. */
+  /**
+   * What the message means. Statuses are also announced by name.
+   * @default "info"
+   */
   tone?: Tone;
-  /** `subtle` fills the box with the tone; `outline` only draws its edge. */
+  /**
+   * `subtle` fills the box with the tone; `outline` only draws its edge.
+   * @default "subtle"
+   */
   variant?: "subtle" | "outline";
+  /** @default "md" */
   size?: "sm" | "md";
   /** One short sentence that says what happened. */
   title?: ReactNode;
@@ -34,7 +41,10 @@ export interface CalloutProps extends Omit<
   action?: ReactNode;
   /** Shows a dismiss button that calls this. */
   onDismiss?: () => void;
-  /** The dismiss button's accessible name. */
+  /**
+   * The dismiss button's accessible name.
+   * @default "Dismiss"
+   */
   dismissLabel?: string;
   xstyle?: stylex.StyleXStyles;
   children?: ReactNode;

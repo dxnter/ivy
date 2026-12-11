@@ -13,8 +13,12 @@ export interface ConfirmOptions {
   description: ReactNode;
   /** A verb for the action: "Sign out", "Remove". */
   confirmLabel: string;
+  /** @default "Cancel" */
   cancelLabel?: string;
-  /** `danger` for an action that destroys or cannot be undone. */
+  /**
+   * `danger` for an action that destroys or cannot be undone.
+   * @default "default"
+   */
   tone?: "default" | "danger";
   /**
    * Runs the action. A promise keeps the dialog open with its button busy

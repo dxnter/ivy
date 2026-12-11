@@ -21,17 +21,22 @@ export interface AvatarProps {
   name: string;
   src?: string | null;
   /**
-   * xs 20, sm 24, md 32, lg 40, xl 56, or any size in pixels. Defaults to
-   * md. It is the width; a portrait is half as tall again.
+   * xs 20, sm 24, md 32, lg 40, xl 56, or any size in pixels. It is the width;
+   * a portrait is half as tall again.
+   * @default "md"
    */
   size?: AvatarSize | number;
   /**
-   * Defaults to circle. Square suits an organization or a service. Portrait
-   * is a 2:3 photo of a person, for a credit or a profile where the face is
-   * the subject and the avatar is large.
+   * Square suits an organization or a service. Portrait is a 2:3 photo of a
+   * person, for a credit or a profile where the face is the subject and the
+   * avatar is large.
+   * @default "circle"
    */
   shape?: "circle" | "square" | "portrait";
-  /** The initials' tone. Defaults to neutral. */
+  /**
+   * The initials' tone.
+   * @default "neutral"
+   */
   tone?: Tone;
   /**
    * Hides the avatar from assistive technology, for one beside the name it

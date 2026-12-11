@@ -87,6 +87,17 @@ describe("Icon", () => {
     expect(iconCircleCheck.directional).toBe(false);
     expect(set.iconChevronRight.directional).toBe(true);
   });
+
+  it("lists every icon in exactly one category", () => {
+    const counts = new Map<string, number>();
+    for (const icon of Object.values(iconCategories).flat()) {
+      counts.set(icon.name, (counts.get(icon.name) ?? 0) + 1);
+    }
+    const repeated = [...counts].filter(([, count]) => count > 1);
+    expect(repeated).toEqual([]);
+    const exported = Object.keys(set).filter((key) => key !== "iconCategories");
+    expect(counts.size).toBe(exported.length);
+  });
 });
 
 describe("icon slots", () => {

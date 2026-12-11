@@ -14,8 +14,9 @@ import { visuallyHidden } from "./visually-hidden.ts";
 
 // Links, and how an app's router draws them. Ivy has no router: an app hands
 // its own to `LinkProvider` once, and every link Ivy draws (Link, Button with
-// `href`, LinkChip, Card, Pagination, AppShell) goes through it. A component's
-// own `renderLink` still wins, for the one link that must differ.
+// `href`, LinkChip, Card, Pagination, AppShell, MenuLinkItem) goes through it.
+// A component's own `renderLink` still wins, for the one link that must
+// differ.
 
 /** Draws a link: your router's link component, given the anchor's props. */
 export type RenderLink = (props: ComponentProps<"a">) => ReactNode;
@@ -132,14 +133,19 @@ export interface LinkProps extends Omit<
    * `inline` sits in a sentence and is always underlined, since a link in
    * the ink's own color cannot stand apart by color alone. `standalone` sits
    * on its own, such as "View all", and underlines only under the pointer.
+   * @default "inline"
    */
   variant?: "inline" | "standalone";
   /**
    * `ink` is the text's own color; `muted` is quieter, for links in meta and
    * footers; `inherit` takes the color around it, as inside a Callout.
+   * @default "ink"
    */
   tone?: "ink" | "muted" | "inherit";
-  /** A standalone link's size. An inline link takes its sentence's size. */
+  /**
+   * A standalone link's size. An inline link takes its sentence's size.
+   * @default "md"
+   */
   size?: "sm" | "md";
   /** An icon before the text. */
   icon?: IconSlot | undefined;
@@ -156,11 +162,15 @@ export interface LinkProps extends Omit<
    */
   disabled?: boolean;
   /**
-   * With `target="_blank"`, shows an icon after the text. The words
-   * "opens in new tab" are read either way. Defaults to true.
+   * With `target="_blank"`, shows an icon after the text. The words "opens in
+   * new tab" are read either way.
+   * @default true
    */
   externalIcon?: boolean;
-  /** Read after the text of a link that opens a new tab. */
+  /**
+   * Read after the text of a link that opens a new tab.
+   * @default "opens in new tab"
+   */
   newTabLabel?: string;
   /** Draws this one link, in place of the LinkProvider's. */
   renderLink?: RenderLink;

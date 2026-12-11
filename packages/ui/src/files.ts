@@ -256,17 +256,17 @@ const defaultMessages: Record<
   (file: File, rules: FileRules) => string
 > = {
   "file-invalid-type": (file, rules) =>
-    `${file.name} must be ${describeAccept(rules.accept)}`,
+    `${file.name} must be ${describeAccept(rules.accept)}.`,
   "file-too-large": (file, rules) =>
-    `${file.name} must be smaller than ${formatFileSize(rules.maxSize ?? 0)}`,
+    `${file.name} must be smaller than ${formatFileSize(rules.maxSize ?? 0)}.`,
   "file-too-small": (file, rules) =>
-    `${file.name} must be larger than ${formatFileSize(rules.minSize ?? 0)}`,
-  "file-empty": (file) => `${file.name} is empty`,
+    `${file.name} must be larger than ${formatFileSize(rules.minSize ?? 0)}.`,
+  "file-empty": (file) => `${file.name} is empty.`,
   "too-many-files": (_file, rules) =>
     rules.maxFiles === 1
-      ? "You can only add one file"
-      : `You can only add up to ${rules.maxFiles} files`,
-  "file-invalid": (file) => `${file.name} cannot be added`,
+      ? "You can only add one file."
+      : `You can only add up to ${rules.maxFiles} files.`,
+  "file-invalid": (file) => `${file.name} cannot be added.`,
 };
 
 function reject(

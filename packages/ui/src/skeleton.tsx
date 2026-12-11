@@ -4,7 +4,10 @@ import { media } from "./media.stylex.ts";
 import { color, radius } from "./tokens.stylex.ts";
 
 export interface SkeletonProps {
-  /** A length, such as `"60%"` or `120`. Fills its container by default. */
+  /**
+   * A length, such as `"60%"` or `120`.
+   * @default "100%"
+   */
   width?: number | string;
   /**
    * A length. Defaults to 12px, a line of small text without its leading,
@@ -20,6 +23,7 @@ export interface SkeletonProps {
   /**
    * `text` for a line, `pill` for a badge or a chip, `circle` for an avatar,
    * `block` for a control, `card` for artwork with a card's corners.
+   * @default "text"
    */
   shape?: "text" | "pill" | "circle" | "block" | "card";
   xstyle?: stylex.StyleXStyles;

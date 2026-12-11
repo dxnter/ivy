@@ -18,7 +18,9 @@ export interface TooltipProps {
   shortcut?: ReadonlyArray<string>;
   /** The element the tooltip describes. It must take a ref and props. */
   children: ReactElement;
+  /** @default "top" */
   side?: PositionerProps["side"];
+  /** @default "center" */
   align?: PositionerProps["align"];
   /** Milliseconds before it opens. Within a provider, the provider's wins. */
   delay?: number;
@@ -89,6 +91,20 @@ export function Tooltip({
   );
 }
 
+export interface TooltipProviderProps {
+  /**
+   * Milliseconds before the first tooltip opens.
+   * @default 500
+   */
+  delay?: number;
+  /**
+   * Milliseconds before a tooltip closes once left.
+   * @default 0
+   */
+  closeDelay?: number;
+  children: ReactNode;
+}
+
 /**
  * Shares one delay across the tooltips inside, so moving from one trigger to
  * the next opens the next at once. Wrap an app or a toolbar in one.
@@ -97,11 +113,7 @@ export function TooltipProvider({
   delay = 500,
   closeDelay = 0,
   children,
-}: {
-  delay?: number;
-  closeDelay?: number;
-  children: ReactNode;
-}) {
+}: TooltipProviderProps) {
   return (
     <BaseTooltip.Provider delay={delay} closeDelay={closeDelay}>
       {children}

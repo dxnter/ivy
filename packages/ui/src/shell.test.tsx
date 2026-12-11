@@ -1,3 +1,4 @@
+import * as stylex from "@stylexjs/stylex";
 import {
   act,
   cleanup,
@@ -17,7 +18,15 @@ import {
 } from "react";
 import type { ReactNode, RefObject } from "react";
 import { createPortal } from "react-dom";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  onTestFinished,
+  vi,
+} from "vitest";
 
 import { AppShell } from "./app-shell.tsx";
 import { IconButton } from "./button.tsx";
@@ -133,6 +142,22 @@ function StackApp({ open }: { open: boolean }) {
           <h1>Harbor Lights</h1>
         </StackPage>
       )}
+    </AppShell>
+  );
+}
+
+/** A shell whose pushed page is opened from inside a dark theme scope. */
+function ScopedApp({ open }: { open: boolean }) {
+  return (
+    <AppShell brand="Northwind" nav={nav}>
+      <ThemeScope theme="dark">
+        <button type="button">Harbor Lights</button>
+        {open && (
+          <StackPage label="Harbor Lights">
+            <h1>Harbor Lights</h1>
+          </StackPage>
+        )}
+      </ThemeScope>
     </AppShell>
   );
 }
@@ -290,6 +315,114 @@ describe("AppShell", () => {
     expect(plain.account).toBeTruthy();
   });
 
+  it("scrolls the bar's navigation sideways where it does not fit, by mouse drag too", () => {
+    // The bar is narrower than its items: 600px of navigation in 240px.
+    const spies = [
+      vi
+        .spyOn(HTMLElement.prototype, "scrollWidth", "get")
+        .mockImplementation(function (this: HTMLElement) {
+          return this.tagName === "NAV" ? 600 : 0;
+        }),
+      vi
+        .spyOn(HTMLElement.prototype, "clientWidth", "get")
+        .mockImplementation(function (this: HTMLElement) {
+          return this.tagName === "NAV" ? 240 : 0;
+        }),
+      vi.spyOn(Element.prototype, "scrollBy").mockImplementation(() => {}),
+    ];
+    onTestFinished(() => {
+      for (const spy of spies) {
+        spy.mockRestore();
+      }
+    });
+    const opened = vi.fn((event: MouseEvent) => event.preventDefault());
+    render(
+      <AppShell
+        brand="Northwind"
+        nav={nav}
+        actions={<button type="button">Account</button>}
+      >
+        Page
+      </AppShell>,
+    );
+    const banner = screen.getByRole("banner");
+    const bar = within(banner).getByRole("navigation", { name: "Main" });
+    const projects = within(bar).getByRole("link", { name: "Projects 4" });
+    projects.addEventListener("click", opened);
+    const pointer = { pointerId: 1, pointerType: "mouse", button: 0 };
+    fireEvent.pointerDown(projects, { ...pointer, clientX: 200 });
+    fireEvent.pointerMove(projects, { ...pointer, clientX: 120 });
+    expect(bar.scrollLeft).toBe(80);
+    fireEvent.pointerUp(projects, { ...pointer, clientX: 120 });
+    // The release that ends a drag does not follow the link.
+    fireEvent.click(projects);
+    expect(opened).not.toHaveBeenCalled();
+  });
+
+  it("keeps the current destination in the bar's navigation in view, fading an edge with more beyond it", () => {
+    // happy-dom lays nothing out: the bar's navigation is 240px wide, and
+    // its links 100px each, side by side.
+    const spies = [
+      vi
+        .spyOn(HTMLElement.prototype, "scrollWidth", "get")
+        .mockImplementation(function (this: HTMLElement) {
+          return this.tagName === "NAV" ? 500 : 0;
+        }),
+      vi
+        .spyOn(HTMLElement.prototype, "clientWidth", "get")
+        .mockImplementation(function (this: HTMLElement) {
+          return this.tagName === "NAV" ? 240 : 0;
+        }),
+      vi
+        .spyOn(HTMLElement.prototype, "getBoundingClientRect")
+        .mockImplementation(function (this: HTMLElement) {
+          if (this.tagName === "NAV") {
+            return DOMRect.fromRect({ x: 0, y: 0, width: 240, height: 40 });
+          }
+          const row = this.parentElement;
+          const index =
+            row === null ? 0 : Array.from(row.children).indexOf(this);
+          return DOMRect.fromRect({
+            x: index * 100,
+            y: 0,
+            width: 100,
+            height: 32,
+          });
+        }),
+    ];
+    const scrollBy = vi
+      .spyOn(Element.prototype, "scrollBy")
+      .mockImplementation(() => {});
+    onTestFinished(() => {
+      for (const spy of [...spies, scrollBy]) {
+        spy.mockRestore();
+      }
+    });
+    render(
+      <AppShell
+        brand="Northwind"
+        nav={[
+          { label: "Overview", href: "#overview" },
+          { label: "Projects", href: "#projects" },
+          { label: "Inbox", href: "#inbox" },
+          { label: "Calendar", href: "#calendar" },
+          { label: "Reports", href: "#reports", current: true },
+        ]}
+        actions={<button type="button">Account</button>}
+      >
+        Page
+      </AppShell>,
+    );
+    // Reports sits at 400 to 500: centered, the row moves 450 - 120 along.
+    expect(scrollBy).toHaveBeenCalledWith({ left: 330, behavior: "auto" });
+    const bar = within(screen.getByRole("banner")).getByRole("navigation", {
+      name: "Main",
+    });
+    expect(
+      classesOf(rowFades.right).every((name) => bar.classList.contains(name)),
+    ).toBe(true);
+  });
+
   it("renders a sidebar with section headings", () => {
     render(
       <AppShell
@@ -417,6 +550,17 @@ describe("AppShell tab bar", () => {
     for (const link of bar().querySelectorAll("a")) {
       expect(link.getAttribute("draggable")).toBe("false");
     }
+  });
+
+  it("reads a tab's count after its name, as the bar and the sidebar do", () => {
+    render(
+      <AppShell brand="Northwind" nav={tabs} phoneNav="tabs">
+        Page
+      </AppShell>,
+    );
+    expect(
+      within(bar()).getByRole("link", { name: "Projects 4" }),
+    ).toBeTruthy();
   });
 
   it("returns the current tab's page to its top instead of loading it again", () => {
@@ -917,6 +1061,35 @@ describe("StackPage", () => {
     expect(page.closest("[data-theme]")).not.toBeNull();
     expect(document.activeElement).toBe(page);
   });
+
+  it("covers the shell from inside a theme scope, beside the shell, in the scope's theme", () => {
+    // The scope is inside the shell, which the page pins: rendered in the
+    // scope, the page would be pinned and hidden with it.
+    const { rerender, container } = render(<ScopedApp open={false} />);
+    const shell = container.firstElementChild as HTMLElement;
+    rerender(<ScopedApp open />);
+    const page = screen.getByRole("main", { name: "Harbor Lights" });
+    expect(shell.inert).toBe(true);
+    expect(shell.contains(page)).toBe(false);
+    expect(page.parentElement).toBe(shell.parentElement);
+    expect(page.getAttribute("data-theme")).toBe("dark");
+    expect(document.activeElement).toBe(page);
+    rerender(<ScopedApp open={false} />);
+    expect(shell.inert).toBe(false);
+  });
+
+  it("renders where it is outside a full-height shell, with nothing to cover", () => {
+    const { container } = render(
+      <div>
+        <StackPage label="Harbor Lights">
+          <h1>Harbor Lights</h1>
+        </StackPage>
+      </div>,
+    );
+    const page = screen.getByRole("main", { name: "Harbor Lights" });
+    expect(container.firstElementChild?.contains(page)).toBe(true);
+    expect(page.hasAttribute("data-theme")).toBe(false);
+  });
 });
 
 describe("startNavigation", () => {
@@ -1200,4 +1373,14 @@ describe("SplitView", () => {
       ),
     );
   });
+});
+
+const classesOf = (style: stylex.StyleXStyles) =>
+  stylex.props(style).className?.split(" ") ?? [];
+
+// The fade a sideways row draws at an end with more beyond it. StyleX names
+// a class for its property and value, so the same declaration here gives the
+// same class.
+const rowFades = stylex.create({
+  right: { maskImage: "linear-gradient(to left, transparent, black 32px)" },
 });

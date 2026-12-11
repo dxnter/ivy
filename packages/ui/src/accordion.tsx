@@ -45,6 +45,10 @@ export interface AccordionItemProps {
   title: ReactNode;
   /** What the row shows once open. */
   children: ReactNode;
+  /**
+   * Keeps the row from opening or closing, and draws its heading quieter,
+   * with no hover or press.
+   */
   disabled?: boolean;
   xstyle?: stylex.StyleXStyles;
 }

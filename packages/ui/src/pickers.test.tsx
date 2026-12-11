@@ -33,6 +33,19 @@ const type = async (input: HTMLElement, text: string) => {
 const optionNames = () =>
   screen.queryAllByRole("option").map((o) => o.textContent);
 
+// Tries every way a person opens a list, then lets Base UI settle.
+const tryToOpen = async (element: HTMLElement) => {
+  fireEvent.focus(element);
+  fireEvent.click(element);
+  fireEvent.keyDown(element, { key: "ArrowDown" });
+  fireEvent.keyDown(element, { key: "Enter" });
+  await act(async () => {
+    await new Promise((resolve) => {
+      setTimeout(resolve, 10);
+    });
+  });
+};
+
 describe("Combobox", () => {
   it("is named by its field and shows a default value's label", () => {
     render(
@@ -42,6 +55,16 @@ describe("Combobox", () => {
     );
     const input = screen.getByRole("combobox", { name: "Owner" });
     expect((input as HTMLInputElement).value).toBe("Theo Brandt");
+  });
+
+  it("names its open button for what it does, not by the field", () => {
+    render(
+      <Field label="Owner">
+        <Combobox items={people} />
+      </Field>,
+    );
+    expect(screen.getByRole("button", { name: "Show options" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Owner" })).toBeNull();
   });
 
   it("filters by label and by keyword", async () => {
@@ -126,6 +149,54 @@ describe("Combobox", () => {
     expect(optionNames()).toHaveLength(4);
   });
 
+  it("shows its value but does not open when read-only", async () => {
+    render(
+      <Combobox
+        items={people}
+        defaultValue="theo"
+        aria-label="Owner"
+        readOnly
+      />,
+    );
+    const input = screen.getByRole("combobox", { name: "Owner" });
+    expect((input as HTMLInputElement).value).toBe("Theo Brandt");
+    await tryToOpen(input);
+    await tryToOpen(screen.getByRole("button", { name: "Show options" }));
+    expect(screen.queryByRole("listbox")).toBeNull();
+    expect(input.getAttribute("aria-expanded")).not.toBe("true");
+    expect(screen.queryByRole("button", { name: "Clear" })).toBeNull();
+  });
+
+  it("does not open its popup when read-only with the search inside", async () => {
+    render(
+      <Field label="Owner">
+        <Combobox items={people} defaultValue="theo" searchInPopup readOnly />
+      </Field>,
+    );
+    const trigger = screen.getByRole("combobox", { name: "Owner" });
+    expect(trigger.textContent).toContain("Theo Brandt");
+    await tryToOpen(trigger);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.queryByRole("listbox")).toBeNull();
+  });
+
+  it("keeps its chips, without remove buttons, when read-only", () => {
+    render(
+      <Combobox
+        multiple
+        items={people}
+        defaultValue={["mara", "kofi"]}
+        aria-label="Reviewers"
+        readOnly
+      />,
+    );
+    expect(screen.getByText("Mara Quill")).toBeTruthy();
+    expect(
+      screen.queryByRole("button", { name: "Remove Mara Quill" }),
+    ).toBeNull();
+    expect(screen.queryByRole("button", { name: "Clear all" })).toBeNull();
+  });
+
   it("announces loading", async () => {
     render(<Combobox items={[]} aria-label="Owner" loading filter={null} />);
     await type(screen.getByRole("combobox", { name: "Owner" }), "a");
@@ -149,6 +220,25 @@ describe("Autocomplete", () => {
     await type(input, "eer");
     expect(optionNames()).toEqual(["Engineer"]);
     expect(onValueChange).toHaveBeenLastCalledWith("eer");
+  });
+
+  it("shows its text but does not open when read-only", async () => {
+    render(
+      <Field label="Job title">
+        <Autocomplete
+          items={["Designer", "Engineer", "Analyst"]}
+          defaultValue="Engineer"
+          openOnInputClick
+          readOnly
+        />
+      </Field>,
+    );
+    const input = screen.getByRole("combobox", { name: "Job title" });
+    expect((input as HTMLInputElement).value).toBe("Engineer");
+    await tryToOpen(input);
+    expect(screen.queryByRole("listbox")).toBeNull();
+    expect(input.getAttribute("aria-expanded")).not.toBe("true");
+    expect(screen.queryByRole("button", { name: "Clear" })).toBeNull();
   });
 
   it("reports the option picked", async () => {

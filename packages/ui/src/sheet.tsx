@@ -29,14 +29,17 @@ export interface SheetProps extends Pick<
   /** The element that opens the sheet. */
   trigger?: ReactElement;
   /**
-   * The edge it slides from. `right`, the default, holds details, filters or
-   * a form beside the page; on a screen under 640px wide it comes up from the
-   * bottom instead, as a phone's sheets do, and is dragged down to close.
-   * `left` holds navigation and stays at the left. `bottom` is always a
-   * bottom sheet.
+   * The edge it slides from. `right` holds details, filters or a form beside
+   * the page; on a screen under 640px wide it comes up from the bottom instead,
+   * as a phone's sheets do, and is dragged down to close. `left` holds
+   * navigation and stays at the left. `bottom` is always a bottom sheet.
+   * @default "right"
    */
   side?: "right" | "left" | "bottom";
-  /** Width for a side sheet: 320px, 400px or 560px. */
+  /**
+   * Width for a side sheet: 320px, 400px or 560px.
+   * @default "md"
+   */
   size?: "sm" | "md" | "lg";
   /**
    * An image or video across the top, above the title, such as a cover over
@@ -45,13 +48,29 @@ export interface SheetProps extends Pick<
    * button, and a bottom sheet's handle, sit over it.
    */
   media?: ReactNode;
-  /** The media's width over its height. Defaults to 16 / 9. */
+  /**
+   * The media's width over its height.
+   * @default 16 / 9
+   */
   mediaRatio?: number;
+  /**
+   * Names the sheet. Required: a sheet without a name is announced as
+   * nothing. `hideTitle` hides it while keeping the name.
+   */
   title: ReactNode;
+  /** A sentence or two under the title, read when the sheet opens. */
   description?: ReactNode;
+  /**
+   * The buttons at the bottom, kept below the content as it scrolls. Toasts
+   * keep clear of it.
+   */
   footer?: ReactNode;
+  /** @default true */
   closeButton?: boolean;
-  /** Closes on a click outside. Escape and a swipe always close. */
+  /**
+   * Closes on a click outside. Escape and a swipe always close.
+   * @default true
+   */
   dismissible?: boolean;
   /** Hides the title visually while keeping it as the sheet's name. */
   hideTitle?: boolean;

@@ -215,7 +215,6 @@ const categories = {
     "smartphone",
     "tablet",
     "tv",
-    "printer",
     "server",
     "database",
     "hard-drive",
@@ -265,7 +264,7 @@ const categories = {
     "cctv",
     "armchair",
   ],
-  Work: ["briefcase", "graduation-cap", "flask-conical", "wrench", "lightbulb"],
+  Work: ["briefcase", "graduation-cap", "flask-conical", "wrench"],
 } satisfies Record<string, ReadonlyArray<string>>;
 
 // Glyphs that point along the reading direction, mirrored in right-to-left.

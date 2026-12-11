@@ -57,22 +57,27 @@ export interface CardProps extends Omit<
   "className" | "style"
 > {
   /**
-   * The element: `article` for a record that stands on its own, `li` in a
-   * list of cards, `section` for a part of a page. Defaults to `div`. An
-   * article or a section is named by its CardHeader's title.
+   * The element: `article` for a record that stands on its own, `li` in a list
+   * of cards, `section` for a part of a page. An article or a section is named
+   * by its CardHeader's title.
+   * @default "div"
    */
   as?: "div" | "article" | "section" | "li";
   /**
-   * `outline`, the default, is a raised surface with an edge; `raised`
-   * lifts it with a shadow; `sunken` sets it into the page, for a group
-   * inside another card.
+   * `outline` is a raised surface with an edge; `raised` lifts it with a
+   * shadow; `sunken` sets it into the page, for a group inside another card.
+   * @default "outline"
    */
   variant?: "outline" | "raised" | "sunken";
-  /** Padding of every part. sm 12, md 16, lg 24. Defaults to md. */
+  /**
+   * Padding of every part. sm 12, md 16, lg 24.
+   * @default "md"
+   */
   padding?: Padding;
   /**
-   * `horizontal` puts CardMedia at the start, spanning the card's height,
-   * as a list of items with thumbnails does. Defaults to vertical.
+   * `horizontal` puts CardMedia at the start, spanning the card's height, as a
+   * list of items with thumbnails does.
+   * @default "vertical"
    */
   orientation?: "vertical" | "horizontal";
   /**
@@ -83,8 +88,10 @@ export interface CardProps extends Omit<
   /** Dims the card and leaves its CardLink inert. */
   disabled?: boolean;
   /**
-   * Under 640px wide, squares the corners and drops the side edges, for a
-   * card that runs edge to edge across a phone with no gutter.
+   * Squares the corners and drops the side edges while the AppShell it is
+   * in is under 640px wide, or the window outside a shell, for a card that
+   * runs edge to edge across a phone with no gutter. Like the shell, it
+   * goes by the shell's width, so a shell in a narrow panel bleeds too.
    */
   bleed?: boolean;
   xstyle?: stylex.StyleXStyles;
@@ -166,7 +173,10 @@ export interface CardHeaderProps extends Omit<
 > {
   /** The card's name. Put a CardLink here when the card opens something. */
   title: ReactNode;
-  /** The title's heading level. Defaults to 3. Keep it the same across a set of cards. */
+  /**
+   * The title's heading level. Keep it the same across a set of cards.
+   * @default 3
+   */
   level?: 2 | 3 | 4 | 5 | 6;
   /** A line under the title. */
   description?: ReactNode;
@@ -215,6 +225,7 @@ export interface CardLinkProps extends Omit<
   ComponentProps<"a">,
   "className" | "style" | "href"
 > {
+  /** Where the card leads. Left off while the card is disabled. */
   href: string;
   /** Draws this link in place of the LinkProvider's. */
   renderLink?: RenderLink;
@@ -264,11 +275,15 @@ export interface CardMediaProps {
   /** An Image, or any picture or artwork. It fills the frame. */
   children: ReactNode;
   /**
-   * Width over height on a vertical card, such as `16 / 9`, the default.
-   * A horizontal card's media fills the card's height instead.
+   * Width over height on a vertical card, such as `16 / 9`. A horizontal card's
+   * media fills the card's height instead.
+   * @default "16 / 9"
    */
   aspectRatio?: number | `${number} / ${number}`;
-  /** The media's width on a horizontal card, in pixels. Defaults to 112. */
+  /**
+   * The media's width on a horizontal card, in pixels.
+   * @default 112
+   */
   width?: number;
   /**
    * Sets the media inside the card's padding with its own corners, rather
@@ -331,6 +346,7 @@ export interface CardBodyProps extends Omit<
   "className" | "style"
 > {
   xstyle?: stylex.StyleXStyles;
+  /** The card's content, in small secondary text unless it sets its own. */
   children: ReactNode;
 }
 
@@ -350,9 +366,13 @@ export interface CardFooterProps extends Omit<
 > {
   /** A line above the footer. */
   divider?: boolean;
-  /** Where the footer's items sit. Defaults to `end`, as a dialog's buttons do. */
+  /**
+   * Where the footer's items sit. `end` lines them up as a dialog's buttons do.
+   * @default "end"
+   */
   justify?: "start" | "end" | "between";
   xstyle?: stylex.StyleXStyles;
+  /** Buttons, or a line such as a total, in a row that wraps. */
   children: ReactNode;
 }
 
@@ -384,6 +404,9 @@ export function CardFooter({
 }
 
 const pad = { sm: 12, md: 16, lg: 24 } as const;
+
+const narrowShell = "@container ivy-shell (max-width: 639px)";
+const narrowWindow = "@media (max-width: 639px)";
 
 const s = stylex.create({
   card: {
@@ -430,10 +453,19 @@ const s = stylex.create({
     outlineColor: color.focus,
     outlineOffset: 2,
   },
+  // Narrow by the shell's own width, as the shell decides its phone layout;
+  // outside a shell the container query matches nothing, and the window's
+  // width decides. Inside one the window is never the narrower.
   bleed: {
-    "@media (max-width: 639px)": {
-      borderRadius: 0,
-      borderInlineWidth: 0,
+    borderRadius: {
+      default: radius.card,
+      [narrowWindow]: 0,
+      [narrowShell]: 0,
+    },
+    borderInlineWidth: {
+      default: null,
+      [narrowWindow]: 0,
+      [narrowShell]: 0,
     },
   },
   part: { minWidth: 0 },

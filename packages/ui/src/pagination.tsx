@@ -78,15 +78,25 @@ export function pageRange(
 export interface PaginationOptions {
   /** How many items there are in all. */
   count: number;
-  /** Items on a page. Defaults to 20. */
+  /**
+   * Items on a page.
+   * @default 20
+   */
   pageSize?: number;
   /** The page shown, from 1, to control it. */
   page?: number;
+  /** @default 1 */
   defaultPage?: number;
   onPageChange?: (page: number) => void;
-  /** Pages either side of the current one. Defaults to 1. */
+  /**
+   * Pages either side of the current one.
+   * @default 1
+   */
   siblings?: number;
-  /** Pages always shown at each end. Defaults to 1. */
+  /**
+   * Pages always shown at each end.
+   * @default 1
+   */
   boundaries?: number;
 }
 
@@ -151,9 +161,14 @@ export function usePagination({
 }
 
 export interface PaginationLabels {
-  /** Names the navigation. Defaults to "Pagination". */
+  /**
+   * Names the navigation.
+   * @default "Pagination"
+   */
   nav?: string;
+  /** @default "Previous" */
   previous?: string;
+  /** @default "Next" */
   next?: string;
   /** A page button's name. Defaults to "Page 3". */
   page?: (page: number) => string;
@@ -161,7 +176,10 @@ export interface PaginationLabels {
   pageOf?: (page: number, pageCount: number) => string;
   /** The summary. Defaults to "21–40 of 312". */
   summary?: (start: number, end: number, count: number) => string;
-  /** Names the page size select. Defaults to "Rows per page". */
+  /**
+   * Names the page size select.
+   * @default "Rows per page"
+   */
   pageSize?: string;
 }
 
@@ -173,6 +191,7 @@ export interface PaginationProps extends Omit<PaginationOptions, "count"> {
    * narrow container; `compact` shows "Page 3 of 12" between the arrows;
    * `cursor` shows only the arrows, for an API that pages by cursor and
    * knows only whether there is more.
+   * @default "numbers"
    */
   variant?: "numbers" | "compact" | "cursor";
   /** Cursor pagination: whether there is a page before. */
@@ -197,6 +216,7 @@ export interface PaginationProps extends Omit<PaginationOptions, "count"> {
   pageSizeOptions?: ReadonlyArray<number>;
   /** Called with the new size; the page goes back to 1. */
   onPageSizeChange?: (pageSize: number) => void;
+  /** @default "md" */
   size?: "sm" | "md";
   labels?: PaginationLabels;
   /** How numbers are written. Defaults to the browser's language. */

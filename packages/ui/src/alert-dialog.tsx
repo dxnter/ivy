@@ -29,8 +29,12 @@ export interface AlertDialogProps extends Pick<
   description: ReactNode;
   /** The confirm button's label: a verb for the action, such as "Delete". */
   confirmLabel: string;
+  /** @default "Cancel" */
   cancelLabel?: string;
-  /** `danger` for an action that destroys or cannot be undone. */
+  /**
+   * `danger` for an action that destroys or cannot be undone.
+   * @default "default"
+   */
   tone?: "default" | "danger";
   /**
    * Runs the action. Return a promise to keep the dialog open with the

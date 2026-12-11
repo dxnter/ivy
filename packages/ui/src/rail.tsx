@@ -32,21 +32,32 @@ export interface RailProps {
   label: string;
   /** Each child is one item. */
   children: ReactNode;
-  /** The space between items: sm 8, md 12, lg 16. Defaults to md. */
+  /**
+   * The space between items: sm 8, md 12, lg 16.
+   * @default "md"
+   */
   gap?: "sm" | "md" | "lg";
   /**
    * How far the rail reaches past its container on both sides, usually the
    * page's gutter. The first item stays in line with the content above while
    * the row scrolls out to the screen's edge.
+   * @default 0
    */
   bleed?: number | string;
-  /** Snaps each item to the start. Defaults to on. */
+  /**
+   * Snaps each item to the start.
+   * @default true
+   */
   snap?: boolean;
-  /** Previous and next buttons for a fine pointer. Defaults to on. */
+  /**
+   * Previous and next buttons for a fine pointer.
+   * @default true
+   */
   controls?: boolean;
   /**
    * Raises the buttons by this many pixels from the middle, to center them on
    * artwork with a caption below it.
+   * @default 0
    */
   controlOffset?: number;
   /** The previous button's name. Defaults to "Previous in {label}". */

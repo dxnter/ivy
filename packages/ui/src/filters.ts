@@ -17,7 +17,7 @@ export interface FilterField {
   id: string;
   label: string;
   icon?: IconSlot;
-  /** Defaults to options. */
+  /** @default "options" */
   type?: FilterFieldType;
   /** The values to choose from, for an options field. */
   options?: ReadonlyArray<Option>;
