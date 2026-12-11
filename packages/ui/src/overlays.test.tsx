@@ -13,6 +13,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AlertDialog } from "./alert-dialog.tsx";
 import { Button, IconButton } from "./button.tsx";
 import { type Box, clearance } from "./clearance.ts";
+import {
+  type Command,
+  CommandPalette,
+  CommandProvider,
+  matchText,
+  useCommandPalette,
+  useRegisterCommands,
+} from "./command-palette.tsx";
 import { useConfirm } from "./confirm.tsx";
 import { CopyField } from "./copy-field.tsx";
 import { Dialog, DialogClose } from "./dialog.tsx";
@@ -29,6 +37,13 @@ import {
 import { Popover } from "./popover.tsx";
 import { Select } from "./select.tsx";
 import { Sheet, sheetDim } from "./sheet.tsx";
+import {
+  ariaShortcut,
+  formatShortcut,
+  isApplePlatform,
+  matchShortcut,
+  useShortcut,
+} from "./shortcut.ts";
 import { TabBar as PhoneTabBar } from "./tab-bar.tsx";
 import { type ToastOptions, ToastProvider, useToast } from "./toast.tsx";
 import { Tooltip } from "./tooltip.tsx";
@@ -1114,5 +1129,286 @@ describe("CopyField", () => {
       url: "https://example.test/a",
     });
     Reflect.deleteProperty(navigator, "share");
+  });
+});
+
+function SlashShortcut({ handler }: { handler: () => void }) {
+  useShortcut("/", handler);
+  return <input aria-label="Note" />;
+}
+
+function PageCommands({ commands }: { commands: readonly Command[] }) {
+  useRegisterCommands(commands);
+  const palette = useCommandPalette();
+  return <Button onClick={palette.toggle}>Commands</Button>;
+}
+
+describe("matchText", () => {
+  const score = (query: string, text: string) =>
+    matchText(query, text)?.score ?? -1;
+
+  it("ranks exact, prefix, word start, initials, inside, then scattered", () => {
+    const ranked = [
+      score("plan", "Plan"),
+      score("plan", "Planner"),
+      score("plan", "Open the planner"),
+      score("tp", "Open the planner"),
+      score("lan", "Open the planner"),
+      score("opr", "Open the planner"),
+    ];
+    expect([...ranked].sort((a, b) => b - a)).toEqual(ranked);
+    expect(new Set(ranked).size).toBe(ranked.length);
+  });
+
+  it("says where it matched, for highlighting", () => {
+    expect(matchText("pl", "Open planner")?.ranges).toEqual([[5, 7]]);
+    expect(matchText("np", "New project")?.ranges).toEqual([
+      [0, 1],
+      [4, 5],
+    ]);
+  });
+
+  it("finds nothing when a letter is missing or out of order", () => {
+    expect(matchText("xyz", "Open planner")).toBeNull();
+    expect(matchText("rp", "Open planner")).toBeNull();
+  });
+
+  it("treats regular expression characters as text", () => {
+    expect(matchText("c++", "Learn c++ basics")).not.toBeNull();
+  });
+});
+
+describe("shortcuts", () => {
+  const press = (init: Partial<KeyboardEvent>) => ({
+    key: "",
+    code: "",
+    ctrlKey: false,
+    metaKey: false,
+    altKey: false,
+    shiftKey: false,
+    ...init,
+  });
+
+  it("writes keys the way each platform does", () => {
+    expect(formatShortcut("$mod+K", true)).toEqual(["⌘", "K"]);
+    expect(formatShortcut("$mod+K", false)).toEqual(["Ctrl", "K"]);
+    expect(formatShortcut("shift+Enter", true)).toEqual(["⇧", "↵"]);
+    expect(ariaShortcut("$mod+K", true)).toBe("Meta+K");
+    expect(ariaShortcut("$mod+shift+P", false)).toBe("Control+Shift+P");
+  });
+
+  it("matches the modifiers exactly", () => {
+    expect(
+      matchShortcut(press({ key: "k", code: "KeyK", ctrlKey: true }), "ctrl+K"),
+    ).toBe(true);
+    expect(
+      matchShortcut(
+        press({ key: "k", code: "KeyK", ctrlKey: true, altKey: true }),
+        "ctrl+K",
+      ),
+    ).toBe(false);
+    expect(matchShortcut(press({ key: "k", code: "KeyK" }), "ctrl+K")).toBe(
+      false,
+    );
+  });
+
+  it("reads a letter by its key position, which Option does not change", () => {
+    expect(
+      matchShortcut(
+        press({ key: "˚", code: "KeyK", ctrlKey: true, altKey: true }),
+        "ctrl+alt+K",
+      ),
+    ).toBe(true);
+  });
+
+  it("matches a shifted symbol by the character it types", () => {
+    expect(
+      matchShortcut(
+        press({ key: "?", code: "Slash", shiftKey: true }),
+        "shift+?",
+      ),
+    ).toBe(true);
+    expect(matchShortcut(press({ key: "/", code: "Slash" }), "/")).toBe(true);
+  });
+
+  it("leaves a key without a modifier to the field being typed in", () => {
+    const handler = vi.fn();
+    render(<SlashShortcut handler={handler} />);
+    fireEvent.keyDown(screen.getByRole("textbox"), { key: "/", code: "Slash" });
+    expect(handler).not.toHaveBeenCalled();
+    fireEvent.keyDown(document.body, { key: "/", code: "Slash" });
+    expect(handler).toHaveBeenCalledTimes(1);
+  });
+});
+
+const modK = () =>
+  fireEvent.keyDown(document.body, {
+    key: "k",
+    code: "KeyK",
+    metaKey: isApplePlatform(),
+    ctrlKey: !isApplePlatform(),
+  });
+
+const paletteCommands = (spy: (id: string) => void): Command[] => [
+  {
+    id: "new",
+    label: "New project",
+    section: "Create",
+    perform: () => spy("new"),
+  },
+  {
+    id: "invite",
+    label: "Invite member",
+    section: "Create",
+    perform: () => spy("invite"),
+  },
+  { id: "theme", label: "Change theme", section: "Settings" },
+  { id: "dark", label: "Dark", parent: "theme", perform: () => spy("dark") },
+  { id: "light", label: "Light", parent: "theme", perform: () => spy("light") },
+  { id: "off", label: "Archive project", section: "Settings", disabled: true },
+];
+
+const paletteOptions = () =>
+  screen.queryAllByRole("option").map((o) => o.textContent);
+
+describe("CommandPalette", () => {
+  it("opens with $mod+K, named, with the search focused", async () => {
+    render(<CommandPalette commands={paletteCommands(vi.fn())} />);
+    modK();
+    const dialog = await screen.findByRole("dialog", {
+      name: "Command palette",
+    });
+    const input = within(dialog).getByRole("combobox", {
+      name: "Search commands",
+    });
+    await waitFor(() => expect(document.activeElement).toBe(input));
+    expect(within(dialog).getByRole("group", { name: "Create" })).toBeTruthy();
+  });
+
+  it("lists the top page, then finds commands on any page as you type", async () => {
+    render(<CommandPalette commands={paletteCommands(vi.fn())} open />);
+    const input = await screen.findByRole("combobox", {
+      name: "Search commands",
+    });
+    expect(paletteOptions()).toEqual([
+      "New project",
+      "Invite member",
+      "Change theme",
+      "Archive project",
+    ]);
+    fireEvent.change(input, { target: { value: "dark" } });
+    await waitFor(() =>
+      expect(paletteOptions()).toEqual(["Change theme › Dark"]),
+    );
+    expect(
+      screen.getAllByRole("status").map((status) => status.textContent),
+    ).toContain("1 result");
+  });
+
+  it("runs the highlighted command with Enter and closes", async () => {
+    const spy = vi.fn();
+    const onOpenChange = vi.fn();
+    render(
+      <CommandPalette
+        commands={paletteCommands(spy)}
+        onOpenChange={onOpenChange}
+      />,
+    );
+    modK();
+    const input = await screen.findByRole("combobox", {
+      name: "Search commands",
+    });
+    fireEvent.change(input, { target: { value: "invite" } });
+    await waitFor(() => expect(paletteOptions()).toEqual(["Invite member"]));
+    fireEvent.keyDown(input, { key: "Enter" });
+    expect(spy).toHaveBeenCalledWith("invite");
+    expect(onOpenChange).toHaveBeenLastCalledWith(false);
+  });
+
+  it("opens a page of more commands, and Backspace goes back", async () => {
+    render(<CommandPalette commands={paletteCommands(vi.fn())} open />);
+    await screen.findByRole("combobox", { name: "Search commands" });
+    fireEvent.click(screen.getByRole("option", { name: "Change theme" }));
+    const pageInput = await screen.findByRole("combobox", {
+      name: "Search Change theme",
+    });
+    expect(paletteOptions()).toEqual(["Dark", "Light"]);
+    expect(
+      screen.getByRole("button", { name: "Back from Change theme" }),
+    ).toBeTruthy();
+    fireEvent.keyDown(pageInput, { key: "Backspace" });
+    await screen.findByRole("combobox", { name: "Search commands" });
+  });
+
+  it("clears the search with Escape before it goes back or closes", async () => {
+    const onOpenChange = vi.fn();
+    render(
+      <CommandPalette
+        commands={paletteCommands(vi.fn())}
+        open
+        onOpenChange={onOpenChange}
+      />,
+    );
+    fireEvent.click(
+      await screen.findByRole("option", { name: "Change theme" }),
+    );
+    const input = await screen.findByRole("combobox", {
+      name: "Search Change theme",
+    });
+    fireEvent.change(input, { target: { value: "da" } });
+    fireEvent.keyDown(input, { key: "Escape" });
+    await waitFor(() => expect((input as HTMLInputElement).value).toBe(""));
+    expect(onOpenChange).not.toHaveBeenCalled();
+    fireEvent.keyDown(input, { key: "Escape" });
+    await screen.findByRole("combobox", { name: "Search commands" });
+    expect(onOpenChange).not.toHaveBeenCalled();
+    fireEvent.keyDown(screen.getByRole("combobox"), { key: "Escape" });
+    await waitFor(() => expect(onOpenChange).toHaveBeenLastCalledWith(false));
+  });
+
+  it("does not run a disabled command", async () => {
+    render(<CommandPalette commands={paletteCommands(vi.fn())} open />);
+    const row = await screen.findByRole("option", { name: "Archive project" });
+    expect(row.getAttribute("aria-disabled")).toBe("true");
+  });
+
+  it("says when nothing matches", async () => {
+    render(<CommandPalette commands={paletteCommands(vi.fn())} open />);
+    const input = await screen.findByRole("combobox", {
+      name: "Search commands",
+    });
+    fireEvent.change(input, { target: { value: "qqq" } });
+    expect(await screen.findByText("Nothing found for “qqq”")).toBeTruthy();
+  });
+});
+
+describe("CommandProvider", () => {
+  it("gathers registered commands, opens from anywhere and binds their shortcuts", async () => {
+    const spy = vi.fn();
+    const pageCommands: Command[] = [
+      {
+        id: "save",
+        label: "Save draft",
+        shortcut: "$mod+S",
+        perform: () => spy("save"),
+      },
+    ];
+    render(
+      <CommandProvider>
+        <PageCommands commands={pageCommands} />
+        <CommandPalette />
+      </CommandProvider>,
+    );
+    fireEvent.keyDown(document.body, {
+      key: "s",
+      code: "KeyS",
+      metaKey: isApplePlatform(),
+      ctrlKey: !isApplePlatform(),
+    });
+    expect(spy).toHaveBeenCalledWith("save");
+    fireEvent.click(screen.getByRole("button", { name: "Commands" }));
+    expect(
+      await screen.findByRole("option", { name: "Save draft" }),
+    ).toBeTruthy();
   });
 });

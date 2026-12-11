@@ -225,6 +225,15 @@ CodeField for a code read off another screen, List and ListRow for devices,
 keys and people, InlineEdit for renaming in place, useConfirm for one alert
 dialog per page, and CopyField for a link to copy or share.
 
+Files, progress, finding and page structure
+([0024](decisions/0024-files-progress-finding-and-page-structure.md)):
+FileInput, FileTrigger, DropZone and FileList with an upload queue;
+StageStepper and NextAction; Pagination; CommandPalette and FilterBar, whose
+state round-trips through the URL; Link, Separator, Section, Card and Image;
+SplitView for a list beside its detail, stacking on narrow containers; and
+Masked values behind a PrivacyProvider, replaced rather than blurred. Where an
+app may want to draw its own, a hook comes without the look.
+
 ### Overlays
 
 Decided in [0014](decisions/0014-toast-durations-and-layering.md): toasts leave

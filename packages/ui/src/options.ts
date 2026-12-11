@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import type { IconDefinition } from "./icon.tsx";
 
 // The option data that Select, Combobox and Autocomplete share. Values are
 // plain strings or numbers, so forms submit them and apps store them as ids.
@@ -10,8 +11,11 @@ export interface Option<V extends OptionValue = string> {
   label: string;
   /** A second line under the label. */
   description?: string;
-  /** Shown before the label, such as an avatar or a status dot. */
-  icon?: ReactNode;
+  /**
+   * Shown before the label: an icon from the set, or an element such as an
+   * avatar or a status dot. Draw it in a row of your own with `optionIcon`.
+   */
+  icon?: IconDefinition | ReactNode;
   disabled?: boolean;
   /** Other words that should find this option when typed, such as aliases. */
   keywords?: readonly string[];

@@ -3,9 +3,9 @@
 import { Button as BaseButton } from "@base-ui/react";
 import * as stylex from "@stylexjs/stylex";
 import type { ComponentProps, MouseEvent, ReactNode } from "react";
-import type { RenderLink } from "./app-shell.tsx";
 import { focus } from "./focus.ts";
 import { type IconSize, type IconSlot, renderIcon } from "./icon.tsx";
+import { type RenderLink, useRenderLink } from "./link.tsx";
 import { media } from "./media.stylex.ts";
 import { Spinner } from "./spinner.tsx";
 import { color, radius, size, text } from "./tokens.stylex.ts";
@@ -75,14 +75,13 @@ export interface ButtonAsLinkProps extends ButtonLook, AnchorProps {
   href: string;
   /**
    * Draws the link, as AppShell's `renderLink` does: pass your router's link
-   * to navigate without reloading. Defaults to a plain `<a>`.
+   * to navigate without reloading. Defaults to the nearest LinkProvider's,
+   * else a plain `<a>`.
    */
   renderLink?: RenderLink;
 }
 
 export type ButtonProps = ButtonAsButtonProps | ButtonAsLinkProps;
-
-const plainLink: RenderLink = (props) => <a {...props} />;
 
 const blockClick = (event: MouseEvent) => event.preventDefault();
 
@@ -103,6 +102,7 @@ export function Button(props: ButtonProps) {
     children,
     ...rest
   } = props;
+  const drawLink = useRenderLink(rest.renderLink);
   const inert = disabled || loading;
   const look = stylex.props(
     s.base,
@@ -133,12 +133,12 @@ export function Button(props: ButtonProps) {
   if (rest.href !== undefined) {
     const {
       href,
-      renderLink = plainLink,
+      renderLink: _own,
       onClick,
       tabIndex,
       ...anchor
     } = rest as Omit<ButtonAsLinkProps, keyof ButtonLook>;
-    return renderLink({
+    return drawLink({
       ...anchor,
       // A link without an address cannot be followed or focused; the role
       // keeps it announced as a link, and aria-disabled says why it is inert.

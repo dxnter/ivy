@@ -54,6 +54,11 @@ export interface ListRowProps {
   onPress?: () => void;
   /** Names the row's button, when the title alone does not say enough. */
   pressLabel?: string;
+  /**
+   * Marks the row as the one open beside the list, as in a SplitView: it
+   * stays tinted, and its button says it is current.
+   */
+  current?: boolean;
   xstyle?: stylex.StyleXStyles;
 }
 
@@ -73,6 +78,7 @@ export function ListRow({
   actions,
   onPress,
   pressLabel,
+  current = false,
   xstyle,
 }: ListRowProps) {
   // The row draws the ring for its button, which is only as big as the
@@ -100,6 +106,7 @@ export function ListRow({
         s.row,
         start == null && s.noLead,
         pressable && s.pressable,
+        current && s.current,
         ring && s.ring,
         xstyle,
       )}
@@ -115,6 +122,7 @@ export function ListRow({
             type="button"
             onClick={onPress}
             {...(pressLabel === undefined ? {} : { "aria-label": pressLabel })}
+            {...(current ? { "aria-current": "true" as const } : {})}
             onFocus={(event) =>
               setRing(event.currentTarget.matches(":focus-visible"))
             }
@@ -206,6 +214,12 @@ const s = stylex.create({
     paddingInline: 8,
     borderRadius: 8,
     backgroundSize: "calc(100% - 16px) 1px",
+  },
+  current: {
+    backgroundColor: {
+      default: color.surfaceSelected,
+      ":hover": { default: null, [media.hover]: color.surfaceSelected },
+    },
   },
   ring: {
     outlineStyle: "solid",

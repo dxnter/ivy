@@ -26,7 +26,7 @@ import {
   iconX,
 } from "./icon-set.ts";
 import { media } from "./media.stylex.ts";
-import { OptionContent } from "./option-content.tsx";
+import { OptionContent, optionIcon } from "./option-content.tsx";
 import {
   flatten,
   isGrouped,
@@ -479,7 +479,9 @@ export function Combobox<V extends OptionValue = string>(
                   {...stylex.props(s.chip)}
                 >
                   {option.icon != null && (
-                    <span {...stylex.props(s.chipIcon)}>{option.icon}</span>
+                    <span {...stylex.props(s.chipIcon)}>
+                      {optionIcon(option.icon, "sm")}
+                    </span>
                   )}
                   <span {...stylex.props(s.chipLabel)}>{option.label}</span>
                   <BaseCombobox.ChipRemove
@@ -527,6 +529,10 @@ export function Combobox<V extends OptionValue = string>(
           {...stylex.props(popup.positioner)}
         >
           <BaseCombobox.Popup
+            // With the search inside, the popup is a dialog: name it.
+            {...(searchInPopup
+              ? { "aria-label": ariaLabel ?? searchPlaceholder ?? "Options" }
+              : {})}
             className={(state) => surface(state).className}
             style={(state) => surface(state).style}
           >
@@ -534,6 +540,7 @@ export function Combobox<V extends OptionValue = string>(
               <div {...stylex.props(s.search)}>
                 <Icon icon={iconSearch} xstyle={s.searchIcon} />
                 <BaseCombobox.Input
+                  aria-label={searchPlaceholder ?? "Search"}
                   placeholder={searchPlaceholder}
                   {...stylex.props(control.bareInput)}
                 />

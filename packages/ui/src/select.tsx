@@ -13,7 +13,7 @@ import {
   iconChevronUp,
 } from "./icon-set.ts";
 import { media } from "./media.stylex.ts";
-import { OptionContent } from "./option-content.tsx";
+import { OptionContent, optionIcon } from "./option-content.tsx";
 import {
   flatten,
   isGrouped,
@@ -181,7 +181,9 @@ export function Select<V extends OptionValue = string>(props: SelectProps<V>) {
             return (
               <span {...stylex.props(s.chosen)}>
                 {others.length === 0 && first?.icon != null && (
-                  <span {...stylex.props(s.chosenIcon)}>{first.icon}</span>
+                  <span {...stylex.props(s.chosenIcon)}>
+                    {optionIcon(first.icon)}
+                  </span>
                 )}
                 <span {...stylex.props(s.value)}>
                   {others.length === 0

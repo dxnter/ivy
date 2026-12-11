@@ -2,7 +2,6 @@
 
 import * as stylex from "@stylexjs/stylex";
 import {
-  type ComponentProps,
   isValidElement,
   type ReactNode,
   useEffect,
@@ -17,6 +16,7 @@ import { focus } from "./focus.ts";
 import { type IconSlot, renderIcon } from "./icon.tsx";
 import { iconMenu } from "./icon-set.ts";
 import { useInstalledZoomLock, useThemeColor } from "./installed.ts";
+import { type RenderLink, useRenderLink } from "./link.tsx";
 import { media } from "./media.stylex.ts";
 import { Sheet } from "./sheet.tsx";
 import { createLayerStack, LayerStackContext } from "./stack-page.tsx";
@@ -88,10 +88,7 @@ const isShellBrand = (brand: ReactNode | ShellBrand): brand is ShellBrand =>
   "mark" in brand &&
   "name" in brand;
 
-/** Renders a link. Pass your router's link to navigate without reloading. */
-export type RenderLink = (props: ComponentProps<"a">) => ReactNode;
-
-const plainLink: RenderLink = (props) => <a {...props} />;
+export type { RenderLink };
 
 export interface AppShellProps {
   /**
@@ -109,6 +106,10 @@ export interface AppShellProps {
   sidebarFooter?: ReactNode;
   /** Names the navigation landmark. */
   navLabel?: string;
+  /**
+   * Draws the shell's links. Defaults to the nearest LinkProvider's, else a
+   * plain `<a>`.
+   */
   renderLink?: RenderLink;
   /**
    * Where navigation goes on a narrow shell: `sheet` behind a menu button,
@@ -143,13 +144,14 @@ export function AppShell({
   actions,
   sidebarFooter,
   navLabel = "Main",
-  renderLink = plainLink,
+  renderLink: ownRenderLink,
   phoneNav = "sheet",
   phoneHeader = "bar",
   fullHeight = true,
   xstyle,
   children,
 }: AppShellProps) {
+  const renderLink = useRenderLink(ownRenderLink);
   const [open, setOpen] = useState(false);
   const sidebar = layout === "sidebar";
   const tabs = phoneNav === "tabs";

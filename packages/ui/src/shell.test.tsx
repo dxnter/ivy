@@ -33,6 +33,7 @@ import { PageHeader } from "./page-header.tsx";
 import { haptic, type PointerKind, useLongPress } from "./press.ts";
 import { PullStretch } from "./pull-stretch.tsx";
 import { Rail } from "./rail.tsx";
+import { SplitView } from "./split-view.tsx";
 import { StackPage } from "./stack-page.tsx";
 import { ThemeScope } from "./theme-scope.tsx";
 
@@ -1045,5 +1046,115 @@ describe("Rail", () => {
       </Rail>,
     );
     expect(container.querySelectorAll("button").length).toBe(0);
+  });
+});
+
+/** Makes every element measure `width` wide, as a SplitView reads it. */
+function containerWidth(width: number) {
+  return vi
+    .spyOn(HTMLElement.prototype, "getBoundingClientRect")
+    .mockReturnValue({
+      width,
+      height: 600,
+      top: 0,
+      left: 0,
+      right: width,
+      bottom: 600,
+      x: 0,
+      y: 0,
+      toJSON: () => ({}),
+    } as DOMRect);
+}
+
+function Inbox({ stacked = false }: { stacked?: boolean }) {
+  const [open, setOpen] = useState<string | null>(null);
+  return (
+    <SplitView
+      listLabel="Messages"
+      detailLabel="Message"
+      collapsible
+      detailOpen={open !== null}
+      onBack={() => setOpen(null)}
+      stackBelow={stacked ? 2000 : 640}
+      list={
+        <ul>
+          {["Quarterly plan", "Offsite agenda"].map((subject) => (
+            <li key={subject}>
+              <button type="button" onClick={() => setOpen(subject)}>
+                {subject}
+              </button>
+            </li>
+          ))}
+        </ul>
+      }
+      detail={<h2>{open ?? "Nothing open"}</h2>}
+    />
+  );
+}
+
+describe("SplitView", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it("puts a focusable splitter between the panes, sized in percent", () => {
+    containerWidth(1000);
+    render(<Inbox />);
+    const splitter = screen.getByRole("separator", { name: "Resize list" });
+    expect(splitter.tabIndex).toBe(0);
+    expect(splitter.getAttribute("aria-orientation")).toBe("vertical");
+    expect(splitter.getAttribute("aria-valuenow")).toBe("32");
+    expect(splitter.getAttribute("aria-valuemin")).toBe("0");
+    expect(splitter.getAttribute("aria-valuemax")).toBe("56");
+    const list = screen.getByRole("region", { name: "Messages" });
+    expect(splitter.getAttribute("aria-controls")).toBe(list.id);
+  });
+
+  it("moves with the arrow keys, Home and End, and folds with Enter", () => {
+    containerWidth(1000);
+    render(<Inbox />);
+    const splitter = screen.getByRole("separator");
+    fireEvent.keyDown(splitter, { key: "ArrowRight" });
+    expect(splitter.getAttribute("aria-valuenow")).toBe("34");
+    fireEvent.keyDown(splitter, { key: "ArrowLeft", shiftKey: true });
+    expect(splitter.getAttribute("aria-valuenow")).toBe("27");
+    fireEvent.keyDown(splitter, { key: "End" });
+    expect(splitter.getAttribute("aria-valuenow")).toBe("56");
+    fireEvent.keyDown(splitter, { key: "Enter" });
+    expect(splitter.getAttribute("aria-valuenow")).toBe("0");
+    expect(screen.queryByRole("region", { name: "Messages" })).toBeNull();
+    fireEvent.keyDown(splitter, { key: "Enter" });
+    expect(screen.getByRole("region", { name: "Messages" })).toBeTruthy();
+  });
+
+  it("follows a drag, and folds when dragged past half the minimum", () => {
+    containerWidth(1000);
+    render(<Inbox />);
+    const splitter = screen.getByRole("separator");
+    splitter.setPointerCapture = () => {};
+    fireEvent.pointerDown(splitter, { button: 0, clientX: 320, pointerId: 1 });
+    fireEvent.pointerMove(splitter, { clientX: 400, pointerId: 1 });
+    expect(splitter.getAttribute("aria-valuenow")).toBe("40");
+    fireEvent.pointerMove(splitter, { clientX: 100, pointerId: 1 });
+    expect(splitter.getAttribute("aria-valuenow")).toBe("0");
+    fireEvent.pointerUp(splitter, { pointerId: 1 });
+  });
+
+  it("stacks in a narrow container: the list, then the detail with Back", async () => {
+    containerWidth(390);
+    render(<Inbox stacked />);
+    expect(screen.queryByRole("separator")).toBeNull();
+    expect(screen.queryByRole("region", { name: "Message" })).toBeNull();
+    const opener = screen.getByRole("button", { name: "Offsite agenda" });
+    opener.focus();
+    fireEvent.click(opener);
+    const detail = await screen.findByRole("region", { name: "Message" });
+    expect(screen.queryByRole("region", { name: "Messages" })).toBeNull();
+    await waitFor(() => expect(document.activeElement).toBe(detail));
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    await screen.findByRole("region", { name: "Messages" });
+    await waitFor(() =>
+      expect(document.activeElement).toBe(
+        screen.getByRole("button", { name: "Offsite agenda" }),
+      ),
+    );
   });
 });
