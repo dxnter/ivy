@@ -527,7 +527,7 @@ export function Combobox<V extends OptionValue = string>(
             input
           )}
           <span {...stylex.props(s.end)}>
-            {clearable && !readOnly && (
+            {clearable && !readOnly && rest.disabled !== true && (
               <BaseCombobox.Clear
                 aria-label={multiple ? "Clear all" : "Clear"}
                 {...stylex.props(

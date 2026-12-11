@@ -381,7 +381,7 @@ export function Autocomplete<V extends OptionValue = string>({
           {...stylex.props(control.bareInput, s.input)}
         />
         <span {...stylex.props(s.end)}>
-          {clearable && !readOnly && (
+          {clearable && !readOnly && root.disabled !== true && (
             <BaseAutocomplete.Clear
               aria-label={clearLabel}
               {...stylex.props(

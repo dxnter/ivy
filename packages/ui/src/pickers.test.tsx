@@ -167,6 +167,18 @@ describe("Combobox", () => {
     expect(screen.queryByRole("button", { name: "Clear" })).toBeNull();
   });
 
+  it("offers no clear button when disabled", () => {
+    render(
+      <Combobox
+        items={people}
+        defaultValue="theo"
+        aria-label="Owner"
+        disabled
+      />,
+    );
+    expect(screen.queryByRole("button", { name: "Clear" })).toBeNull();
+  });
+
   it("does not open its popup when read-only with the search inside", async () => {
     render(
       <Field label="Owner">
@@ -253,6 +265,20 @@ describe("Autocomplete", () => {
         expect.objectContaining({ value: "mara" }),
       ),
     );
+  });
+});
+
+describe("Autocomplete, disabled", () => {
+  it("offers no clear button", () => {
+    render(
+      <Autocomplete
+        items={["Designer", "Engineer"]}
+        defaultValue="Engineer"
+        aria-label="Job title"
+        disabled
+      />,
+    );
+    expect(screen.queryByRole("button", { name: "Clear" })).toBeNull();
   });
 });
 
