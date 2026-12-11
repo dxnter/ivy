@@ -130,3 +130,21 @@ export const sequentialRamp = {
     c: [0.06, 0.09, 0.12, 0.14, 0.12],
   },
 } as const;
+
+// Syntax colors for code. Each role is a hue and chroma, solved to a
+// contrast on the sunken surface code sits on, so every role reads at the
+// same weight. Keywords take the brand orange; strings, functions, constants,
+// types and properties take hues near Ivy's status and data colors, far
+// enough apart to tell at a glance. Comments, punctuation and names take the
+// text colors.
+export const syntaxRoles = {
+  keyword: { hue: 47, chroma: 0.16 },
+  string: { hue: 152, chroma: 0.13 },
+  function: { hue: 252, chroma: 0.15 },
+  constant: { hue: 305, chroma: 0.14 },
+  type: { hue: 195, chroma: 0.11 },
+  property: { hue: 85, chroma: 0.12 },
+} as const satisfies Record<string, { hue: number; chroma: number }>;
+
+// Dark code needs more contrast than light to read as clearly.
+export const syntaxContrast = { light: 5, dark: 7 } as const;
