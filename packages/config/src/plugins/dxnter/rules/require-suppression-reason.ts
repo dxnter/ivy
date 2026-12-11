@@ -8,7 +8,7 @@ export const requireSuppressionReason = defineRule({
     docs: {
       description:
         "A comment that turns a rule off says why after `--`, so the exception can be judged later.",
-      url: docsUrl("dxnter", "require-suppression-reason"),
+      url: docsUrl("require-suppression-reason"),
     },
     messages: {
       missingReason:

@@ -13,7 +13,7 @@ export const ampersand = defineRule({
     docs: {
       description:
         "Visible text, accessible names and labels say “and”, not “&”.",
-      url: docsUrl("ivy", "ampersand"),
+      url: docsUrl("ampersand"),
     },
     fixable: "code",
     messages: {

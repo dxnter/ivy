@@ -53,7 +53,7 @@ export const hoverBehindMedia = defineRule({
     docs: {
       description:
         "A hover style sits behind `media.hover`, so a phone, which fakes hover on the element last tapped, never shows it.",
-      url: docsUrl("ivy", "hover-behind-media"),
+      url: docsUrl("hover-behind-media"),
     },
     messages: {
       object:
