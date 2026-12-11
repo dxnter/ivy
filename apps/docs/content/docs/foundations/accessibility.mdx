@@ -30,20 +30,21 @@ keyboard use. Press Tab into the controls below to see it.
   <Input aria-label="Project name" placeholder="Northwind" />
 </Example>
 
-An element of the app's own that takes focus draws the same ring:
+An element of the app's own that takes focus draws the same ring with
+`focusRing`, passed to `stylex.props` after the element's own styles:
 
-```ts
-import { color } from "@dxnter/ui/tokens.stylex";
+```tsx
+import { focusRing } from "@dxnter/ui";
+import { radius } from "@dxnter/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 
-export const focus = stylex.create({
-  ring: {
-    outlineStyle: { default: "none", ":focus-visible": "solid" },
-    outlineWidth: 2,
-    outlineColor: color.focus,
-    outlineOffset: 2,
-  },
+const styles = stylex.create({
+  row: { borderRadius: radius.control },
 });
+
+<a href="/orders/1042" {...stylex.props(styles.row, focusRing)}>
+  Order #1042
+</a>;
 ```
 
 Never set `outline: none` without putting the ring back. The ring sits

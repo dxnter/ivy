@@ -25,6 +25,7 @@ export function Layout({ children }: { children: ReactNode }) {
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         {/* Applies a theme the reader chose before the page paints. */}
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+        <link rel="icon" href="/mark.svg" type="image/svg+xml" />
         <Meta />
         <Links />
         {/* In development StyleX serves its CSS from a virtual module; a

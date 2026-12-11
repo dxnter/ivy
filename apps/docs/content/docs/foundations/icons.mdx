@@ -196,9 +196,11 @@ real logo, through `defineIcon`.
 
 ## The set
 
-Every icon in `@dxnter/ui/icons`, by its export name, in the groups
-`iconCategories` holds them in. `iconCategories` imports the whole set, so it
-is for catalogs and icon pickers, not for drawing a few icons.
+All 227 icons in `@dxnter/ui/icons`, by export name, in the groups
+`iconCategories` holds them in. Each icon is in exactly one group, so a
+picker built from `iconCategories` lists it once. `iconCategories` imports
+the whole set, so it is for catalogs and icon pickers, not for drawing a few
+icons.
 
 <Example layout="fill">
   <IconGrid />

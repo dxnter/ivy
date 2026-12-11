@@ -167,11 +167,8 @@ function table(rows: Array<Row>): MdNode {
                     value:
                       row.description === "" ? "Defaults to " : " Defaults to ",
                   },
-                  {
-                    type: "inlineCode",
-                    value: row.fallback.replace(/^['"](.*)['"]$/, "$1"),
-                  },
-                  { type: "text", value: "." },
+                  { type: "inlineCode", value: unquote(row.fallback) },
+                  { type: "text", value: stop(unquote(row.fallback)) },
                 ]),
           ]),
         ],
@@ -180,9 +177,25 @@ function table(rows: Array<Row>): MdNode {
   };
 }
 
+/** A string default as it reads, without its quotes. */
+const unquote = (value: string) => value.replace(/^['"](.*)['"]$/, "$1");
+
+/** The period after a default, unless the default ends a sentence itself. */
+const stop = (value: string) => (/[.!?]$/.test(value) ? "" : ".");
+
 const escape = (text: string) => text.replaceAll("|", String.raw`\|`);
 
-const code = (text: string) => `\`${escape(text)}\``;
+// A type such as `${number} / ${number}` holds backticks, so its code span
+// is fenced with one more backtick than the longest run inside it.
+function code(text: string) {
+  const longest = Math.max(
+    0,
+    ...[...text.matchAll(/`+/g)].map(([run]) => run.length),
+  );
+  const fence = "`".repeat(longest + 1);
+  const padding = longest > 0 ? " " : "";
+  return `${fence}${padding}${escape(text)}${padding}${fence}`;
+}
 
 /** The same table as Markdown text, for the page's Markdown for agents. */
 function markdownTable(rows: Array<Row>) {
@@ -194,7 +207,7 @@ function markdownTable(rows: Array<Row>) {
         `| ${code(row.required ? row.name : `${row.name}?`)} | ${code(row.type)} | ${escape(row.description)}${
           row.fallback === null
             ? ""
-            : `${row.description === "" ? "" : " "}Defaults to ${code(row.fallback.replace(/^['"](.*)['"]$/, "$1"))}.`
+            : `${row.description === "" ? "" : " "}Defaults to ${code(unquote(row.fallback))}${stop(unquote(row.fallback))}`
         } |`,
     ),
   ].join("\n");

@@ -1,11 +1,10 @@
-import { useRenderLink } from "@dxnter/ui";
+import { focusRing, useRenderLink } from "@dxnter/ui";
 import { media } from "@dxnter/ui/media.stylex";
 import { color, radius, space, text } from "@dxnter/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import type { ReactNode } from "react";
 
 import { isSitePage } from "../lib/links.ts";
-import { focus } from "./focus.ts";
 
 /** Links to where a reader goes next, side by side. */
 export function Cards({ children }: { children: ReactNode }) {
@@ -22,7 +21,7 @@ export function Card({
   description: string;
 }) {
   const renderLink = useRenderLink();
-  const look = stylex.props(s.card, focus.ring);
+  const look = stylex.props(s.card, focusRing);
   const content = (
     <>
       <span {...stylex.props(s.title)}>{title}</span>

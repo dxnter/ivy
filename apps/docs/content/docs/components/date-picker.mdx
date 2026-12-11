@@ -66,8 +66,11 @@ Values are ISO strings: `"2026-05-14"` for a date and
 or disable a date take the same strings. A calendar date has no time and no
 time zone, so a string cannot move a day when it is read somewhere else, and
 it is what a native `<input type="date">` holds. Ivy exports `today()`, the
-date in the person's own time zone as a string. A string that does not parse
-is treated as no date.
+date in the person's own time zone as a string. Call it in an event handler
+or an effect rather than while rendering a page a server renders: the
+server's today can differ from the reader's, and the page then fails to
+hydrate. The calendars mark today on their own, after hydrating. A string
+that does not parse is treated as no date.
 
 <Example layout="stack">
   <Controlled />
@@ -91,7 +94,9 @@ strikes through dates that can be reached but not chosen, such as weekends or
 booked days, and a range never spans one. `isDateMarked` draws a dot under
 dates that have something on them; `markLabel` says what a dot means to a
 screen reader. Set `min` and `max` when dates outside them would be refused
-anyway.
+anyway. `defaultMonth` is the month the calendar opens on, such as the month
+the bookings are in; without it the calendar opens on the month of the
+value, or of today.
 
 <Example layout="stack">
   <Field label="Delivery day" description="Weekdays in June.">
@@ -105,6 +110,7 @@ anyway.
   <Field label="Room booking">
     <DateRangePicker
       placeholder="Choose dates"
+      defaultMonth="2026-06"
       isDateUnavailable={(date) => booked.has(date)}
       isDateMarked={(date) => date === "2026-06-20"}
       markLabel="Has an event"
@@ -123,6 +129,7 @@ anyway.
   }}
 />
 <DateRangePicker
+  defaultMonth="2026-06"
   isDateUnavailable={(date) => booked.has(date)}
   isDateMarked={(date) => events.has(date)}
   markLabel="Has an event"

@@ -169,7 +169,7 @@ const { accepted, rejected } = checkFiles(files, {
   accept: ".csv",
   maxFiles: 3,
 });
-// rejected: [{ file, code: "file-invalid-type", message: "notes.txt must be a CSV" }]
+// rejected: [{ file, code: "file-invalid-type", message: "notes.txt must be a CSV." }]
 
 formatFileSize(1_250_000); // "1.3 MB"
 ```
@@ -258,7 +258,7 @@ the component goes.
   <Field label="Chosen">
     <FileInput defaultValue={[sitePlan]} />
   </Field>
-  <Field label="Invalid" error="tile-sample.png must be a PDF">
+  <Field label="Invalid" error="tile-sample.png must be a PDF.">
     <FileInput accept=".pdf" />
   </Field>
   <Field label="Disabled" disabled>

@@ -8,22 +8,34 @@ did not happen: "Could not save the draft." Every failure then reads the
 same way, with the action first. "Unable to" and "Cannot" say the same thing
 in other words, "The file could not be saved" puts the action last, and
 "Upload failed" is a title rather than a sentence. The rule flags a string,
-template or JSX text that starts with "Unable to" or "Cannot", that says
-"could not be" and a past participle ending in "-ed", or that is a
-capitalized phrase ending in "failed".
+template or JSX text that:
+
+- starts with "Unable to", "Cannot" or "Failed to";
+- says "could not be" and a past participle: one ending in "-ed", or a
+  common irregular one such as "sent", "found", "read", "made" or
+  "written", with or without a prefix such as "re" or "un";
+- is a capitalized phrase ending in "failed", "failed." or "failed!".
 
 ```tsx
 // Flagged
 const message = "Unable to load the table.";
 const node = <p>Cannot save</p>;
+const message = "Failed to save";
+const message = `Failed to load ${name}.`;
 const message = "The file could not be uploaded.";
+const message = "The invite could not be sent.";
+const message = "The page could not be found.";
+const message = "The draft could not be rewritten.";
 const title = "Upload failed";
+const title = "Upload failed!";
 const message = `Cannot reach ${host}.`;
 
 // Fine
 const message = "Could not load the table.";
 const node = <p>Could not save</p>;
+const message = "Could not send the invite.";
 const note = "The run failed because the disk was full.";
+const note = "It could not be more different.";
 const message = `Could not reach ${host}.`;
 ```
 
@@ -32,15 +44,15 @@ action's verb.
 
 ## What it does not catch
 
-- A failure that starts another way: "Failed to save", "Error saving the
-  file", or "unable to" in lower case.
-- A passive with an irregular verb, such as "could not be sent" or "could
-  not be found".
-- A title with closing punctuation other than a period, as in
-  "Upload failed!", or a template that ends in "failed".
+- A failure that starts another way: "Error saving the file", "Save
+  failed: the disk is full", or "unable to" and "failed to" in lower case.
+- A passive with an irregular verb outside its list, such as "could not be
+  forgiven", or with a word between, as in "could not be fully saved".
+- A template that ends in "failed", or a title that ends in "failed" and
+  other punctuation, as in "Upload failed…".
 
 It reads every string outside an import, so it also flags a thrown error or
-a log line that starts with "Cannot". Turn it off for code no one reads in
+a log line that starts with "Cannot" or "Failed to". Turn it off for code no one reads in
 the interface, such as a server, with an override, as
 [Interface code only](/config#interface-code-only) shows.
 

@@ -68,6 +68,7 @@ export const dollars = (value) =>
     description="January to June 2026"
     data={signups}
     x="month"
+    xLabel="Month"
     series={[{ key: "count", label: "Sign-ups" }]}
   />
 </Example>
@@ -86,6 +87,7 @@ const signups = [
   description="January to June 2026"
   data={signups}
   x="month"
+  xLabel="Month"
   series={[{ key: "count", label: "Sign-ups" }]}
 />;
 ```
@@ -116,6 +118,7 @@ total, and the readout adds the total.
     description="Opened and closed, last week"
     data={tickets}
     x="day"
+    xLabel="Day"
     series={ticketSeries}
   />
   <BarChart
@@ -123,6 +126,7 @@ total, and the readout adds the total.
     description="Stacked, by quarter"
     data={plans}
     x="quarter"
+    xLabel="Quarter"
     series={planSeries}
     stacked
   />
@@ -133,6 +137,7 @@ total, and the readout adds the total.
   title="Tickets by weekday"
   data={tickets}
   x="day"
+  xLabel="Day"
   series={[
     { key: "opened", label: "Opened" },
     { key: "closed", label: "Closed" },
@@ -142,6 +147,7 @@ total, and the readout adds the total.
   title="Paying seats by plan"
   data={plans}
   x="quarter"
+  xLabel="Quarter"
   series={[
     { key: "free", label: "Free" },
     { key: "team", label: "Team" },
@@ -164,6 +170,7 @@ are cut to fit with an ellipsis.
     orientation="horizontal"
     data={pages}
     x="page"
+    xLabel="Page"
     series={[{ key: "views", label: "Views" }]}
   />
 </Example>
@@ -175,6 +182,7 @@ are cut to fit with an ellipsis.
   orientation="horizontal"
   data={pages}
   x="page"
+  xLabel="Page"
   series={[{ key: "views", label: "Views" }]}
 />
 ```
@@ -185,6 +193,7 @@ are cut to fit with an ellipsis.
 series' own `format` wins for that series. `formatX` writes categories on
 the axis. `describe` names the inspected category in the readout where the
 axis is too terse: an axis tick of "7 PM" reads out as "Mondays at 7 PM".
+`xLabel` heads the category column of the table, "Category" unless given.
 `idle` is the readout while nothing is inspected; it is empty by default.
 `domain` fixes the scale's ends, so charts side by side share one scale.
 
@@ -199,6 +208,7 @@ the zero line.
     description="By month"
     data={balance}
     x="month"
+    xLabel="Month"
     series={[{ key: "net", label: "Net" }]}
     format={dollars}
     height={180}
@@ -210,6 +220,7 @@ the zero line.
   title="Net cash flow"
   data={balance}
   x="month"
+  xLabel="Month"
   series={[{ key: "net", label: "Net" }]}
   format={(value) => `${value < 0 ? "−" : ""}$${formatNumber(Math.abs(value))}`}
 />

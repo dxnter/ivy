@@ -466,9 +466,11 @@ heights.
 </Example>
 
 While `loading`, the popup shows a spinner and "Searching…" in place of the
-empty message. A disabled combobox dims and leaves the tab order; a
-read-only one sits on a sunken background and keeps its value. An option
-with `disabled`, such as Auckland above, shows but cannot be picked.
+empty message. A disabled combobox dims and leaves the tab order. A
+read-only one sits on a sunken background and stays focusable, but it does
+not open, its value cannot change and its clear and remove buttons are gone,
+as with a read-only [Select](/components/select). An option with `disabled`,
+such as Auckland above, shows but cannot be picked.
 
 ## Accessibility
 

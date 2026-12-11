@@ -323,8 +323,9 @@ const zone = useDropZone({ accept: ".csv", onFiles: importFiles });
 
 The button is the way in for a keyboard and a screen reader, and it is
 described by the rules and any error. After files arrive, the zone announces
-"Added 2 files" and the reason each one was turned away; `announce` writes
-other words.
+"Added 2 files.", or "Added plan.pdf." for one, then the sentence saying why
+each file was turned away, such as "notes.txt must be a PNG or JPG.";
+`announce` writes other words.
 
 ## Props
 

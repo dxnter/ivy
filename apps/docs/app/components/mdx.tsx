@@ -1,4 +1,4 @@
-import { useRenderLink } from "@dxnter/ui";
+import { focusRing, useRenderLink } from "@dxnter/ui";
 import { color, font, radius, space, text } from "@dxnter/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import type { MDXComponents } from "mdx/types";
@@ -9,12 +9,11 @@ import { isSitePage } from "../lib/links.ts";
 import { Card, Cards } from "./cards.tsx";
 import { CodeBlock, InCodeBlock } from "./code-block.tsx";
 import { Example } from "./example.tsx";
-import { focus } from "./focus.ts";
 
 /** A link in running text; one to this site moves through the router. */
 function InlineLink({ children, href = "", ...props }: ComponentProps<"a">) {
   const renderLink = useRenderLink();
-  const style = stylex.props(s.a, focus.ring);
+  const style = stylex.props(s.a, focusRing);
   return isSitePage(href) ? (
     renderLink({ ...props, href, ...style, children })
   ) : (

@@ -25,7 +25,6 @@ export const weekdayDate = dateFormat({
   weekday: "long",
   month: "long",
   day: "numeric",
-  timeZone: "UTC",
 });
 
 <Example layout="fill">
@@ -78,9 +77,9 @@ every day. Narrow the window to see it.
 ## Weeks and dates
 
 `weekStart` sets the day a week starts on: 1, Monday, by default, or 0,
-Sunday. `formatDate` writes a day in the readout and in each cell's name.
-Days are read and passed to it in UTC, so a date never shifts a day for a
-reader west of Greenwich; give a formatter of your own `timeZone: "UTC"`.
+Sunday. `formatDate` writes a day in the readout, the table and each
+cell's name. It is given noon of the day in the reader's time zone, so a
+formatter with no `timeZone` writes the right day wherever the reader is.
 `format` writes the values.
 
 <Example layout="fill">
@@ -100,7 +99,6 @@ const weekdayDate = dateFormat({
   weekday: "long",
   month: "long",
   day: "numeric",
-  timeZone: "UTC",
 });
 
 <CalendarHeatmap

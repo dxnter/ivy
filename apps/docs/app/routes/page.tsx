@@ -1,4 +1,4 @@
-import { Button, PageHeader } from "@dxnter/ui";
+import { Button, focusRing, PageHeader } from "@dxnter/ui";
 import { iconCheck, iconCopy } from "@dxnter/ui/icons";
 import { media } from "@dxnter/ui/media.stylex";
 import { version } from "@dxnter/ui/package.json";
@@ -10,7 +10,6 @@ import type { ReactNode } from "react";
 
 import { DocsShell } from "../components/docs-shell.tsx";
 import type { SearchEntry } from "../components/docs-shell.tsx";
-import { focus } from "../components/focus.ts";
 import { mdxComponents } from "../components/mdx.tsx";
 import { TableOfContents } from "../components/toc.tsx";
 import { sidebarOf } from "../lib/navigation.ts";
@@ -186,7 +185,7 @@ export default function Page({ loaderData }: Route.ComponentProps) {
             {loaderData.package.source !== null && (
               <a
                 href={`${repository}/${loaderData.package.source}`}
-                {...stylex.props(s.factLink, focus.ring)}
+                {...stylex.props(s.factLink, focusRing)}
               >
                 Source
               </a>

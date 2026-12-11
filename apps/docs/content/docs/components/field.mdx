@@ -118,7 +118,9 @@ The constraints `messages` can name are `valueMissing`, `badInput`,
 `typeMismatch`, `patternMismatch`, `tooShort`, `tooLong`, `rangeUnderflow`,
 `rangeOverflow` and `stepMismatch`. When several fail, the first in that
 order with a message here is shown. An `error` from the app takes the place
-of all of them.
+of all of them. An error from the server, passed through a `Form`'s
+`errors` under the field's `name`, shows as sent, with or without
+`messages`.
 
 ## States
 

@@ -3,7 +3,7 @@ title: Checkbox
 description: A checkbox with its own label.
 ---
 
-import { Checkbox } from "@dxnter/ui";
+import { Button, Checkbox, Form } from "@dxnter/ui";
 import { useState } from "react";
 
 export const tables = ["Orders", "Customers", "Refunds"];
@@ -110,19 +110,49 @@ const all = chosen.length === tables.length;
     defaultChecked
   />
   <Checkbox label="I accept the terms" name="terms" required />
+  <Checkbox
+    label="Confirm the total of $86.40"
+    description="Order #1042 is charged when it ships."
+    error="Confirm the total to place the order."
+  />
 </Example>
 
 `disabled` dims the box and its label and takes it out of the tab order.
-`readOnly` keeps it focusable and announced but unchangeable; the box looks
-the same as an editable one, so say why in the description. `required`
-stops a [Form](/components/form) from submitting until the box is checked.
-A checkbox has no error text of its own, so a required one reads best with
-a label that already says what is needed.
+`readOnly` keeps it focusable and announced but unchangeable, and draws the
+box on the sunken background of a read-only [Input](/components/input), its
+mark in the text color; say why in the description. `error` is a
+message from the app's own validation: it sits under the label and any
+description, and marks the checkbox invalid.
 
 ## In a form
 
 With `name`, the checkbox submits `on` while checked, or its `value`, and
-nothing while unchecked unless `uncheckedValue` is set.
+nothing while unchecked unless `uncheckedValue` is set. With `required`, a
+[Form](/components/form) will not submit until the box is checked, and the
+browser's message shows under it. Submit the form below without checking
+the box to see it.
+
+<Example layout="stack">
+  <Form>
+    <Checkbox label="I accept the terms" name="terms" required />
+    <div>
+      <Button type="submit" variant="primary">
+        Create account
+      </Button>
+    </div>
+  </Form>
+</Example>
+
+```tsx
+<Form>
+  <Checkbox label="I accept the terms" name="terms" required />
+  <Button type="submit" variant="primary">
+    Create account
+  </Button>
+</Form>
+```
+
+`uncheckedValue` submits a value of its own while the box is unchecked:
 
 ```tsx
 <Checkbox label="Notify the team" name="notify" uncheckedValue="off" />
@@ -132,7 +162,8 @@ nothing while unchecked unless `uncheckedValue` is set.
 
 The box is a `role="checkbox"` inside its label, so the label names it and
 Space toggles it; an indeterminate box reports `aria-checked="mixed"`. The
-description is attached with `aria-describedby`.
+description and any error are attached with `aria-describedby`, and an
+invalid box reports `aria-invalid`.
 
 ## Props
 

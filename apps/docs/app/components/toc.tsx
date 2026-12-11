@@ -1,10 +1,9 @@
+import { focusRing } from "@dxnter/ui";
 import { media } from "@dxnter/ui/media.stylex";
 import { color, space, text } from "@dxnter/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { AnchorProvider, TOCItem, useActiveAnchor } from "fumadocs-core/toc";
 import type { TOCItemType } from "fumadocs-core/toc";
-
-import { focus } from "./focus.ts";
 
 /**
  * The page's headings beside the article, the one being read marked, and
@@ -35,7 +34,7 @@ export function TableOfContents({
           s.link,
           s.markdown,
           toc.length > 0 && s.afterHeadings,
-          focus.ring,
+          focusRing,
         )}
       >
         This page as Markdown
@@ -54,7 +53,7 @@ function Heading({ item }: { item: TOCItemType }) {
         s.link,
         active && s.active,
         item.depth > 2 && s.nested,
-        focus.ring,
+        focusRing,
       )}
     >
       {item.title}

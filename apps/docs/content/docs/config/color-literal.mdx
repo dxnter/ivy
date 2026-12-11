@@ -6,20 +6,50 @@ description: A hex color or color function in a string or template, where a toke
 Colors come from the tokens in `@dxnter/ui/tokens.stylex`, so a theme
 changes every surface at once and light and dark stay in step. A color
 written into a string skips the tokens and holds one value in every theme.
-The rule flags a hex color of three, four, six or eight digits, or a color
-function (`rgb()`, `rgba()`, `hsl()`, `hsla()`, `hwb()`, `lab()`, `lch()`,
-`oklab()`, `oklch()` or `color()`), anywhere in a string or a template.
+The rule flags a CSS color function and a hex color in a string or a
+template.
 
-```ts
+A color function (`rgb()`, `rgba()`, `hsl()`, `hsla()`, `hwb()`, `lab()`,
+`lch()`, `oklab()`, `oklch()` or `color()`) counts when its parenthesis
+opens onto a color's value: a number, `var()`, `calc()`, `none`, `from`, a
+template's `${…}`, or, for `color()`, a color space such as `display-p3`.
+Prose such as "Pick a color(s)" opens onto a word and passes.
+
+A hex color is a `#` and three, four, six or eight hex digits that stand
+alone, not followed by more of a name as in the selector `#add-row`, and not
+inside an SVG reference such as `url(#fade)`. Digits mixed with the letters
+a to f, as in `#2b6cb0`, are always a color. A hex of letters only can spell
+a link target, `#cafe`, and one of digits only can be an order number,
+`#1042`, so the rule counts either as a color only when:
+
+- it is a gray, its red, green and blue equal: `#fff`, `#000000`;
+- CSS surrounds it in the same string: a length or a function, as in
+  `"1px solid #def"`;
+- it is the value of a property or JSX attribute named for a color, such as
+  `color`, `backgroundColor`, `fill`, `stroke`, `border` or `boxShadow`,
+  including through StyleX conditions such as `default` and `":hover"`.
+
+```tsx
 // Flagged
 const styles = { color: "#fff" };
+const white = "#fff";
+const accent = "#2b6cb0";
+const border = "1px solid #def";
+const styles = { backgroundColor: { default: "#fec", ":hover": "#fdb" } };
+const node = <path fill="#ace" d="M0 0h4v4H0z" />;
 const shadow = "0 1px 2px rgba(0, 0, 0, 0.2)";
 const fill = `oklch(${l} 0.1 40)`;
+const fill = "color(display-p3 1 0.5 0)";
 
 // Fine
 const styles = { color: color.textPrimary };
-const anchor = "#section";
-const id = "item-#12";
+const anchor = "#add";
+const node = <a href="#add">Add a member</a>;
+const selector = "#add-row";
+const label = "Order #1042";
+const fill = "url(#fade)";
+const label = "Pick a color(s)";
+const literal = `Color(0x${hex})`;
 import { a } from "./rgb(1).ts";
 ```
 
@@ -42,10 +72,14 @@ The rule takes no options.
 - A color in a CSS file. Oxlint reads only JavaScript and TypeScript.
 - A color built from parts, as in `` `#${hex}` ``, where no digits sit in
   the string.
+- A hex of letters only or digits only that is not a gray, standing alone
+  outside a color property: `const accent = "#cafe"` or
+  `const navy = "#000080"`.
+- `color-mix()` and `light-dark()`, which are not in its list of functions.
 
-It reads every string outside an import, not only styles, so it also flags
-a string that only looks like a color: a link to `"#add"`, whose letters are
-all hex digits, or copy such as `"Pick a color(s)"`.
+It reads every string outside an import, not only styles, so a string that
+reads as a color still counts wherever it sits: a link to `"#fff"`, or an
+order number written as a gray, `"Order #000"`, is flagged.
 
 ## Suppressing it
 

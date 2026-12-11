@@ -59,7 +59,12 @@ control. A month rather than a day is a
 [MonthCalendar](/components/month-picker).
 
 Values are ISO strings, `"2026-05-12"`, and months are `"2026-05"`. With no
-value and no `defaultMonth`, the calendar opens on the month of today.
+value and no `defaultMonth`, the calendar opens on the month of today. Only
+the browser knows the reader's today, so on a page rendered on a server such
+a calendar stays hidden until the page hydrates, then opens on today's
+month; give it a `defaultMonth` to draw it from the first paint. Today's
+mark follows the same rule, so a calendar never fails to hydrate when the
+server's date or time zone differs from the reader's.
 
 ## Ranges
 
@@ -204,7 +209,7 @@ sets it for its own calendar.
 ## States
 
 <Example>
-  <Calendar aria-label="Empty" defaultMonth="2026-03" />
+  <Calendar aria-label="Empty" />
   <Calendar aria-label="Closed" defaultValue="2026-03-18" disabled />
   <Calendar aria-label="Booked" defaultValue="2026-03-18" readOnly />
 </Example>

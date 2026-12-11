@@ -63,6 +63,7 @@ export const gigabytes = (value) => `${formatNumber(value)} GB`;
     description="January to August 2026. Phone orders were not counted in July."
     data={orders}
     x="month"
+    xLabel="Month"
     series={channels}
   />
 </Example>
@@ -83,6 +84,7 @@ const orders = [
   description="January to August 2026. Phone orders were not counted in July."
   data={orders}
   x="month"
+  xLabel="Month"
   series={[
     { key: "web", label: "Web" },
     { key: "app", label: "App" },
@@ -121,6 +123,7 @@ runs to the largest total.
     stacked
     data={storage}
     x="week"
+    xLabel="Week"
     series={kinds}
     format={gigabytes}
     describe={(week) => `Week of ${week}`}
@@ -135,6 +138,7 @@ runs to the largest total.
   stacked
   data={storage}
   x="week"
+  xLabel="Week"
   series={[
     { key: "files", label: "Files" },
     { key: "backups", label: "Backups" },
@@ -151,7 +155,8 @@ runs to the largest total.
 series' own `format` wins for that series. `formatX` writes x values on the
 axis. `describe` names the inspected point in the readout where the axis
 label is too terse, as "Week of Mar 2" above names a tick that reads
-"Mar 2". `idle` replaces the readout while nothing is inspected.
+"Mar 2". `xLabel` heads the x column of the table, "Category" unless
+given. `idle` replaces the readout while nothing is inspected.
 
 ## Fixed scale
 
@@ -165,6 +170,7 @@ is not drawn as reaching it.
     description="Share still active 90 days after sign-up"
     data={retention}
     x="month"
+    xLabel="Month"
     series={[{ key: "kept", label: "Kept" }]}
     format={formatPercent}
     domain={[0, 1]}
@@ -177,6 +183,7 @@ is not drawn as reaching it.
   title="Customers kept"
   data={retention}
   x="month"
+  xLabel="Month"
   series={[{ key: "kept", label: "Kept" }]}
   format={formatPercent}
   domain={[0, 1]}
@@ -194,6 +201,7 @@ Values below zero take the scale below zero with them; zero stays on it.
     description="Seats added less seats removed, by month"
     data={seats}
     x="month"
+    xLabel="Month"
     series={[{ key: "net", label: "Net seats" }]}
     height={160}
   />
@@ -246,8 +254,7 @@ to point, Home and End go to the first and last, and Escape lets go. A
 finger reads where it lands and scrubs as it drags sideways, while a
 vertical drag scrolls the page. The readout is announced only when the
 keyboard moved it. The chart writes a summary for screen readers, naming
-each series' range, and "View as table" lists every value; the table's
-first column is headed by the `x` key.
+each series' range, and "View as table" lists every value.
 
 ## Props
 

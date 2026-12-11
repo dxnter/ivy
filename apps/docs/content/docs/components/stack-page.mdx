@@ -3,13 +3,7 @@ title: StackPage
 description: A page pushed over the app shell, such as an item opened from a list on a phone.
 ---
 
-import {
-  Button,
-  PageHeader,
-  PortalContainer,
-  StackPage,
-  startNavigation,
-} from "@dxnter/ui";
+import { Button, PageHeader, StackPage, startNavigation } from "@dxnter/ui";
 import { iconChevronLeft } from "@dxnter/ui/icons";
 import { useState } from "react";
 
@@ -40,33 +34,31 @@ export function Pushed() {
         Open Harbor Lights
       </Button>
       {open && (
-        <PortalContainer container={null}>
-          <StackPage label="Harbor Lights">
-            <div style={column}>
-              <div>
-                <Button
-                  variant="ghost"
-                  icon={iconChevronLeft}
-                  onClick={() => startNavigation("pop", () => setOpen(false))}
-                >
-                  Back
-                </Button>
-              </div>
-              <PageHeader
-                title="Harbor Lights"
-                description="4.2 km along the coast, level and firm in all weather."
-              />
-              {[1, 2, 3, 4, 5, 6].map((key) => (
-                <p key={key} style={text}>
-                  The path leaves the car park by a gate and follows the water
-                  for most of its length, with two benches and a small shelter
-                  halfway. This page covers the documentation beneath it, which
-                  is pinned where it was scrolled; Back returns to it there.
-                </p>
-              ))}
+        <StackPage label="Harbor Lights">
+          <div style={column}>
+            <div>
+              <Button
+                variant="ghost"
+                icon={iconChevronLeft}
+                onClick={() => startNavigation("pop", () => setOpen(false))}
+              >
+                Back
+              </Button>
             </div>
-          </StackPage>
-        </PortalContainer>
+            <PageHeader
+              title="Harbor Lights"
+              description="4.2 km along the coast, level and firm in all weather."
+            />
+            {[1, 2, 3, 4, 5, 6].map((key) => (
+              <p key={key} style={text}>
+                The path leaves the car park by a gate and follows the water for
+                most of its length, with two benches and a small shelter
+                halfway. This page covers the documentation beneath it, which is
+                pinned where it was scrolled; Back returns to it there.
+              </p>
+            ))}
+          </div>
+        </StackPage>
       )}
     </>
   );
@@ -128,6 +120,17 @@ the space a pull past the top opens.
 
 Pages stack: one pushed over another pins the first, and closing the top
 one returns to the one beneath.
+
+A StackPage renders beside the shell wherever it is opened from, so one
+opened inside a [ThemeScope](/components/theme-scope), a
+`PortalContainer` or a popup still covers the whole shell. It keeps the
+theme of the ThemeScope it was opened from: the example above opens in the
+theme chosen for it.
+
+Outside a full-height AppShell, such as in a shell with
+`fullHeight={false}`, there is no shell to cover. The page then renders
+where it is, as an ordinary page, and covers nothing: render it in place of
+the page it would have covered.
 
 ## Moving between pages
 

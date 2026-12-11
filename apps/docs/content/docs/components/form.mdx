@@ -80,6 +80,7 @@ export function ServerErrors() {
       <Field
         label="Address"
         description={'Try "northwind" to see the server refuse it.'}
+        messages={{ valueMissing: "Enter an address for the project." }}
       >
         <Input
           name="slug"
@@ -185,8 +186,10 @@ Some errors are known only after the server answers: an address already
 taken, a code that expired. Pass them in `errors`, an object from field
 `name` to message. The field with that name turns invalid and shows the
 message, as it would for a failed constraint, and when the errors arrive
-after a submit the first invalid field takes focus. Typing in a text field clears
-its server error, and passing an object without that name clears it too.
+after a submit the first invalid field takes focus. A field's `messages`
+reword only its native constraints, so the server's message shows as sent.
+Typing in a text field clears its server error, and passing an object
+without that name clears it too.
 
 <Example layout="stack">
   <ServerErrors />
@@ -202,7 +205,10 @@ const [errors, setErrors] = useState({});
     setErrors(result.ok ? {} : { slug: result.message });
   }}
 >
-  <Field label="Address">
+  <Field
+    label="Address"
+    messages={{ valueMissing: "Enter an address for the project." }}
+  >
     <Input name="slug" leading="example.com/" required />
   </Field>
   <Button type="submit" variant="primary">

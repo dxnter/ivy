@@ -6,7 +6,6 @@ description: Header artwork that grows into the space a pull past the page's top
 import {
   Button,
   IconButton,
-  PortalContainer,
   PullStretch,
   StackPage,
   startNavigation,
@@ -44,7 +43,6 @@ export const title = {
   fontSize: "var(--ivy-text-heading-size)",
   lineHeight: "var(--ivy-text-heading-leading)",
   fontWeight: 600,
-  color: "var(--ivy-text-primary)",
 };
 
 export const text = {
@@ -65,34 +63,32 @@ export function Walk() {
         Open Glass Lake
       </Button>
       {open && (
-        <PortalContainer container={null}>
-          <StackPage label="Glass Lake">
-            <div style={hero}>
-              <PullStretch>
-                <span style={artwork} />
-              </PullStretch>
-              <div style={back}>
-                <IconButton
-                  label="Back"
-                  icon={iconChevronLeft}
-                  variant="secondary"
-                  onClick={() => startNavigation("pop", () => setOpen(false))}
-                />
-              </div>
+        <StackPage label="Glass Lake">
+          <div style={hero}>
+            <PullStretch>
+              <span style={artwork} />
+            </PullStretch>
+            <div style={back}>
+              <IconButton
+                label="Back"
+                icon={iconChevronLeft}
+                variant="secondary"
+                onClick={() => startNavigation("pop", () => setOpen(false))}
+              />
             </div>
-            <div style={column}>
-              <h1 style={title}>Glass Lake</h1>
-              {[1, 2, 3, 4].map((key) => (
-                <p key={key} style={text}>
-                  A 3.1 km loop around the water, with a boardwalk across the
-                  reeds at the north end. On an iPhone, pull this page down past
-                  its top: the artwork above grows to fill the gap rather than
-                  showing the canvas behind it.
-                </p>
-              ))}
-            </div>
-          </StackPage>
-        </PortalContainer>
+          </div>
+          <div style={column}>
+            <h1 style={title}>Glass Lake</h1>
+            {[1, 2, 3, 4].map((key) => (
+              <p key={key} style={text}>
+                A 3.1 km loop around the water, with a boardwalk across the
+                reeds at the north end. On an iPhone, pull this page down past
+                its top: the artwork above grows to fill the gap rather than
+                showing the canvas behind it.
+              </p>
+            ))}
+          </div>
+        </StackPage>
       )}
     </>
   );

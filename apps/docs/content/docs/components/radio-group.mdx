@@ -116,7 +116,8 @@ const [delivery, setDelivery] = useState("standard");
 A `Radio` with `disabled` stays in the list, dimmed, and cannot be chosen;
 say why in its description. `disabled` on the group dims the legend and
 every option. `readOnly` keeps the options focusable and announced while the
-value stays put; the radios look the same as editable ones, so say why in
+value stays put, and draws each radio on the sunken background of a
+read-only [Input](/components/input), its dot in the text color; say why in
 the description. `error` is a message from the app's own validation: it
 sits under the options and marks the group invalid.
 
@@ -158,9 +159,8 @@ browser's message shows under the options.
 
 The group is a fieldset named by its legend, with `role="radiogroup"`. Tab
 reaches the chosen option, or the first when none is chosen, and the arrow
-keys move the choice. Each option's description sits under its label for
-sighted readers; put anything a screen reader must hear into the label
-itself.
+keys move the choice. Each option's description is attached to its radio
+with `aria-describedby`, so a screen reader reads it after the label.
 
 ## Props
 

@@ -338,8 +338,10 @@ heights.
 The clear button shows while there is text; `clearable={false}` removes it,
 and `clearLabel` names it for what it clears, "Clear" by default. While
 `loading`, the popup shows a spinner and "Searching…". A disabled
-autocomplete dims and leaves the tab order; a read-only one sits on a
-sunken background and keeps its text.
+autocomplete dims and leaves the tab order. A read-only one sits on a
+sunken background and stays focusable, but its suggestions do not open, its
+text cannot change and its clear button is gone, as with a read-only
+[Select](/components/select).
 
 ## Accessibility
 

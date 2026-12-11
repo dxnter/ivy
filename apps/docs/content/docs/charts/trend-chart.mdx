@@ -207,8 +207,8 @@ const spread: Array<TrendBand> = [
 ## Threshold and annotations
 
 `threshold` marks a level the readings should stay under with a hairline in
-the warning color, named in the key. It is drawn only where it falls on the
-scale; raise `floorMaximum` to bring a level above the readings into view.
+the warning color, named in the key. The scale stretches to hold it, so a
+level the readings have not reached still shows.
 
 `annotations` mark spans of time, shaded, and instants, where `start`
 equals `end`, as dots along the time axis. `annotationKey` names the

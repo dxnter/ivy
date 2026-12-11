@@ -77,7 +77,11 @@ day, use a [DatePicker](/components/date-picker) or a
 
 Values are ISO month strings, `"2026-09"`, the value a native
 `<input type="month">` holds. With no value, the grid opens on the year of
-today.
+today. Only the browser knows the reader's today, so on a page rendered on a
+server a `MonthCalendar` with no value and no `defaultYear` stays hidden
+until the page hydrates, then opens on today's year; give it a
+`defaultYear` to draw it from the first paint. A picker's grid opens in the
+browser, so it always knows today.
 
 ## MonthCalendar
 
@@ -191,17 +195,22 @@ own; a picker's sheet sets it for its grid.
 <Example>
   <MonthPicker placeholder="Choose a month" />
   <MonthPicker defaultValue="2026-04" disabled />
+  <MonthPicker defaultValue="2026-04" readOnly />
 </Example>
 
 <Example>
+  <MonthCalendar aria-label="Empty" />
   <MonthCalendar aria-label="Disabled" defaultValue="2026-04" disabled />
   <MonthCalendar aria-label="Read-only" defaultValue="2026-04" readOnly />
 </Example>
 
-A picker with no value shows its placeholder. `disabled` disables the
+A picker with no value shows its placeholder, and a `MonthCalendar` with
+none opens on the year of today with no month chosen. `disabled` disables the
 trigger, or on a `MonthCalendar` lets nothing be focused or chosen and draws
-the grid muted. `readOnly` on a `MonthCalendar` lets months be focused and
-read, but not chosen.
+the grid muted. `readOnly` on a picker shows its month on a sunken
+background and stays focusable, but the grid does not open, as with a
+read-only [DatePicker](/components/date-picker). On a `MonthCalendar` it
+lets months be focused and read, but not chosen.
 
 ## Accessibility
 

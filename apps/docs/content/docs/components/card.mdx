@@ -295,8 +295,11 @@ The pictures here are empty, so each Image shows its fallback.
 </Card>
 ```
 
-`bleed` squares the corners and drops the side edges under 640px of window
-width, for a card that runs edge to edge across a phone with no gutter.
+`bleed` squares the corners and drops the side edges for a card that runs
+edge to edge across a phone with no gutter. It goes by the width of the
+[AppShell](/components/app-shell) the card is in, as the shell lays itself
+out: under 640px of the shell's width, so a card in a shell in a narrow
+panel bleeds too. Outside a shell, it goes by the window's width.
 
 ## A card that opens something
 

@@ -178,15 +178,11 @@ Items are verbs: Rename, Duplicate, Delete.
 ```
 
 A `MenuLinkItem` goes somewhere. It is an `<a>`, so a modifier click opens
-it in a new tab. It draws a plain anchor rather than the
-[LinkProvider](/components/link)'s; to navigate through the router, pass
-your router's link as `render`:
-
-```tsx
-<MenuLinkItem render={<RouterLink to="/reports/activity" />}>
-  Activity
-</MenuLinkItem>
-```
+it in a new tab. Like every link Ivy draws, it goes through the nearest
+[LinkProvider](/components/link#routing-through-linkprovider), so the app's
+router handles it, and it closes the menu when chosen, since a router leaves
+the page in place. `renderLink` draws one item with a different link, and
+`closeOnClick={false}` keeps the menu open.
 
 ## Checkbox and radio items
 
@@ -328,7 +324,10 @@ place:
 
 <Props name="MenuSubmenuProps" />
 
-### MenuGroup and MenuSeparator
+### MenuGroup
 
-`MenuGroup` takes `label`, a heading above its items, and `children`.
-`MenuSeparator` takes no props.
+<Props name="MenuGroupProps" />
+
+### MenuSeparator
+
+<Props name="MenuSeparatorProps" />

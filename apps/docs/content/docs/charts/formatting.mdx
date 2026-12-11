@@ -25,12 +25,12 @@ import {
 
 ## Numbers
 
-| Formatter        | Writes                                                              | Example                                       |
-| ---------------- | ------------------------------------------------------------------- | --------------------------------------------- |
-| `formatNumber`   | Grouped thousands, up to two decimals. The default for every chart. | `12480.456` reads `12,480.46`                 |
-| `formatCompact`  | Short forms for large numbers on tight axes.                        | `12480` reads `12.5K`, `1400000` reads `1.4M` |
-| `formatPercent`  | A fraction as a whole percentage.                                   | `0.42` reads `42%`                            |
-| `signed(format)` | The same formatter with the sign always written, for a change.      | `+12`, `−4`, and `0` bare                     |
+| Formatter        | Writes                                                                                                       | Example                                       |
+| ---------------- | ------------------------------------------------------------------------------------------------------------ | --------------------------------------------- |
+| `formatNumber`   | Grouped thousands, up to two decimals. A chart's default `format` where it has one; Meter's is a percentage. | `12480.456` reads `12,480.46`                 |
+| `formatCompact`  | Short forms for large numbers on tight axes.                                                                 | `12480` reads `12.5K`, `1400000` reads `1.4M` |
+| `formatPercent`  | A fraction as a whole percentage.                                                                            | `0.42` reads `42%`                            |
+| `signed(format)` | The same formatter with the sign always written, for a change.                                               | `+12`, `−4`, and `0` bare                     |
 
 Every number formatter writes a true minus sign, U+2212, which lines up with
 the plus sign in tabular figures where a hyphen does not. Negative zero reads
@@ -91,9 +91,9 @@ german(-1234.56); // "−1.234,6"
 A page rendered ahead of time, on a server or at build, writes its first
 text where it was rendered and then again in the browser. Where the two can
 differ, pass the locale, and for dates the time zone, so both write the
-same text. A day stored as a date with no time, such as a
-[CalendarHeatmap](/charts/calendar-heatmap)'s, is read in UTC; format it in
-UTC too.
+same text. A [CalendarHeatmap](/charts/calendar-heatmap) hands its
+formatter noon of each day in the reader's zone, so a formatter with no
+`timeZone` writes the same day on the server and in the browser.
 
 Formatters are cached by their options and locale, so making one inside a
 component is cheap. Making it once outside keeps the function the same

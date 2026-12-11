@@ -85,6 +85,7 @@ const s = stylex.create({
     justifyContent: "center",
     minHeight: 160,
     padding: { default: space[8], "@media (max-width: 720px)": space[4] },
+    color: color.textPrimary,
     backgroundColor: color.surfaceCanvas,
   },
   row: {

@@ -175,9 +175,10 @@ it in its tooltip. Hold the state yourself with `hidden` and
 ## States
 
 Shown is the default. With `defaultHidden`, values start hidden and the
-toggle starts pressed. `PrivacyToggle` takes an
-[IconButton](/components/button)'s look and size, so `disabled` works as it
-does there.
+toggle starts pressed. `PrivacyToggle` takes the props of an
+[IconButton](/components/button) that acts in place, its look and size
+included, so `disabled` works as it does there; it is never a link, so it
+takes no `href` or `renderLink`.
 
 <Example layout="fill">
   <Balances defaultHidden />
