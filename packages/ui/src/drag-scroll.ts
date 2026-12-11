@@ -78,9 +78,12 @@ export function useDragScroll(
     };
     // Snapping fights a scroll set by hand, so it is off from the first
     // move until the row has settled.
-    const releaseSnap = () => {
+    const keepSnapOff = () => {
       window.clearTimeout(unsnap);
       el.removeEventListener("scrollend", releaseSnap);
+    };
+    const releaseSnap = () => {
+      keepSnapOff();
       el.style.removeProperty("scroll-snap-type");
     };
 
@@ -115,7 +118,10 @@ export function useDragScroll(
         el.setPointerCapture?.(event.pointerId);
         hold(true);
         if (snap) {
-          window.clearTimeout(unsnap);
+          // A drag that starts while the last one settles cancels that
+          // settling: the browser ends a scroll after each move, and the
+          // last drag's wait for one would turn snapping on mid-drag.
+          keepSnapOff();
           el.style.setProperty("scroll-snap-type", "none");
         }
       }

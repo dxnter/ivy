@@ -459,6 +459,31 @@ describe("Rail", () => {
     expect(list.scrollLeft).toBe(80);
   });
 
+  it("keeps snapping off through a drag that starts before the last one settles", () => {
+    overflowing();
+    vi.spyOn(Element.prototype, "scrollBy").mockImplementation(() => {});
+    render(<Rail label="Recently added">{items}</Rail>);
+    const list = screen.getByRole("list", { name: "Recently added" });
+    const pointer = { pointerId: 1, pointerType: "mouse", button: 0 };
+    const drag = (from: number, to: number) => {
+      fireEvent.pointerDown(list, { ...pointer, clientX: from });
+      fireEvent.pointerMove(list, { ...pointer, clientX: to });
+    };
+    drag(200, 120);
+    fireEvent.pointerUp(list, { ...pointer, clientX: 120 });
+    // The row is still settling when the next drag starts. The browser
+    // ends a scroll after each move the drag makes; none of those may turn
+    // snapping back on, or the row jumps an item at a time.
+    drag(200, 150);
+    fireEvent.scroll(list);
+    list.dispatchEvent(new Event("scrollend"));
+    expect(list.style.getPropertyValue("scroll-snap-type")).toBe("none");
+    fireEvent.pointerMove(list, { ...pointer, clientX: 100 });
+    list.dispatchEvent(new Event("scrollend"));
+    expect(list.style.getPropertyValue("scroll-snap-type")).toBe("none");
+    fireEvent.pointerUp(list, { ...pointer, clientX: 100 });
+  });
+
   it("lends its mouse drag to a scroller of another shape", () => {
     overflowing();
     vi.spyOn(Element.prototype, "scrollBy").mockImplementation(() => {});
