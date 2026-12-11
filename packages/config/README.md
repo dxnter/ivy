@@ -1,6 +1,8 @@
 # @dxnter/config
 
-The Biome preset and TypeScript base for apps built on `@dxnter/ui`.
+Biome presets and a TypeScript base: one Biome config for any TypeScript
+repository, and one that adds Ivy's interface rules for apps built on
+`@dxnter/ui`.
 
 > [!NOTE]
 > Ivy is the design system behind a handful of private applications I build
@@ -16,14 +18,24 @@ pnpm add -D @dxnter/config @biomejs/biome
 
 ## Biome
 
+An app built on `@dxnter/ui` extends `recommended`:
+
 ```json
 {
   "extends": ["@dxnter/config/configs/recommended"]
 }
 ```
 
-The preset formats with spaces, turns on Biome's recommended rules and
-import sorting, and adds four rules for interface code:
+Any other TypeScript repository extends `base`:
+
+```json
+{
+  "extends": ["@dxnter/config/configs/base"]
+}
+```
+
+`base` formats with spaces and turns on Biome's recommended rules and import
+sorting. `recommended` is `base` plus four rules for interface code:
 
 | Rule            | Flags                                                 |
 | --------------- | ----------------------------------------------------- |

@@ -377,7 +377,7 @@ its text in Inter from its own font resources.
 ```
 packages/ui           @dxnter/ui           tokens, themes, components, patterns, formatting
 packages/charts       @dxnter/charts       charts on the same tokens
-packages/config       @dxnter/config       Biome preset and TypeScript bases
+packages/config       @dxnter/config       Biome presets and TypeScript bases
 packages/foundations  @dxnter/foundations  candidates and color engine; private, generates tokens
 apps/site             documentation and workbench, built with Ivy itself
 docs/design           these notes and the decision records

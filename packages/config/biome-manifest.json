@@ -21,6 +21,7 @@
   },
   "configs": [
     {
+      "base": "./configs/base.json",
       "recommended": "./configs/recommended.json"
     }
   ]

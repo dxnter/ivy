@@ -6,8 +6,8 @@
 </p>
 
 <p align="center">
-  A design system for React: tokens, components and charts,<br>
-  built on <a href="https://base-ui.com">Base UI</a> and <a href="https://stylexjs.com">StyleX</a>.
+  A design system: tokens, components and charts for React,<br>
+  built on <a href="https://base-ui.com">Base UI</a> and <a href="https://stylexjs.com">StyleX</a>, with the same tokens for Compose.
 </p>
 
 ## Packages

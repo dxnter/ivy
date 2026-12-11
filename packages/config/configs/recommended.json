@@ -1,21 +1,4 @@
 {
-  "formatter": {
-    "enabled": true,
-    "indentStyle": "space"
-  },
-  "assist": {
-    "enabled": true,
-    "actions": {
-      "source": {
-        "organizeImports": "on"
-      }
-    }
-  },
-  "linter": {
-    "enabled": true,
-    "rules": {
-      "preset": "recommended"
-    }
-  },
+  "extends": ["@dxnter/config/configs/base"],
   "plugins": ["@dxnter/config/presets/recommended"]
 }
