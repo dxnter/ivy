@@ -404,7 +404,6 @@ export function SplitView({
     // A window splitter is a focusable separator, per the ARIA pattern.
     <div
       key="splitter"
-      // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- an hr cannot take focus or a drag
       role="separator"
       tabIndex={0}
       aria-orientation="vertical"

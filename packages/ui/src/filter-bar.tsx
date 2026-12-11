@@ -323,7 +323,6 @@ export function FilterBar({
     return (
       <span
         key={filter.id}
-        // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a group of controls, not a form fieldset
         role="group"
         aria-label={`${field.label} filter`}
         {...stylex.props(s.token, !isActive(filter) && s.tokenEmpty)}
@@ -401,7 +400,6 @@ export function FilterBar({
   };
 
   const status = resultCount !== undefined && (
-    // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a live region for the result count; output belongs to a form's calculations
     <span id={statusId} role="status" {...stylex.props(s.status)}>
       {resultLabel(resultCount, totalCount)}
     </span>

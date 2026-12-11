@@ -157,7 +157,6 @@ export function Masked({
   }
   return (
     <span
-      // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- the mask stands in for a value as one image named by its label; an img cannot hold the dots
       role="img"
       aria-label={label}
       data-masked=""

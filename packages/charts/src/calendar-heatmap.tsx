@@ -267,7 +267,6 @@ export function CalendarHeatmap({
                 ))}
               </g>
               {weekdays.map((row) => (
-                // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a row of the SVG grid.
                 <g key={row} role="row">
                   {Array.from({ length: shown }, (_, column) => {
                     const index = gridStart + (firstWeek + column) * 7 + row;
@@ -280,7 +279,6 @@ export function CalendarHeatmap({
                     return (
                       <rect
                         key={key}
-                        // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a cell of the SVG grid, a mark.
                         role="gridcell"
                         aria-label={`${formatDate(index * day)}: ${write(value)}`}
                         {...marks.mark(key)}

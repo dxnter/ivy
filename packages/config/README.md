@@ -49,15 +49,22 @@ with these changes:
 - **A suppression must say why and must still suppress something.** See
   [Exceptions](#exceptions).
 - **Accessibility:** the `jsx-a11y` rules a screen reader or keyboard user
-  would notice.
+  would notice. `prefer-tag-over-role` stays off: what it flags is a live
+  region, an SVG mark or a composite widget, where the element it names is
+  the wrong one.
 - **Also added:** `import/no-cycle`, `react/no-array-index-key`,
   `typescript/no-deprecated` and `vitest/no-disabled-tests`.
 - **Relaxed:** `eqeqeq` allows `== null`; `@nkzw/no-instanceof` is off, since
   `instanceof` is how DOM nodes, errors and dates are told apart;
   `quality/no-conditional-empty-object-spread` is off, since under
   `exactOptionalPropertyTypes` a conditional spread is how an object leaves a
-  property out; an async function may be a JSX event handler; and tests may
-  assert types and keep helpers beside the test that uses them.
+  property out; an async function may be a JSX event handler; in `.tsx`,
+  where TypeScript checks every prop and rejects a bare `>` or `}`,
+  `react/no-unknown-property` and `react/no-unescaped-entities` are off; a
+  command-line program (`scripts/`, `bin/`, `cli.ts`, `*-cli.ts`) may print
+  with `console`; and tests may assert types, keep helpers beside the test
+  that uses them and call a fixture's `use`. A test directory (`test/`,
+  `tests/`, `e2e/`) counts as tests, with Cloudflare's test relaxations.
 
 `recommended` is `base` plus the [interface rules](#interface-rules), and lets
 `@stylexjs/stylex` be imported as a namespace, as StyleX documents.
