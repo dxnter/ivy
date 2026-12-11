@@ -900,6 +900,22 @@ describe("TrendChart", () => {
     ).toBeTruthy();
   });
 
+  it("describes one line and the period before in whole sentences", () => {
+    render(
+      <TrendChart
+        title="Queue depth"
+        points={points}
+        previous={points.map(([at, value]) => [at, value && value - 2])}
+        previousLabel="Last week"
+        format={format}
+        formatTime={formatTime}
+      />,
+    );
+    const description = screen.getByText(/ Scale /).textContent;
+    expect(description).toMatch(/^Line\. Scale /);
+    expect(description).toContain(" Last week is drawn as a dashed line.");
+  });
+
   it("draws a logarithmic scale before any reading arrives", () => {
     render(
       <TrendChart

@@ -512,7 +512,7 @@ function TrendFigure({
       : []),
   ];
 
-  const describe = `${single ? "Line" : `${lines.length} lines: ${lines.map((line) => line.name).join(", ")}.`} Scale ${scale.ticks.length ? format(scale.minimum) : ""} to ${format(scale.maximum)}${scale.log ? ", logarithmic" : ""}, from ${formatTime(start)} to ${formatTime(end)}.${earlier.length ? ` A dashed line draws the ${previousLabel.toLowerCase()}.` : ""}${threshold ? ` A line marks ${threshold.label}.` : ""}${instants.length ? ` ${instants.length} ${annotationKey.toLowerCase()} ${instants.length === 1 ? "mark" : "marks"}.` : ""}${gaps.length ? ` ${gaps.length} ${gaps.length === 1 ? "stretch" : "stretches"} without readings.` : ""}${stale ? " These readings are not current." : ""}`;
+  const describe = `${single ? "Line." : `${lines.length} lines: ${lines.map((line) => line.name).join(", ")}.`} Scale ${scale.ticks.length ? format(scale.minimum) : ""} to ${format(scale.maximum)}${scale.log ? ", logarithmic" : ""}, from ${formatTime(start)} to ${formatTime(end)}.${earlier.length ? ` ${previousLabel} is drawn as a dashed line.` : ""}${threshold ? ` A line marks ${threshold.label}.` : ""}${instants.length ? ` ${instants.length} ${annotationKey.toLowerCase()} ${instants.length === 1 ? "mark" : "marks"}.` : ""}${gaps.length ? ` ${gaps.length} ${gaps.length === 1 ? "stretch" : "stretches"} without readings.` : ""}${stale ? " These readings are not current." : ""}`;
 
   return (
     <ChartFrame
