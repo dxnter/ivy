@@ -1,5 +1,18 @@
 # @dxnter/ui
 
+## 0.7.0
+
+### Minor Changes
+
+- fe529c7: EmptyState's `titleAs` takes `h1`, for an empty state that is the whole page, such as a page that was not found.
+- fe529c7: Date controls are named by the text they show, so voice control finds them by what is on screen (WCAG 2.5.3). The trigger of `DatePicker` and `DateRangePicker` is named by its `Field` label, or `aria-label`, followed by the date it shows, as "Due date Dec 18, 2026", where the date was a description. A month in `MonthCalendar` and `MonthPicker` is named "Dec 2026", the short name it shows followed by the year, rather than "December 2026"; with `describeMonth`, the note follows the name, as "Mar, 23 entries, 2026".
+- fe529c7: `ScrollArea` scrolls a region with a thin scrollbar of Ivy's own in place of the browser's: a rounded thumb in the stroke colors that sits over the content's edge, takes no width, and shows only while the pointer is over the region or it is scrolling. Its viewport takes focus when it can scroll, with the focus ring drawn inside, so a keyboard can scroll it. `AppShell`'s sidebar scrolls with it.
+- fe529c7: `AppShell`'s sidebar is one navigation landmark, named by `navLabel`, holding the brand, the links and `sidebarFooter`. It was an unnamed `<aside>` around a `<nav>`, so a page with another `<aside>` had two complementary landmarks a screen reader could not tell apart, and the brand sat outside the navigation. A test that found the sidebar by the `complementary` role finds it by `navigation` now.
+
+### Patch Changes
+
+- fe529c7: Boxes that scroll sideways take keyboard focus, so they can be scrolled without a pointer (WCAG 2.1.1). `CodeBlock`'s code takes focus, with the focus ring inside its frame. A `Rail` that overflows and holds nothing focusable, such as a row of plain cards, takes focus itself; a rail of links or buttons is reached through them, as before.
+
 ## 0.6.0
 
 ### Minor Changes
