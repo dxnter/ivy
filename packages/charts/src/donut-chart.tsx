@@ -1,9 +1,13 @@
 import { media } from "@dxnter/ui/media.stylex";
 import { color, radius, text } from "@dxnter/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
-import { type ChartColor, chartColor, ink, slotAt } from "./color.ts";
-import { type Formatter, formatNumber, formatPercent } from "./format.ts";
-import { type ChartBaseProps, ChartFrame } from "./frame.tsx";
+
+import { chartColor, ink, slotAt } from "./color.ts";
+import type { ChartColor } from "./color.ts";
+import { formatNumber, formatPercent } from "./format.ts";
+import type { Formatter } from "./format.ts";
+import { ChartFrame } from "./frame.tsx";
+import type { ChartBaseProps } from "./frame.tsx";
 import { useMarks } from "./interaction.ts";
 import { Key } from "./legend.tsx";
 
@@ -18,7 +22,7 @@ export interface DonutDatum {
 
 export interface DonutChartProps extends ChartBaseProps {
   /** The parts, largest first reads best. Six before they share the gray. */
-  data: readonly DonutDatum[];
+  data: ReadonlyArray<DonutDatum>;
   /** How values are written. */
   format?: Formatter;
   /** The word under the total in the middle. Defaults to "Total". */
@@ -45,8 +49,9 @@ function arc(
   const point = (r: number, angle: number) =>
     `${center + r * Math.sin(angle)} ${center - r * Math.cos(angle)}`;
   // A whole circle has no distinct ends, so it is drawn as two halves.
-  if (b - a >= turn - 1e-6)
+  if (b - a >= turn - 1e-6) {
     return `${arc(center, outer, inner, 0, Math.PI)} ${arc(center, outer, inner, Math.PI, turn)}`;
+  }
   const large = b - a > Math.PI ? 1 : 0;
   return [
     `M${point(outer, a)}`,
@@ -88,12 +93,19 @@ export function DonutChart({
   const side = (width: number) => width >= size + 16 + listRoom;
   const listHeight = Math.max(1, slices.length) * rowHeight;
   const active = slices.find((item) => item.label === marks.active);
+  // Where each slice ends, clockwise from twelve o'clock.
+  const ends: Array<number> = [];
   let angle = 0;
-  const drawn = slices.map((item, i) => {
-    const start = angle;
+  for (const item of slices) {
     angle += total ? (item.value / total) * turn : 0;
-    return { ...item, start, end: angle, fill: item.color ?? slotAt(i) };
-  });
+    ends.push(angle);
+  }
+  const drawn = slices.map((item, i) => ({
+    ...item,
+    start: ends[i - 1] ?? 0,
+    end: ends[i] ?? 0,
+    fill: item.color ?? slotAt(i),
+  }));
   const center = size / 2;
   return (
     <ChartFrame
@@ -146,8 +158,9 @@ export function DonutChart({
                     stroke={ink.surface}
                     strokeWidth={slices.length > 1 ? 2 : 0}
                     onPointerEnter={(event) => {
-                      if (event.pointerType === "mouse")
+                      if (event.pointerType === "mouse") {
                         marks.mark(item.label).onPointerEnter(event);
+                      }
                     }}
                     {...stylex.props(
                       s.slice,

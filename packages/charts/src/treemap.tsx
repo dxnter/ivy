@@ -1,9 +1,13 @@
 import { color, radius, text } from "@dxnter/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import type { ReactNode } from "react";
-import { type ChartColor, chartColor, ink, slotAt } from "./color.ts";
-import { type Formatter, formatNumber, formatPercent } from "./format.ts";
-import { type ChartBaseProps, ChartFrame } from "./frame.tsx";
+
+import { chartColor, ink, slotAt } from "./color.ts";
+import type { ChartColor } from "./color.ts";
+import { formatNumber, formatPercent } from "./format.ts";
+import type { Formatter } from "./format.ts";
+import { ChartFrame } from "./frame.tsx";
+import type { ChartBaseProps } from "./frame.tsx";
 import { useMarks } from "./interaction.ts";
 import { Readout } from "./readout.tsx";
 
@@ -17,7 +21,7 @@ export interface TreemapDatum {
 }
 
 export interface TreemapProps extends ChartBaseProps {
-  data: readonly TreemapDatum[];
+  data: ReadonlyArray<TreemapDatum>;
   /** How values are written. */
   format?: Formatter;
   /** The plot's height. Defaults to 240. */
@@ -44,7 +48,7 @@ export interface Tile {
 
 // The worst aspect ratio in a row of areas laid along a side: squarified
 // layout adds to a row only while that makes the row's tiles squarer.
-function worst(row: readonly number[], side: number): number {
+function worst(row: ReadonlyArray<number>, side: number): number {
   const sum = row.reduce((total, area) => total + area, 0);
   const most = Math.max(...row);
   const least = Math.min(...row);
@@ -60,18 +64,19 @@ function worst(row: readonly number[], side: number): number {
  * square as the order allows. Returns one tile per value, in order.
  */
 export function squarify(
-  values: readonly number[],
+  values: ReadonlyArray<number>,
   width: number,
   height: number,
-): Tile[] {
+): Array<Tile> {
   const total = values.reduce((sum, value) => sum + value, 0);
-  if (total <= 0 || width <= 0 || height <= 0)
+  if (total <= 0 || width <= 0 || height <= 0) {
     return values.map(() => ({ x: 0, y: 0, width: 0, height: 0 }));
+  }
   const areas = values.map((value) => (value / total) * width * height);
-  const tiles: Tile[] = [];
+  const tiles: Array<Tile> = [];
   let box = { x: 0, y: 0, width, height };
-  let row: number[] = [];
-  const lay = (areasInRow: readonly number[]) => {
+  let row: Array<number> = [];
+  const lay = (areasInRow: ReadonlyArray<number>) => {
     const sum = areasInRow.reduce((total, area) => total + area, 0);
     if (box.width >= box.height) {
       // A column down the left of what is left.
@@ -97,14 +102,16 @@ export function squarify(
   };
   for (const area of areas) {
     const side = Math.min(box.width, box.height);
-    if (row.length === 0 || worst([...row, area], side) <= worst(row, side))
+    if (row.length === 0 || worst([...row, area], side) <= worst(row, side)) {
       row.push(area);
-    else {
+    } else {
       lay(row);
       row = [area];
     }
   }
-  if (row.length) lay(row);
+  if (row.length) {
+    lay(row);
+  }
   return tiles;
 }
 
@@ -131,7 +138,7 @@ export function Treemap({
   const small = sorted.filter((item) => item.value < total * minShare);
   // How many parts each tile holds: one, or the grouped parts for other.
   const grouped = small.length >= 2 ? small.length : 0;
-  const parts: readonly TreemapDatum[] = grouped
+  const parts: ReadonlyArray<TreemapDatum> = grouped
     ? [
         ...sorted.filter((item) => item.value >= total * minShare),
         {
@@ -197,7 +204,9 @@ export function Treemap({
           >
             {parts.map((item, i) => {
               const tile = tiles[i];
-              if (!tile) return null;
+              if (!tile) {
+                return null;
+              }
               const fill = chartColor(item.color ?? slotAt(i));
               // Room for the key inside the padding; under it, a line of
               // name, then the share. A sliver drops all three, so it keeps

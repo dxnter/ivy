@@ -1,10 +1,5 @@
-import {
-  type FocusEvent,
-  type KeyboardEvent,
-  type PointerEvent,
-  useRef,
-  useState,
-} from "react";
+import { useRef, useState } from "react";
+import type { FocusEvent, KeyboardEvent, PointerEvent } from "react";
 
 // How a reader points at a chart's marks. A chart has one readout, and it
 // belongs to what is under the pointer or holds the keyboard's focus,
@@ -24,7 +19,7 @@ function focusVisible(element: Element): boolean {
 
 export interface MarksOptions {
   /** Every mark's key, in reading order. */
-  keys: readonly string[];
+  keys: ReadonlyArray<string>;
   /**
    * Where a key press moves focus from `current`, or undefined to leave
    * the key alone. Defaults to the previous and next mark in reading order
@@ -64,7 +59,7 @@ export interface Marks {
 
 /** Steps through keys in order: the default for `MarksOptions.move`. */
 export function linearMove(
-  keys: readonly string[],
+  keys: ReadonlyArray<string>,
 ): (current: string, key: string) => string | undefined {
   return (current, key) => {
     const at = keys.indexOf(current);
@@ -109,34 +104,47 @@ export function useMarks({ keys, move, initial }: MarksOptions): Marks {
       .elementFromPoint?.(event.clientX, event.clientY)
       ?.closest("[data-mark]")
       ?.getAttribute("data-mark");
-    if (under != null && keys.includes(under)) setHovered(under);
+    if (under != null && keys.includes(under)) {
+      setHovered(under);
+    }
   };
   return {
     active: hovered ?? focused,
     ring,
     container: {
       onPointerDown: (event) => {
-        if (event.pointerType !== "mouse") scrub(event);
+        if (event.pointerType !== "mouse") {
+          scrub(event);
+        }
       },
       onPointerMove: (event) => {
         // A touch pointer is captured by where it landed, so the mark under
         // the finger is found by position.
-        if (event.pointerType !== "mouse" && event.buttons > 0) scrub(event);
+        if (event.pointerType !== "mouse" && event.buttons > 0) {
+          scrub(event);
+        }
       },
       onPointerLeave: (event) => {
         // A finger has no hover: what it tapped stays read until the next tap.
-        if (event.pointerType === "mouse") setHovered(null);
+        if (event.pointerType === "mouse") {
+          setHovered(null);
+        }
       },
     },
     mark: (key) => ({
       tabIndex: key === stop ? 0 : -1,
       "data-mark": key,
       ref: (node) => {
-        if (node) nodes.current.set(key, node);
-        else nodes.current.delete(key);
+        if (node) {
+          nodes.current.set(key, node);
+        } else {
+          nodes.current.delete(key);
+        }
       },
       onPointerEnter: (event) => {
-        if (event.pointerType === "mouse") setHovered(key);
+        if (event.pointerType === "mouse") {
+          setHovered(key);
+        }
       },
       onFocus: (event) => {
         setFocused(key);
@@ -149,7 +157,9 @@ export function useMarks({ keys, move, initial }: MarksOptions): Marks {
       },
       onKeyDown: (event) => {
         const next = step(key, event.key);
-        if (next === undefined) return;
+        if (next === undefined) {
+          return;
+        }
         event.preventDefault();
         // Moving by key is the keyboard's reading, so the pointer's lets go.
         setHovered(null);
@@ -163,17 +173,17 @@ export function useMarks({ keys, move, initial }: MarksOptions): Marks {
 export type InspectionKey = "ArrowLeft" | "ArrowRight" | "Home" | "End";
 
 // Up and down move along a plot whose categories run down the page.
-const inspectionKeys: Record<string, InspectionKey> = {
-  ArrowLeft: "ArrowLeft",
-  ArrowRight: "ArrowRight",
-  Home: "Home",
-  End: "End",
-};
-const verticalKeys: Record<string, InspectionKey> = {
+const inspectionKeys = new Map<string, InspectionKey>([
+  ["ArrowLeft", "ArrowLeft"],
+  ["ArrowRight", "ArrowRight"],
+  ["Home", "Home"],
+  ["End", "End"],
+]);
+const verticalKeys = new Map<string, InspectionKey>([
   ...inspectionKeys,
-  ArrowUp: "ArrowLeft",
-  ArrowDown: "ArrowRight",
-};
+  ["ArrowUp", "ArrowLeft"],
+  ["ArrowDown", "ArrowRight"],
+]);
 
 /**
  * A continuous plot, such as a line over time, inspected at any point along
@@ -204,7 +214,9 @@ export function useInspection<T>({
   const [selected, setSelected] = useState<T | null>(null);
   const inspect = (event: PointerEvent<Element>) => {
     const picked = pick(event);
-    if (picked !== null) setSelected(picked);
+    if (picked !== null) {
+      setSelected(picked);
+    }
   };
   return {
     selected,
@@ -230,29 +242,39 @@ export function useInspection<T>({
           return;
         }
         const active = gesture.current;
-        if (!active) return;
+        if (!active) {
+          return;
+        }
         const dx = Math.abs(event.clientX - active.x);
         const dy = Math.abs(event.clientY - active.y);
         if (active.direction === "pending" && Math.max(dx, dy) > 8) {
           active.direction = dx > dy ? "horizontal" : "vertical";
-          if (active.direction === "horizontal")
+          if (active.direction === "horizontal") {
             event.currentTarget.setPointerCapture?.(event.pointerId);
-          else setSelected(active.previous);
+          } else {
+            setSelected(active.previous);
+          }
         }
-        if (active.direction === "horizontal") inspect(event);
+        if (active.direction === "horizontal") {
+          inspect(event);
+        }
       },
       onPointerUp: (event: PointerEvent<Element>) => {
         gesture.current = null;
-        if (event.currentTarget.hasPointerCapture?.(event.pointerId))
+        if (event.currentTarget.hasPointerCapture?.(event.pointerId)) {
           event.currentTarget.releasePointerCapture(event.pointerId);
+        }
       },
       onPointerCancel: () => {
-        if (gesture.current) setSelected(gesture.current.previous);
+        if (gesture.current) {
+          setSelected(gesture.current.previous);
+        }
         gesture.current = null;
       },
       onPointerLeave: (event: PointerEvent<Element>) => {
-        if (event.pointerType === "mouse" && !gesture.current)
+        if (event.pointerType === "mouse" && !gesture.current) {
           setSelected(null);
+        }
       },
       onFocus: (event: FocusEvent<Element>) =>
         setRing(focusVisible(event.currentTarget)),
@@ -265,8 +287,10 @@ export function useInspection<T>({
           setSelected(null);
           return;
         }
-        const key = (vertical ? verticalKeys : inspectionKeys)[event.key];
-        if (key === undefined) return;
+        const key = (vertical ? verticalKeys : inspectionKeys).get(event.key);
+        if (key === undefined) {
+          return;
+        }
         event.preventDefault();
         setKeyboard(true);
         setSelected(step(selected, key));

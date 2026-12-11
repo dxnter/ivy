@@ -1,20 +1,21 @@
 import { color } from "@dxnter/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { useId } from "react";
+
 import { axisWidth } from "./cartesian.tsx";
-import { type ChartColor, chartColor, ink, slotAt } from "./color.ts";
-import {
-  type DateFormatter,
-  type Formatter,
-  formatClock,
-  formatDay,
-  formatMoment,
-} from "./format.ts";
-import { type ChartBaseProps, ChartFrame } from "./frame.tsx";
+import { chartColor, ink, slotAt } from "./color.ts";
+import type { ChartColor } from "./color.ts";
+import { formatClock, formatDay, formatMoment } from "./format.ts";
+import type { DateFormatter, Formatter } from "./format.ts";
+import { ChartFrame } from "./frame.tsx";
+import type { ChartBaseProps } from "./frame.tsx";
 import { useInspection } from "./interaction.ts";
-import { Legend, type LegendItem } from "./legend.tsx";
-import { Readout, type ReadoutEntry } from "./readout.tsx";
-import { logScale, position, roundScale, type Scale } from "./scale.ts";
+import { Legend } from "./legend.tsx";
+import type { LegendItem } from "./legend.tsx";
+import { Readout } from "./readout.tsx";
+import type { ReadoutEntry } from "./readout.tsx";
+import { logScale, position, roundScale } from "./scale.ts";
+import type { Scale } from "./scale.ts";
 
 /** A reading: when it was taken, in epoch milliseconds, and its value. */
 export type TrendPoint = readonly [time: number, value: number | null];
@@ -68,7 +69,7 @@ export interface TrendBaseProps extends ChartBaseProps {
   /** `log` for readings orders of magnitude apart. Defaults to `linear`. */
   scale?: "linear" | "log";
   /** Spans and instants to mark, such as releases and incidents. */
-  annotations?: readonly TrendAnnotation[];
+  annotations?: ReadonlyArray<TrendAnnotation>;
   /** What the instants are, for the key: "Release". */
   annotationKey?: string;
   /**
@@ -103,16 +104,16 @@ export interface TrendBaseProps extends ChartBaseProps {
 
 export interface TrendChartProps extends TrendBaseProps {
   /** The readings in time order; a null value is a gap. */
-  points: readonly TrendPoint[];
+  points: ReadonlyArray<TrendPoint>;
   /** Defaults to the first data slot. */
   color?: ChartColor;
   /** A spread around the line, such as the low and high of each hour. */
-  band?: readonly TrendBand[];
+  band?: ReadonlyArray<TrendBand>;
   /**
    * The period before, its times moved onto this window's, drawn as a
    * dashed gray line behind this one.
    */
-  previous?: readonly TrendPoint[];
+  previous?: ReadonlyArray<TrendPoint>;
   /** What the previous period is called: "Last week". */
   previousLabel?: string;
 }
@@ -120,7 +121,7 @@ export interface TrendChartProps extends TrendBaseProps {
 /** A line of a TrendComparison. */
 export interface TrendSeries {
   name: string;
-  points: readonly TrendPoint[];
+  points: ReadonlyArray<TrendPoint>;
   /** Defaults to the series' position. */
   color?: ChartColor;
   /**
@@ -131,7 +132,7 @@ export interface TrendSeries {
 }
 
 export interface TrendComparisonProps extends TrendBaseProps {
-  series: readonly TrendSeries[];
+  series: ReadonlyArray<TrendSeries>;
   /**
    * Parts of one whole: each series is drawn on the ones before it, so the
    * top line is the total. The readout still reads each series' own value.
@@ -201,7 +202,7 @@ export function TrendComparison({
 
 interface Line {
   name: string;
-  points: readonly TrendPoint[];
+  points: ReadonlyArray<TrendPoint>;
   color: ChartColor;
   latest?: number | null;
 }
@@ -235,10 +236,10 @@ function TrendFigure({
   summary,
   ...frame
 }: Omit<TrendBaseProps, never> & {
-  lines: readonly Line[];
+  lines: ReadonlyArray<Line>;
   single: boolean;
-  band?: readonly TrendBand[];
-  previous?: readonly TrendPoint[] | undefined;
+  band?: ReadonlyArray<TrendBand>;
+  previous?: ReadonlyArray<TrendPoint> | undefined;
   previousLabel?: string;
   stacked?: boolean;
 }) {
@@ -276,12 +277,10 @@ function TrendFigure({
   const drawn = stacked
     ? lines.map((line, index) => ({
         ...line,
-        points: line.points.map(
-          ([at, value]): TrendPoint => [
-            at,
-            value === null ? null : below(index, at) + value,
-          ],
-        ),
+        points: line.points.map(([at, value]): TrendPoint => [
+          at,
+          value === null ? null : below(index, at) + value,
+        ]),
       }))
     : lines;
   const readings = [
@@ -340,7 +339,9 @@ function TrendFigure({
       const ratio = (event.clientX - bounds.left - left) / plot;
       const at = start + Math.max(0, Math.min(1, ratio)) * duration;
       const close = nearest(at);
-      if (close === undefined) return null;
+      if (close === undefined) {
+        return null;
+      }
       return Math.abs(close - at) > maximumGap / 2 ? at : close;
     },
     step: (current, key) => {
@@ -367,7 +368,7 @@ function TrendFigure({
       ),
     ),
   ].sort((a, b) => a - b);
-  const gaps: (readonly [number, number])[] = markGaps
+  const gaps: Array<readonly [number, number]> = markGaps
     ? observedTimes.length
       ? [
           [start, observedTimes[0] ?? start] as const,
@@ -396,21 +397,24 @@ function TrendFigure({
     finite(value) ? format(value) : "No reading";
 
   const context = (at: number) => {
-    const parts: string[] = [];
+    const parts: Array<string> = [];
     const spread = envelope.find(([time]) => time === at);
-    if (spread && finite(spread[1]) && finite(spread[2]))
+    if (spread && finite(spread[1]) && finite(spread[2])) {
       parts.push(`${format(spread[1])}–${format(spread[2])} range`);
+    }
     const before = earlier.find(
       ([time, value]) => finite(value) && Math.abs(time - at) <= maximumGap / 2,
     );
-    if (before && finite(before[1]))
+    if (before && finite(before[1])) {
       parts.push(`${format(before[1])} ${previousLabel.toLowerCase()}`);
-    for (const item of marksAt(at))
+    }
+    for (const item of marksAt(at)) {
       parts.push(
         item.start === item.end
           ? `${item.label} at ${formatTime(item.start)}`
           : item.label,
       );
+    }
     return parts;
   };
 
@@ -421,7 +425,9 @@ function TrendFigure({
       const at =
         inspected ??
         (stale ? (observedTimes.at(-1) ?? latestTime) : latestTime);
-      if (at === undefined) return <Readout />;
+      if (at === undefined) {
+        return <Readout />;
+      }
       const value = readingsAt(at)[0];
       const detail = [
         inspected === null
@@ -438,7 +444,7 @@ function TrendFigure({
       );
     }
     const at = inspected ?? latestTime;
-    const entries: ReadoutEntry[] = lines.map((line, index) => ({
+    const entries: Array<ReadoutEntry> = lines.map((line, index) => ({
       key: line.name,
       label: line.name,
       value: write(
@@ -467,7 +473,7 @@ function TrendFigure({
     );
   })();
 
-  const keyItems: LegendItem[] = [
+  const keyItems: Array<LegendItem> = [
     ...(earlier.length
       ? [
           {
@@ -540,39 +546,49 @@ function TrendFigure({
         const plotWidth = Math.max(1, width - left - margin.right);
         const xOf = (at: number) =>
           left + ((at - start) / duration) * plotWidth;
-        const segmentsOf = (points: readonly TrendPoint[]) => {
-          const segments: [number, number][][] = [];
-          let segment: [number, number][] = [];
+        const segmentsOf = (points: ReadonlyArray<TrendPoint>) => {
+          const segments: Array<Array<[number, number]>> = [];
+          let segment: Array<[number, number]> = [];
           let last = Number.NEGATIVE_INFINITY;
           for (const [at, value] of points) {
             if (!finite(value) || at - last > maximumGap) {
-              if (segment.length) segments.push(segment);
+              if (segment.length) {
+                segments.push(segment);
+              }
               segment = [];
             }
-            if (finite(value)) segment.push([xOf(at), yOf(value)]);
+            if (finite(value)) {
+              segment.push([xOf(at), yOf(value)]);
+            }
             last = at;
           }
-          if (segment.length) segments.push(segment);
+          if (segment.length) {
+            segments.push(segment);
+          }
           return segments;
         };
         const fillsOf = (index: number) => {
-          const fills: [number, number][][] = [];
-          let run: [number, number, number][] = [];
+          const fills: Array<Array<[number, number]>> = [];
+          let run: Array<[number, number, number]> = [];
           const close = () => {
-            if (run.length > 1)
+            if (run.length > 1) {
               fills.push([
                 ...run.map(([x, top]): [number, number] => [x, top]),
                 ...run
                   .toReversed()
                   .map(([x, , base]): [number, number] => [x, base]),
               ]);
+            }
             run = [];
           };
           let last = Number.NEGATIVE_INFINITY;
           for (const [at, value] of drawn[index]?.points ?? []) {
-            if (!finite(value) || at - last > maximumGap) close();
-            if (finite(value))
+            if (!finite(value) || at - last > maximumGap) {
+              close();
+            }
+            if (finite(value)) {
               run.push([xOf(at), yOf(value), yOf(below(index, at))]);
+            }
             last = at;
           }
           close();
@@ -586,37 +602,46 @@ function TrendFigure({
         // Instants closer than a few pixels draw as one mark naming them all.
         const groups = instants
           .toSorted((a, b) => a.start - b.start)
-          .reduce<TrendAnnotation[][]>((all, item) => {
+          .reduce<Array<Array<TrendAnnotation>>>((all, item) => {
             const group = all.at(-1);
             const first = group?.[0];
-            if (group && first && xOf(item.start) - xOf(first.start) < 6)
+            if (group && first && xOf(item.start) - xOf(first.start) < 6) {
               group.push(item);
-            else all.push([item]);
+            } else {
+              all.push([item]);
+            }
             return all;
           }, []);
-        const bands: (readonly [number, number, number])[][] = [];
-        let run: (readonly [number, number, number])[] = [];
+        const bands: Array<Array<readonly [number, number, number]>> = [];
+        let run: Array<readonly [number, number, number]> = [];
         let last = Number.NEGATIVE_INFINITY;
         for (const [at, low, high] of envelope) {
           if (!finite(low) || !finite(high) || at - last > maximumGap) {
-            if (run.length) bands.push(run);
+            if (run.length) {
+              bands.push(run);
+            }
             run = [];
           }
-          if (finite(low) && finite(high)) run.push([at, low, high]);
+          if (finite(low) && finite(high)) {
+            run.push([at, low, high]);
+          }
           last = at;
         }
-        if (run.length) bands.push(run);
+        if (run.length) {
+          bands.push(run);
+        }
         const bottom = margin.top + plotHeight;
         const thresholdShown =
           threshold !== undefined &&
           threshold.value >= scale.minimum &&
           threshold.value <= scale.maximum;
         return (
-          // biome-ignore lint/a11y/useSemanticElements: a chart's plot, one tab stop with arrow keys.
           <div
+            // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a chart's plot, one tab stop with arrow keys.
             role="group"
             aria-label={typeof frame.title === "string" ? frame.title : "Chart"}
             aria-describedby={instructions}
+            // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- the plot is one tab stop, read a time at a time with the arrow keys.
             tabIndex={times.length ? 0 : -1}
             {...handlers}
             {...stylex.props(s.surface, ring && s.ring)}

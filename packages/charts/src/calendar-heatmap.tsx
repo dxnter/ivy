@@ -1,14 +1,13 @@
 import { color, text } from "@dxnter/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
-import { type ReactNode, useRef } from "react";
+import { useRef } from "react";
+import type { ReactNode } from "react";
+
 import { ink, rampColor } from "./color.ts";
-import {
-  type DateFormatter,
-  dateFormat,
-  type Formatter,
-  formatNumber,
-} from "./format.ts";
-import { type ChartBaseProps, ChartFrame } from "./frame.tsx";
+import { dateFormat, formatNumber } from "./format.ts";
+import type { DateFormatter, Formatter } from "./format.ts";
+import { ChartFrame } from "./frame.tsx";
+import type { ChartBaseProps } from "./frame.tsx";
 import { useMarks } from "./interaction.ts";
 import { Readout } from "./readout.tsx";
 
@@ -21,7 +20,7 @@ export interface CalendarDatum {
 
 export interface CalendarHeatmapProps extends ChartBaseProps {
   /** One reading per day. Days without one are drawn empty. */
-  data: readonly CalendarDatum[];
+  data: ReadonlyArray<CalendarDatum>;
   /** The first and last day shown, ISO dates. Defaults to the data's span. */
   range?: readonly [first: string, last: string];
   /** How values are written. */
@@ -81,8 +80,11 @@ export function CalendarHeatmap({
   ...frame
 }: CalendarHeatmapProps) {
   const readings = new Map<number, number>();
-  for (const item of data)
-    if (Number.isFinite(item.value)) readings.set(dayOf(item.date), item.value);
+  for (const item of data) {
+    if (Number.isFinite(item.value)) {
+      readings.set(dayOf(item.date), item.value);
+    }
+  }
   const known = [...readings.keys()];
   const first = range ? dayOf(range[0]) : Math.min(...known);
   const last = range ? dayOf(range[1]) : Math.max(...known);
@@ -131,9 +133,15 @@ export function CalendarHeatmap({
               : key === "ArrowDown"
                 ? 1
                 : undefined;
-      if (key === "Home") return isoOf(visibleFrom.current);
-      if (key === "End") return isoOf(last);
-      if (delta === undefined) return undefined;
+      if (key === "Home") {
+        return isoOf(visibleFrom.current);
+      }
+      if (key === "End") {
+        return isoOf(last);
+      }
+      if (delta === undefined) {
+        return undefined;
+      }
       return isoOf(Math.min(last, Math.max(visibleFrom.current, at + delta)));
     },
   });
@@ -198,8 +206,8 @@ export function CalendarHeatmap({
         const height = heightFor(width);
         // A month's name over the week holding its 1st, and the first
         // week's month where its own name would come too late to place it.
-        const months: { week: number; label: string }[] = [];
-        for (let week = firstWeek; week < weeks; week++)
+        const months: Array<{ week: number; label: string }> = [];
+        for (let week = firstWeek; week < weeks; week++) {
           for (let row = 0; row < 7; row++) {
             const index = gridStart + week * 7 + row;
             if (
@@ -211,14 +219,15 @@ export function CalendarHeatmap({
               break;
             }
           }
+        }
         const opening = months[0];
-        if (!opening || opening.week - firstWeek >= 3)
+        if (!opening || opening.week - firstWeek >= 3) {
           months.unshift({
             week: firstWeek,
             label: formatMonth(visibleFrom.current * day),
           });
+        }
         return (
-          // biome-ignore lint/a11y/useSemanticElements: an SVG grid of marks; the ARIA grid pattern gives it two-dimensional arrow keys from one tab stop.
           <div
             role="grid"
             aria-label={
@@ -233,7 +242,6 @@ export function CalendarHeatmap({
               height={height}
               {...stylex.props(s.svg)}
             >
-              {/* biome-ignore lint/a11y/noAriaHiddenOnFocusable: SVG text is never focusable */}
               <g aria-hidden="true">
                 {months.map((month) => (
                   <text
@@ -259,18 +267,20 @@ export function CalendarHeatmap({
                 ))}
               </g>
               {weekdays.map((row) => (
-                // biome-ignore lint/a11y/useSemanticElements: a row of the SVG grid.
+                // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a row of the SVG grid.
                 <g key={row} role="row">
                   {Array.from({ length: shown }, (_, column) => {
                     const index = gridStart + (firstWeek + column) * 7 + row;
-                    if (index < first || index > last) return null;
+                    if (index < first || index > last) {
+                      return null;
+                    }
                     const key = isoOf(index);
                     const value = valueOn(index);
                     const step = stepOf(value);
                     return (
-                      // biome-ignore lint/a11y/useSemanticElements: a cell of the SVG grid, a mark.
                       <rect
                         key={key}
+                        // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a cell of the SVG grid, a mark.
                         role="gridcell"
                         aria-label={`${formatDate(index * day)}: ${write(value)}`}
                         {...marks.mark(key)}

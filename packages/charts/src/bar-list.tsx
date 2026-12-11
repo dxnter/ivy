@@ -2,7 +2,9 @@ import { media } from "@dxnter/ui/media.stylex";
 import { color, radius, text } from "@dxnter/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import type { ReactNode } from "react";
-import { type ChartColor, chartColor } from "./color.ts";
+
+import { chartColor } from "./color.ts";
+import type { ChartColor } from "./color.ts";
 import type { Formatter } from "./format.ts";
 import type { Sentiment } from "./small-multiples.tsx";
 
@@ -25,7 +27,7 @@ export interface BarListItem {
 export interface BarListProps {
   /** What the list shows, as its accessible name: "Space by folder". */
   label: string;
-  items: readonly BarListItem[];
+  items: ReadonlyArray<BarListItem>;
   /** How values are written. */
   format: Formatter;
   /** The value a full bar stands for. Defaults to the largest row's. */
@@ -49,7 +51,9 @@ export function BarList({
   color: slot = 1,
   emptyMessage = "Nothing to show yet.",
 }: BarListProps) {
-  if (!items.length) return <p {...stylex.props(s.empty)}>{emptyMessage}</p>;
+  if (!items.length) {
+    return <p {...stylex.props(s.empty)}>{emptyMessage}</p>;
+  }
   const largest =
     max ??
     Math.max(

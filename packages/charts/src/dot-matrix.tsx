@@ -1,18 +1,22 @@
 import * as stylex from "@stylexjs/stylex";
 import type { ReactNode } from "react";
-import { type ChartColor, chartColor, ink } from "./color.ts";
-import { type Formatter, formatNumber } from "./format.ts";
-import { type ChartBaseProps, ChartFrame } from "./frame.tsx";
+
+import { chartColor, ink } from "./color.ts";
+import type { ChartColor } from "./color.ts";
+import { formatNumber } from "./format.ts";
+import type { Formatter } from "./format.ts";
+import { ChartFrame } from "./frame.tsx";
+import type { ChartBaseProps } from "./frame.tsx";
 import { useMarks } from "./interaction.ts";
 import { Readout } from "./readout.tsx";
 
 export interface DotMatrixProps extends ChartBaseProps {
   /** The rows' labels, top to bottom: "Mon", "Tue", … */
-  rows: readonly string[];
+  rows: ReadonlyArray<string>;
   /** The columns' labels, left to right: "12a", "1a", … */
-  columns: readonly string[];
+  columns: ReadonlyArray<string>;
   /** The values, one array per row with one value per column; null is no reading. */
-  values: readonly (readonly (number | null)[])[];
+  values: ReadonlyArray<ReadonlyArray<number | null>>;
   /** How values are written. */
   format?: Formatter;
   /** Names a cell in the readout and to screen readers. Defaults to "row, column". */
@@ -39,6 +43,8 @@ const rowHeight = 24;
 const labelColumn = 36;
 const axisRow = 20;
 
+const keyOf = (row: number, column: number) => `${row}:${column}`;
+
 /**
  * Values on a grid of two categories, such as weekday by hour: a dot per
  * cell, its area in proportion to the value. The grid is one tab stop; the
@@ -59,7 +65,6 @@ export function DotMatrix({
   summary,
   ...frame
 }: DotMatrixProps) {
-  const keyOf = (row: number, column: number) => `${row}:${column}`;
   const keys = rows.flatMap((_, row) =>
     columns.map((__, column) => keyOf(row, column)),
   );
@@ -73,7 +78,9 @@ export function DotMatrix({
   rows.forEach((_, row) => {
     columns.forEach((__, column) => {
       const value = values[row]?.[column];
-      if (value != null && value === most) peak ??= keyOf(row, column);
+      if (value != null && value === most) {
+        peak ??= keyOf(row, column);
+      }
     });
   });
   const marks = useMarks({
@@ -95,7 +102,9 @@ export function DotMatrix({
                   : key === "End"
                     ? [row, columns.length - 1]
                     : undefined;
-      if (!next) return undefined;
+      if (!next) {
+        return undefined;
+      }
       const [r = 0, c = 0] = next;
       return keyOf(
         Math.min(rows.length - 1, Math.max(0, r)),
@@ -157,7 +166,6 @@ export function DotMatrix({
         const labeled =
           showTick ?? ((column: number) => column % labelEvery === 0);
         return (
-          // biome-ignore lint/a11y/useSemanticElements: an SVG grid of marks; the ARIA grid pattern gives it two-dimensional arrow keys from one tab stop.
           <div
             role="grid"
             aria-label={
@@ -174,7 +182,6 @@ export function DotMatrix({
               height={height}
               {...stylex.props(s.svg)}
             >
-              {/* biome-ignore lint/a11y/noAriaHiddenOnFocusable: SVG text is never focusable */}
               <g aria-hidden="true">
                 {rows.map((label, row) => (
                   <text
@@ -203,7 +210,7 @@ export function DotMatrix({
                 )}
               </g>
               {rows.map((label, row) => (
-                // biome-ignore lint/a11y/useSemanticElements: a row of the SVG grid.
+                // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a row of the SVG grid.
                 <g key={label} role="row">
                   {columns.map((columnLabel, column) => {
                     const key = keyOf(row, column);
@@ -213,9 +220,9 @@ export function DotMatrix({
                     const active = marks.active === key;
                     const share = value !== null && most > 0 ? value / most : 0;
                     return (
-                      // biome-ignore lint/a11y/useSemanticElements: a cell of the SVG grid, a mark.
                       <g
                         key={columnLabel}
+                        // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a cell of the SVG grid, a mark.
                         role="gridcell"
                         aria-label={`${cellName(row, column)}: ${write(value)}`}
                         {...marks.mark(key)}

@@ -10,15 +10,15 @@ class FixedResizeObserver {
     this.#callback = callback;
   }
   observe(target: Element) {
-    this.#callback(
-      [
-        {
-          target,
-          contentRect: { width: testWidth, height: 0 } as DOMRectReadOnly,
-        } as ResizeObserverEntry,
-      ],
-      this as unknown as ResizeObserver,
-    );
+    const size = { inlineSize: testWidth, blockSize: 0 };
+    const entry: ResizeObserverEntry = {
+      target,
+      contentRect: new DOMRectReadOnly(0, 0, testWidth, 0),
+      borderBoxSize: [size],
+      contentBoxSize: [size],
+      devicePixelContentBoxSize: [size],
+    };
+    this.#callback([entry], this);
   }
   unobserve() {}
   disconnect() {}

@@ -1,18 +1,20 @@
 import { color, text } from "@dxnter/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
-import { useEffect, useId, useRef } from "react";
-import { type ChartColor, chartColor, ink } from "./color.ts";
+import { useEffect, useEffectEvent, useId } from "react";
+
+import { chartColor, ink } from "./color.ts";
+import type { ChartColor } from "./color.ts";
 import { useInspection } from "./interaction.ts";
 
 export interface SparklineProps {
   /** The readings in order; null is a gap. */
-  values: readonly (number | null)[];
+  values: ReadonlyArray<number | null>;
   /** The line's accessible name, such as "Requests, last 24 hours". */
   label: string;
   /** Defaults to the first data slot. */
   color?: ChartColor;
   /** When each reading was taken, to space them by time rather than evenly. */
-  timestamps?: readonly number[];
+  timestamps?: ReadonlyArray<number>;
   /** The span of time the line is drawn across, with `timestamps`. */
   timeRange?: readonly [number, number];
   /**
@@ -105,17 +107,17 @@ export function Sparkline({
       return observed[Math.max(0, Math.min(observed.length - 1, next))] ?? null;
     },
   });
-  const report = useRef(onInspect);
-  report.current = onInspect;
+  const report = useEffectEvent(() => onInspect?.(selected, keyboard));
   useEffect(() => {
-    report.current?.(selected, keyboard);
+    report();
   }, [selected, keyboard]);
-  if (!readings.length)
+  if (!readings.length) {
     return (
       <div {...stylex.props(s.empty, s.height(height))}>
         <span {...stylex.props(s.emptyText)}>No readings</span>
       </div>
     );
+  }
   const [min, max] = valueRange ?? [
     Math.min(...readings),
     Math.max(...readings),
@@ -127,13 +129,17 @@ export function Sparkline({
       ? 20
       : 38 - ((Math.min(max, Math.max(min, value)) - min) / (max - min)) * 36;
   // Runs of consecutive readings; a missing one ends a run.
-  const runs: [number, number][][] = [];
+  const runs: Array<Array<[number, number]>> = [];
   values.forEach((value, index) => {
     if (!finite(value)) {
-      if (runs.at(-1)?.length) runs.push([]);
+      if (runs.at(-1)?.length) {
+        runs.push([]);
+      }
       return;
     }
-    if (!runs.length) runs.push([]);
+    if (!runs.length) {
+      runs.push([]);
+    }
     runs.at(-1)?.push([x(index), y(value)]);
   });
   const segments = runs.filter((run) => run.length);
@@ -144,10 +150,12 @@ export function Sparkline({
     .join(" ");
   const floor = valueRange ? y(min) : 40;
   const shade = segments
-    .filter((run) => run.length > 1)
-    .map(
-      (run) =>
-        `M${run[0]?.[0]} ${floor} ${run.map(([at, value]) => `L${at} ${value}`).join(" ")} L${run.at(-1)?.[0]} ${floor} Z`,
+    .flatMap((run) =>
+      run.length > 1
+        ? [
+            `M${run[0]?.[0]} ${floor} ${run.map(([at, value]) => `L${at} ${value}`).join(" ")} L${run.at(-1)?.[0]} ${floor} Z`,
+          ]
+        : [],
     )
     .join(" ");
   const inspectable = onInspect !== undefined;
@@ -219,7 +227,7 @@ export function Sparkline({
             // A lone reading: a round cap on a zero-length stroke that does
             // not scale, so the stretched drawing cannot flatten it.
             <path
-              // biome-ignore lint/suspicious/noArrayIndexKey: a reading's position identifies it in this ordered series.
+              // oxlint-disable-next-line react/no-array-index-key -- a reading's position identifies it in this ordered series.
               key={index}
               d={`M${x(index)} ${y(value)}h0`}
               stroke={stroke}

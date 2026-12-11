@@ -17,8 +17,12 @@ export type DataSlot = 1 | 2 | 3 | 4 | 5 | 6 | "other";
  */
 export type ChartColor = DataSlot | "rise" | "fall" | "muted" | "warning";
 
+const numberedSlots = [
+  1, 2, 3, 4, 5, 6,
+] as const satisfies ReadonlyArray<DataSlot>;
+
 /** The number of categorical slots before `"other"`. */
-export const slotCount = 6;
+export const slotCount = numberedSlots.length;
 
 const custom = (name: string) => `var(--ivy-${name})`;
 
@@ -46,7 +50,7 @@ export function chartColor(value: ChartColor): string {
  * never share a color by accident.
  */
 export function slotAt(index: number): DataSlot {
-  return index < slotCount ? ((index + 1) as DataSlot) : "other";
+  return numberedSlots[index] ?? "other";
 }
 
 /** A step of the sequential ramp, 1 to 5, for heatmaps. */

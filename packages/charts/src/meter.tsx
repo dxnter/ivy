@@ -1,9 +1,13 @@
 import { media } from "@dxnter/ui/media.stylex";
 import { color, radius, text } from "@dxnter/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
-import { type ReactNode, useId } from "react";
-import { type ChartColor, chartColor } from "./color.ts";
-import { type Formatter, formatPercent } from "./format.ts";
+import { useId } from "react";
+import type { ReactNode } from "react";
+
+import { chartColor } from "./color.ts";
+import type { ChartColor } from "./color.ts";
+import { formatPercent } from "./format.ts";
+import type { Formatter } from "./format.ts";
 
 /** How far a meter's reading has gone toward its levels. */
 export type MeterStatus = "normal" | "warning" | "critical";
@@ -70,9 +74,15 @@ export function meterStatus(
     critical,
   }: { warning?: number | undefined; critical?: number | undefined },
 ): MeterStatus {
-  if (!finite(value)) return "normal";
-  if (finite(critical) && value >= critical) return "critical";
-  if (finite(warning) && value >= warning) return "warning";
+  if (!finite(value)) {
+    return "normal";
+  }
+  if (finite(critical) && value >= critical) {
+    return "critical";
+  }
+  if (finite(warning) && value >= warning) {
+    return "warning";
+  }
   return "normal";
 }
 
@@ -141,7 +151,6 @@ export function Meter({
   // An unavailable reading has no value to report, so it is a group named
   // by its label rather than a meter.
   return (
-    // biome-ignore lint/a11y/useAriaPropsSupportedByRole: the role is meter or group, and both are named by their label.
     <div
       role={known ? "meter" : "group"}
       aria-labelledby={labelId}

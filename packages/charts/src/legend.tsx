@@ -1,7 +1,9 @@
 import { color, text } from "@dxnter/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import type { ReactNode } from "react";
-import { type ChartColor, chartColor } from "./color.ts";
+
+import { chartColor } from "./color.ts";
+import type { ChartColor } from "./color.ts";
 
 /**
  * A key's shape, mirroring the mark it names: a square for a filled mark
@@ -19,7 +21,7 @@ export function Key({
   fill: string;
   mark?: KeyMark | undefined;
 }) {
-  if (mark === "dashed")
+  if (mark === "dashed") {
     return (
       <svg aria-hidden="true" viewBox="0 0 16 2" {...stylex.props(s.dashed)}>
         <line
@@ -33,8 +35,10 @@ export function Key({
         />
       </svg>
     );
-  if (mark === "gap")
+  }
+  if (mark === "gap") {
     return <span aria-hidden="true" {...stylex.props(s.key, keys.gap)} />;
+  }
   return (
     <span
       aria-hidden="true"
@@ -53,7 +57,7 @@ export interface LegendItem {
 }
 
 export interface LegendProps {
-  items: readonly LegendItem[];
+  items: ReadonlyArray<LegendItem>;
   /** The shape every key takes unless an item says otherwise. */
   mark?: KeyMark;
   /** The list's accessible name. */

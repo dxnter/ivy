@@ -6,6 +6,7 @@ import {
   screen,
 } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+
 import { BarChart } from "./bar-chart.tsx";
 import { CalendarHeatmap } from "./calendar-heatmap.tsx";
 import { DivergingBarChart } from "./diverging-bar-chart.tsx";
@@ -33,7 +34,7 @@ const readout = (container: HTMLElement) =>
 const ticks = (container: HTMLElement) =>
   [...container.querySelectorAll(".recharts-cartesian-axis-tick-value")].map(
     (tick) => ({
-      label: (tick.textContent ?? "").replace(/\u00a0/g, " "),
+      label: (tick.textContent ?? "").replaceAll("\u00A0", " "),
       x: Number(tick.getAttribute("x")),
       anchor: tick.getAttribute("text-anchor"),
     }),
@@ -466,7 +467,7 @@ describe("DotMatrix", () => {
       />,
     );
     const cells = screen.getAllByRole("gridcell");
-    act(() => (cells[11] as unknown as SVGElement).focus());
+    act(() => cells[11]?.focus());
     expect(readout(container)).toBe("8Wed, 6p");
     fireEvent.keyDown(cells[11] as Element, { key: "ArrowUp" });
     expect(readout(container)).toBe("1Tue, 6p");
@@ -527,7 +528,10 @@ describe("CalendarHeatmap", () => {
     );
     const stop = screen
       .getAllByRole("gridcell")
-      .find((cell) => cell.tabIndex === 0) as unknown as SVGElement;
+      .find((cell) => cell.tabIndex === 0);
+    if (!stop) {
+      throw new Error("The grid has no tab stop.");
+    }
     act(() => stop.focus());
     fireEvent.keyDown(stop, { key: "ArrowLeft" });
     expect(readout(container)).toBe("8Sat, Feb 21, 2026");
@@ -567,7 +571,9 @@ describe("squarify", () => {
 
   it("keeps tiles close to square", () => {
     const tiles = squarify([1, 1, 1, 1], 200, 200);
-    for (const tile of tiles) expect(tile.width / tile.height).toBeCloseTo(1);
+    for (const tile of tiles) {
+      expect(tile.width / tile.height).toBeCloseTo(1);
+    }
   });
 });
 
@@ -688,7 +694,7 @@ describe("Sankey", () => {
       "Rent: 1,200",
       "Savings: 800",
     ]);
-    act(() => (marks[0] as unknown as SVGElement).focus());
+    act(() => marks[0]?.focus());
     expect(readout(container)).toBe("1,200Salary to Rent");
   });
 });

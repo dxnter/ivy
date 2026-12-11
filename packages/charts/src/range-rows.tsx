@@ -2,9 +2,12 @@ import { media } from "@dxnter/ui/media.stylex";
 import { color, text } from "@dxnter/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import type { ReactNode } from "react";
-import { type ChartColor, chartColor } from "./color.ts";
+
+import { chartColor } from "./color.ts";
+import type { ChartColor } from "./color.ts";
 import type { Formatter } from "./format.ts";
-import { logScale, position, roundScale, type Scale } from "./scale.ts";
+import { logScale, position, roundScale } from "./scale.ts";
+import type { Scale } from "./scale.ts";
 import type { Sentiment } from "./small-multiples.tsx";
 import { useWidth } from "./use-width.ts";
 
@@ -15,7 +18,7 @@ const labelCharacter = 6.4;
 export interface RangeRow {
   name: string;
   /** Lines of context under the name, such as how many readings the range is of. */
-  detail?: string | readonly string[];
+  detail?: string | ReadonlyArray<string>;
   /** A small element before the name that says what the row is: an icon. */
   mark?: ReactNode;
   /** Where the name links to. */
@@ -31,7 +34,7 @@ export interface RangeRow {
 export interface RangeRowsProps {
   /** What the list shows, as its accessible name: "Response time by route". */
   label: string;
-  rows: readonly RangeRow[];
+  rows: ReadonlyArray<RangeRow>;
   /** How readings are written. */
   format: Formatter;
   /** How the scale's ticks are written, where they read rounder. */
@@ -68,7 +71,9 @@ export function RangeRows({
   emptyMessage = "Nothing to show yet.",
 }: RangeRowsProps) {
   const [axis, axisWidth] = useWidth<HTMLSpanElement>();
-  if (!rows.length) return <p {...stylex.props(s.empty)}>{emptyMessage}</p>;
+  if (!rows.length) {
+    return <p {...stylex.props(s.empty)}>{emptyMessage}</p>;
+  }
   const fill = chartColor(slot);
   const readings = rows.flatMap((row) =>
     [row.low, row.high, row.previous].filter(

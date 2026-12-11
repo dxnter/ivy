@@ -1,8 +1,11 @@
 import { color, text } from "@dxnter/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import type { ReactNode } from "react";
-import { type ChartColor, chartColor } from "./color.ts";
-import { Key, type KeyMark } from "./legend.tsx";
+
+import { chartColor } from "./color.ts";
+import type { ChartColor } from "./color.ts";
+import { Key } from "./legend.tsx";
+import type { KeyMark } from "./legend.tsx";
 
 /** One series' value in a readout that reads several at once. */
 export interface ReadoutEntry {
@@ -27,7 +30,7 @@ export interface ReadoutProps {
   /** What the value is, after it: the mark's name and context. */
   detail?: ReactNode;
   /** Several series read at once, each with its key. Follows `detail`. */
-  entries?: readonly ReadoutEntry[];
+  entries?: ReadonlyArray<ReadoutEntry>;
   /** Shown while nothing is inspected: what a mark means, or a total. */
   idle?: ReactNode;
   /**

@@ -8,29 +8,31 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+
 import {
   axisProps,
   axisWidth,
-  type Datum,
   gridProps,
-  type Series,
   unbroken,
   useCategoryInspection,
 } from "./cartesian.tsx";
+import type { Datum, Series } from "./cartesian.tsx";
 import { chartColor, ink, slotAt } from "./color.ts";
-import { type Formatter, formatNumber } from "./format.ts";
-import { type ChartBaseProps, ChartFrame } from "./frame.tsx";
+import { formatNumber } from "./format.ts";
+import type { Formatter } from "./format.ts";
+import { ChartFrame } from "./frame.tsx";
+import type { ChartBaseProps } from "./frame.tsx";
 import { Legend } from "./legend.tsx";
 import { Readout } from "./readout.tsx";
 import { scaleFor } from "./scale.ts";
 
 export interface SeriesChartProps extends ChartBaseProps {
   /** One datum per point along x, in order. */
-  data: readonly Datum[];
+  data: ReadonlyArray<Datum>;
   /** The key of each datum's x value: a category, or a time already in order. */
   x: string;
   /** The series to draw, at most six before they share the "other" gray. */
-  series: readonly Series[];
+  series: ReadonlyArray<Series>;
   /** Lines, or areas filled down to the baseline. Defaults to `line`. */
   kind?: "line" | "area";
   /** Stacks areas so the top edge is the total. Areas only. */
@@ -58,6 +60,21 @@ export interface SeriesChartProps extends ChartBaseProps {
    */
   idle?: ReactNode;
 }
+
+// The props every series line or area shares.
+const marks = (item: Series, fill: string) =>
+  ({
+    dataKey: item.key,
+    name: item.label,
+    stroke: fill,
+    strokeWidth: 2,
+    strokeLinejoin: "round",
+    strokeLinecap: "round",
+    dot: false,
+    activeDot: { r: 4, fill, stroke: ink.surface, strokeWidth: 2 },
+    connectNulls: false,
+    isAnimationActive: false,
+  }) as const;
 
 const finite = (value: unknown): value is number =>
   typeof value === "number" && Number.isFinite(value);
@@ -131,7 +148,9 @@ export function SeriesChart({
   };
   const nameOf = (index: number) => {
     const value = data[index]?.[x];
-    if (value == null) return "";
+    if (value == null) {
+      return "";
+    }
     return describe ? describe(value, index) : formatX(value);
   };
   const last = data.length - 1;
@@ -156,19 +175,6 @@ export function SeriesChart({
       ? `${item.label} runs from ${writeOf(item)(Math.min(...values))} to ${writeOf(item)(Math.max(...values))}`
       : `${item.label} has no values`;
   };
-  const marks = (item: Series, fill: string) =>
-    ({
-      dataKey: item.key,
-      name: item.label,
-      stroke: fill,
-      strokeWidth: 2,
-      strokeLinejoin: "round",
-      strokeLinecap: "round",
-      dot: false,
-      activeDot: { r: 4, fill, stroke: ink.surface, strokeWidth: 2 },
-      connectNulls: false,
-      isAnimationActive: false,
-    }) as const;
   const width = axisWidth(scale, format);
   const axes = (
     <>

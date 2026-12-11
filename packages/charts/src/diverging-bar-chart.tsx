@@ -2,13 +2,15 @@ import type { ReactNode } from "react";
 import {
   Bar,
   CartesianGrid,
-  Cell,
   LabelList,
   BarChart as RechartsBarChart,
+  Rectangle,
   ReferenceLine,
   XAxis,
   YAxis,
 } from "recharts";
+import type { BarShapeProps } from "recharts";
+
 import { barRow } from "./bar-chart.tsx";
 import {
   axisProps,
@@ -20,8 +22,10 @@ import {
   useCategoryInspection,
 } from "./cartesian.tsx";
 import { chartColor, ink } from "./color.ts";
-import { type Formatter, formatNumber, signed } from "./format.ts";
-import { type ChartBaseProps, ChartFrame } from "./frame.tsx";
+import { formatNumber, signed } from "./format.ts";
+import type { Formatter } from "./format.ts";
+import { ChartFrame } from "./frame.tsx";
+import type { ChartBaseProps } from "./frame.tsx";
 import { Legend } from "./legend.tsx";
 import { Readout } from "./readout.tsx";
 import { roundScale } from "./scale.ts";
@@ -37,7 +41,7 @@ export interface DivergingDatum {
 
 export interface DivergingBarChartProps extends ChartBaseProps {
   /** One row per category, in the order to draw them, often by size of change. */
-  data: readonly DivergingDatum[];
+  data: ReadonlyArray<DivergingDatum>;
   /** How changes are written. Defaults to signed numbers: +12, −4. */
   format?: Formatter;
   /**
@@ -70,7 +74,9 @@ const valueRoom = 44;
 function divergingScale([low, high]: readonly [number, number]) {
   const from = Math.min(0, low);
   const to = Math.max(0, high);
-  if (from !== -to) return roundScale(from, to, 4);
+  if (from !== -to) {
+    return roundScale(from, to, 4);
+  }
   const half = roundScale(0, to || 1, 2);
   return {
     minimum: -half.maximum,
@@ -214,13 +220,15 @@ export function DivergingBarChart({
                 maxBarSize={20}
                 radius={3}
                 isAnimationActive={false}
-              >
-                {rows.map((row) => (
-                  <Cell
-                    key={row.label}
-                    fill={chartColor(row.value < 0 ? "fall" : "rise")}
+                shape={(bar: BarShapeProps) => (
+                  <Rectangle
+                    {...bar}
+                    fill={chartColor(
+                      (rows[bar.index]?.value ?? 0) < 0 ? "fall" : "rise",
+                    )}
                   />
-                ))}
+                )}
+              >
                 <LabelList
                   dataKey="value"
                   content={({ x, y, width, height, value }) => {

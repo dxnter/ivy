@@ -1,11 +1,16 @@
 import { media } from "@dxnter/ui/media.stylex";
 import { color, text } from "@dxnter/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
-import { type ReactNode, useId } from "react";
+import { useId } from "react";
+import type { ReactNode } from "react";
+
 import type { Datum } from "./cartesian.tsx";
-import { type ChartColor, chartColor } from "./color.ts";
-import { type Formatter, formatNumber } from "./format.ts";
-import { type ChartBaseProps, ChartFrame } from "./frame.tsx";
+import { chartColor } from "./color.ts";
+import type { ChartColor } from "./color.ts";
+import { formatNumber } from "./format.ts";
+import type { Formatter } from "./format.ts";
+import { ChartFrame } from "./frame.tsx";
+import type { ChartBaseProps } from "./frame.tsx";
 import { useInspection } from "./interaction.ts";
 import { Readout } from "./readout.tsx";
 import type { Sentiment } from "./small-multiples.tsx";
@@ -28,11 +33,11 @@ export interface CountStripPart {
 
 export interface CountStripProps extends ChartBaseProps {
   /** One datum per period, oldest first. */
-  data: readonly Datum[];
+  data: ReadonlyArray<Datum>;
   /** The key of each datum's period, such as its start in epoch milliseconds. */
   x: string;
   /** The parts each column stacks, from the baseline up. */
-  parts: readonly CountStripPart[];
+  parts: ReadonlyArray<CountStripPart>;
   /** Names the inspected period in the readout: "2:00 to 2:15 PM". */
   describe: (value: string | number, index: number) => string;
   /** How counts are written. Defaults to grouped thousands. */
@@ -96,7 +101,9 @@ export function CountStrip({
   const { selected, keyboard, ring, handlers } = useInspection<number>({
     pick: (event) => {
       const bounds = event.currentTarget.getBoundingClientRect();
-      if (!data.length) return null;
+      if (!data.length) {
+        return null;
+      }
       const at = (event.clientX - bounds.left) / (bounds.width || 1);
       return Math.min(last, Math.max(0, Math.floor(at * data.length)));
     },
@@ -167,8 +174,9 @@ export function CountStrip({
       {() => (
         <div {...stylex.props(s.wrap)}>
           <div
+            // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- the strip draws its periods as boxes inside it, which an img element cannot hold.
             role="img"
-            // biome-ignore lint/a11y/noNoninteractiveTabindex: one tab stop for the whole strip, read a period at a time with the arrow keys, as Sparkline is.
+            // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- one tab stop for the whole strip, read a period at a time with the arrow keys, as Sparkline is.
             tabIndex={0}
             aria-label={
               typeof frame.title === "string" ? frame.title : "Counts over time"
@@ -179,7 +187,7 @@ export function CountStrip({
           >
             {counts.map((row, index) => (
               <span
-                // biome-ignore lint/suspicious/noArrayIndexKey: a period's position identifies it in this ordered strip.
+                // oxlint-disable-next-line react/no-array-index-key -- a period's position identifies it in this ordered strip.
                 key={index}
                 data-column={index}
                 {...stylex.props(

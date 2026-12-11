@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+
 import {
   dateFormat,
   formatCompact,
@@ -13,8 +14,8 @@ describe("numberFormat", () => {
   const us = numberFormat({}, "en-US");
 
   it("groups thousands in the given locale", () => {
-    expect(us(12480)).toBe("12,480");
-    expect(numberFormat({}, "de-DE")(12480)).toBe("12.480");
+    expect(us(12_480)).toBe("12,480");
+    expect(numberFormat({}, "de-DE")(12_480)).toBe("12.480");
   });
 
   it("writes negatives with a true minus sign", () => {

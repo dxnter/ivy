@@ -12,7 +12,9 @@ import {
 import { iconCircleAlert } from "@dxnter/ui/icons";
 import { color, radius, text } from "@dxnter/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
-import { type ReactNode, useId } from "react";
+import { useId } from "react";
+import type { ReactNode } from "react";
+
 import { useWidth } from "./use-width.ts";
 
 /**
@@ -23,11 +25,14 @@ export type ChartState = "ready" | "loading" | "empty" | "error";
 
 /** A chart's readings as a table: the fallback for anyone who cannot see it. */
 export interface ChartTable {
-  columns: readonly { readonly label: string; readonly numeric?: boolean }[];
-  rows: readonly {
+  columns: ReadonlyArray<{
+    readonly label: string;
+    readonly numeric?: boolean;
+  }>;
+  rows: ReadonlyArray<{
     readonly key: string;
-    readonly cells: readonly ReactNode[];
-  }[];
+    readonly cells: ReadonlyArray<ReactNode>;
+  }>;
 }
 
 /** What every framed chart takes, besides its data. */
@@ -161,7 +166,7 @@ export function ChartFrame({
                 <TableRow key={row.key}>
                   {row.cells.map((cell, i) => (
                     <TableCell
-                      // biome-ignore lint/suspicious/noArrayIndexKey: a row's cells are its columns, in order.
+                      // oxlint-disable-next-line react/no-array-index-key -- a row's cells are its columns, in order.
                       key={i}
                       numeric={table.columns[i]?.numeric}
                     >

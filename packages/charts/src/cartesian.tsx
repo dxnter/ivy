@@ -1,14 +1,12 @@
 import { color } from "@dxnter/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
-import {
-  type ReactNode,
-  type RefObject,
-  useEffect,
-  useId,
-  useRef,
-} from "react";
-import { type PlotArea, Tooltip, usePlotArea } from "recharts";
-import { type ChartColor, ink } from "./color.ts";
+import { useEffect, useId, useRef } from "react";
+import type { ReactNode, RefObject } from "react";
+import { Tooltip, usePlotArea } from "recharts";
+import type { CursorDefinition, PlotArea } from "recharts";
+
+import { ink } from "./color.ts";
+import type { ChartColor } from "./color.ts";
 import type { Formatter } from "./format.ts";
 import { useInspection } from "./interaction.ts";
 import type { Scale } from "./scale.ts";
@@ -69,7 +67,7 @@ export function overhang(label: string): number {
 
 /** The width a category axis needs, held between a floor and a ceiling. */
 export function labelWidth(
-  labels: readonly string[],
+  labels: ReadonlyArray<string>,
   [least, most]: readonly [number, number],
 ): number {
   const longest = Math.max(0, ...labels.map((label) => label.length));
@@ -86,7 +84,7 @@ export function labelWidth(
  * break; a no-break space keeps the label whole.
  */
 export function unbroken(label: string): string {
-  return label.replace(/ /g, "\u00a0");
+  return label.replaceAll(" ", "\u00a0");
 }
 
 /** A label cut to fit `width` pixels, with an ellipsis where it was cut. */
@@ -95,11 +93,11 @@ export function truncate(label: string, width: number): string {
   return label.length <= room ? label : `${label.slice(0, room - 1)}…`;
 }
 
-function PlotAreaProbe({ area }: { area: RefObject<PlotArea | null> }) {
+function PlotAreaProbe({ areaRef }: { areaRef: RefObject<PlotArea | null> }) {
   const plot = usePlotArea();
   useEffect(() => {
-    area.current = plot ?? null;
-  }, [area, plot]);
+    areaRef.current = plot ?? null;
+  }, [areaRef, plot]);
   return null;
 }
 
@@ -114,7 +112,7 @@ export interface CategoryInspection {
   /** Whether the keyboard chose it, so the readout announces it. */
   keyboard: boolean;
   /** Place inside the Recharts chart: measures the plot, draws the cursor. */
-  layer: (cursor: object | false) => ReactNode;
+  layer: (cursor: CursorDefinition) => ReactNode;
   /** Wraps the Recharts chart: takes focus, pointer and touch. */
   surface: (props: { label: string; children: ReactNode }) => ReactNode;
 }
@@ -141,7 +139,9 @@ export function useCategoryInspection(
     vertical: along === "rows",
     pick: (event) => {
       const plot = area.current;
-      if (!plot || count === 0) return null;
+      if (!plot || count === 0) {
+        return null;
+      }
       const bounds = event.currentTarget.getBoundingClientRect();
       const offset =
         along === "columns"
@@ -173,7 +173,7 @@ export function useCategoryInspection(
     keyboard,
     layer: (cursor) => (
       <>
-        <PlotAreaProbe area={area} />
+        <PlotAreaProbe areaRef={area} />
         <Tooltip
           active={index !== null}
           {...(index === null ? {} : { defaultIndex: index })}
@@ -185,11 +185,12 @@ export function useCategoryInspection(
       </>
     ),
     surface: ({ label, children }) => (
-      // biome-ignore lint/a11y/useSemanticElements: a chart's plot, one tab stop with arrow keys; a fieldset is for form controls.
       <div
+        // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a chart's plot, one tab stop with arrow keys; a fieldset is for form controls.
         role="group"
         aria-label={label}
         aria-describedby={instructions}
+        // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- the plot is one tab stop, read a category at a time with the arrow keys.
         tabIndex={count > 0 ? 0 : -1}
         {...handlers}
         {...stylex.props(s.surface)}

@@ -1,14 +1,15 @@
 import * as stylex from "@stylexjs/stylex";
 import type { ReactNode } from "react";
-import {
-  Sankey as RechartsSankey,
-  type SankeyLinkProps,
-  type SankeyNodeProps,
-} from "recharts";
+import { Sankey as RechartsSankey } from "recharts";
+import type { SankeyLinkProps, SankeyNodeProps } from "recharts";
+
 import { truncate } from "./cartesian.tsx";
-import { type ChartColor, chartColor, ink, slotAt } from "./color.ts";
-import { type Formatter, formatNumber } from "./format.ts";
-import { type ChartBaseProps, ChartFrame } from "./frame.tsx";
+import { chartColor, ink, slotAt } from "./color.ts";
+import type { ChartColor } from "./color.ts";
+import { formatNumber } from "./format.ts";
+import type { Formatter } from "./format.ts";
+import { ChartFrame } from "./frame.tsx";
+import type { ChartBaseProps } from "./frame.tsx";
 import { useMarks } from "./interaction.ts";
 import { Readout } from "./readout.tsx";
 
@@ -27,8 +28,8 @@ export interface SankeyLink {
 }
 
 export interface SankeyProps extends ChartBaseProps {
-  nodes: readonly SankeyNode[];
-  links: readonly SankeyLink[];
+  nodes: ReadonlyArray<SankeyNode>;
+  links: ReadonlyArray<SankeyLink>;
   /** How values are written. */
   format?: Formatter;
   /** The plot's height. Defaults to 280. */
@@ -155,9 +156,9 @@ export function Sankey({
                 flows[activeLink].target === index)
             );
           return (
-            // biome-ignore lint/a11y/noInteractiveElementToNoninteractiveRole: a focusable SVG mark, named for screen readers as it takes focus.
             <g
               key={key}
+              // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- an SVG mark; an img element cannot sit inside an svg.
               role="img"
               aria-label={`${label}: ${value}`}
               {...marks.mark(key)}
@@ -225,9 +226,9 @@ export function Sankey({
           const d = `M${sourceX},${sourceY} C${sourceControlX},${sourceY} ${targetControlX},${targetY} ${targetX},${targetY}`;
           const lit = flow ? touches(flow) : true;
           return (
-            // biome-ignore lint/a11y/noInteractiveElementToNoninteractiveRole: a focusable SVG mark, named for screen readers as it takes focus.
             <g
               key={key}
+              // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- an SVG mark; an img element cannot sit inside an svg.
               role="img"
               aria-label={
                 flow ? `${flowName(flow)}: ${format(flow.value)}` : ""
@@ -263,8 +264,8 @@ export function Sankey({
           );
         };
         return (
-          // biome-ignore lint/a11y/useSemanticElements: the flows' marks, one tab stop with arrow keys.
           <div
+            // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- the flows' marks, one tab stop with arrow keys.
             role="group"
             aria-label={
               typeof frame.title === "string" ? frame.title : "Sankey"

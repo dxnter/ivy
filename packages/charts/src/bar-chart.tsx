@@ -6,32 +6,34 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+
 import {
   axisProps,
   axisWidth,
-  type Datum,
   gridProps,
   labelWidth,
   overhang,
-  type Series,
   truncate,
   unbroken,
   useCategoryInspection,
 } from "./cartesian.tsx";
+import type { Datum, Series } from "./cartesian.tsx";
 import { chartColor, ink, slotAt } from "./color.ts";
-import { type Formatter, formatNumber } from "./format.ts";
-import { type ChartBaseProps, ChartFrame } from "./frame.tsx";
+import { formatNumber } from "./format.ts";
+import type { Formatter } from "./format.ts";
+import { ChartFrame } from "./frame.tsx";
+import type { ChartBaseProps } from "./frame.tsx";
 import { Legend } from "./legend.tsx";
 import { Readout } from "./readout.tsx";
 import { scaleFor } from "./scale.ts";
 
 export interface BarChartProps extends ChartBaseProps {
   /** One datum per category, in the order to draw them. */
-  data: readonly Datum[];
+  data: ReadonlyArray<Datum>;
   /** The key of each datum's category. */
   x: string;
   /** The series to draw: one bar each per category, side by side or stacked. */
-  series: readonly Series[];
+  series: ReadonlyArray<Series>;
   /**
    * `vertical` stands bars up from a baseline, for categories in an order
    * such as months; `horizontal` lays them along rows, for long names or a
@@ -117,7 +119,9 @@ export function BarChart({
   });
   const nameOf = (index: number) => {
     const value = data[index]?.[x];
-    if (value == null) return "";
+    if (value == null) {
+      return "";
+    }
     return describe ? describe(value, index) : formatX(value);
   };
   const resolved =

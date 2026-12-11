@@ -1,9 +1,12 @@
 import { media } from "@dxnter/ui/media.stylex";
 import { color, text } from "@dxnter/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
-import { type ReactNode, useState } from "react";
+import { useState } from "react";
+import type { ReactNode } from "react";
+
 import type { ChartColor } from "./color.ts";
-import { type DateFormatter, type Formatter, formatMoment } from "./format.ts";
+import { formatMoment } from "./format.ts";
+import type { DateFormatter, Formatter } from "./format.ts";
 import { Sparkline } from "./sparkline.tsx";
 
 /** Whether a change is good news, which colors it. */
@@ -19,9 +22,9 @@ export interface SmallMultiple {
   /** Where the name links to. */
   href?: string;
   /** The readings in order; null is a gap. */
-  values: readonly (number | null)[];
+  values: ReadonlyArray<number | null>;
   /** When each reading was taken, epoch milliseconds. */
-  timestamps?: readonly number[];
+  timestamps?: ReadonlyArray<number>;
   /** The latest reading, formatted, or why there is none. */
   current: string;
   /** How this row's readings are written, where it differs from the list's. */
@@ -38,7 +41,7 @@ export interface SmallMultiple {
 export interface SmallMultiplesProps {
   /** What the list shows, as its accessible name: "Response time by route". */
   label: string;
-  rows: readonly SmallMultiple[];
+  rows: ReadonlyArray<SmallMultiple>;
   /** How readings are written. */
   format: Formatter;
   /** How an inspected reading's time is written. */
@@ -87,7 +90,9 @@ export function SmallMultiples({
             (a.change?.score ?? Number.NEGATIVE_INFINITY),
         )
       : rows;
-  if (!listed.length) return <p {...stylex.props(s.empty)}>{emptyMessage}</p>;
+  if (!listed.length) {
+    return <p {...stylex.props(s.empty)}>{emptyMessage}</p>;
+  }
   const marked = listed.some((row) => row.mark != null);
   return (
     <ul aria-label={label} {...stylex.props(s.list)}>

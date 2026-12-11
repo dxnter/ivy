@@ -1,5 +1,6 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
+
 import { ChartFrame } from "./frame.tsx";
 import { Legend } from "./legend.tsx";
 import { Readout } from "./readout.tsx";
@@ -51,7 +52,9 @@ describe("ChartFrame", () => {
     // Visually hidden as the summary is: clipped, not removed.
     const hidden = (figure.querySelector("p")?.className ?? "").split(" ");
     expect(hidden.length).toBeGreaterThan(1);
-    for (const name of hidden) expect(caption?.classList).toContain(name);
+    for (const name of hidden) {
+      expect(caption?.classList).toContain(name);
+    }
   });
 
   it("draws the plot at the width its container reports", () => {
@@ -68,7 +71,7 @@ describe("ChartFrame", () => {
   });
 
   it("sizes the plot by its width when the height is a function", () => {
-    const asked: number[] = [];
+    const asked: Array<number> = [];
     render(
       <ChartFrame
         title="Orders"

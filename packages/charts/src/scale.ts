@@ -5,7 +5,7 @@
 export interface Scale {
   readonly minimum: number;
   readonly maximum: number;
-  readonly ticks: readonly number[];
+  readonly ticks: ReadonlyArray<number>;
   readonly log: boolean;
 }
 
@@ -69,21 +69,25 @@ export function roundScale(
  * chart with no readings gets zero to one.
  */
 export function scaleFor(
-  values: readonly (number | null | undefined)[],
+  values: ReadonlyArray<number | null | undefined>,
   { zero = true, intervals = 5 }: { zero?: boolean; intervals?: number } = {},
 ): Scale {
   const finite = values.filter(
     (value): value is number =>
       typeof value === "number" && Number.isFinite(value),
   );
-  if (!finite.length) return roundScale(0, 1, intervals);
+  if (!finite.length) {
+    return roundScale(0, 1, intervals);
+  }
   let low = Math.min(...finite);
   let high = Math.max(...finite);
   if (zero) {
     low = Math.min(0, low);
     high = Math.max(0, high);
   }
-  if (low === high) high = low + 1;
+  if (low === high) {
+    high = low + 1;
+  }
   return roundScale(low, high, intervals);
 }
 
@@ -91,17 +95,23 @@ export function scaleFor(
  * Round values to mark a logarithmic scale with: 1, 2 and 5 of each
  * decade, or the decades alone where those crowd it.
  */
-export function logTicks([low, high]: readonly [number, number]): number[] {
-  const all: number[] = [];
+export function logTicks([low, high]: readonly [
+  number,
+  number,
+]): Array<number> {
+  const all: Array<number> = [];
   for (
     let decade = Math.floor(Math.log10(low));
     decade <= Math.ceil(Math.log10(high));
     decade += 1
-  )
+  ) {
     for (const step of [1, 2, 5]) {
       const tick = Number((step * 10 ** decade).toPrecision(1));
-      if (tick >= low && tick <= high) all.push(tick);
+      if (tick >= low && tick <= high) {
+        all.push(tick);
+      }
     }
+  }
   return all.length > 5
     ? all.filter((tick) => Number.isInteger(Math.log10(tick)))
     : all;
