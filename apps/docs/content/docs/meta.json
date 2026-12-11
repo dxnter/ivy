@@ -1,3 +1,12 @@
 {
-  "pages": ["index", "components", "config"]
+  "pages": [
+    "index",
+    "installation",
+    "theming",
+    "agents",
+    "foundations",
+    "components",
+    "charts",
+    "config"
+  ]
 }

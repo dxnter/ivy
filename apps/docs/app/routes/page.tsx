@@ -37,13 +37,6 @@ function packageOf(slugs: ReadonlyArray<string>) {
   return null;
 }
 
-const sectionOf = (slugs: ReadonlyArray<string>) =>
-  slugs.length === 0
-    ? "Get started"
-    : slugs[0] === "config"
-      ? "Config"
-      : "Components";
-
 export function loader({ params }: Route.LoaderArgs) {
   const slugs = (params["*"] ?? "").split("/").filter((slug) => slug !== "");
   const page = source.getPage(slugs);
@@ -60,11 +53,17 @@ export function loader({ params }: Route.LoaderArgs) {
           title: typeof item.name === "string" ? item.name : "",
           href: item.url,
         };
+  const nav = sidebarOf(tree, page.url);
+  const sectionOf = new Map(
+    nav.flatMap((section) =>
+      section.items.map((entry) => [entry.href, section.label ?? ""]),
+    ),
+  );
   const search: Array<SearchEntry> = source.getPages().map((entry) => ({
     title: entry.data.title,
     description: entry.data.description ?? null,
     href: entry.url,
-    section: sectionOf(entry.slugs),
+    section: sectionOf.get(entry.url) ?? "",
   }));
   return {
     path: page.path,
@@ -72,7 +71,7 @@ export function loader({ params }: Route.LoaderArgs) {
     description: page.data.description ?? null,
     markdownUrl: `/llms.mdx${page.url === "/" ? "/index" : page.url}.md`,
     package: packageOf(page.slugs),
-    nav: sidebarOf(tree, page.url),
+    nav,
     previous: link(previous),
     next: link(next),
     search,

@@ -1,12 +1,13 @@
 import { reactRouter } from "@react-router/dev/vite";
 import { unplugin as stylex } from "@stylexjs/unplugin";
-import { fumadocsMdx } from "fumadocs-mdx/vite";
 import { defineConfig } from "vite";
+
+import { mdx } from "./lib/mdx.ts";
 
 export default defineConfig({
   // oxlint-disable-next-line typescript/no-unsafe-assignment -- @stylexjs/unplugin declares its Vite plugin as returning any.
   plugins: [
-    fumadocsMdx(),
+    mdx(),
     stylex.vite({
       useCSSLayers: true,
       runtimeInjection: false,

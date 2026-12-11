@@ -1,8 +1,8 @@
 import type { Config } from "@react-router/dev/config";
-import { fumadocsMdx } from "fumadocs-mdx/vite";
 import { runnerImport } from "vite";
 
 import type { docsLlms, source } from "./app/lib/source.ts";
+import { mdx } from "./lib/mdx.ts";
 
 // The site is static: every page, and the Markdown agents read, is rendered
 // at build time and served as files.
@@ -13,7 +13,7 @@ export default {
     const pages = (
       await runnerImport<{ source: typeof source; docsLlms: typeof docsLlms }>(
         "./app/lib/source.ts",
-        { plugins: [fumadocsMdx()] },
+        { plugins: [mdx()] },
       )
     ).module;
     const paths = new Set(getStaticPaths());

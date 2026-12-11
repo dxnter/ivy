@@ -1,0 +1,25 @@
+{
+  "title": "Charts",
+  "pages": [
+    "index",
+    "formatting",
+    "---Over time---",
+    "trend-chart",
+    "series-chart",
+    "sparkline",
+    "small-multiples",
+    "count-strip",
+    "calendar-heatmap",
+    "---Comparison---",
+    "bar-chart",
+    "bar-list",
+    "diverging-bar-chart",
+    "range-rows",
+    "dot-matrix",
+    "---Parts of a whole---",
+    "donut-chart",
+    "treemap",
+    "sankey",
+    "meter"
+  ]
+}

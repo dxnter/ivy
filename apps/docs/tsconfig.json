@@ -4,5 +4,5 @@
     "types": ["vite/client", "node"],
     "rootDirs": [".", "./.react-router/types"]
   },
-  "include": ["app", "*.ts", ".react-router/types/**/*"]
+  "include": ["app", "lib", "*.ts", ".react-router/types/**/*"]
 }

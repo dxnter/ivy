@@ -16,21 +16,11 @@ export interface SidebarSection {
 const nameOf = (name: Node["name"]): string =>
   typeof name === "string" ? name : "";
 
-function pagesIn(nodes: ReadonlyArray<Node>): Array<Item> {
-  return nodes.flatMap((node) => {
-    if (node.type === "page") {
-      return [node];
-    }
-    if (node.type === "folder") {
-      return [...(node.index ? [node.index] : []), ...pagesIn(node.children)];
-    }
-    return [];
-  });
-}
-
 /**
- * The sidebar: top-level pages first, then one section per top-level
- * folder, every page inside a folder listed flat in tree order.
+ * The sidebar. Top-level pages come first, under "Get started", then a
+ * section per top-level folder, its pages listed flat in tree order. A
+ * separator in a folder's meta.json, such as `---Forms---`, starts a section
+ * of its own, so a long folder reads in groups.
  */
 export function sidebarOf(tree: Root, current: string): Array<SidebarSection> {
   const item = (page: Item): SidebarItem => ({
@@ -38,16 +28,34 @@ export function sidebarOf(tree: Root, current: string): Array<SidebarSection> {
     href: page.url,
     current: page.url === current,
   });
-  const loose = tree.children.filter((node) => node.type === "page");
-  const folders = tree.children.filter((node) => node.type === "folder");
-  return [
-    { items: loose.map(item) },
-    ...folders.map((folder) => ({
-      label: nameOf(folder.name),
-      items: pagesIn([
-        ...(folder.index ? [folder.index] : []),
-        ...folder.children,
-      ]).map(item),
-    })),
+  const sections: Array<SidebarSection> = [
+    {
+      label: "Get started",
+      items: tree.children.filter((node) => node.type === "page").map(item),
+    },
   ];
+  const walk = (nodes: ReadonlyArray<Node>) => {
+    for (const node of nodes) {
+      if (node.type === "separator") {
+        sections.push({ label: nameOf(node.name), items: [] });
+      } else if (node.type === "page") {
+        sections.at(-1)?.items.push(item(node));
+      } else if (node.type === "folder") {
+        if (node.index) {
+          sections.at(-1)?.items.push(item(node.index));
+        }
+        walk(node.children);
+      }
+    }
+  };
+  for (const folder of tree.children) {
+    if (folder.type === "folder") {
+      sections.push({ label: nameOf(folder.name), items: [] });
+      if (folder.index) {
+        sections.at(-1)?.items.push(item(folder.index));
+      }
+      walk(folder.children);
+    }
+  }
+  return sections.filter((section) => section.items.length > 0);
 }

@@ -8,6 +8,7 @@
     "typecheck": "react-router typegen && tsc --noEmit"
   },
   "dependencies": {
+    "@dxnter/charts": "workspace:*",
     "@dxnter/ui": "workspace:*",
     "@stylexjs/stylex": "0.19.2",
     "fumadocs-core": "16.20.2",
@@ -23,6 +24,7 @@
     "@types/node": "26.6.11",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
+    "fumadocs-typescript": "5.4.0",
     "typescript": "7.0.2",
     "vite": "8.4.2"
   }

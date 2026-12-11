@@ -8,8 +8,18 @@ import type { ReactNode } from "react";
 /**
  * A live example: the components themselves, rendered on the page. It takes
  * the page's theme until the reader picks one for this example alone.
+ *
+ * `row` (the default) centers controls side by side and wraps them; `stack`
+ * stacks them at a form's width, as fields sit; `fill` gives one wide thing,
+ * such as a table or a chart, the full width.
  */
-export function Example({ children }: { children: ReactNode }) {
+export function Example({
+  layout = "row",
+  children,
+}: {
+  layout?: "row" | "stack" | "fill";
+  children: ReactNode;
+}) {
   const [theme, setTheme] = useState<"light" | "dark" | null>(null);
   return (
     <figure {...stylex.props(s.frame)}>
@@ -30,7 +40,7 @@ export function Example({ children }: { children: ReactNode }) {
         </SegmentedControl>
       </figcaption>
       <ThemeScope {...(theme === null ? {} : { theme })} xstyle={s.stage}>
-        {children}
+        <div {...stylex.props(s[layout])}>{children}</div>
       </ThemeScope>
     </figure>
   );
@@ -61,12 +71,25 @@ const s = stylex.create({
   },
   stage: {
     display: "flex",
-    flexWrap: "wrap",
-    alignItems: "center",
     justifyContent: "center",
-    gap: space[3],
     minHeight: 160,
-    padding: space[8],
+    padding: { default: space[8], "@media (max-width: 720px)": space[4] },
     backgroundColor: color.surfaceCanvas,
   },
+  row: {
+    display: "flex",
+    flexWrap: "wrap",
+    alignItems: "center",
+    alignSelf: "center",
+    justifyContent: "center",
+    gap: space[3],
+  },
+  stack: {
+    display: "flex",
+    flexDirection: "column",
+    gap: space[4],
+    width: "100%",
+    maxWidth: "24rem",
+  },
+  fill: { width: "100%", minWidth: 0 },
 });
