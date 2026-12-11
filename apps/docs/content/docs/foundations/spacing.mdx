@@ -1,0 +1,99 @@
+---
+title: Spacing and sizes
+description: A 4px space scale, and the heights controls and table rows share.
+---
+
+import { Button, Input } from "@dxnter/ui";
+import {
+  Heights,
+  SpaceScale,
+} from "../../../app/components/foundations/space.tsx";
+
+Padding, gaps and margins come from one scale on a 4px base. A step is named
+by its multiple of four, so `space[3]` is 12px and `space[8]` is 32px.
+
+<Example layout="fill">
+  <SpaceScale />
+</Example>
+
+```ts
+import { space } from "@dxnter/ui/tokens.stylex";
+import * as stylex from "@stylexjs/stylex";
+
+const styles = stylex.create({
+  card: { padding: space[4], gap: space[3] },
+});
+```
+
+| Token       | Custom property  | Value |
+| ----------- | ---------------- | ----- |
+| `space[1]`  | `--ivy-space-1`  | 4px   |
+| `space[2]`  | `--ivy-space-2`  | 8px   |
+| `space[3]`  | `--ivy-space-3`  | 12px  |
+| `space[4]`  | `--ivy-space-4`  | 16px  |
+| `space[5]`  | `--ivy-space-5`  | 20px  |
+| `space[6]`  | `--ivy-space-6`  | 24px  |
+| `space[8]`  | `--ivy-space-8`  | 32px  |
+| `space[10]` | `--ivy-space-10` | 40px  |
+| `space[12]` | `--ivy-space-12` | 48px  |
+| `space[16]` | `--ivy-space-16` | 64px  |
+
+The steps widen as they grow: every 4px up to 24, then 32, 40, 48 and 64.
+A gap falls on a step rather than between two, which is what keeps repeated
+elements at the same measurements.
+
+## Control and row heights
+
+Every control comes in three heights that line up with each other, so a
+button sits level with the field beside it. A table row has a height of its
+own.
+
+<Example layout="fill">
+  <Heights />
+</Example>
+
+| Token            | Custom property    | Fine pointer | Coarse pointer |
+| ---------------- | ------------------ | ------------ | -------------- |
+| `size.controlSm` | `--ivy-control-sm` | 28px         | 44px           |
+| `size.controlMd` | `--ivy-control-md` | 32px         | 44px           |
+| `size.controlLg` | `--ivy-control-lg` | 36px         | 44px           |
+| `size.row`       | `--ivy-row`        | 36px         | 36px           |
+
+Under a coarse pointer, a finger, every control height becomes 44px, the
+size a fingertip needs. A table row keeps its height, since a row is not
+necessarily a target. [Touch and phones](/foundations/touch) covers the rest
+of what changes under a finger.
+
+Controls take these through their `size` prop, `sm`, `md` (the default) or
+`lg`:
+
+<Example>
+  <Input aria-label="Order number" placeholder="#1042" size="sm" />
+  <Button size="sm">Find</Button>
+</Example>
+
+<Example>
+  <Input aria-label="Order number" placeholder="#1042" />
+  <Button>Find</Button>
+</Example>
+
+<Example>
+  <Input aria-label="Order number" placeholder="#1042" size="lg" />
+  <Button size="lg">Find</Button>
+</Example>
+
+```tsx
+<Input aria-label="Order number" placeholder="#1042" size="sm" />
+<Button size="sm">Find</Button>
+```
+
+A control of an app's own takes its height from `size`, so it lines up with
+Ivy's and grows to 44px under a finger with them:
+
+```ts
+import { radius, size } from "@dxnter/ui/tokens.stylex";
+
+const styles = stylex.create({
+  stepper: { height: size.controlMd, borderRadius: radius.control },
+});
+```

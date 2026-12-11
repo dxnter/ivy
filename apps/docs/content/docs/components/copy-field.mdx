@@ -1,0 +1,108 @@
+---
+title: CopyField
+description: A value to hand on, such as an invite link, with a Copy button.
+---
+
+import { CopyField } from "@dxnter/ui";
+
+export function InviteLink() {
+  return (
+    <CopyField
+      value="https://example.com/join/k7f3a2"
+      label="invite link"
+      toast="Link copied"
+      shareTitle="Join Northwind"
+    >
+      example.com/join/k7f3a2
+    </CopyField>
+  );
+}
+
+<Example layout="stack">
+  <InviteLink />
+</Example>
+
+```tsx
+import { CopyField } from "@dxnter/ui";
+
+<CopyField
+  value="https://example.com/join/k7f3a2"
+  label="invite link"
+  toast="Link copied"
+  shareTitle="Join Northwind"
+>
+  example.com/join/k7f3a2
+</CopyField>;
+```
+
+A copy field shows a value someone will hand on, such as an invite link, a
+key or a code, in a quiet box in the code face, with a Copy button beside
+it. Copying says so twice: the button reads Copied for two seconds and a
+toast confirms it, so the person sees it worked wherever their eye is. A
+value the person types or edits is an [Input](/components/input); a code
+they enter is a [CodeField](/components/code-field). It needs a
+[ToastProvider](/components/toast) above it.
+
+## Label
+
+`label` is a noun phrase for what the value is, as the buttons say it:
+"invite link" names them "Copy invite link" and "Share invite link" for a
+screen reader. `copyLabel` changes the button's visible word, "Copy" by
+default.
+
+## What reads and what is copied
+
+`value` is what goes on the clipboard. `children` is what reads in the box,
+the value itself by default; a link can drop its `https://` there and still
+copy whole. The box can be selected, so the value can also be copied by
+hand.
+
+## Toast
+
+`toast` sets the toast a copy raises: its title as a string, "Copied" by
+default, or a whole [ToastOptions](/components/toast) object. `false` shows
+no toast and leaves the button's own Copied to say it worked. `onCopy` runs
+once the value is on the clipboard.
+
+```tsx
+<CopyField value="nw_live_4242" label="API key" toast={false} />
+```
+
+## Share
+
+With `shareTitle`, a Share button appears beside Copy where the browser can
+share, as phones can. It opens the system's share sheet with the value as a
+link, under that title, so a phone can send it straight to a message. Where
+the browser cannot share, as on most desktops, the button does not show.
+
+## Sizes
+
+<Example layout="stack">
+  <CopyField value="NW-1042-AL" label="order code" size="sm" />
+  <CopyField value="NW-1042-AL" label="order code" />
+</Example>
+
+```tsx
+<CopyField value="NW-1042-AL" label="order code" size="sm" />
+<CopyField value="NW-1042-AL" label="order code" />
+```
+
+`sm` trims the box's padding, for a compact row or a table; `md` is the
+default.
+
+## States
+
+After a copy the button shows a check and reads Copied for two seconds,
+then returns to Copy. When the browser refuses the clipboard, a danger
+toast says "Could not copy" and asks the person to select the text and
+copy it instead; the button does not change.
+
+## Accessibility
+
+- Each button is named with the `label`: "Copy invite link", then "Copied
+  invite link" for two seconds after a copy.
+- The toast is announced as well, unless `toast` is `false`.
+
+## Props
+
+<Props name="CopyFieldProps" />

@@ -1,0 +1,405 @@
+---
+title: ToastProvider
+description: Short notices that confirm what just happened, in a stack at the bottom corner.
+---
+
+import { Button, Dialog, DialogClose, useToast } from "@dxnter/ui";
+
+export const wait = (ms) =>
+  new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
+
+export function Saved() {
+  const toast = useToast();
+  return (
+    <Button
+      onClick={() => toast.add({ title: "Project renamed", tone: "success" })}
+    >
+      Rename project
+    </Button>
+  );
+}
+
+export function Tones() {
+  const toast = useToast();
+  return (
+    <>
+      <Button onClick={() => toast.add({ title: "Draft saved" })}>
+        Neutral
+      </Button>
+      <Button
+        onClick={() =>
+          toast.add({
+            title: "Northwind moves to the new plan on May 1",
+            tone: "info",
+          })
+        }
+      >
+        Info
+      </Button>
+      <Button
+        onClick={() => toast.add({ title: "Invite sent", tone: "success" })}
+      >
+        Success
+      </Button>
+      <Button
+        onClick={() =>
+          toast.add({
+            title: "Storage almost full",
+            description: "92% of 2 TB used.",
+            tone: "warning",
+          })
+        }
+      >
+        Warning
+      </Button>
+      <Button
+        onClick={() =>
+          toast.add({
+            title: "Could not export",
+            description: "The destination refused the upload.",
+            tone: "danger",
+          })
+        }
+      >
+        Danger
+      </Button>
+    </>
+  );
+}
+
+export function Undo() {
+  const toast = useToast();
+  return (
+    <Button
+      onClick={() =>
+        toast.add({
+          title: "Project archived",
+          description: "It keeps its history for 90 days.",
+          action: {
+            label: "Undo",
+            onClick: () => toast.add({ title: "Project restored" }),
+          },
+        })
+      }
+    >
+      Archive project
+    </Button>
+  );
+}
+
+export function Promised() {
+  const toast = useToast();
+  return (
+    <>
+      <Button
+        onClick={() =>
+          void toast.promise(wait(1500), {
+            loading: "Exporting 48 tasks…",
+            success: "Export ready",
+            error: "Could not export",
+          })
+        }
+      >
+        Export
+      </Button>
+      <Button
+        onClick={() =>
+          void toast
+            .promise(
+              wait(1500).then(() => {
+                throw new Error("Upload refused");
+              }),
+              {
+                loading: "Uploading invoice #1042…",
+                success: "Invoice uploaded",
+                error: "Could not upload invoice #1042",
+              },
+            )
+            .catch(() => {})
+        }
+      >
+        Upload (fails)
+      </Button>
+    </>
+  );
+}
+
+export function Persistent() {
+  const toast = useToast();
+  return (
+    <>
+      <Button
+        onClick={() =>
+          toast.add({
+            id: "offline",
+            title: "You are offline",
+            description:
+              "Changes are saved on this device until you reconnect.",
+            tone: "warning",
+            timeout: 0,
+          })
+        }
+      >
+        Go offline
+      </Button>
+      <Button
+        onClick={() =>
+          toast.update("offline", {
+            title: "Back online",
+            description: "Every change is saved.",
+            tone: "success",
+            timeout: 5000,
+          })
+        }
+      >
+        Reconnect
+      </Button>
+      <Button variant="ghost" onClick={() => toast.close()}>
+        Close all
+      </Button>
+    </>
+  );
+}
+
+export function FromDialog() {
+  const toast = useToast();
+  return (
+    <Dialog
+      trigger={<Button>Open a dialog</Button>}
+      title="Share Northwind launch"
+      description="Anyone in the workspace can view it."
+      size="sm"
+      footer={
+        <>
+          <DialogClose>
+            <Button>Close</Button>
+          </DialogClose>
+          <Button
+            variant="primary"
+            onClick={() =>
+              toast.add({
+                title: "Link copied",
+                tone: "success",
+                action: { label: "Undo", onClick: () => {} },
+              })
+            }
+          >
+            Copy link
+          </Button>
+        </>
+      }
+    />
+  );
+}
+
+<Example>
+  <Saved />
+</Example>
+
+```tsx
+import { Button, useToast } from "@dxnter/ui";
+
+function RenameButton() {
+  const toast = useToast();
+  return (
+    <Button
+      onClick={() => toast.add({ title: "Project renamed", tone: "success" })}
+    >
+      Rename project
+    </Button>
+  );
+}
+```
+
+A toast confirms something the person just did, such as saving, sending or
+archiving, without interrupting them. It sits in a stack at the bottom
+corner and leaves on its own. A message that must not be missed belongs on
+the page, in a [Callout](/components/callout), or in an
+[AlertDialog](/components/alert-dialog); a toast can be gone before anyone
+reads it.
+
+## Setting up
+
+Wrap the app in one `ToastProvider`. It renders the stack where toasts
+appear, and every `useToast()` below it adds to that stack.
+
+```tsx title="app/root.tsx"
+import { ToastProvider } from "@dxnter/ui";
+
+<ToastProvider>
+  <App />
+</ToastProvider>;
+```
+
+`timeout` sets how long a toast without an action stays, 5 seconds by
+default, and `limit` how many show at once, 3 by default; older ones wait
+behind.
+
+## Showing a toast
+
+`useToast()` returns a toaster. `add(options)` shows a toast and returns its
+id. `title` is one short sentence, what happened; `description` adds a line
+under it. A failure's title starts with "Could not".
+
+## Tones
+
+<Example>
+  <Tones />
+</Example>
+
+```tsx
+toast.add({ title: "Invite sent", tone: "success" });
+toast.add({
+  title: "Could not export",
+  description: "The destination refused the upload.",
+  tone: "danger",
+});
+```
+
+`neutral`, the default, has no icon. `info`, `success`, `warning` and
+`danger` each carry an icon in their color. A `danger` toast is announced
+with high priority, interrupting a screen reader; set `priority: "high"` on
+another tone only for something equally urgent.
+
+## An action
+
+<Example>
+  <Undo />
+</Example>
+
+```tsx
+toast.add({
+  title: "Project archived",
+  description: "It keeps its history for 90 days.",
+  action: { label: "Undo", onClick: restore },
+});
+```
+
+`action` adds one button, such as Undo. It closes the toast after running.
+A toast with an action stays 10 seconds rather than 5, so there is time to
+reach it with the pointer, by Tab after F6, or after a screen reader reads
+it.
+
+## Durations
+
+A toast leaves after 5 seconds, or 10 with an action. The timer pauses
+while the pointer is over the stack, while focus is in it, and while the
+window is in the background. `timeout` on a toast sets its own time in
+milliseconds, and `0` keeps it until it is dismissed: keep that for a
+notice the person must act on. Every toast has a close button and swipes
+away, down or to either side, whatever its timeout. Decision 0014 records
+why.
+
+## Updating and closing
+
+<Example>
+  <Persistent />
+</Example>
+
+```tsx
+toast.add({
+  id: "offline",
+  title: "You are offline",
+  tone: "warning",
+  timeout: 0,
+});
+
+toast.update("offline", {
+  title: "Back online",
+  tone: "success",
+  timeout: 5000,
+});
+toast.close("offline");
+toast.close();
+```
+
+An `id` in the options replaces the toast with that id rather than adding
+another. `update(id, options)` changes only the fields given. `close(id)`
+closes one toast, and `close()` with no id closes them all.
+
+## Loading and promises
+
+<Example>
+  <Promised />
+</Example>
+
+```tsx
+await toast.promise(exportTasks(), {
+  loading: "Exporting 48 tasks…",
+  success: "Export ready",
+  error: "Could not export",
+});
+```
+
+`promise(promise, messages)` shows a loading toast with a spinner that
+stays until the promise settles, then turns into a success toast or a
+danger one. `success` and `error` can be functions of the result or the
+error. It returns the promise, so the caller still sees a rejection.
+
+## Over dialogs and sheets
+
+<Example>
+  <FromDialog />
+</Example>
+
+Toasts sit above every dialog and sheet, so a toast raised from inside one
+is not hidden behind it. When the stack would cover an open dialog's or
+sheet's footer, it moves out of the way: beside the overlay when there is
+room, else above its footer. Over a bottom sheet on a phone it keeps off
+the whole sheet, rising above its top edge, or docking at the top of the
+screen when the sheet stands too tall. Only the topmost open overlay
+counts.
+
+Ivy's dialogs and sheets report themselves. A bar fixed to the bottom of
+the screen, such as a phone tab bar, asks for the same room with
+`useToastClearance()`. A toast raised while an element is in fullscreen
+appears inside that element.
+
+## Outside React
+
+`createToaster()` returns a `manager` for `ToastProvider` and a `toast` with
+the same methods as `useToast()`, to show toasts from code outside React,
+such as a data layer:
+
+```ts title="toaster.ts"
+import { createToaster } from "@dxnter/ui";
+
+export const { manager, toast } = createToaster();
+```
+
+```tsx title="app/root.tsx"
+import { ToastProvider } from "@dxnter/ui";
+
+import { manager } from "./toaster.ts";
+
+<ToastProvider manager={manager}>
+  <App />
+</ToastProvider>;
+```
+
+## Accessibility
+
+- Toasts are announced as they appear: politely, or at once for `danger`
+  and `priority: "high"`.
+- F6 moves focus into the stack, where Tab reaches each toast's action and
+  close button. Escape there closes the toast and nothing else, so a dialog
+  open behind it stays open.
+- The close button is named "Dismiss".
+
+## Props
+
+<Props name="ToastProviderProps" />
+
+### Toast options
+
+`add` takes these options, and `update` any of them:
+
+<Props name="ToastOptions" />
+
+### Toaster
+
+`useToast()` returns a toaster, and `createToaster()` returns one as `toast`:
+
+<Props name="Toaster" />

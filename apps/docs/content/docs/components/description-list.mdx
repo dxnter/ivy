@@ -1,0 +1,178 @@
+---
+title: DescriptionList
+description: Facts about one thing, each a label and a value.
+---
+
+import { Badge, DescriptionItem, DescriptionList, Skeleton } from "@dxnter/ui";
+
+<Example layout="fill">
+  <DescriptionList>
+    <DescriptionItem label="Order">#1042</DescriptionItem>
+    <DescriptionItem label="Status">
+      <Badge tone="success">Shipped</Badge>
+    </DescriptionItem>
+    <DescriptionItem label="Customer">Ana Lima</DescriptionItem>
+    <DescriptionItem label="Placed">March 2, 2026</DescriptionItem>
+    <DescriptionItem label="Total">$86.40</DescriptionItem>
+    <DescriptionItem label="Ship to">
+      14 Larkspur Lane, Port Vela
+    </DescriptionItem>
+  </DescriptionList>
+</Example>
+
+```tsx
+import { Badge, DescriptionItem, DescriptionList } from "@dxnter/ui";
+
+<DescriptionList>
+  <DescriptionItem label="Order">#1042</DescriptionItem>
+  <DescriptionItem label="Status">
+    <Badge tone="success">Shipped</Badge>
+  </DescriptionItem>
+  <DescriptionItem label="Customer">Ana Lima</DescriptionItem>
+  <DescriptionItem label="Placed">March 2, 2026</DescriptionItem>
+  <DescriptionItem label="Total">$86.40</DescriptionItem>
+  <DescriptionItem label="Ship to">14 Larkspur Lane, Port Vela</DescriptionItem>
+</DescriptionList>;
+```
+
+A description list holds the facts about one thing: a record's details, a
+file's properties, the settings in effect. Each `DescriptionItem` is a label
+and its value, which can be text, a number, a
+[Badge](/components/badge) or a [Link](/components/link). Data compared
+across many records is a [Table](/components/table), and records a person
+acts on are a [List](/components/list).
+
+## Layouts
+
+The list responds to the width it is given, not the window's, so a list in
+a narrow side panel lays out as it would on a phone.
+
+`horizontal`, the default, puts the labels in a column beside their values,
+and stacks each label over its value once the list is narrower than 400px.
+The label column fits the longest label, up to 40% of the list; `labelWidth`
+sets it instead, as a number of pixels or any length.
+
+`inline` keeps the labels beside their values at every width, for short
+labels in a details sheet on a phone. A long value wraps within its own
+column.
+
+<Example layout="stack">
+  <DescriptionList layout="inline" size="sm">
+    <DescriptionItem label="Size">2.4 MB</DescriptionItem>
+    <DescriptionItem label="Type">PDF</DescriptionItem>
+    <DescriptionItem label="Owner">Theo Park</DescriptionItem>
+    <DescriptionItem label="Shared with">
+      Ana Lima, Mara Quill and two others
+    </DescriptionItem>
+  </DescriptionList>
+</Example>
+
+```tsx
+<DescriptionList layout="inline" size="sm">
+  <DescriptionItem label="Size">2.4 MB</DescriptionItem>
+  <DescriptionItem label="Type">PDF</DescriptionItem>
+  <DescriptionItem label="Owner">Theo Park</DescriptionItem>
+</DescriptionList>
+```
+
+`stacked` puts each label above its value, flowing the items into `columns`
+on a wide list. A list narrower than 640px takes two columns at most, and
+one below 400px.
+
+<Example layout="fill">
+  <DescriptionList layout="stacked" columns={3}>
+    <DescriptionItem label="Plan">Team, yearly</DescriptionItem>
+    <DescriptionItem label="Seats">12 of 15</DescriptionItem>
+    <DescriptionItem label="Renews">January 8, 2027</DescriptionItem>
+    <DescriptionItem label="Billing contact">Mara Quill</DescriptionItem>
+    <DescriptionItem label="Card">Visa ending 4242</DescriptionItem>
+    <DescriptionItem label="Invoices">Monthly, by email</DescriptionItem>
+  </DescriptionList>
+</Example>
+
+```tsx
+<DescriptionList layout="stacked" columns={3}>
+  <DescriptionItem label="Plan">Team, yearly</DescriptionItem>
+  <DescriptionItem label="Seats">12 of 15</DescriptionItem>
+  <DescriptionItem label="Renews">January 8, 2027</DescriptionItem>…
+</DescriptionList>
+```
+
+## Divided
+
+`divided` draws a rule between items, for a long list of facts that would
+otherwise run together.
+
+<Example layout="fill">
+  <DescriptionList divided labelWidth={140}>
+    <DescriptionItem label="Device">Studio laptop</DescriptionItem>
+    <DescriptionItem label="Browser">Firefox on Linux</DescriptionItem>
+    <DescriptionItem label="Signed in">February 18, 2026</DescriptionItem>
+    <DescriptionItem label="Last active">Today at 9:12</DescriptionItem>
+  </DescriptionList>
+</Example>
+
+```tsx
+<DescriptionList divided labelWidth={140}>
+  <DescriptionItem label="Device">Studio laptop</DescriptionItem>
+  <DescriptionItem label="Browser">Firefox on Linux</DescriptionItem>…
+</DescriptionList>
+```
+
+## Sizes
+
+`md`, the default, sets labels in small text over body-size values. `sm`
+steps both down, for a side panel or a card's footer.
+
+<Example layout="stack">
+  <DescriptionList size="sm">
+    <DescriptionItem label="Created">January 14, 2026</DescriptionItem>
+    <DescriptionItem label="Updated">March 3, 2026</DescriptionItem>
+  </DescriptionList>
+  <DescriptionList>
+    <DescriptionItem label="Created">January 14, 2026</DescriptionItem>
+    <DescriptionItem label="Updated">March 3, 2026</DescriptionItem>
+  </DescriptionList>
+</Example>
+
+```tsx
+<DescriptionList size="sm">…</DescriptionList>
+```
+
+## States
+
+A description list has no states of its own. While the record loads, put a
+[Skeleton](/components/skeleton) in each value so the labels show at once
+and nothing moves when the values arrive. A value that is not set reads as
+a word, such as "None" or "Not set", rather than an empty cell.
+
+<Example layout="fill">
+  <DescriptionList>
+    <DescriptionItem label="Customer">
+      <Skeleton width={120} />
+    </DescriptionItem>
+    <DescriptionItem label="Placed">
+      <Skeleton width={96} />
+    </DescriptionItem>
+    <DescriptionItem label="Notes">Not set</DescriptionItem>
+  </DescriptionList>
+</Example>
+
+```tsx
+<DescriptionItem label="Customer">
+  {order ? order.customer : <Skeleton width={120} />}
+</DescriptionItem>
+```
+
+## Accessibility
+
+The list is a real `<dl>`, each item a `<dt>` and `<dd>` pair in a `<div>`,
+so a screen reader announces it as a list of terms and their descriptions.
+
+## Props
+
+<Props name="DescriptionListProps" />
+
+### DescriptionItem
+
+<Props name="DescriptionItemProps" />

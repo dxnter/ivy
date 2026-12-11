@@ -1,0 +1,93 @@
+---
+title: TypeScript
+description: A strict tsconfig for code a bundler compiles, to extend from any TypeScript repository.
+---
+
+`@dxnter/config/tsconfig` holds the compiler options and nothing about
+files. A repository extends it and adds what is its own: `include`, `types`
+and any paths.
+
+```json title="tsconfig.json"
+{
+  "extends": "@dxnter/config/tsconfig",
+  "compilerOptions": {
+    "types": ["node"]
+  },
+  "include": ["scripts", "*.config.ts"]
+}
+```
+
+That is Ivy's own root `tsconfig.json`, which covers its scripts and the
+`oxlint.config.ts` and `oxfmt.config.ts` beside them. Every file Oxlint lints
+must sit in a `tsconfig.json` like it, or the
+[type-aware rules](/config#type-aware-linting) see error types.
+
+## What it sets
+
+The base is strict, and stricter than `strict` alone, for code a bundler
+compiles: it checks and emits nothing.
+
+| Option                                 | Value                               | What it does                                                        |
+| -------------------------------------- | ----------------------------------- | ------------------------------------------------------------------- |
+| `target`                               | `"ES2024"`                          | Checks against the language as of ES2024.                           |
+| `lib`                                  | `["ES2024", "DOM", "DOM.Iterable"]` | Types the standard library and the browser.                         |
+| `module`                               | `"ESNext"`                          | Keeps `import` and `export` for the bundler.                        |
+| `moduleResolution`                     | `"Bundler"`                         | Resolves imports as Vite and other bundlers do, `exports` included. |
+| `moduleDetection`                      | `"force"`                           | Treats every file as a module.                                      |
+| `jsx`                                  | `"react-jsx"`                       | Compiles JSX with the automatic runtime, so React needs no import.  |
+| `strict`                               | `true`                              | Turns on every strict check.                                        |
+| `exactOptionalPropertyTypes`           | `true`                              | An optional property may be left out, but not set to `undefined`.   |
+| `noUncheckedIndexedAccess`             | `true`                              | An index or a record lookup may be `undefined`.                     |
+| `noImplicitOverride`                   | `true`                              | A method that overrides one says `override`.                        |
+| `noFallthroughCasesInSwitch`           | `true`                              | A `switch` case with code in it may not fall through to the next.   |
+| `noUnusedLocals`, `noUnusedParameters` | `true`                              | An unused variable or parameter is an error.                        |
+| `isolatedModules`                      | `true`                              | Each file compiles on its own, as a bundler compiles it.            |
+| `allowImportingTsExtensions`           | `true`                              | An import may name its `.ts` or `.tsx` file.                        |
+| `resolveJsonModule`                    | `true`                              | A `.json` file can be imported.                                     |
+| `skipLibCheck`                         | `true`                              | Skips checking the declarations of dependencies.                    |
+| `noEmit`                               | `true`                              | Checks only; the bundler writes the JavaScript.                     |
+
+`exactOptionalPropertyTypes` is why the lint preset turns
+`quality/no-conditional-empty-object-spread` off: under it, a conditional
+spread is how an object leaves a property out.
+
+## Extending it
+
+An app adds the ambient types its code uses and the files it holds. Ivy's
+documentation site, a React Router app in the same workspace, extends the
+file by path, since it lives beside the package:
+
+```json title="apps/docs/tsconfig.json"
+{
+  "extends": "../../packages/config/tsconfig.json",
+  "compilerOptions": {
+    "types": ["vite/client", "node"],
+    "rootDirs": [".", "./.react-router/types"]
+  },
+  "include": ["app", "lib", "*.ts", ".react-router/types/**/*"]
+}
+```
+
+A repository that installs the package from npm extends
+`@dxnter/config/tsconfig` instead.
+
+A package that publishes JavaScript and declarations turns emit back on in a
+separate build config. `@dxnter/ui` does it this way, and rewrites the `.ts`
+in each relative import to `.js` so the published files resolve without a
+bundler:
+
+```json title="packages/ui/tsconfig.build.json"
+{
+  "extends": "../config/tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "declaration": true,
+    "rewriteRelativeImportExtensions": true,
+    "rootDir": "src",
+    "outDir": "dist",
+    "types": []
+  },
+  "include": ["src"],
+  "exclude": ["src/**/*.test.ts", "src/**/*.test.tsx"]
+}
+```

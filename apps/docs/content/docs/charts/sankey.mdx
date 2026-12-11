@@ -1,0 +1,185 @@
+---
+title: Sankey
+description: Flows between stages, each band as wide as its value.
+---
+
+import { Sankey, formatNumber } from "@dxnter/charts";
+
+export const thousands = (value) => `$${formatNumber(value)}K`;
+
+export const nodes = [
+  { name: "Subscriptions" },
+  { name: "Services" },
+  { name: "Operating budget" },
+  { name: "Payroll" },
+  { name: "Hosting" },
+  { name: "Marketing" },
+  { name: "Reserve", color: "other" },
+];
+
+export const links = [
+  { source: 0, target: 2, value: 420 },
+  { source: 1, target: 2, value: 130 },
+  { source: 2, target: 3, value: 310 },
+  { source: 2, target: 4, value: 85 },
+  { source: 2, target: 5, value: 70 },
+  { source: 2, target: 6, value: 85 },
+];
+
+export const funnel = {
+  nodes: [
+    { name: "Visited pricing" },
+    { name: "Started trial" },
+    { name: "Left" },
+    { name: "Subscribed" },
+    { name: "Trial ended" },
+  ],
+  links: [
+    { source: 0, target: 1, value: 1840 },
+    { source: 0, target: 2, value: 6200 },
+    { source: 1, target: 3, value: 512 },
+    { source: 1, target: 4, value: 1328 },
+  ],
+};
+
+<Example layout="fill">
+  <Sankey
+    title="Where the money went"
+    description="Thousands of dollars, first quarter of 2026"
+    nodes={nodes}
+    links={links}
+    format={thousands}
+  />
+</Example>
+
+```tsx
+import { Sankey, formatNumber } from "@dxnter/charts";
+
+<Sankey
+  title="Where the money went"
+  description="Thousands of dollars, first quarter of 2026"
+  nodes={[
+    { name: "Subscriptions" },
+    { name: "Services" },
+    { name: "Operating budget" },
+    { name: "Payroll" },
+    { name: "Hosting" },
+    { name: "Marketing" },
+    { name: "Reserve", color: "other" },
+  ]}
+  links={[
+    { source: 0, target: 2, value: 420 },
+    { source: 1, target: 2, value: 130 },
+    { source: 2, target: 3, value: 310 },
+    { source: 2, target: 4, value: 85 },
+    { source: 2, target: 5, value: 70 },
+    { source: 2, target: 6, value: 85 },
+  ]}
+  format={(value) => `$${formatNumber(value)}K`}
+/>;
+```
+
+A sankey follows a quantity through stages, such as income through a budget
+into spending: each band runs from one node to the next and is as wide as
+its value. Reach for it when where a quantity goes matters more than any
+one part's size. Parts of a single whole with no stages between are a
+[DonutChart](/charts/donut-chart) or a [Treemap](/charts/treemap).
+
+`nodes` are the sources, stages and destinations; `links` are the flows
+between them, by the nodes' positions in `nodes`. Nodes take the data slots
+by position, six before the rest share the reserved gray, unless a node's
+`color` says otherwise, and each band takes its source's color. Flows of
+zero or less, or to a node that does not exist, are left out. `format`
+writes the values; `idle` is the readout while nothing is inspected.
+`height` sets the plot's height, 280 pixels by default.
+
+## Inspecting
+
+Pointing at a node or a band lights it and what it connects to, dims the
+rest and reads it out: a node reads the larger of what flows into it and
+out of it, and a band reads its value and its ends, "Subscriptions to
+Operating budget". A funnel reads the same way, each stage splitting into
+what went on and what left.
+
+<Example layout="fill">
+  <Sankey
+    title="Trial funnel"
+    description="Visitors to the pricing page, March 2026"
+    nodes={funnel.nodes}
+    links={funnel.links}
+    idle="Point at a stage or a band to read it."
+    height={220}
+  />
+</Example>
+
+```tsx
+<Sankey
+  title="Trial funnel"
+  description="Visitors to the pricing page, March 2026"
+  nodes={[
+    { name: "Visited pricing" },
+    { name: "Started trial" },
+    { name: "Left" },
+    { name: "Subscribed" },
+    { name: "Trial ended" },
+  ]}
+  links={[
+    { source: 0, target: 1, value: 1840 },
+    { source: 0, target: 2, value: 6200 },
+    { source: 1, target: 3, value: 512 },
+    { source: 1, target: 4, value: 1328 },
+  ]}
+  idle="Point at a stage or a band to read it."
+  height={220}
+/>
+```
+
+## States
+
+<Example layout="fill">
+  <Sankey
+    title="Where the money went, loading"
+    nodes={nodes}
+    links={links}
+    state="loading"
+    height={160}
+  />
+  <Sankey
+    title="Where the money went, no flows"
+    nodes={nodes}
+    links={[]}
+    emptyMessage="Nothing has been spent yet."
+    height={160}
+  />
+  <Sankey
+    title="Where the money went, failed"
+    nodes={nodes}
+    links={links}
+    state="error"
+    errorMessage="Could not load the budget."
+    height={160}
+  />
+</Example>
+
+A sankey with no flows above zero is empty without being told.
+
+## Accessibility
+
+The plot is a group named by the title. Each node and band is a mark named
+by its reading, "Payroll: $310K" or "Operating budget to Payroll: $310K",
+and the marks are one tab stop: the arrow keys step through the nodes, then
+the bands, and Home and End go to the first and last. The summary for
+screen readers says what each source sends, and "View as table" lists
+every flow from, to and value.
+
+## Props
+
+<Props name="SankeyProps" package="charts" />
+
+### SankeyNode
+
+<Props name="SankeyNode" package="charts" />
+
+### SankeyLink
+
+<Props name="SankeyLink" package="charts" />

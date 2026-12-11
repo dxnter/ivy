@@ -1,0 +1,175 @@
+---
+title: Skeleton
+description: A placeholder drawn where content will arrive, sized like that content so nothing moves when it does.
+---
+
+import { Avatar, Skeleton, Switch } from "@dxnter/ui";
+import { useState } from "react";
+
+export function Person({ loaded }) {
+  return (
+    <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+      {loaded ? (
+        <Avatar name="Ana Lima" size={40} decorative />
+      ) : (
+        <Skeleton shape="circle" width={40} aspectRatio={1} />
+      )}
+      <div
+        style={{
+          display: "flex",
+          flexDirection: "column",
+          gap: 4,
+          flex: 1,
+          minWidth: 0,
+        }}
+      >
+        {loaded ? (
+          <>
+            <span>Ana Lima</span>
+            <span>Joined Northwind in March 2026</span>
+          </>
+        ) : (
+          <>
+            <span style={{ display: "flex", alignItems: "center", height: 20 }}>
+              <Skeleton width={96} />
+            </span>
+            <span style={{ display: "flex", alignItems: "center", height: 18 }}>
+              <Skeleton width="60%" height={10} />
+            </span>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export function Swap() {
+  const [loaded, setLoaded] = useState(false);
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+      <Switch
+        label="Show the content"
+        checked={loaded}
+        onCheckedChange={setLoaded}
+      />
+      <div aria-busy={!loaded}>
+        <Person loaded={loaded} />
+      </div>
+    </div>
+  );
+}
+
+<Example layout="stack">
+  <div
+    aria-busy="true"
+    style={{ display: "flex", flexDirection: "column", gap: 8 }}
+  >
+    <Skeleton width="40%" height={16} />
+    <Skeleton />
+    <Skeleton width="85%" />
+  </div>
+</Example>
+
+```tsx
+import { Skeleton } from "@dxnter/ui";
+
+<div aria-busy="true">
+  <Skeleton width="40%" height={16} />
+  <Skeleton />
+  <Skeleton width="85%" />
+</div>;
+```
+
+A skeleton is the shape of content that is on its way: a line per line of
+text, a circle for an avatar, the artwork's own ratio. Sized like what
+replaces it, it keeps the page still when the content arrives. Keep the count
+close to what will arrive, so the page does not grow or shrink on load.
+
+Use skeletons where the shape of the content is known. A wait whose shape is
+not known, or a control that is busy, takes a [Spinner](/components/spinner);
+a task with a measurable end takes [Progress](/components/progress). Content
+that could not load is replaced by an [EmptyState](/components/empty-state).
+
+## Shapes
+
+`shape` sets the corners: `text`, the default, for a line; `pill` for a badge
+or a chip; `circle` for an avatar; `block` for a control; and `card` for
+artwork with a card's corners.
+
+<Example layout="stack">
+  <Skeleton width="70%" />
+  <div style={{ display: "flex", gap: 8 }}>
+    <Skeleton shape="pill" width={64} height={24} />
+    <Skeleton shape="pill" width={88} height={24} />
+  </div>
+  <Skeleton shape="circle" width={40} aspectRatio={1} />
+  <Skeleton shape="block" height={36} />
+  <Skeleton shape="card" aspectRatio="16 / 9" />
+</Example>
+
+```tsx
+<Skeleton width="70%" />
+<Skeleton shape="pill" width={64} height={24} />
+<Skeleton shape="circle" width={40} aspectRatio={1} />
+<Skeleton shape="block" height={36} />
+<Skeleton shape="card" aspectRatio="16 / 9" />
+```
+
+## Size
+
+`width` takes a length, `"60%"` or `120`, and fills its container by
+default. `height` defaults to 12px, a line of small text without its
+leading; set a line's container to the text's line height, so the space
+matches. `aspectRatio` makes the height follow the width, `2 / 3` for a
+poster or a portrait and `16 / 9` for a still, so a grid of placeholders
+matches the artwork that replaces it.
+
+<Example layout="stack">
+  <div
+    style={{
+      display: "grid",
+      gridTemplateColumns: "repeat(4, 1fr)",
+      gap: 12,
+    }}
+  >
+    <Skeleton shape="card" aspectRatio="2 / 3" />
+    <Skeleton shape="card" aspectRatio="2 / 3" />
+    <Skeleton shape="card" aspectRatio="2 / 3" />
+    <Skeleton shape="card" aspectRatio="2 / 3" />
+  </div>
+</Example>
+
+```tsx
+<Skeleton shape="card" aspectRatio="2 / 3" />
+```
+
+## States
+
+<Example layout="stack">
+  <Swap />
+</Example>
+
+```tsx
+<div aria-busy={!loaded}>
+  {loaded ? (
+    <Avatar name="Ana Lima" size={40} decorative />
+  ) : (
+    <Skeleton shape="circle" width={40} aspectRatio={1} />
+  )}
+</div>
+```
+
+A skeleton is the loading state of something else, and goes when the content
+arrives. Turn the switch to swap the content in and out; nothing around it
+moves. If the content cannot load, replace the skeletons with an
+[EmptyState](/components/empty-state) in the `danger` tone.
+
+## Accessibility
+
+A skeleton is hidden from assistive technology. Mark the region that is
+loading with `aria-busy` instead, and clear it when the content is in. The
+pulse stops under reduced motion.
+
+## Props
+
+<Props name="SkeletonProps" />

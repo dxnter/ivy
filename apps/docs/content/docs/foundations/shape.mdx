@@ -1,0 +1,57 @@
+---
+title: Shape
+description: Four corner radii by role, from controls to frames, and pills for badges.
+---
+
+import {
+  NestedRadius,
+  Radii,
+} from "../../../app/components/foundations/shape.tsx";
+
+Corners are rounded by what a thing is, not by its size: a control, a card,
+a frame or a pill.
+
+<Example layout="fill">
+  <Radii />
+</Example>
+
+```ts
+import { radius } from "@dxnter/ui/tokens.stylex";
+import * as stylex from "@stylexjs/stylex";
+
+const styles = stylex.create({
+  panel: { borderRadius: radius.card },
+});
+```
+
+| Token            | Custom property        | Value | Use                                                   |
+| ---------------- | ---------------------- | ----- | ----------------------------------------------------- |
+| `radius.control` | `--ivy-radius-control` | 6px   | Buttons, fields, selects and other controls           |
+| `radius.card`    | `--ivy-radius-card`    | 10px  | Cards and panels on the page                          |
+| `radius.frame`   | `--ivy-radius-frame`   | 12px  | Frames that hold other things: dialogs, sheets, menus |
+| `radius.pill`    | `--ivy-radius-pill`    | 999px | Badges, chips, round buttons and round avatars        |
+
+The radii are the softer middle of three sets Ivy weighed; nothing in the
+interface asked for sharper or rounder corners.
+
+## Nesting
+
+A rounded box inside another takes the outer radius minus the padding
+between them, so the gap between the two curves stays even all the way
+around. A card 8px inside a frame is rounded at 12 − 8 = 4px:
+
+<Example layout="fill">
+  <NestedRadius />
+</Example>
+
+```ts
+import { radius, space } from "@dxnter/ui/tokens.stylex";
+
+const styles = stylex.create({
+  frame: { padding: space[2], borderRadius: radius.frame },
+  inner: { borderRadius: `calc(${radius.frame} - ${space[2]})` },
+});
+```
+
+With the same radius inside and out, the gap between the two would widen at
+every corner.

@@ -1,0 +1,63 @@
+---
+title: dxnter/require-suppression-reason
+description: A comment that turns a rule off without saying why after --.
+---
+
+A suppression is a decision that the rule is wrong for this line, and the
+reason is what tells the next reader, often a coding agent, that the
+exception was meant and whether it still holds. Without one, a suppression
+reads the same as a shortcut taken to make the run pass. The rule flags an
+`oxlint-disable`, `oxlint-disable-next-line` or `oxlint-disable-line`
+comment, or its `eslint-` form, with nothing after `--`.
+
+```ts
+// Flagged
+// oxlint-disable-next-line no-console
+console.log(1);
+
+/* oxlint-disable no-console */
+console.log(1);
+
+console.log(1); // eslint-disable-line no-console --
+
+// Fine
+// oxlint-disable-next-line no-console -- logs the build summary
+console.log(1);
+
+/* eslint-disable no-console -- a command-line script */
+console.log(1);
+
+// A comment that disables nothing.
+const a = 1;
+```
+
+A reason of only spaces counts as none. An `oxlint-enable` comment needs no
+reason, since it turns a rule back on.
+
+The rule takes no options and has no autofix: only the author knows the
+reason.
+
+## What it does not catch
+
+- Whether the reason is a good one. "Fix later" passes.
+- A comment that names no rule. `unicorn/no-abusive-eslint-disable` fails
+  that one, in the same preset.
+- A suppression that no longer suppresses anything. Oxlint's
+  `reportUnusedDisableDirectives`, set to `"error"` in the preset, fails
+  that one.
+
+Together the three hold every suppression to the form in
+[Suppressions](/config#suppressions).
+
+## Suppressing it
+
+A comment that turns this rule off is itself a suppression, so it needs a
+reason too; writing the reason on the original comment is shorter. Generated
+code that carries suppressions without reasons belongs in `ignorePatterns`
+instead.
+
+## Presets
+
+`base` turns the rule on as an error, and `recommended` inherits it. It is
+the one rule of the `dxnter` plugin, which `base` loads for any TypeScript
+repository.

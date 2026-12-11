@@ -1,0 +1,163 @@
+---
+title: StackPage
+description: A page pushed over the app shell, such as an item opened from a list on a phone.
+---
+
+import {
+  Button,
+  PageHeader,
+  PortalContainer,
+  StackPage,
+  startNavigation,
+} from "@dxnter/ui";
+import { iconChevronLeft } from "@dxnter/ui/icons";
+import { useState } from "react";
+
+export const column = {
+  display: "flex",
+  flexDirection: "column",
+  gap: 16,
+  maxWidth: 640,
+  marginInline: "auto",
+  padding: "calc(24px + env(safe-area-inset-top)) 20px 48px",
+};
+
+export const text = {
+  margin: 0,
+  fontSize: "var(--ivy-text-body-size)",
+  lineHeight: "var(--ivy-text-body-leading)",
+  color: "var(--ivy-text-secondary)",
+};
+
+export function Pushed() {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Button
+        variant="primary"
+        onClick={() => startNavigation("push", () => setOpen(true))}
+      >
+        Open Harbor Lights
+      </Button>
+      {open && (
+        <PortalContainer container={null}>
+          <StackPage label="Harbor Lights">
+            <div style={column}>
+              <div>
+                <Button
+                  variant="ghost"
+                  icon={iconChevronLeft}
+                  onClick={() => startNavigation("pop", () => setOpen(false))}
+                >
+                  Back
+                </Button>
+              </div>
+              <PageHeader
+                title="Harbor Lights"
+                description="4.2 km along the coast, level and firm in all weather."
+              />
+              {[1, 2, 3, 4, 5, 6].map((key) => (
+                <p key={key} style={text}>
+                  The path leaves the car park by a gate and follows the water
+                  for most of its length, with two benches and a small shelter
+                  halfway. This page covers the documentation beneath it, which
+                  is pinned where it was scrolled; Back returns to it there.
+                </p>
+              ))}
+            </div>
+          </StackPage>
+        </PortalContainer>
+      )}
+    </>
+  );
+}
+
+<Example>
+  <Pushed />
+</Example>
+
+```tsx
+import { AppShell, StackPage, startNavigation } from "@dxnter/ui";
+
+function App() {
+  const [walk, setWalk] = useState<string | null>(null);
+  const open = (id: string) => startNavigation("push", () => setWalk(id));
+  const back = () => startNavigation("pop", () => setWalk(null));
+  return (
+    <AppShell brand={brand} nav={nav} phoneNav="tabs">
+      <WalkList onOpen={open} />
+      {walk !== null && (
+        <StackPage label="Walk">
+          <WalkView id={walk} onBack={back} />
+        </StackPage>
+      )}
+    </AppShell>
+  );
+}
+```
+
+On a phone, opening an item from a list pushes a page over the list, as a
+navigation stack does, and Back pops it to show the list where it was. A
+StackPage is that pushed page. Render it while the page is open, inside a
+full-height [AppShell](/components/app-shell), and wrap the change in
+`startNavigation("push", …)` and `("pop", …)` to slide it in and out. On a
+wide screen, a list beside its detail is a
+[SplitView](/components/split-view); a task that does not leave the page is a
+[Sheet](/components/sheet) or a [Dialog](/components/dialog).
+
+The example pushes a page over this site, whose frame is a full-height
+AppShell. Scroll the page you open, then press Back.
+
+## How it covers the shell
+
+A StackPage does not replace the shell; it covers it. The shell beneath
+stays laid out and painted, pinned where it was scrolled, transparent and
+inert, so iOS's swipe back shows it at once, as it was. Closing the page
+puts the shell back, scrolled where it was, before the frame that shows it.
+The pushed page also covers the shell's tab bar: the page is a step into
+one place, and Back leads out of it.
+
+The page is the document's own scrolling page, not a box scrolling over
+the shell, so the system's gestures keep working on it: a tap on the status
+bar scrolls it to the top, Safari's toolbar collapses as it scrolls, and it
+bounces at its ends. It opens at its top. It runs edge to edge under the
+status bar, so pad its words, not its artwork; a shade under the status bar
+keeps the clock readable over artwork, and is nothing in a browser tab. A
+[PullStretch](/components/pull-stretch) at its head grows the artwork into
+the space a pull past the top opens.
+
+Pages stack: one pushed over another pins the first, and closing the top
+one returns to the one beneath.
+
+## Moving between pages
+
+`startNavigation(direction, update)` runs `update` inside a view transition
+of type `ivy-push` or `ivy-pop`, which `@dxnter/ui/base.css` animates as a
+slide over 260ms, the page beneath drifting back and dimming. Without the
+View Transitions API, under reduced motion, or for a step back the browser
+has already drawn, as Safari's edge swipe does, the page changes at once.
+Pass the `popstate` event as `{ event }` on a step through history.
+
+A slide runs `update` a frame after the tap, so focus the new page moves no
+longer raises iOS's keyboard. When the pushed page must act within the tap,
+such as focusing a field or starting sound, pass `{ immediate: true }`: the
+page changes at once, without the slide.
+
+## States
+
+Closed, the shell shows. Open, the page covers it and takes focus. Closed
+again, focus returns to whatever opened it, unless that is gone or inside
+something inert.
+
+## Accessibility
+
+The page is a `<main>`, named by `label` when given. Give it a heading,
+and a `label` when it has none.
+It takes focus as it opens, unless something inside, such as a field, took
+focus as it mounted, and gives focus back when it closes. The covered shell
+is inert and hidden from assistive technology, so a screen reader reads only
+the page on top.
+
+## Props
+
+<Props name="StackPageProps" />

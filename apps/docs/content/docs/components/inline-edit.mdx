@@ -1,0 +1,226 @@
+---
+title: InlineEdit
+description: Text that is edited where it is read, such as a device's name in its row.
+---
+
+import {
+  IconButton,
+  InlineEdit,
+  List,
+  ListRow,
+  Menu,
+  MenuItem,
+} from "@dxnter/ui";
+import { iconEllipsis, iconLaptop, iconPencil } from "@dxnter/ui/icons";
+import { useState } from "react";
+
+export const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+export function Rename() {
+  const [name, setName] = useState("Northwind");
+  return (
+    <InlineEdit
+      value={name}
+      label="Project name"
+      maxLength={40}
+      onSave={async (next) => {
+        await wait(600);
+        setName(next);
+      }}
+    />
+  );
+}
+
+export function Failing() {
+  return (
+    <InlineEdit
+      value="Theo’s laptop"
+      label="Device name"
+      editLabel="Rename device"
+      onSave={async () => {
+        await wait(800);
+        throw new Error("Could not rename the device. Try again.");
+      }}
+    />
+  );
+}
+
+export function FromMenu() {
+  const [name, setName] = useState("Ana’s laptop");
+  const [renaming, setRenaming] = useState(false);
+  return (
+    <List>
+      <ListRow
+        icon={iconLaptop}
+        title={
+          <InlineEdit
+            value={name}
+            label="Device name"
+            editButton={false}
+            editing={renaming}
+            onEditingChange={setRenaming}
+            onSave={setName}
+          />
+        }
+        description="Signed in on May 4, 2026"
+        actions={
+          <Menu
+            align="end"
+            trigger={
+              <IconButton label={`${name} actions`} icon={iconEllipsis} />
+            }
+            finalFocus={() => !renaming}
+          >
+            <MenuItem icon={iconPencil} onClick={() => setRenaming(true)}>
+              Rename
+            </MenuItem>
+          </Menu>
+        }
+      />
+    </List>
+  );
+}
+
+<Example>
+  <Rename />
+</Example>
+
+```tsx
+import { InlineEdit } from "@dxnter/ui";
+
+const [name, setName] = useState("Northwind");
+
+<InlineEdit
+  value={name}
+  label="Project name"
+  maxLength={40}
+  onSave={async (next) => {
+    await saveProjectName(next);
+    setName(next);
+  }}
+/>;
+```
+
+An inline edit shows text with a pencil button beside it. The pencil opens a
+field in the text's place, with all of it selected to type over. Enter or the
+check saves, and Escape or the cross puts the old text back. When the field
+closes, focus returns to the pencil.
+
+Use it for one short value that is changed now and then, where it is read:
+a name in a list row, a title in a page header. Several values changed
+together belong in a form with an [Input](/components/input) each, and a
+long text in a [Textarea](/components/textarea).
+
+## Saving
+
+`onSave` is called with the new text, trimmed, and not at all when it is
+unchanged. Return a promise to keep the field busy until it settles: the
+check shows a spinner and the field holds still. If the promise rejects, the
+field stays open with the error's message under it; `errorMessage` turns a
+rejection into other words.
+
+<Example>
+  <Failing />
+</Example>
+
+```tsx
+<InlineEdit
+  value="Theo’s laptop"
+  label="Device name"
+  editLabel="Rename device"
+  onSave={async (next) => {
+    await renameDevice(next); // rejects with "Could not rename the device. Try again."
+  }}
+/>
+```
+
+Empty text cannot be saved unless `allowEmpty` is set: a name needs a name.
+
+## Opened from elsewhere
+
+`editing` and `onEditingChange` control whether the field is open. Turn off
+the pencil with `editButton={false}` when something else opens the field,
+such as a Rename item in the row's [Menu](/components/menu). Let the menu
+decline to take focus back with `finalFocus`, so focus lands in the field.
+
+<Example layout="fill">
+  <FromMenu />
+</Example>
+
+```tsx
+const [renaming, setRenaming] = useState(false);
+
+<ListRow
+  title={
+    <InlineEdit
+      value={name}
+      label="Device name"
+      editButton={false}
+      editing={renaming}
+      onEditingChange={setRenaming}
+      onSave={setName}
+    />
+  }
+  actions={
+    <Menu
+      trigger={<IconButton label={`${name} actions`} icon={iconEllipsis} />}
+      finalFocus={() => !renaming}
+    >
+      <MenuItem icon={iconPencil} onClick={() => setRenaming(true)}>
+        Rename
+      </MenuItem>
+    </Menu>
+  }
+/>;
+```
+
+## What it reads as
+
+`children` is what reads in place of the field while it is closed. It
+defaults to the value as text; pass a heading where the text heads a
+section. `size` sets the field and its buttons to
+[Button](/components/button)'s `sm`, `md` or `lg`.
+
+```tsx
+<InlineEdit value={title} label="Board name" size="lg" onSave={setTitle}>
+  <h2>{title}</h2>
+</InlineEdit>
+```
+
+## States
+
+<Example layout="stack">
+  <InlineEdit value="Spring planting" label="Plan name" onSave={() => {}} />
+  <InlineEdit
+    value="Spring planting"
+    label="Plan name, open"
+    defaultEditing
+    onSave={() => {}}
+  />
+  <InlineEdit
+    value=""
+    label="Nickname"
+    placeholder="Add a nickname"
+    defaultEditing
+    onSave={() => {}}
+  />
+</Example>
+
+Closed, the text reads with its pencil. Open, the field holds the text with
+save and cancel beside it. While the field is empty the save button is
+disabled. Saving and a failed save are shown in the examples above. There is
+no disabled or read-only state: where the text cannot be changed, show it
+without an inline edit.
+
+## Accessibility
+
+- The pencil is named "Rename"; set `editLabel` for a clearer name, such as
+  "Rename device".
+- The field is named by `label`, and the buttons by `saveLabel` and
+  `cancelLabel`, "Save" and "Cancel" by default.
+- A failed save is announced, and the message is attached to the field.
+- Escape closes the field without closing a dialog or sheet around it.
+
+## Props
+
+<Props name="InlineEditProps" />

@@ -4,19 +4,60 @@ description: A hex color or color function in a string or template, where a toke
 ---
 
 Colors come from the tokens in `@dxnter/ui/tokens.stylex`, so a theme
-changes every surface at once. The rule flags a hex color, or a color
-function such as `rgb()` or `oklch()`, in a string or a template.
+changes every surface at once and light and dark stay in step. A color
+written into a string skips the tokens and holds one value in every theme.
+The rule flags a hex color of three, four, six or eight digits, or a color
+function (`rgb()`, `rgba()`, `hsl()`, `hsla()`, `hwb()`, `lab()`, `lch()`,
+`oklab()`, `oklch()` or `color()`), anywhere in a string or a template.
 
 ```ts
 // Flagged
-const styles = stylex.create({ title: { color: "#191d21" } });
+const styles = { color: "#fff" };
+const shadow = "0 1px 2px rgba(0, 0, 0, 0.2)";
+const fill = `oklch(${l} 0.1 40)`;
 
 // Fine
-const styles = stylex.create({ title: { color: color.textPrimary } });
+const styles = { color: color.textPrimary };
+const anchor = "#section";
+const id = "item-#12";
+import { a } from "./rgb(1).ts";
 ```
 
-Mark a deliberate exception on the line before it, with the reason:
+The fix is the token for the role the color plays:
+
+```ts
+import { color } from "@dxnter/ui/tokens.stylex";
+import * as stylex from "@stylexjs/stylex";
+
+const styles = stylex.create({
+  title: { color: color.textPrimary },
+});
+```
+
+The rule takes no options.
+
+## What it does not catch
+
+- A named color, such as `"red"`, `"white"` or `"transparent"`.
+- A color in a CSS file. Oxlint reads only JavaScript and TypeScript.
+- A color built from parts, as in `` `#${hex}` ``, where no digits sit in
+  the string.
+
+It reads every string outside an import, not only styles, so it also flags
+a string that only looks like a color: a link to `"#add"`, whose letters are
+all hex digits, or copy such as `"Pick a color(s)"`.
+
+## Suppressing it
+
+Mark a deliberate exception on the line before it, with the reason after
+`--`:
 
 ```ts
 // oxlint-disable-next-line ivy/color-literal -- mask layers take an opaque color, not a token
 ```
+
+## Presets
+
+`recommended` turns the rule on as an error. `base` leaves it off, since it
+assumes Ivy's tokens; an app not on `@dxnter/ui` waits to turn it on until
+it moves.

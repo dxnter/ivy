@@ -1,0 +1,183 @@
+---
+title: Progress
+description: How far along a task is, as a bar for a row or a page, or a ring where space is square.
+---
+
+import { IconButton, Progress } from "@dxnter/ui";
+import { iconCheck, iconCircleAlert } from "@dxnter/ui/icons";
+
+<Example layout="stack">
+  <Progress label="Uploading 3 files" value={64} showValue />
+</Example>
+
+```tsx
+import { Progress } from "@dxnter/ui";
+
+<Progress label="Uploading 3 files" value={64} showValue />;
+```
+
+Progress shows how far a task with an end has come: an upload, an import, a
+backup. A control that is busy with no amount to show, such as a button
+while it saves, takes a [Spinner](/components/spinner) or its own `loading`
+state. Content on its way is drawn with [Skeletons](/components/skeleton).
+
+## Value
+
+`value` sits between `min` and `max`, 0 and 100 by default. `showValue`
+writes it beside the label, as a percentage, or as `format` says with
+`Intl.NumberFormat` options. Show the value when the number matters to the
+person.
+
+<Example layout="stack">
+  <Progress label="Storage used" value={91} tone="warning" showValue />
+  <Progress
+    label="Walked today, of a 10 km goal"
+    value={7.4}
+    max={10}
+    showValue
+    format={{ style: "unit", unit: "kilometer" }}
+    tone="success"
+  />
+</Example>
+
+```tsx
+<Progress
+  label="Walked today, of a 10 km goal"
+  value={7.4}
+  max={10}
+  showValue
+  format={{ style: "unit", unit: "kilometer" }}
+  tone="success"
+/>
+```
+
+## Unknown amount
+
+`value={null}` is work whose length is not known yet: the bar slides and the
+ring spins. Switch to a number as soon as one is known.
+
+<Example layout="stack">
+  <Progress label="Importing contacts" value={null} />
+</Example>
+
+```tsx
+<Progress label="Importing contacts" value={null} />
+```
+
+## Ring
+
+`shape="ring"` draws a ring, for where space is square: beside a file name,
+on a card's corner, in a button. Its label sits beside it.
+
+<Example>
+  <Progress shape="ring" size="sm" label="Syncing" value={30} />
+  <Progress shape="ring" label="Syncing" value={55} showValue />
+  <Progress
+    shape="ring"
+    size="lg"
+    label="Backup"
+    value={82}
+    tone="success"
+    showValue
+  />
+  <Progress shape="ring" label="Checking" value={null} />
+</Example>
+
+```tsx
+<Progress shape="ring" label="Syncing" value={55} showValue />
+```
+
+`inner` puts a mark inside a ring: `"stop"` for a square that says the task
+can be stopped, as on a download, or an icon. The mark is decorative; the
+button around it does the stopping and names it.
+
+<Example>
+  <IconButton
+    label="Downloading 40%, stop"
+    icon={
+      <Progress
+        shape="ring"
+        size="sm"
+        label="Downloading"
+        hideLabel
+        value={40}
+        inner="stop"
+      />
+    }
+  />
+  <Progress
+    shape="ring"
+    size="lg"
+    label="Exported"
+    value={100}
+    tone="success"
+    inner={iconCheck}
+  />
+  <Progress
+    shape="ring"
+    size="lg"
+    label="Export failed at 64%"
+    value={64}
+    tone="danger"
+    inner={iconCircleAlert}
+  />
+</Example>
+
+```tsx
+<IconButton
+  label="Downloading 40%, stop"
+  icon={
+    <Progress
+      shape="ring"
+      size="sm"
+      label="Downloading"
+      hideLabel
+      value={40}
+      inner="stop"
+    />
+  }
+  onClick={stopDownload}
+/>
+```
+
+## Sizes
+
+A bar is 4, 6 or 8px tall, and a ring 16, 24 or 40px across, for `sm`, `md`
+and `lg`; `md` is the default.
+
+<Example layout="stack">
+  <Progress label="Small" size="sm" value={40} />
+  <Progress label="Medium" value={40} />
+  <Progress label="Large" size="lg" value={40} />
+</Example>
+
+## Tones
+
+`tone` takes the [Callout](/components/callout) tones; `accent`, the brand
+color, is the default. Use `success` for a task that finished, `warning` as
+a limit nears and `danger` for one that failed.
+
+## States
+
+<Example layout="stack">
+  <Progress label="Not started" value={0} showValue />
+  <Progress label="Under way" value={48} showValue />
+  <Progress label="Waiting for the server" value={null} />
+  <Progress label="Finished" value={100} tone="success" showValue />
+  <Progress label="Failed at 64%" value={64} tone="danger" />
+</Example>
+
+Progress has no disabled or read-only state. Zero is a task not started,
+`null` one whose amount is unknown, and a failure is the `danger` tone with
+the label saying so.
+
+## Accessibility
+
+Always give a `label`: it names the progress bar for assistive technology.
+`hideLabel` hides it on screen and keeps that name, for where the context
+already says what is progressing. The value is reported to assistive
+technology as `format` writes it.
+
+## Props
+
+<Props name="ProgressProps" />

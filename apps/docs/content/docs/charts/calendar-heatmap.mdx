@@ -1,0 +1,152 @@
+---
+title: CalendarHeatmap
+description: A reading for every day, as a calendar of weeks shaded on the sequential ramp.
+---
+
+import { CalendarHeatmap, dateFormat } from "@dxnter/charts";
+
+export const day = 86_400_000;
+export const first = Date.UTC(2026, 0, 5);
+
+export const commits = Array.from({ length: 175 }, (_, i) => {
+  const at = new Date(first + i * day);
+  const weekday = at.getUTCDay();
+  const weekend = weekday === 0 || weekday === 6;
+  const busy = (i * 7) % 11;
+  const value = weekend
+    ? busy > 8
+      ? 2
+      : 0
+    : 2 + busy + (i % 13 === 0 ? 9 : 0);
+  return { date: at.toISOString().slice(0, 10), value };
+}).filter((entry) => entry.value > 0);
+
+export const weekdayDate = dateFormat({
+  weekday: "long",
+  month: "long",
+  day: "numeric",
+  timeZone: "UTC",
+});
+
+<Example layout="fill">
+  <CalendarHeatmap
+    title="Commits"
+    description="Per day, January to June 2026"
+    data={commits}
+    range={["2026-01-05", "2026-06-28"]}
+  />
+</Example>
+
+```tsx
+import { CalendarHeatmap } from "@dxnter/charts";
+
+const commits = [
+  { date: "2026-01-05", value: 2 },
+  { date: "2026-01-06", value: 9 },
+  // …
+];
+
+<CalendarHeatmap
+  title="Commits"
+  description="Per day, January to June 2026"
+  data={commits}
+  range={["2026-01-05", "2026-06-28"]}
+/>;
+```
+
+A calendar heatmap gives every day a cell, a column a week and a row a
+weekday, shaded on the sequential ramp by its share of the busiest day. It
+shows weekly rhythm and quiet stretches across months at once. Reach for it
+when the day itself matters, such as which days work happened. For the
+shape of a daily count over time, use a [TrendChart](/charts/trend-chart);
+for a grid of two categories that are not dates, such as weekday by hour, a
+[DotMatrix](/charts/dot-matrix).
+
+Each datum is a `CalendarDatum`: an ISO date, "2026-03-04", and a value.
+Days without one are drawn empty, in the selected surface rather than the
+ramp. `range` sets the first and last day shown and defaults to the data's
+span. A key from "Less" to "More" sits under the calendar, and the readout
+shows the total until a day is inspected; `idle` replaces it.
+
+## Narrow widths
+
+Cells stay between 12 and 18 pixels, so the calendar never shrinks past
+what a pointer can reach or stretches into tiles. Where the full span does
+not fit, the latest weeks show and the table under the chart still holds
+every day. Narrow the window to see it.
+
+## Weeks and dates
+
+`weekStart` sets the day a week starts on: 1, Monday, by default, or 0,
+Sunday. `formatDate` writes a day in the readout and in each cell's name.
+Days are read and passed to it in UTC, so a date never shifts a day for a
+reader west of Greenwich; give a formatter of your own `timeZone: "UTC"`.
+`format` writes the values.
+
+<Example layout="fill">
+  <CalendarHeatmap
+    title="Commits"
+    description="Weeks from Sunday"
+    data={commits}
+    range={["2026-04-05", "2026-06-27"]}
+    weekStart={0}
+    formatDate={weekdayDate}
+    format={(value) => `${value} commits`}
+  />
+</Example>
+
+```tsx
+const weekdayDate = dateFormat({
+  weekday: "long",
+  month: "long",
+  day: "numeric",
+  timeZone: "UTC",
+});
+
+<CalendarHeatmap
+  title="Commits"
+  description="Weeks from Sunday"
+  data={commits}
+  range={["2026-04-05", "2026-06-27"]}
+  weekStart={0}
+  formatDate={weekdayDate}
+  format={(value) => `${value} commits`}
+/>;
+```
+
+## States
+
+<Example layout="fill">
+  <CalendarHeatmap title="Commits, loading" data={commits} state="loading" />
+  <CalendarHeatmap
+    title="Commits, none yet"
+    data={[]}
+    emptyMessage="No commits in this range."
+  />
+  <CalendarHeatmap
+    title="Commits, failed"
+    data={commits}
+    state="error"
+    errorMessage="Could not load commits."
+  />
+</Example>
+
+A calendar with no days, or with no value above zero, is empty without
+being told. Loading and error hold the calendar's height.
+
+## Accessibility
+
+The calendar is an ARIA grid named by the title, with a row per weekday and
+a cell per day, each named by its date and value: "Wed, Mar 4, 2026: 12".
+It is one tab stop, starting on the latest day. Left and right move by a
+week, up and down by a day, and Home and End go to the first day shown and
+the last. A finger reads the day it lands on and scrubs along a row as it
+drags. "View as table" lists every day.
+
+## Props
+
+<Props name="CalendarHeatmapProps" package="charts" />
+
+### CalendarDatum
+
+<Props name="CalendarDatum" package="charts" />

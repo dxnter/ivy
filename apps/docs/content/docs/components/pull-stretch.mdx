@@ -1,0 +1,153 @@
+---
+title: PullStretch
+description: Header artwork that grows into the space a pull past the page's top opens.
+---
+
+import {
+  Button,
+  IconButton,
+  PortalContainer,
+  PullStretch,
+  StackPage,
+  startNavigation,
+} from "@dxnter/ui";
+import { iconChevronLeft } from "@dxnter/ui/icons";
+import { useState } from "react";
+
+export const artwork = {
+  display: "block",
+  width: "100%",
+  height: "100%",
+  backgroundImage:
+    "linear-gradient(160deg, var(--ivy-data-ramp-2), var(--ivy-data-ramp-4) 60%, var(--ivy-data-ramp-5))",
+};
+
+export const hero = { position: "relative", height: 280 };
+
+export const back = {
+  position: "absolute",
+  top: "calc(12px + env(safe-area-inset-top))",
+  insetInlineStart: 12,
+};
+
+export const column = {
+  display: "flex",
+  flexDirection: "column",
+  gap: 12,
+  maxWidth: 640,
+  marginInline: "auto",
+  padding: "24px 20px 48px",
+};
+
+export const title = {
+  margin: 0,
+  fontSize: "var(--ivy-text-heading-size)",
+  lineHeight: "var(--ivy-text-heading-leading)",
+  fontWeight: 600,
+  color: "var(--ivy-text-primary)",
+};
+
+export const text = {
+  margin: 0,
+  fontSize: "var(--ivy-text-body-size)",
+  lineHeight: "var(--ivy-text-body-leading)",
+  color: "var(--ivy-text-secondary)",
+};
+
+export function Walk() {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Button
+        variant="primary"
+        onClick={() => startNavigation("push", () => setOpen(true))}
+      >
+        Open Glass Lake
+      </Button>
+      {open && (
+        <PortalContainer container={null}>
+          <StackPage label="Glass Lake">
+            <div style={hero}>
+              <PullStretch>
+                <span style={artwork} />
+              </PullStretch>
+              <div style={back}>
+                <IconButton
+                  label="Back"
+                  icon={iconChevronLeft}
+                  variant="secondary"
+                  onClick={() => startNavigation("pop", () => setOpen(false))}
+                />
+              </div>
+            </div>
+            <div style={column}>
+              <h1 style={title}>Glass Lake</h1>
+              {[1, 2, 3, 4].map((key) => (
+                <p key={key} style={text}>
+                  A 3.1 km loop around the water, with a boardwalk across the
+                  reeds at the north end. On an iPhone, pull this page down past
+                  its top: the artwork above grows to fill the gap rather than
+                  showing the canvas behind it.
+                </p>
+              ))}
+            </div>
+          </StackPage>
+        </PortalContainer>
+      )}
+    </>
+  );
+}
+
+<Example>
+  <Walk />
+</Example>
+
+```tsx
+import { PullStretch, StackPage } from "@dxnter/ui";
+
+<StackPage label="Glass Lake">
+  <div style={{ position: "relative", height: 280 }}>
+    <PullStretch>
+      <img
+        src="/walks/glass-lake.jpg"
+        alt=""
+        style={{ width: "100%", height: "100%", objectFit: "cover" }}
+      />
+    </PullStretch>
+  </div>
+  <h1>Glass Lake</h1>…
+</StackPage>;
+```
+
+Pulled past its top, a page on iOS bounces and shows a band of canvas above
+its first element. A page that opens with artwork, as the detail of a place
+or an album does, looks better when that artwork grows into the band
+instead, as the headers of Apple's own apps do. Where a browser has no such
+bounce, as on a desktop, PullStretch does nothing.
+
+## Using it
+
+PullStretch fills its positioned parent with its child, usually the
+header's backdrop image with `object-fit: cover`. Give the parent
+`position: relative` and a height. As the document is pulled past its top,
+the box grows upward and outward from the middle of its bottom edge by the
+distance pulled, so its top meets the top of the screen.
+
+It reads the document's scroll position, which iOS reports as negative
+during the pull, so it belongs on a page that is the document's own scrolling
+page, such as a [StackPage](/components/stack-page), not inside a box that
+scrolls on its own. Nothing above it may clip it: no `overflow: hidden` on
+its parent or the parent's ancestors. The stretch is a transform, drawn by
+the compositor, so it follows the finger without layout.
+
+The example opens a StackPage with artwork at its head; on an iPhone, pull
+it down past its top.
+
+## Accessibility
+
+PullStretch adds nothing for assistive technology. Artwork that only
+decorates takes an empty `alt`; artwork that says something needs its own.
+
+## Props
+
+<Props name="PullStretchProps" />

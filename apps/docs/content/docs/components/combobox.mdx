@@ -1,0 +1,492 @@
+---
+title: Combobox
+description: "Pick from a list by typing to filter it: one value, or several as chips."
+---
+
+import { Combobox, Field, Icon, useAsyncOptions } from "@dxnter/ui";
+import { iconSearch } from "@dxnter/ui/icons";
+import { useState } from "react";
+
+export const people = [
+  {
+    value: "ana",
+    label: "Ana Lima",
+    description: "Design",
+    keywords: ["Design"],
+  },
+  {
+    value: "theo",
+    label: "Theo Park",
+    description: "Platform",
+    keywords: ["Platform"],
+  },
+  {
+    value: "maya",
+    label: "Maya Chen",
+    description: "Data",
+    keywords: ["Data"],
+  },
+  {
+    value: "jonas",
+    label: "Jonas Weber",
+    description: "Support",
+    keywords: ["Support"],
+  },
+  {
+    value: "priya",
+    label: "Priya Nair",
+    description: "Finance",
+    keywords: ["Finance"],
+  },
+  {
+    value: "sam",
+    label: "Sam Okoro",
+    description: "Platform",
+    keywords: ["Platform"],
+  },
+  {
+    value: "lucia",
+    label: "Lucía Torres",
+    description: "Design",
+    keywords: ["Design"],
+  },
+  {
+    value: "noor",
+    label: "Noor Haddad",
+    description: "Data",
+    keywords: ["Data"],
+  },
+];
+
+export const zones = [
+  {
+    label: "Americas",
+    items: [
+      {
+        value: "ny",
+        label: "New York",
+        description: "UTC−5",
+        keywords: ["Eastern", "EST"],
+      },
+      {
+        value: "chi",
+        label: "Chicago",
+        description: "UTC−6",
+        keywords: ["Central", "CST"],
+      },
+      {
+        value: "la",
+        label: "Los Angeles",
+        description: "UTC−8",
+        keywords: ["Pacific", "PST"],
+      },
+      {
+        value: "sp",
+        label: "São Paulo",
+        description: "UTC−3",
+        keywords: ["Brazil"],
+      },
+    ],
+  },
+  {
+    label: "Europe",
+    items: [
+      {
+        value: "lon",
+        label: "London",
+        description: "UTC+0",
+        keywords: ["GMT"],
+      },
+      { value: "par", label: "Paris", description: "UTC+1", keywords: ["CET"] },
+      {
+        value: "zur",
+        label: "Zürich",
+        description: "UTC+1",
+        keywords: ["CET"],
+      },
+    ],
+  },
+  {
+    label: "Asia and Pacific",
+    items: [
+      { value: "tok", label: "Tokyo", description: "UTC+9", keywords: ["JST"] },
+      {
+        value: "sin",
+        label: "Singapore",
+        description: "UTC+8",
+        keywords: ["SGT"],
+      },
+      {
+        value: "akl",
+        label: "Auckland",
+        description: "UTC+12",
+        keywords: ["NZST"],
+        disabled: true,
+      },
+    ],
+  },
+];
+
+export const startingLabels = [
+  { value: "bug", label: "Bug" },
+  { value: "docs", label: "Docs" },
+  { value: "design", label: "Design" },
+  { value: "urgent", label: "Urgent" },
+  { value: "blocked", label: "Blocked" },
+];
+
+export async function searchPeople(query, signal) {
+  await new Promise((resolve, reject) => {
+    const timer = setTimeout(resolve, 600);
+    signal.addEventListener("abort", () => {
+      clearTimeout(timer);
+      reject(new DOMException("Aborted", "AbortError"));
+    });
+  });
+  if (query.toLowerCase().includes("offline")) {
+    throw new Error("The directory did not answer.");
+  }
+  const q = query.toLowerCase();
+  return people.filter((person) => person.label.toLowerCase().includes(q));
+}
+
+export function Creatable() {
+  const [items, setItems] = useState(startingLabels);
+  return (
+    <Field
+      label="Labels"
+      description="Type a new label and press Enter to add it."
+    >
+      <Combobox
+        multiple
+        items={items}
+        defaultValue={["bug"]}
+        placeholder="Add labels"
+        onCreate={(label) => {
+          const option = {
+            value: label.toLowerCase().replaceAll(/\s+/g, "-"),
+            label,
+          };
+          setItems((list) => [...list, option]);
+          return option;
+        }}
+      />
+    </Field>
+  );
+}
+
+export function ServerSearch() {
+  const search = useAsyncOptions(searchPeople, {
+    initialItems: people.slice(0, 3),
+  });
+  return (
+    <Field
+      label="Approver"
+      description={'Waits like a server. Type "offline" to see a failure.'}
+    >
+      <Combobox
+        items={search.items}
+        filter={null}
+        loading={search.loading}
+        status={search.error ? "Could not load people. Try again." : null}
+        onInputValueChange={search.search}
+        placeholder="Search the directory"
+      />
+    </Field>
+  );
+}
+
+<Example layout="stack">
+  <Field label="Owner" description="Type a name or a team.">
+    <Combobox items={people} placeholder="Find a person" />
+  </Field>
+</Example>
+
+```tsx
+import { Combobox, Field } from "@dxnter/ui";
+
+const people = [
+  {
+    value: "ana",
+    label: "Ana Lima",
+    description: "Design",
+    keywords: ["Design"],
+  },
+  {
+    value: "theo",
+    label: "Theo Park",
+    description: "Platform",
+    keywords: ["Platform"],
+  },
+  // …
+];
+
+<Field label="Owner" description="Type a name or a team.">
+  <Combobox items={people} placeholder="Find a person" />
+</Field>;
+```
+
+A combobox is for a list long enough that people would rather type than
+scroll: people, places, projects. Its value is always one of the options.
+A short list is a [Select](/components/select). When any text is a valid
+answer and the options are only suggestions, use an
+[Autocomplete](/components/autocomplete). Put the combobox inside a
+[Field](/components/field) for its label.
+
+## Filtering
+
+Typing filters the options to those whose label or `keywords` contain the
+text, ignoring case and accents, so "est" finds New York by its keyword EST
+and "zurich" finds Zürich. The matching part of each label is drawn in bold.
+The first match is highlighted, so Enter picks it; turn that off with
+`autoHighlight={false}`. Give options keywords for what people actually type:
+abbreviations, former names, team names. `filter` replaces the matching with
+your own function.
+
+<Example layout="stack">
+  <Field
+    label="Time zone"
+    description="Try a city, or an abbreviation such as CET."
+  >
+    <Combobox items={zones} placeholder="City or abbreviation" />
+  </Field>
+</Example>
+
+```tsx
+const zones = [
+  {
+    label: "Americas",
+    items: [
+      {
+        value: "ny",
+        label: "New York",
+        description: "UTC−5",
+        keywords: ["Eastern", "EST"],
+      },
+      // …
+    ],
+  },
+  // …
+];
+
+<Combobox items={zones} placeholder="City or abbreviation" />;
+```
+
+`emptyMessage` is shown when nothing matches, "No matches." by default.
+
+## Multiple
+
+With `multiple`, the value is an array and each choice shows as a chip in the
+field, with a button to remove it. Backspace in an empty field removes the
+last chip, and Left Arrow from the start of the field moves through them.
+
+<Example layout="stack">
+  <Field label="Reviewers">
+    <Combobox
+      multiple
+      items={people}
+      defaultValue={["ana", "theo"]}
+      placeholder="Add reviewers"
+    />
+  </Field>
+</Example>
+
+```tsx
+<Combobox
+  multiple
+  items={people}
+  defaultValue={["ana", "theo"]}
+  placeholder="Add reviewers"
+/>
+```
+
+## Adding an option
+
+`onCreate` offers a row to add what was typed when no option has that label.
+Return the new option to select it; it stays in the list from then on.
+Return `undefined`, or a promise of it, to add nothing. `createLabel` changes
+the row's text, `Add "…"` by default. Offer this only where adding is cheap
+and expected, such as labels.
+
+<Example layout="stack">
+  <Creatable />
+</Example>
+
+```tsx
+const [items, setItems] = useState(labels);
+
+<Combobox
+  multiple
+  items={items}
+  defaultValue={["bug"]}
+  placeholder="Add labels"
+  onCreate={(label) => {
+    const option = {
+      value: label.toLowerCase().replaceAll(/\s+/g, "-"),
+      label,
+    };
+    setItems((list) => [...list, option]);
+    return option;
+  }}
+/>;
+```
+
+## Searching a server
+
+Once a list is too large to send to the page, search it on the server with
+`useAsyncOptions`. It waits for a pause in typing, aborts a request that a
+newer one replaces, and shows `initialItems` until the query reaches
+`minLength`. Pass its `search` to `onInputValueChange`, its `items` and
+`loading` to the combobox, and `filter={null}`, since the server has already
+filtered. `status` puts a message above the list, such as a failure, and is
+read out when it changes.
+
+<Example layout="stack">
+  <ServerSearch />
+</Example>
+
+```tsx
+import { Combobox, useAsyncOptions } from "@dxnter/ui";
+
+const search = useAsyncOptions(searchPeople, { initialItems: recentPeople });
+
+<Combobox
+  items={search.items}
+  filter={null}
+  loading={search.loading}
+  status={search.error ? "Could not load people. Try again." : null}
+  onInputValueChange={search.search}
+  placeholder="Search the directory"
+/>;
+```
+
+`searchPeople(query, signal)` returns a promise of options and should pass
+`signal` to `fetch`, so an aborted search stops.
+
+## Search in the popup
+
+`searchInPopup` turns the field into a button that shows the value, with the
+search field inside the popup, as a searchable select. Use it where the
+control should look like a [Select](/components/select) but the list is long.
+
+<Example layout="stack">
+  <Field label="Assignee">
+    <Combobox
+      searchInPopup
+      items={people}
+      placeholder="Unassigned"
+      searchPlaceholder="Find a person"
+    />
+  </Field>
+</Example>
+
+```tsx
+<Combobox
+  searchInPopup
+  items={people}
+  placeholder="Unassigned"
+  searchPlaceholder="Find a person"
+/>
+```
+
+## Leading icon and clearing
+
+`leading` puts an icon at the start of the field. A clear button sits at the
+end while there is a value; `clearable={false}` removes it, for a value that
+must always be set.
+
+<Example layout="stack">
+  <Field label="Project lead">
+    <Combobox
+      items={people}
+      defaultValue="maya"
+      leading={<Icon icon={iconSearch} />}
+      clearable={false}
+    />
+  </Field>
+</Example>
+
+```tsx
+<Combobox
+  items={people}
+  defaultValue="maya"
+  leading={<Icon icon={iconSearch} />}
+  clearable={false}
+/>
+```
+
+`renderOption` draws each row in place of the icon, label and description.
+It receives the option and `{ selected, highlighted, disabled, query }`.
+
+## Sizes
+
+`sm`, `md` (the default) and `lg` match [Button](/components/button)'s
+heights.
+
+<Example layout="stack">
+  <Combobox
+    size="sm"
+    items={people}
+    placeholder="Owner"
+    aria-label="Owner, small"
+  />
+  <Combobox items={people} placeholder="Owner" aria-label="Owner, medium" />
+  <Combobox
+    size="lg"
+    items={people}
+    placeholder="Owner"
+    aria-label="Owner, large"
+  />
+</Example>
+
+## States
+
+<Example layout="stack">
+  <Field label="Empty">
+    <Combobox items={people} placeholder="Find a person" />
+  </Field>
+  <Field label="Chosen">
+    <Combobox items={people} defaultValue="priya" />
+  </Field>
+  <Field label="Loading" description="Open it to see the spinner.">
+    <Combobox items={[]} loading filter={null} defaultInputValue="Ana" />
+  </Field>
+  <Field label="Required" description="Checked when the form is submitted.">
+    <Combobox items={people} required placeholder="Find a person" />
+  </Field>
+  <Field label="Invalid" error="Choose who approves the order.">
+    <Combobox items={people} placeholder="Find a person" />
+  </Field>
+  <Field label="Disabled" disabled>
+    <Combobox items={people} defaultValue="jonas" />
+  </Field>
+  <Field label="Read-only">
+    <Combobox items={people} defaultValue="theo" readOnly />
+  </Field>
+</Example>
+
+While `loading`, the popup shows a spinner and "Searching…" in place of the
+empty message. A disabled combobox dims and leaves the tab order; a
+read-only one sits on a sunken background and keeps its value. An option
+with `disabled`, such as Auckland above, shows but cannot be picked.
+
+## Accessibility
+
+The field is a combobox with a listbox popup. Down Arrow opens the list and
+moves through it, Enter picks the highlighted option, and Escape closes the
+list. The clear button is named "Clear" ("Clear all" with `multiple`), the
+open button "Show options", and each chip's remove button "Remove" and the
+option's label. With chips, the field tells a screen reader how many are
+selected and how to reach them. Without a `Field`, name the combobox with
+`aria-label`.
+
+## Props
+
+<Props name="ComboboxProps" />
+
+### useAsyncOptions
+
+`useAsyncOptions(load, settings)` takes `load(query, signal)`, which returns
+a promise of options, and returns `{ items, loading, error, query, search }`.
+
+<Props name="AsyncOptionsSettings" />

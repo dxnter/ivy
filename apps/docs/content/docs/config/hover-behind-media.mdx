@@ -1,0 +1,89 @@
+---
+title: ivy/hover-behind-media
+description: A StyleX hover style that is not behind media.hover, so a phone shows it after a tap.
+---
+
+A touch screen fakes `:hover` on the element last tapped and leaves it
+applied until the next tap elsewhere, so a hover style sticks on a phone.
+Every hover style in Ivy sits behind `media.hover` from
+`@dxnter/ui/media.stylex`, a condition only a mouse or trackpad meets, and
+the press itself is answered by `:active`. The rule flags a `:hover` key,
+or a condition on hover such as `stylex.when.ancestor(":hover")`, whose
+style is not behind a `[media.hover]` key.
+
+```ts
+// Flagged
+const s = { color: { default: c.text, ":hover": c.accent } };
+const s = {
+  color: {
+    ":hover": { default: null, "@media (min-width: 40rem)": c.accent },
+  },
+};
+const s = { color: { [stylex.when.ancestor(":hover")]: c.accent } };
+
+// Fine
+const s = {
+  color: {
+    default: c.text,
+    ":hover": { default: null, [media.hover]: c.accent },
+  },
+};
+const s = {
+  color: {
+    default: c.text,
+    [media.hover]: { default: null, ":hover": c.accent },
+  },
+};
+const s = { color: { default: c.text, ":hover": c.text } };
+const s = {
+  color: {
+    [stylex.when.ancestor(":hover")]: { default: null, [m.hover]: c.accent },
+  },
+};
+```
+
+A `:hover` that repeats its `default`, as in the third fine case, cancels an
+inherited hover and changes nothing on a phone, so it is allowed. In a
+component the guarded form reads:
+
+```ts
+import { media } from "@dxnter/ui/media.stylex";
+import { color } from "@dxnter/ui/tokens.stylex";
+import * as stylex from "@stylexjs/stylex";
+
+const styles = stylex.create({
+  row: {
+    backgroundColor: {
+      default: color.surfaceRaised,
+      ":hover": { default: null, [media.hover]: color.surfaceHover },
+      ":active": color.surfaceHover,
+    },
+  },
+});
+```
+
+The rule takes no options.
+
+## What it does not catch
+
+- Hover in a CSS file, or a selector written another way, such as
+  `"&:hover"`.
+- Hover handled in script, with `onMouseEnter` or `onPointerEnter`.
+- Which `hover` the guard is. Any computed key ending in `.hover` counts, so
+  the rule trusts that the media constants were imported as `media`, `m` or
+  another name for `@dxnter/ui/media.stylex`.
+
+## Suppressing it
+
+Mark a deliberate exception on the line before it, with the reason after
+`--`:
+
+```ts
+// oxlint-disable-next-line ivy/hover-behind-media -- a desktop-only view; touch never loads it
+```
+
+## Presets
+
+`recommended` turns the rule on as an error. `base` leaves it off, since it
+assumes Ivy's `media.hover`; an app not on `@dxnter/ui` waits to turn it on
+until it moves.

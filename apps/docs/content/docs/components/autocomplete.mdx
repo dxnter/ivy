@@ -1,0 +1,354 @@
+---
+title: Autocomplete
+description: "Free text with suggestions: the person can take one or keep typing their own."
+---
+
+import { Autocomplete, Field, Icon, useAsyncOptions } from "@dxnter/ui";
+import { iconSearch } from "@dxnter/ui/icons";
+import { useState } from "react";
+
+export const jobTitles = [
+  "Designer",
+  "Engineer",
+  "Analyst",
+  "Support lead",
+  "Product manager",
+  "Data scientist",
+];
+
+export const cities = [
+  {
+    label: "Americas",
+    items: [
+      { value: "ny", label: "New York", keywords: ["NYC"] },
+      { value: "chi", label: "Chicago" },
+      { value: "sp", label: "São Paulo" },
+    ],
+  },
+  {
+    label: "Europe",
+    items: [
+      { value: "lon", label: "London" },
+      { value: "lis", label: "Lisbon" },
+      { value: "zur", label: "Zürich" },
+    ],
+  },
+];
+
+export const projects = [
+  { value: "northwind", label: "Northwind", description: "Ana Lima" },
+  { value: "harbor", label: "Harbor redesign", description: "Theo Park" },
+  { value: "atlas", label: "Atlas migration", description: "Maya Chen" },
+  { value: "lumen", label: "Lumen reports", description: "Priya Nair" },
+];
+
+export const people = [
+  { value: "ana", label: "Ana Lima" },
+  { value: "theo", label: "Theo Park" },
+  { value: "maya", label: "Maya Chen" },
+  { value: "jonas", label: "Jonas Weber" },
+  { value: "priya", label: "Priya Nair" },
+];
+
+export async function searchPeople(query, signal) {
+  await new Promise((resolve, reject) => {
+    const timer = setTimeout(resolve, 600);
+    signal.addEventListener("abort", () => {
+      clearTimeout(timer);
+      reject(new DOMException("Aborted", "AbortError"));
+    });
+  });
+  if (query.toLowerCase().includes("offline")) {
+    throw new Error("The directory did not answer.");
+  }
+  const q = query.toLowerCase();
+  return people.filter((person) => person.label.toLowerCase().includes(q));
+}
+
+export function GoTo() {
+  const [query, setQuery] = useState("");
+  const [went, setWent] = useState(null);
+  const typed = query.trim();
+  const items = typed
+    ? [
+        { label: "Projects", items: projects.slice(0, 3) },
+        { label: "People", items: people.slice(0, 2) },
+        { value: "search", label: `Search for “${typed}”` },
+      ]
+    : [];
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        setWent(`Searched for “${typed}”.`);
+      }}
+    >
+      <Field
+        label="Go to"
+        description={
+          went ??
+          "Picking a row keeps what you typed; Enter with none highlighted searches."
+        }
+      >
+        <Autocomplete
+          items={items}
+          filter={null}
+          value={query}
+          onValueChange={setQuery}
+          fillOnSelect={false}
+          type="search"
+          leading={<Icon icon={iconSearch} />}
+          placeholder="Projects and people"
+          onSelect={(option) =>
+            setWent(
+              option.value === "search"
+                ? `Searched for “${typed}”.`
+                : `Opened ${option.label}.`,
+            )
+          }
+        />
+      </Field>
+    </form>
+  );
+}
+
+export function Mention() {
+  const search = useAsyncOptions(searchPeople);
+  return (
+    <Field
+      label="Mention"
+      description={'Waits like a server. Type "offline" to see a failure.'}
+    >
+      <Autocomplete
+        items={search.items}
+        filter={null}
+        loading={search.loading}
+        status={search.error ? "Could not load people." : null}
+        emptyMessage={search.query === "" ? null : "No one by that name."}
+        onValueChange={search.search}
+        placeholder="Type a name"
+      />
+    </Field>
+  );
+}
+
+<Example layout="stack">
+  <Field label="Job title" description="Pick a common one or write your own.">
+    <Autocomplete items={jobTitles} placeholder="e.g. Designer" />
+  </Field>
+</Example>
+
+```tsx
+import { Autocomplete, Field } from "@dxnter/ui";
+
+<Field label="Job title" description="Pick a common one or write your own.">
+  <Autocomplete
+    items={[
+      "Designer",
+      "Engineer",
+      "Analyst",
+      "Support lead",
+      "Product manager",
+    ]}
+    placeholder="e.g. Designer"
+  />
+</Field>;
+```
+
+An autocomplete is a text field whose value is whatever the person types.
+The suggestions under it save typing: recent searches, common answers, close
+matches. Use it for search boxes and for fields where most answers repeat.
+
+## Autocomplete or Combobox
+
+The two look alike and differ in what the value is. An autocomplete's value
+is text, and a suggestion only fills it in, so "Data scientist" and a title
+no list holds are both valid. A [Combobox](/components/combobox)'s value is
+one of its options, kept by `value` rather than by label, and text that
+matches no option is not a value at all. Reach for a combobox when the answer
+must be one of a known set, such as a person to assign, and for an
+autocomplete when any text is a valid answer. A plain search box with no
+suggestions is a [SearchField](/components/search-field).
+
+## Suggestions
+
+`items` takes plain strings, or options with a `value`, a `label` and,
+optionally, a `description`, an `icon`, `keywords` and `disabled`. Options can
+sit in labeled groups. Typing filters them by label and keywords, ignoring
+case and accents, and bolds the match. `mode="both"` also completes the field
+inline: moving through the suggestions with the arrow keys writes each one
+into the field, so the field always shows what Enter would keep.
+
+<Example layout="stack">
+  <Field label="City" description="Use the arrow keys.">
+    <Autocomplete
+      items={cities}
+      mode="both"
+      placeholder="Start typing a city"
+    />
+  </Field>
+</Example>
+
+```tsx
+const cities = [
+  { label: "Americas", items: [{ value: "ny", label: "New York", keywords: ["NYC"] }, …] },
+  { label: "Europe", items: [{ value: "lon", label: "London" }, …] },
+];
+
+<Autocomplete items={cities} mode="both" placeholder="Start typing a city" />;
+```
+
+`emptyMessage` is shown when nothing matches; without one the popup closes
+instead, since the person's own text is still a fine answer.
+
+## Rows that go somewhere
+
+`onSelect` is called with the option picked, by click or Enter. When a pick
+opens something rather than filling the field, set `fillOnSelect={false}` so
+the field keeps what was typed. A top-level option among groups is a row of
+its own outside them, such as a closing "Search for …" row. Inside a form,
+Enter with no suggestion highlighted submits the form.
+
+<Example layout="stack">
+  <GoTo />
+</Example>
+
+```tsx
+const items = typed
+  ? [
+      { label: "Projects", items: projects },
+      { label: "People", items: people },
+      { value: "search", label: `Search for “${typed}”` },
+    ]
+  : [];
+
+<form onSubmit={search}>
+  <Field label="Go to">
+    <Autocomplete
+      items={items}
+      filter={null}
+      value={query}
+      onValueChange={setQuery}
+      fillOnSelect={false}
+      type="search"
+      leading={<Icon icon={iconSearch} />}
+      onSelect={open}
+    />
+  </Field>
+</form>;
+```
+
+`type="search"` gives a phone keyboard a Search key. As with
+[SearchField](/components/search-field), on a touch screen the keyboard goes
+away when that key submits or when a finger drags elsewhere, unless
+`dismissKeyboard={false}`; a Search key that picks the highlighted suggestion
+leaves it up.
+
+## Suggestions from a server
+
+Load suggestions as the person types with `useAsyncOptions`, which waits for
+a pause in typing and aborts a request a newer one replaces. Pass its
+`search` to `onValueChange`, its `items` and `loading` to the autocomplete,
+and `filter={null}`, since the server has already filtered. `status` shows a
+message above the list, such as a failure, and is read out when it changes.
+
+<Example layout="stack">
+  <Mention />
+</Example>
+
+```tsx
+import { Autocomplete, useAsyncOptions } from "@dxnter/ui";
+
+const search = useAsyncOptions(searchPeople);
+
+<Autocomplete
+  items={search.items}
+  filter={null}
+  loading={search.loading}
+  status={search.error ? "Could not load people." : null}
+  emptyMessage={search.query === "" ? null : "No one by that name."}
+  onValueChange={search.search}
+  placeholder="Type a name"
+/>;
+```
+
+The full settings of `useAsyncOptions` are on the
+[Combobox](/components/combobox#useasyncoptions) page.
+
+## Sizes
+
+`sm`, `md` (the default) and `lg` match [Button](/components/button)'s
+heights.
+
+<Example layout="stack">
+  <Autocomplete
+    size="sm"
+    items={jobTitles}
+    placeholder="Job title"
+    aria-label="Job title, small"
+  />
+  <Autocomplete
+    items={jobTitles}
+    placeholder="Job title"
+    aria-label="Job title, medium"
+  />
+  <Autocomplete
+    size="lg"
+    items={jobTitles}
+    placeholder="Job title"
+    aria-label="Job title, large"
+  />
+</Example>
+
+## States
+
+<Example layout="stack">
+  <Field label="Empty">
+    <Autocomplete items={jobTitles} placeholder="e.g. Designer" />
+  </Field>
+  <Field label="With text">
+    <Autocomplete items={jobTitles} defaultValue="Support lead" />
+  </Field>
+  <Field label="Loading" description="Open it to see the spinner.">
+    <Autocomplete
+      items={[]}
+      filter={null}
+      loading
+      openOnInputClick
+      defaultValue="Ana"
+    />
+  </Field>
+  <Field label="Required" description="Checked when the form is submitted.">
+    <Autocomplete items={jobTitles} required />
+  </Field>
+  <Field label="Invalid" error="Enter a job title of 60 characters or fewer.">
+    <Autocomplete
+      items={jobTitles}
+      defaultValue="Head of everything that happens in the building on weekdays and some weekends"
+    />
+  </Field>
+  <Field label="Disabled" disabled>
+    <Autocomplete items={jobTitles} defaultValue="Analyst" />
+  </Field>
+  <Field label="Read-only">
+    <Autocomplete items={jobTitles} defaultValue="Engineer" readOnly />
+  </Field>
+</Example>
+
+The clear button shows while there is text; `clearable={false}` removes it,
+and `clearLabel` names it for what it clears, "Clear" by default. While
+`loading`, the popup shows a spinner and "Searching…". A disabled
+autocomplete dims and leaves the tab order; a read-only one sits on a
+sunken background and keeps its text.
+
+## Accessibility
+
+The field is a combobox with a list of suggestions. The arrow keys move
+through them, Enter picks the highlighted one, and Escape closes the list.
+Name the list with `listLabel`, such as "Suggestions". Attributes such as
+`autoCorrect`, `spellCheck`, `inputMode` and `aria-describedby` pass to the
+text input. Without a `Field`, name the autocomplete with `aria-label`.
+
+## Props
+
+<Props name="AutocompleteProps" />

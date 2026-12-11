@@ -1,0 +1,238 @@
+---
+title: Image
+description: A picture in a frame that holds its size before it arrives.
+---
+
+import { Image } from "@dxnter/ui";
+import { iconPackage } from "@dxnter/ui/icons";
+import { useEffect, useState } from "react";
+
+export function painting(index) {
+  const css = getComputedStyle(document.documentElement);
+  const token = (name) => css.getPropertyValue(name).trim();
+  const hue = (n) => token(`--ivy-data-${((index + n) % 6) + 1}`);
+  const w = 960;
+  const h = 640;
+  const svg = [
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}">`,
+    `<rect width="${w}" height="${h}" fill="${token("--ivy-surface-canvas")}"/>`,
+    `<rect width="${w}" height="${h}" fill="${hue(0)}" opacity="0.45"/>`,
+    `<circle cx="${w * (0.25 + (index % 3) * 0.2)}" cy="${h * 0.3}" r="${h * 0.11}" fill="${hue(3)}"/>`,
+    `<path d="M0 ${h * 0.6}Q${w * 0.3} ${h * 0.42} ${w * 0.6} ${h * 0.6}T${w} ${h * 0.56}V${h}H0Z" fill="${hue(1)}" opacity="0.8"/>`,
+    `<path d="M0 ${h * 0.8}Q${w * 0.45} ${h * 0.6} ${w} ${h * 0.78}V${h}H0Z" fill="${hue(2)}"/>`,
+    `</svg>`,
+  ].join("");
+  return `data:image/svg+xml,${encodeURIComponent(svg)}`;
+}
+
+export function Picture({ index = 0, ...props }) {
+  const [src, setSrc] = useState(null);
+  useEffect(() => setSrc(painting(index)), [index]);
+  return src === null ? (
+    <Image {...props} src="pending" renderImage={() => null} />
+  ) : (
+    <Image {...props} src={src} />
+  );
+}
+
+export function Loading(props) {
+  return <Image {...props} src="pending" renderImage={() => null} />;
+}
+
+export function Row({ children }) {
+  return (
+    <div
+      style={{
+        display: "grid",
+        gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))",
+        gap: 16,
+        alignItems: "start",
+      }}
+    >
+      {children}
+    </div>
+  );
+}
+
+<Example layout="fill">
+  <Picture
+    index={0}
+    alt="Two green hills under a low sun"
+    aspectRatio="16 / 9"
+    radius="card"
+  />
+</Example>
+
+```tsx
+import { Image } from "@dxnter/ui";
+
+<Image
+  src="/photos/hills.jpg"
+  alt="Two green hills under a low sun"
+  aspectRatio="16 / 9"
+  radius="card"
+/>;
+```
+
+`Image` holds its size before the picture arrives, so nothing on the page
+moves when it does. While the picture loads the frame shows a placeholder,
+and if it fails or there is none, a quiet fallback. A picture that has to
+load fades in; one already in the cache is there from the first frame. Use
+it for any picture in content: a product, a cover, a photo in a
+[Card](/components/card). A person's photo is an
+[Avatar](/components/avatar), and an icon is an [Icon](/components/icon).
+
+## Size and shape
+
+`width` is the frame's width, a number of pixels or any length; it defaults
+to 100% of its container. Give `aspectRatio`, such as `16 / 9` or `2 / 3`,
+so the frame holds its shape at any width, or a fixed `height`.
+
+`fit` sets how the picture fills the frame: `cover` (the default) crops it to
+fill, `contain` fits it whole, and `fill`, `none` and `scale-down` work as
+`object-fit` does. `position` places it in the frame as `object-position`.
+`radius` rounds the corners with `control`, `card`, `frame` or `pill`, and
+`outlined` draws a faint edge inside, so a pale or dark picture does not
+bleed into the surface around it.
+
+<Example layout="fill">
+  <Row>
+    <Picture
+      index={1}
+      alt="Hills at midday"
+      aspectRatio="1 / 1"
+      radius="control"
+    />
+    <Picture
+      index={2}
+      alt="Hills at dusk"
+      aspectRatio="2 / 3"
+      radius="card"
+      outlined
+    />
+    <Picture
+      index={3}
+      alt="Hills in fog"
+      aspectRatio="1 / 1"
+      fit="contain"
+      radius="card"
+    />
+    <Picture
+      index={4}
+      alt="Hills at dawn"
+      width={96}
+      aspectRatio="1 / 1"
+      radius="pill"
+    />
+  </Row>
+</Example>
+
+```tsx
+<Image src={src} alt="Hills at dusk" aspectRatio="2 / 3" radius="card" outlined />
+<Image src={src} alt="Hills in fog" aspectRatio="1 / 1" fit="contain" />
+<Image src={src} alt="Hills at dawn" width={96} aspectRatio="1 / 1" radius="pill" />
+```
+
+## Formats and frameworks
+
+Ivy does no image optimizing of its own. `sources` lists alternative files,
+the first the browser supports winning, such as AVIF and WebP before a JPEG
+in `src`. `srcSet` and `sizes` serve sizes for the screen. `renderImage`
+hands the drawing to a framework's image component, given the `<img>`'s
+props and ref.
+
+```tsx
+<Image
+  src="/photos/hills.jpg"
+  sources={[
+    { srcSet: "/photos/hills.avif", type: "image/avif" },
+    { srcSet: "/photos/hills.webp", type: "image/webp" },
+  ]}
+  alt="Two green hills under a low sun"
+  aspectRatio="16 / 9"
+/>
+
+<Image
+  src="/photos/hills.jpg"
+  alt="Two green hills under a low sun"
+  aspectRatio="16 / 9"
+  renderImage={(props) => <FrameworkImage {...props} fill />}
+/>
+```
+
+Pictures load lazily and decode off the main thread by default; set
+`loading="eager"` for one at the top of the page.
+
+## States
+
+### Loading
+
+`placeholder` is what the frame shows while the picture loads: `skeleton`, a
+gentle pulse (the default); `empty`, the bare frame; or a tiny version of the
+picture as a data URL, blurred. The examples below are held in loading.
+
+<Example layout="fill">
+  <Row>
+    <Loading alt="A picture loading" aspectRatio="4 / 3" radius="card" />
+    <Loading
+      alt="A picture loading"
+      aspectRatio="4 / 3"
+      radius="card"
+      placeholder="empty"
+    />
+  </Row>
+</Example>
+
+```tsx
+<Image src={src} alt="…" aspectRatio="4 / 3" />
+<Image src={src} alt="…" aspectRatio="4 / 3" placeholder="empty" />
+<Image src={src} alt="…" aspectRatio="4 / 3" placeholder={tinyDataUrl} />
+```
+
+### Missing and failed
+
+With no `src`, or when the picture fails to load, the frame shows
+`fallback`: a picture icon by default, an icon from the set, or any element.
+
+<Example layout="fill">
+  <Row>
+    <Image src={null} alt="" aspectRatio="4 / 3" radius="card" />
+    <Image
+      src="/missing/crate.jpg"
+      alt="A wooden crate of pears"
+      aspectRatio="4 / 3"
+      radius="card"
+      fallback={iconPackage}
+    />
+    <Image
+      src={null}
+      alt="No photo of this product yet"
+      aspectRatio="4 / 3"
+      radius="card"
+      fallback={<span>No photo yet</span>}
+    />
+  </Row>
+</Example>
+
+```tsx
+<Image src={null} alt="" aspectRatio="4 / 3" />
+<Image src={src} alt="A wooden crate of pears" fallback={iconPackage} />
+<Image src={null} alt="No photo of this product yet" fallback={<span>No photo yet</span>} />
+```
+
+`onStatusChange` reports `loading`, `loaded` and `error` as the picture
+starts, arrives or fails. For a picture drawn some other way, such as a CSS
+background, `useImageStatus(src)` loads it off-screen and returns the same
+status.
+
+## Accessibility
+
+`alt` is required: what the picture shows, read in its place. An empty
+string marks a decorative picture, which assistive technology skips. While
+the picture loads it is hidden from assistive technology, and once it fails
+the frame carries its `alt` as an image, so the page still says what was
+meant to be there.
+
+## Props
+
+<Props name="ImageProps" />

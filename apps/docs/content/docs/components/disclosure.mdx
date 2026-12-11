@@ -1,0 +1,137 @@
+---
+title: Disclosure
+description: Something folded away until asked for, opened in place.
+---
+
+import { Disclosure } from "@dxnter/ui";
+import { useState } from "react";
+
+export const text = {
+  margin: 0,
+  fontSize: "var(--ivy-text-small-size)",
+  lineHeight: "var(--ivy-text-small-leading)",
+  color: "var(--ivy-text-secondary)",
+};
+
+export function Controlled() {
+  const [open, setOpen] = useState(false);
+  return (
+    <Disclosure
+      summary={open ? "Hide the details" : "Show the details"}
+      open={open}
+      onOpenChange={setOpen}
+    >
+      <p style={text}>Disk 64% · Memory 2.1 GB · Up for 12 days</p>
+    </Disclosure>
+  );
+}
+
+<Example layout="stack">
+  <Disclosure summary="View as table">
+    <p style={text}>Monday 412 · Tuesday 388 · Wednesday 405</p>
+  </Disclosure>
+</Example>
+
+```tsx
+import { Disclosure } from "@dxnter/ui";
+
+<Disclosure summary="View as table">
+  <p>Monday 412 · Tuesday 388 · Wednesday 405</p>
+</Disclosure>;
+```
+
+A disclosure holds one thing most people never need, such as the table
+behind a chart or the values behind a status, behind a chevron and a line
+that says what opening it shows. It is a native `<details>`, so the
+browser's find in page opens it to a match, and it works before any script
+runs. For a list whose rows each open, use an
+[Accordion](/components/accordion); for something a person has to act on,
+keep it on the page.
+
+## Sizes
+
+`size="md"`, the default, is a line of small text among other content.
+`size="sm"` is caption-sized, for a line under a chart or a card.
+
+<Example layout="stack">
+  <Disclosure summary="View as table" size="sm">
+    <p style={text}>Monday 412 · Tuesday 388</p>
+  </Disclosure>
+  <Disclosure summary="All current values">
+    <p style={text}>Disk 64% · Memory 2.1 GB</p>
+  </Disclosure>
+</Example>
+
+```tsx
+<Disclosure summary="View as table" size="sm">
+  …
+</Disclosure>
+<Disclosure summary="All current values">…</Disclosure>
+```
+
+## Framed
+
+`framed` draws a bordered box whose summary spans its whole width at a
+finger's height, for a detail at the end of a sheet or a form.
+
+<Example layout="stack">
+  <Disclosure summary="Device details" framed>
+    <p style={text}>Model NW-200 · firmware 2.6.1</p>
+  </Disclosure>
+</Example>
+
+```tsx
+<Disclosure summary="Device details" framed>
+  <p>Model NW-200 · firmware 2.6.1</p>
+</Disclosure>
+```
+
+## States
+
+Closed, the default, and open from the start with `defaultOpen`. A
+disclosure has no disabled state: something that cannot be opened is left
+out instead.
+
+<Example layout="stack">
+  <Disclosure summary="Closed">
+    <p style={text}>Hidden until opened.</p>
+  </Disclosure>
+  <Disclosure summary="Open from the start" defaultOpen>
+    <p style={text}>Shown until closed.</p>
+  </Disclosure>
+  <Disclosure summary="Framed and open" framed defaultOpen>
+    <p style={text}>Shown inside the frame.</p>
+  </Disclosure>
+</Example>
+
+## Controlled
+
+Hold the state with `open` and `onOpenChange`, as when the summary follows
+it:
+
+<Example layout="stack">
+  <Controlled />
+</Example>
+
+```tsx
+const [open, setOpen] = useState(false);
+
+<Disclosure
+  summary={open ? "Hide the details" : "Show the details"}
+  open={open}
+  onOpenChange={setOpen}
+>
+  <p>Disk 64% · Memory 2.1 GB · Up for 12 days</p>
+</Disclosure>;
+```
+
+## Accessibility
+
+The summary is the `<summary>` of a `<details>`: it takes focus, Enter and
+Space open and close it, and a screen reader announces whether it is
+expanded. Write the summary to say what opening it shows, such as "View as
+table" rather than "More".
+
+## Props
+
+<Props name="DisclosureProps" />

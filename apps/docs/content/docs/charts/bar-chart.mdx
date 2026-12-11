@@ -1,0 +1,266 @@
+---
+title: BarChart
+description: Values compared across categories as bars on one scale, standing up or lying along rows.
+---
+
+import { BarChart, formatNumber } from "@dxnter/charts";
+
+export const signups = [
+  { month: "Jan", count: 412 },
+  { month: "Feb", count: 386 },
+  { month: "Mar", count: 455 },
+  { month: "Apr", count: 498 },
+  { month: "May", count: 531 },
+  { month: "Jun", count: 507 },
+];
+
+export const tickets = [
+  { day: "Mon", opened: 48, closed: 41 },
+  { day: "Tue", opened: 52, closed: 55 },
+  { day: "Wed", opened: 44, closed: 47 },
+  { day: "Thu", opened: 57, closed: 50 },
+  { day: "Fri", opened: 39, closed: 46 },
+  { day: "Sat", opened: 12, closed: 9 },
+  { day: "Sun", opened: 8, closed: 11 },
+];
+
+export const ticketSeries = [
+  { key: "opened", label: "Opened" },
+  { key: "closed", label: "Closed" },
+];
+
+export const plans = [
+  { quarter: "Q1", free: 1240, team: 380, business: 96 },
+  { quarter: "Q2", free: 1310, team: 422, business: 118 },
+  { quarter: "Q3", free: 1385, team: 470, business: 131 },
+  { quarter: "Q4", free: 1460, team: 515, business: 149 },
+];
+
+export const planSeries = [
+  { key: "free", label: "Free" },
+  { key: "team", label: "Team" },
+  { key: "business", label: "Business" },
+];
+
+export const pages = [
+  { page: "Pricing", views: 18420 },
+  { page: "Getting started guide", views: 12960 },
+  { page: "Changelog", views: 8310 },
+  { page: "Billing and invoices help", views: 5240 },
+  { page: "Status", views: 2170 },
+];
+
+export const balance = [
+  { month: "Jan", net: 1240 },
+  { month: "Feb", net: -380 },
+  { month: "Mar", net: 860 },
+  { month: "Apr", net: -1120 },
+  { month: "May", net: 410 },
+  { month: "Jun", net: 1530 },
+];
+
+export const dollars = (value) =>
+  `${value < 0 ? "−" : ""}$${formatNumber(Math.abs(value))}`;
+
+<Example layout="fill">
+  <BarChart
+    title="Sign-ups by month"
+    description="January to June 2026"
+    data={signups}
+    x="month"
+    series={[{ key: "count", label: "Sign-ups" }]}
+  />
+</Example>
+
+```tsx
+import { BarChart } from "@dxnter/charts";
+
+const signups = [
+  { month: "Jan", count: 412 },
+  { month: "Feb", count: 386 },
+  // …
+];
+
+<BarChart
+  title="Sign-ups by month"
+  description="January to June 2026"
+  data={signups}
+  x="month"
+  series={[{ key: "count", label: "Sign-ups" }]}
+/>;
+```
+
+A bar chart compares values across categories on one scale that starts at
+zero, so a bar's length is its value. The readout reads every series of the
+inspected category. When the categories are ordered times and the shape
+over them matters more than each value, use a
+[SeriesChart](/charts/series-chart). When names are long and exact values
+matter more than the bars, use a [BarList](/charts/bar-list); changes either
+side of zero with no meaning of good or bad are a
+[DivergingBarChart](/charts/diverging-bar-chart).
+
+Each datum is a category, in the order to draw them, holding its name at
+`x` and each series' value at the series' `key`. Series take the data slots
+in order unless one gives its own `color`. A chart of one series has no
+legend, since its title names it.
+
+## Grouped and stacked
+
+Several series stand side by side in each category, to compare them within
+it. `stacked` piles them into one bar per category, whose length is the
+total, and the readout adds the total.
+
+<Example layout="fill">
+  <BarChart
+    title="Tickets by weekday"
+    description="Opened and closed, last week"
+    data={tickets}
+    x="day"
+    series={ticketSeries}
+  />
+  <BarChart
+    title="Paying seats by plan"
+    description="Stacked, by quarter"
+    data={plans}
+    x="quarter"
+    series={planSeries}
+    stacked
+  />
+</Example>
+
+```tsx
+<BarChart
+  title="Tickets by weekday"
+  data={tickets}
+  x="day"
+  series={[
+    { key: "opened", label: "Opened" },
+    { key: "closed", label: "Closed" },
+  ]}
+/>
+<BarChart
+  title="Paying seats by plan"
+  data={plans}
+  x="quarter"
+  series={[
+    { key: "free", label: "Free" },
+    { key: "team", label: "Team" },
+    { key: "business", label: "Business" },
+  ]}
+  stacked
+/>
+```
+
+## Horizontal
+
+`orientation="horizontal"` lays the bars along rows, for long names or a
+ranking. Each row is 32 pixels, so the plot grows with the data; long names
+are cut to fit with an ellipsis.
+
+<Example layout="fill">
+  <BarChart
+    title="Page views"
+    description="Last 30 days"
+    orientation="horizontal"
+    data={pages}
+    x="page"
+    series={[{ key: "views", label: "Views" }]}
+  />
+</Example>
+
+```tsx
+<BarChart
+  title="Page views"
+  description="Last 30 days"
+  orientation="horizontal"
+  data={pages}
+  x="page"
+  series={[{ key: "views", label: "Views" }]}
+/>
+```
+
+## Writing values and categories
+
+`format` writes values on the axis, in the readout and in the table; a
+series' own `format` wins for that series. `formatX` writes categories on
+the axis. `describe` names the inspected category in the readout where the
+axis is too terse: an axis tick of "7 PM" reads out as "Mondays at 7 PM".
+`idle` is the readout while nothing is inspected; it is empty by default.
+`domain` fixes the scale's ends, so charts side by side share one scale.
+
+## Negative values
+
+Values below zero take the scale below zero, and their bars run down from
+the zero line.
+
+<Example layout="fill">
+  <BarChart
+    title="Net cash flow"
+    description="By month"
+    data={balance}
+    x="month"
+    series={[{ key: "net", label: "Net" }]}
+    format={dollars}
+    height={180}
+  />
+</Example>
+
+```tsx
+<BarChart
+  title="Net cash flow"
+  data={balance}
+  x="month"
+  series={[{ key: "net", label: "Net" }]}
+  format={(value) => `${value < 0 ? "−" : ""}$${formatNumber(Math.abs(value))}`}
+/>
+```
+
+## States
+
+<Example layout="fill">
+  <BarChart
+    title="Sign-ups, loading"
+    data={signups}
+    x="month"
+    series={[{ key: "count", label: "Sign-ups" }]}
+    state="loading"
+    height={120}
+  />
+  <BarChart
+    title="Sign-ups, none yet"
+    data={[]}
+    x="month"
+    series={[{ key: "count", label: "Sign-ups" }]}
+    emptyMessage="No sign-ups yet."
+    height={120}
+  />
+  <BarChart
+    title="Sign-ups, failed"
+    data={signups}
+    x="month"
+    series={[{ key: "count", label: "Sign-ups" }]}
+    state="error"
+    errorMessage="Could not load sign-ups."
+    height={120}
+  />
+</Example>
+
+A chart whose values are all zero or missing is empty without being told.
+Every state holds the plot's height: 200 pixels standing up unless `height`
+says otherwise, and 32 a row lying down.
+
+## Accessibility
+
+The plot is one tab stop named by the title. The arrow keys move from
+category to category, up and down as well on a horizontal chart, Home and
+End go to the first and last, and Escape lets go. A finger reads the
+category it lands on. The readout is announced only when the keyboard moved it. The chart
+writes a summary for screen readers, and "View as table" lists every value.
+
+## Props
+
+<Props name="BarChartProps" package="charts" />
+
+### Series
+
+<Props name="Series" package="charts" />

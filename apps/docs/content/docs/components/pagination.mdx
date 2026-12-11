@@ -1,0 +1,283 @@
+---
+title: Pagination
+description: Moves between pages of a list, numbered, compact or by cursor.
+---
+
+import { List, ListRow, Pagination, usePagination } from "@dxnter/ui";
+import { useState } from "react";
+
+export function Sized() {
+  const [pageSize, setPageSize] = useState(20);
+  return (
+    <Pagination
+      count={312}
+      pageSize={pageSize}
+      defaultPage={2}
+      showSummary
+      pageSizeOptions={[20, 50, 100]}
+      onPageSizeChange={setPageSize}
+      locale="en-US"
+    />
+  );
+}
+
+export function Cursor() {
+  const [page, setPage] = useState(0);
+  return (
+    <Pagination
+      variant="cursor"
+      hasPrevious={page > 0}
+      hasNext={page < 3}
+      onPrevious={() => setPage(page - 1)}
+      onNext={() => setPage(page + 1)}
+    />
+  );
+}
+
+export const customers = Array.from({ length: 23 }, (_, index) => ({
+  id: `c${index + 1}`,
+  name: [
+    "Ana Lima",
+    "Theo Park",
+    "Mara Quill",
+    "Jonah Reyes",
+    "Ines Okafor",
+    "Lena Brandt",
+  ][index % 6],
+  orders: 3 + ((index * 7) % 19),
+}));
+
+export function Paged() {
+  const pages = usePagination({ count: customers.length, pageSize: 5 });
+  return (
+    <div style={{ display: "grid", gap: 12 }}>
+      <List aria-label="Customers">
+        {pages.slice(customers).map((customer) => (
+          <ListRow
+            key={customer.id}
+            title={customer.name}
+            meta={`${customer.orders} orders`}
+          />
+        ))}
+      </List>
+      <Pagination
+        count={customers.length}
+        pageSize={5}
+        page={pages.page}
+        onPageChange={pages.setPage}
+        variant="compact"
+        size="sm"
+        locale="en-US"
+      />
+    </div>
+  );
+}
+
+<Example layout="fill">
+  <Pagination count={312} defaultPage={4} locale="en-US" />
+</Example>
+
+```tsx
+import { Pagination } from "@dxnter/ui";
+
+<Pagination count={312} defaultPage={4} />;
+```
+
+Pagination moves between pages of a long list or table: Previous and Next,
+and a row of page numbers between them. The row always holds the same
+number of slots, so the buttons do not jump as the page changes, and an
+ellipsis never stands in for a single page. The arrows stay in place and
+stay focusable at either end, so a keyboard user paging forward keeps focus
+when Next runs out. A short list that fits on one screen needs none.
+
+## Pages
+
+`count` is how many items there are in all, and `pageSize` how many go on
+a page, 20 by default. Leave the page uncontrolled with `defaultPage`, or
+hold it with `page` and `onPageChange`; pages count from 1, and a page past
+the end shows the last. `siblings` sets how many pages show either side of
+the current one and `boundaries` how many at each end, both 1 by default.
+
+<Example layout="fill">
+  <Pagination
+    count={500}
+    defaultPage={12}
+    siblings={2}
+    boundaries={2}
+    locale="en-US"
+  />
+</Example>
+
+```tsx
+<Pagination count={500} defaultPage={12} siblings={2} boundaries={2} />
+```
+
+## Variants
+
+`numbers`, the default, shows the row of page numbers, and turns into
+`compact` in a container narrower than 480px. `compact` shows "Page 3 of 16"
+between the arrows, for a narrow space. `cursor` shows only the arrows, for
+an API that pages by cursor and knows only whether there is more; it is the
+variant whenever `count` is left out, and takes `hasPrevious`, `hasNext`,
+`onPrevious` and `onNext`.
+
+<Example layout="fill">
+  <Pagination count={312} defaultPage={3} variant="compact" locale="en-US" />
+</Example>
+
+<Example layout="fill">
+  <Cursor />
+</Example>
+
+```tsx
+<Pagination count={312} variant="compact" />
+
+<Pagination
+  variant="cursor"
+  hasPrevious={cursor.previous !== null}
+  hasNext={cursor.next !== null}
+  onPrevious={() => load(cursor.previous)}
+  onNext={() => load(cursor.next)}
+/>
+```
+
+## Summary and page size
+
+`showSummary` puts "21–40 of 312" at the start. `pageSizeOptions` offers
+page sizes in a select there; choosing one calls `onPageSizeChange` and
+goes back to the first page.
+
+<Example layout="fill">
+  <Sized />
+</Example>
+
+```tsx
+const [pageSize, setPageSize] = useState(20);
+
+<Pagination
+  count={312}
+  pageSize={pageSize}
+  showSummary
+  pageSizeOptions={[20, 50, 100]}
+  onPageSizeChange={setPageSize}
+/>;
+```
+
+## Links
+
+`getPageHref` makes each page a link to its address, so pages can be
+bookmarked, opened in a new tab and crawled. The links go through the
+nearest `LinkProvider`'s router, or `renderLink`. For cursor pagination,
+`previousHref` and `nextHref` do the same.
+
+```tsx
+<Pagination
+  count={312}
+  page={page}
+  getPageHref={(page) => `/orders?page=${page}`}
+/>
+```
+
+## Sizes
+
+`md` is the default. `sm` sets smaller buttons, for pagination under a
+compact table or in a card.
+
+<Example layout="fill">
+  <Pagination count={312} defaultPage={4} size="sm" locale="en-US" />
+</Example>
+
+## Without the look
+
+`usePagination` gives the page, the page count, the numbers to show, the
+range on the page and `slice`, the items of an array that belong on the
+current page, for a table, a list or a grid of your own. `pageRange`
+returns the numbers alone.
+
+<Example layout="fill">
+  <Paged />
+</Example>
+
+```tsx
+import { Pagination, usePagination } from "@dxnter/ui";
+
+const pages = usePagination({ count: customers.length, pageSize: 5 });
+
+<List aria-label="Customers">
+  {pages.slice(customers).map((customer) => (
+    <ListRow key={customer.id} title={customer.name} />
+  ))}
+</List>
+<Pagination
+  count={customers.length}
+  pageSize={5}
+  page={pages.page}
+  onPageChange={pages.setPage}
+  variant="compact"
+/>
+```
+
+## States
+
+At the first page Previous is disabled, and at the last page Next is: each
+stays in the tab order, marked `aria-disabled`, so focus is not lost. With
+a single page, both are. The current page is drawn raised with a border.
+
+<Example layout="fill">
+  <Pagination count={60} defaultPage={1} locale="en-US" />
+</Example>
+
+<Example layout="fill">
+  <Pagination count={60} defaultPage={3} locale="en-US" />
+</Example>
+
+<Example layout="fill">
+  <Pagination count={12} showSummary locale="en-US" />
+</Example>
+
+```tsx
+<Pagination count={60} defaultPage={1} />
+<Pagination count={60} defaultPage={3} />
+<Pagination count={12} showSummary />
+```
+
+Numbers are written in the browser's language unless `locale` sets one.
+
+## Accessibility
+
+Pagination is a `<nav>` named "Pagination", with the page numbers in an
+ordered list. Each page button is named "Page 3", and the current one is
+marked `aria-current="page"`. In a narrow container the arrows drop their
+words but keep their names. `labels` replaces every word, for another
+language or a more specific name:
+
+```tsx
+<Pagination
+  count={312}
+  labels={{
+    nav: "Páginas de pedidos",
+    previous: "Anterior",
+    next: "Siguiente",
+    page: (page) => `Página ${page}`,
+    pageOf: (page, count) => `Página ${page} de ${count}`,
+    summary: (start, end, count) => `${start}–${end} de ${count}`,
+    pageSize: "Filas por página",
+  }}
+/>
+```
+
+## Props
+
+<Props name="PaginationProps" />
+
+### PaginationLabels
+
+<Props name="PaginationLabels" />
+
+### usePagination
+
+<Props name="PaginationOptions" />
+
+It returns a `PaginationState`:
+
+<Props name="PaginationState" />

@@ -1,0 +1,213 @@
+---
+title: SmallMultiples
+description: Many series, each on a line of its own, compared down a list.
+---
+
+import { SmallMultiples, formatDay, formatPercent } from "@dxnter/charts";
+
+export const day = 86_400_000;
+export const days = Array.from(
+  { length: 14 },
+  (_, i) => Date.UTC(2026, 3, 1, 12) + i * day,
+);
+
+export const ms = (value) => `${Math.round(value)} ms`;
+
+export const routes = [
+  {
+    name: "/checkout",
+    statistic: "p95 412 ms",
+    values: [
+      318, 324, 330, 341, 352, 349, 360, 372, 381, 378, 390, 402, 398, 412,
+    ],
+    timestamps: days,
+    current: "412 ms",
+    change: { label: "+29%", sentiment: "negative", score: 29 },
+  },
+  {
+    name: "/search",
+    statistic: "p95 188 ms",
+    values: [
+      214, 209, 205, 201, 198, 196, 199, 193, 190, 192, 189, 186, 190, 188,
+    ],
+    timestamps: days,
+    current: "188 ms",
+    change: { label: "−12%", sentiment: "positive", score: 12 },
+  },
+  {
+    name: "/orders",
+    statistic: "p95 96 ms",
+    values: [94, 97, 95, 98, 96, null, null, 95, 97, 96, 94, 98, 95, 96],
+    timestamps: days,
+    current: "96 ms",
+    change: { label: "+2%", score: 2 },
+  },
+  {
+    name: "/sign-in",
+    statistic: "p95 142 ms",
+    values: [
+      120, 124, 122, 127, 131, 129, 133, 136, 134, 138, 137, 141, 139, 142,
+    ],
+    timestamps: days,
+    current: "142 ms",
+    change: { label: "+18%", sentiment: "negative", score: 18 },
+  },
+];
+
+export const quotas = [
+  {
+    name: "Northwind",
+    values: [0.42, 0.44, 0.47, 0.51, 0.55, 0.58, 0.61],
+    current: "61%",
+  },
+  {
+    name: "Bluebell",
+    values: [0.81, 0.83, 0.84, 0.86, 0.88, 0.9, 0.93],
+    current: "93%",
+  },
+  {
+    name: "Harbor Lane",
+    values: [0.18, 0.18, 0.19, 0.21, 0.2, 0.22, 0.23],
+    current: "23%",
+  },
+];
+
+<Example layout="fill">
+  <SmallMultiples
+    label="Response time by route"
+    rows={routes}
+    format={ms}
+    formatTime={formatDay}
+  />
+</Example>
+
+```tsx
+import { SmallMultiples, formatDay } from "@dxnter/charts";
+
+<SmallMultiples
+  label="Response time by route"
+  rows={[
+    {
+      name: "/checkout",
+      statistic: "p95 412 ms",
+      values: [318, 324, 330 /* … */, 412],
+      timestamps: days,
+      current: "412 ms",
+      change: { label: "+29%", sentiment: "negative", score: 29 },
+    },
+    // …
+  ]}
+  format={(value) => `${Math.round(value)} ms`}
+  formatTime={formatDay}
+/>;
+```
+
+Small multiples set many series one to a row: the name and a statistic, a
+[Sparkline](/charts/sparkline), the latest reading and the change. Every row
+is drawn the same way across, so a column of them compares at a glance,
+where the same series on one plot would tangle. Each line is inspectable,
+and the reading beside it follows the pointer or the keyboard. Two to six
+series that need reading against each other at the same time are a
+[TrendComparison](/charts/trend-chart#trendcomparison). One value per row
+with no history is a [BarList](/charts/bar-list).
+
+Each row is a `SmallMultiple`. `current` is the latest reading, already
+written, or why there is none. `timestamps` gives each reading's time, so
+an inspected reading names when it was taken in `formatTime`; with
+`timeRange` every row is drawn across the same span.
+
+## Change and order
+
+A row's `change` is written in its last column. `sentiment` colors it:
+`positive` in the success color, `negative` in the danger color, and
+`neutral`, the default, muted. A change is not good or bad by itself, so
+give a sentiment only when it is. `order="change"` lists rows by the
+change's `score`, highest first, so the biggest movers lead; the default,
+`given`, keeps the rows' order.
+
+<Example layout="fill">
+  <SmallMultiples
+    label="Response time by route, largest change first"
+    rows={routes}
+    format={ms}
+    formatTime={formatDay}
+    order="change"
+  />
+</Example>
+
+```tsx
+<SmallMultiples
+  label="Response time by route"
+  rows={routes}
+  format={ms}
+  order="change"
+/>
+```
+
+## One scale
+
+Without `valueRange`, each row is drawn on its own scale from zero, so a
+series of thousands does not flatten one of tens. `valueRange` puts every
+row on one scale, such as 0 to 100% of each limit; the lines then shade down
+to the scale's start, so the filled height tells rows apart. `rule` marks a
+level across every row.
+
+<Example layout="fill">
+  <SmallMultiples
+    label="Storage used by workspace"
+    rows={quotas}
+    format={formatPercent}
+    valueRange={[0, 1]}
+    rule={0.9}
+    color={3}
+  />
+</Example>
+
+```tsx
+<SmallMultiples
+  label="Storage used by workspace"
+  rows={[
+    { name: "Northwind", values: [0.42, 0.44 /* … */, 0.61], current: "61%" },
+    { name: "Bluebell", values: [0.81, 0.83 /* … */, 0.93], current: "93%" },
+    { name: "Harbor Lane", values: [0.18, 0.18 /* … */, 0.23], current: "23%" },
+  ]}
+  format={formatPercent}
+  valueRange={[0, 1]}
+  rule={0.9}
+  color={3}
+/>
+```
+
+`color` sets every row's line, the first data slot by default; a row's own
+`color` or `format` wins for that row. `mark` puts a small element, such as
+an icon, before a row's name, and `href` links the name.
+
+## States
+
+<Example layout="fill">
+  <SmallMultiples
+    label="Response time by route"
+    rows={[]}
+    format={ms}
+    emptyMessage="No routes have traffic yet."
+  />
+</Example>
+
+With no rows the list shows `emptyMessage`. A null reading is a gap in that
+row's line; a row with no readings draws "No readings" in place of its line.
+
+## Accessibility
+
+`label` names the list: "Response time by route". Each row is a list item,
+and each line is named by its row and the list, such as "/checkout, Response
+time by route". A line is one tab stop: the arrow keys move between
+readings, Home and End go to the first and last, and Escape lets go. The
+reading beside the line is announced only when the keyboard moved it.
+
+## Props
+
+<Props name="SmallMultiplesProps" package="charts" />
+
+### SmallMultiple
+
+<Props name="SmallMultiple" package="charts" />

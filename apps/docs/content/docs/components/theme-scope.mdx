@@ -1,0 +1,153 @@
+---
+title: ThemeScope
+description: A region with its own theme, such as a dark sidebar in a light app.
+---
+
+import { Button, Field, PortalContainer, Select, ThemeScope } from "@dxnter/ui";
+import { useState } from "react";
+
+export const regions = [
+  { value: "north", label: "North" },
+  { value: "south", label: "South" },
+  { value: "east", label: "East" },
+];
+
+export const panel = {
+  display: "flex",
+  flexDirection: "column",
+  gap: 16,
+  padding: 20,
+  borderRadius: "var(--ivy-radius-card)",
+  borderWidth: 1,
+  borderStyle: "solid",
+  borderColor: "var(--ivy-stroke-default)",
+  backgroundColor: "var(--ivy-surface-raised)",
+  color: "var(--ivy-text-primary)",
+};
+
+export const pair = {
+  display: "grid",
+  gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+  gap: 16,
+};
+
+export function FullScreen() {
+  const [stage, setStage] = useState(null);
+  return (
+    <div ref={setStage} style={panel}>
+      <PortalContainer container={stage}>
+        <Field label="Region">
+          <Select items={regions} defaultValue="north" />
+        </Field>
+        <div>
+          <Button
+            onClick={() =>
+              document.fullscreenElement === stage
+                ? document.exitFullscreen()
+                : stage?.requestFullscreen()
+            }
+          >
+            Toggle full screen
+          </Button>
+        </div>
+      </PortalContainer>
+    </div>
+  );
+}
+
+<Example layout="fill">
+  <div style={pair}>
+    <ThemeScope theme="light">
+      <div style={panel}>
+        <Field label="Region">
+          <Select items={regions} defaultValue="north" />
+        </Field>
+        <Button variant="primary">Save</Button>
+      </div>
+    </ThemeScope>
+    <ThemeScope theme="dark">
+      <div style={panel}>
+        <Field label="Region">
+          <Select items={regions} defaultValue="south" />
+        </Field>
+        <Button variant="primary">Save</Button>
+      </div>
+    </ThemeScope>
+  </div>
+</Example>
+
+```tsx
+import { Field, Select, ThemeScope } from "@dxnter/ui";
+
+<ThemeScope theme="dark">
+  <Field label="Region">
+    <Select items={regions} defaultValue="south" />
+  </Field>
+</ThemeScope>;
+```
+
+An app themed on its root needs no ThemeScope: the tokens follow the
+root's `data-theme`, or the system's setting without one. Reach for a scope
+when one region keeps its own theme whatever the page's, such as a dark
+sidebar in a light app, a preview of the other theme beside the current one,
+or a player that stays dark. Each example on this site is a ThemeScope,
+which is how its light and dark switch works.
+
+## Theme
+
+`theme` is `light` or `dark`. It sets `data-theme` on the scope's element,
+so every token inside resolves to that theme. Leave it out to keep the theme
+set on an ancestor; the scope still collects popups.
+
+The scope changes the tokens, not the paint: its own element draws nothing.
+Give it, or the first element inside, a surface and a text color from the
+tokens, as the panels above do, so the region reads as its theme.
+
+## Popups inside a scope
+
+Menus, selects, popovers, tooltips, dialogs and sheets opened inside a scope
+render inside it, rather than in the page body, so they take its theme
+instead of the page's. Open each select above: the dark one's list is dark
+on a light page. They still position against the screen.
+
+## PortalContainer
+
+`PortalContainer` does the popup half of a ThemeScope alone: every Ivy popup
+opened inside it renders into `container`. Wrap anything that goes full
+screen, such as a video player. A full-screen element shows only its own
+subtree, so a popup in the body would open unseen. Pass the element through
+state or a callback ref; while it is null, popups render in the body.
+
+<Example layout="fill">
+  <FullScreen />
+</Example>
+
+```tsx
+import { Button, Field, PortalContainer, Select } from "@dxnter/ui";
+import { useState } from "react";
+
+function Player() {
+  const [stage, setStage] = useState<HTMLDivElement | null>(null);
+  return (
+    <div ref={setStage}>
+      <PortalContainer container={stage}>
+        <Field label="Region">
+          <Select items={regions} defaultValue="north" />
+        </Field>
+        <Button onClick={() => stage?.requestFullscreen()}>Full screen</Button>
+      </PortalContainer>
+    </div>
+  );
+}
+```
+
+A dialog or sheet given its own `container` covers that element instead of
+the screen.
+
+## Props
+
+<Props name="ThemeScopeProps" />
+
+### PortalContainer
+
+<Props name="PortalContainerProps" />

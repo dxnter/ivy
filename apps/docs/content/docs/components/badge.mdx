@@ -1,0 +1,165 @@
+---
+title: Badge
+description: A short label for a status, a category or a count.
+---
+
+import { Badge } from "@dxnter/ui";
+import { iconCircleCheck, iconLock, iconTriangleAlert } from "@dxnter/ui/icons";
+
+<Example>
+  <Badge tone="success" dot>
+    Paid
+  </Badge>
+  <Badge tone="warning">Overdue</Badge>
+  <Badge>Draft</Badge>
+  <Badge tone="accent" variant="solid">
+    3
+  </Badge>
+</Example>
+
+```tsx
+import { Badge } from "@dxnter/ui";
+
+<Badge tone="success" dot>
+  Paid
+</Badge>
+<Badge tone="warning">Overdue</Badge>
+<Badge>Draft</Badge>
+<Badge tone="accent" variant="solid">
+  3
+</Badge>
+```
+
+A badge names the state of something in a word or two, beside the thing it
+describes: an invoice that is paid, a member who is invited, an unread count.
+It is not interactive; put a [Button](/components/button) or a
+[Link](/components/link) around it when it must do something. A sentence
+about a status, with what to do next, is a [Callout](/components/callout),
+and a choice a person makes or removes is a [Chip](/components/chips).
+
+## Tones
+
+`tone` says what the badge means. `neutral`, the default, means nothing in
+particular. `accent` is the brand orange, for emphasis without a status.
+`info`, `success`, `warning` and `danger` mean what they say.
+
+<Example>
+  <Badge>Draft</Badge>
+  <Badge tone="accent">New</Badge>
+  <Badge tone="info">Sending</Badge>
+  <Badge tone="success">Paid</Badge>
+  <Badge tone="warning">Due soon</Badge>
+  <Badge tone="danger">Failed</Badge>
+</Example>
+
+```tsx
+<Badge>Draft</Badge>
+<Badge tone="accent">New</Badge>
+<Badge tone="info">Sending</Badge>
+<Badge tone="success">Paid</Badge>
+<Badge tone="warning">Due soon</Badge>
+<Badge tone="danger">Failed</Badge>
+```
+
+## Variants
+
+`subtle`, the default, is a tinted fill for most badges. `solid` is for the
+one that must stand out, such as an unread count. `outline` is a quiet label
+among others, such as a category on a row that already carries a status.
+
+<Example>
+  <Badge tone="info">Subtle</Badge>
+  <Badge tone="info" variant="solid">
+    Solid
+  </Badge>
+  <Badge tone="info" variant="outline">
+    Outline
+  </Badge>
+  <Badge variant="solid">12</Badge>
+  <Badge tone="danger" variant="solid">
+    2
+  </Badge>
+  <Badge variant="outline">Wholesale</Badge>
+</Example>
+
+```tsx
+<Badge tone="info">Subtle</Badge>
+<Badge tone="info" variant="solid">
+  Solid
+</Badge>
+<Badge tone="info" variant="outline">
+  Outline
+</Badge>
+```
+
+## Sizes
+
+`md`, the default, is 22px tall. `sm` is 18px, for a badge inside a dense
+row, a table cell or beside a small heading.
+
+<Example>
+  <Badge size="sm" tone="success">
+    Paid
+  </Badge>
+  <Badge tone="success">Paid</Badge>
+</Example>
+
+```tsx
+<Badge size="sm" tone="success">
+  Paid
+</Badge>
+<Badge tone="success">Paid</Badge>
+```
+
+## Dot and icon
+
+`dot` puts a dot in the tone before the label, for a status read at a glance
+down a column. On a `solid` badge the dot takes the text color. `icon` puts a
+12px icon before the label instead: an icon from the set, or an element.
+
+<Example>
+  <Badge tone="success" dot>
+    Online
+  </Badge>
+  <Badge tone="warning" dot>
+    Idle
+  </Badge>
+  <Badge dot>Offline</Badge>
+  <Badge tone="success" icon={iconCircleCheck}>
+    Verified
+  </Badge>
+  <Badge tone="danger" icon={iconTriangleAlert}>
+    Expired
+  </Badge>
+  <Badge variant="outline" icon={iconLock}>
+    Private
+  </Badge>
+</Example>
+
+```tsx
+import { iconCircleCheck } from "@dxnter/ui/icons";
+
+<Badge tone="success" dot>
+  Online
+</Badge>
+<Badge tone="success" icon={iconCircleCheck}>
+  Verified
+</Badge>
+```
+
+## Accessibility
+
+A badge is a `<span>` read as part of the text around it, so its label must
+make sense in words: color and the dot carry no meaning a screen reader
+hears. A count alone, such as "3", needs context nearby, or an
+`aria-label` that says what is counted.
+
+```tsx
+<Badge tone="accent" variant="solid" aria-label="3 unread">
+  3
+</Badge>
+```
+
+## Props
+
+<Props name="BadgeProps" />

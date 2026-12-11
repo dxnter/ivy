@@ -1,0 +1,235 @@
+---
+title: NumberField
+description: A number with buttons to step it down and up.
+---
+
+import { Field, NumberField } from "@dxnter/ui";
+import { useState } from "react";
+
+export function Committed() {
+  const [saved, setSaved] = useState(4);
+  return (
+    <Field label="Guests" description={`Saved: ${saved}.`}>
+      <NumberField
+        defaultValue={4}
+        min={1}
+        max={12}
+        onValueCommitted={(value) => setSaved(value ?? 0)}
+      />
+    </Field>
+  );
+}
+
+<Example layout="stack">
+  <Field label="Guests" description="Up to 12.">
+    <NumberField defaultValue={4} min={1} max={12} />
+  </Field>
+</Example>
+
+```tsx
+import { Field, NumberField } from "@dxnter/ui";
+
+<Field label="Guests" description="Up to 12.">
+  <NumberField defaultValue={4} min={1} max={12} />
+</Field>;
+```
+
+A number field is for a number that matters exactly and is usually small: a
+count, a quantity, a delay. The value can be typed or stepped with the
+buttons and keys. When the position matters more than the exact number, as
+for volume, use a [Slider](/components/slider). Put it inside a
+[Field](/components/field) for its label, description and error.
+
+## Limits and steps
+
+`min` and `max` stop the buttons and keys at the limits, so set them whenever
+the value has any. `step` is how far a button press or an arrow key moves the
+value, 1 by default; Shift and Page Up and Page Down move by `largeStep`, 10
+by default, and Alt moves by `smallStep`.
+
+<Example layout="stack">
+  <Field label="Discount" description="In steps of 5.">
+    <NumberField defaultValue={15} min={0} max={100} step={5} largeStep={25} />
+  </Field>
+</Example>
+
+```tsx
+<NumberField defaultValue={15} min={0} max={100} step={5} largeStep={25} />
+```
+
+## Format
+
+`format` writes the number with `Intl.NumberFormat` options: a unit, a sign,
+a percentage, a currency. The text stays editable and is read back with the
+same options. Write the unit here, not in the label. Set `locale` when the
+format must not follow the reader's.
+
+<Example layout="stack">
+  <Field label="Subtitle delay">
+    <NumberField
+      defaultValue={0.5}
+      step={0.1}
+      min={-5}
+      max={5}
+      locale="en-US"
+      format={{
+        signDisplay: "exceptZero",
+        style: "unit",
+        unit: "second",
+        unitDisplay: "narrow",
+        minimumFractionDigits: 1,
+      }}
+    />
+  </Field>
+  <Field label="Monthly budget">
+    <NumberField
+      defaultValue={86.4}
+      step={10}
+      min={0}
+      locale="en-US"
+      format={{ style: "currency", currency: "USD" }}
+    />
+  </Field>
+</Example>
+
+```tsx
+<NumberField
+  defaultValue={0.5}
+  step={0.1}
+  min={-5}
+  max={5}
+  locale="en-US"
+  format={{
+    signDisplay: "exceptZero",
+    style: "unit",
+    unit: "second",
+    unitDisplay: "narrow",
+    minimumFractionDigits: 1,
+  }}
+/>
+```
+
+`formatValue` writes the value as any text, such as a multiplier or a named
+size. Free text could not be read back, so the value then changes only
+through the buttons and keys, and the text is announced as the value.
+
+<Example layout="stack">
+  <Field label="Playback speed">
+    <NumberField
+      defaultValue={1.25}
+      min={0.5}
+      max={2}
+      step={0.25}
+      formatValue={(speed) => `${speed}×`}
+    />
+  </Field>
+  <Field label="Text size">
+    <NumberField
+      defaultValue={1}
+      min={0}
+      max={3}
+      formatValue={(i) => ["Small", "Medium", "Large", "Largest"][i] ?? ""}
+    />
+  </Field>
+</Example>
+
+```tsx
+<NumberField
+  defaultValue={1}
+  min={0}
+  max={3}
+  formatValue={(i) => ["Small", "Medium", "Large", "Largest"][i] ?? ""}
+/>
+```
+
+## Changes
+
+`onValueChange` fires on each step and each keystroke that parses as a
+number, with `null` when the field is emptied. `onValueCommitted` fires once
+a change is finished: on blur after typing, when a button is released, and on
+each key step. Save on commit, so typing "12" does not save "1" first.
+
+<Example layout="stack">
+  <Committed />
+</Example>
+
+```tsx
+const [saved, setSaved] = useState(4);
+
+<Field label="Guests" description={`Saved: ${saved}.`}>
+  <NumberField
+    defaultValue={4}
+    min={1}
+    max={12}
+    onValueCommitted={(value) => setSaved(value ?? 0)}
+  />
+</Field>;
+```
+
+## Sizes
+
+`sm`, `md` (the default) and `lg` match [Button](/components/button)'s
+heights. On a touch screen every size reaches 44px.
+
+<Example layout="stack">
+  <NumberField
+    size="sm"
+    aria-label="Quantity, small"
+    defaultValue={2}
+    min={0}
+  />
+  <NumberField aria-label="Quantity, medium" defaultValue={2} min={0} />
+  <NumberField
+    size="lg"
+    aria-label="Quantity, large"
+    defaultValue={2}
+    min={0}
+  />
+</Example>
+
+```tsx
+<NumberField size="sm" aria-label="Quantity" defaultValue={2} min={0} />
+```
+
+## States
+
+<Example layout="stack">
+  <Field label="Empty" description="No limit until a number is set.">
+    <NumberField placeholder="No limit" min={0} />
+  </Field>
+  <Field label="Required">
+    <NumberField required min={1} />
+  </Field>
+  <Field label="Invalid" error="Book at most 8 seats at a time.">
+    <NumberField defaultValue={10} min={1} />
+  </Field>
+  <Field label="Disabled" description="Set by the plan." disabled>
+    <NumberField defaultValue={3} />
+  </Field>
+  <Field label="Read-only">
+    <NumberField defaultValue={2} readOnly />
+  </Field>
+  <Field
+    label="At its limit"
+    description="The increase button is disabled at the maximum."
+  >
+    <NumberField defaultValue={12} min={1} max={12} />
+  </Field>
+</Example>
+
+`disabled` dims the field and both buttons and takes it out of the tab
+order. `readOnly` keeps it focusable on a sunken background, with the
+buttons and keys inert. At `min` or `max`, the button that would pass the
+limit is disabled.
+
+## Accessibility
+
+The text input is a spin button: the arrow keys step it, Shift and the Page
+keys take larger steps, and Home and End go to `min` and `max`. The two
+buttons are named "Decrease" and "Increase"; change them with
+`decrementLabel` and `incrementLabel` in another language. Without a `Field`,
+name the control with `aria-label`.
+
+## Props
+
+<Props name="NumberFieldProps" />

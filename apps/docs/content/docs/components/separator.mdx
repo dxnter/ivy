@@ -1,0 +1,111 @@
+---
+title: Separator
+description: A line between groups of content.
+---
+
+import { Button, Separator } from "@dxnter/ui";
+
+export const text = {
+  margin: 0,
+  fontSize: "var(--ivy-text-small-size)",
+  lineHeight: "var(--ivy-text-small-leading)",
+  color: "var(--ivy-text-secondary)",
+};
+
+<Example layout="stack">
+  <p style={text}>Northwind, created March 2, 2026 by Ana Lima.</p>
+  <Separator />
+  <p style={text}>Four members can see and change this project.</p>
+</Example>
+
+```tsx
+import { Separator } from "@dxnter/ui";
+
+<p>Northwind, created March 2, 2026 by Ana Lima.</p>
+<Separator />
+<p>Four members can see and change this project.</p>
+```
+
+A separator marks a change of group: the end of a project's details and the
+start of its members, or the actions of a toolbar apart from its view
+controls. It is not a line under every row. Rows of a [List](/components/list)
+or a [Table](/components/table) draw their own borders, and a titled part of
+a page is a [Section](/components/section), which takes `divider` for a line
+above it.
+
+## Orientation
+
+A horizontal separator, the default, spans the width of its container. A
+vertical one, between controls in a row, fills the row's height and is at
+least a line tall.
+
+<Example>
+  <Button size="sm">Bold</Button>
+  <Button size="sm">Italic</Button>
+  <Separator orientation="vertical" />
+  <Button size="sm">Link</Button>
+  <Button size="sm">Image</Button>
+</Example>
+
+```tsx
+<Button size="sm">Bold</Button>
+<Button size="sm">Italic</Button>
+<Separator orientation="vertical" />
+<Button size="sm">Link</Button>
+```
+
+## Label
+
+`label` puts words in the middle of a horizontal line, such as "or" between
+two ways in. The words are read as text and the two halves of the line are
+left unannounced. A vertical separator ignores `label`.
+
+<Example layout="stack">
+  <Button variant="primary">Continue with email</Button>
+  <Separator label="or" />
+  <Button>Continue with a passkey</Button>
+</Example>
+
+```tsx
+<Button variant="primary">Continue with email</Button>
+<Separator label="or" />
+<Button>Continue with a passkey</Button>
+```
+
+## Spacing, inset and strength
+
+`spacing` is the room on either side of the line, across it: `none`, `sm`
+(8px), `md` (12px, the default) or `lg` (24px). `inset` leaves room at the
+line's ends, as one number for both or `{ start, end }`, such as a start
+past a list's icons. `strength` picks the stroke: `subtle`, the default,
+`default` or `strong`.
+
+<Example layout="stack">
+  <p style={text}>spacing="sm", strength="subtle"</p>
+  <Separator spacing="sm" />
+  <p style={text}>spacing="lg", strength="default"</p>
+  <Separator spacing="lg" strength="default" />
+  <p style={text}>inset start 40, strength="strong"</p>
+  <Separator inset={{ start: 40 }} strength="strong" />
+  <p style={text}>The end of the group.</p>
+</Example>
+
+```tsx
+<Separator spacing="sm" />
+<Separator spacing="lg" strength="default" />
+<Separator inset={{ start: 40 }} strength="strong" />
+```
+
+## Accessibility
+
+A separator is announced as one, with its orientation. A line that only
+decorates, such as one beside a heading that already marks the change, takes
+`decorative`: it is drawn the same and hidden from assistive technology.
+
+```tsx
+<Separator decorative />
+```
+
+## Props
+
+<Props name="SeparatorProps" />

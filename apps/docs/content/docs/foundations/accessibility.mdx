@@ -1,0 +1,138 @@
+---
+title: Accessibility
+description: The focus ring, labels, keyboard use, reduced motion, forced colors and contrast, and which of them Ivy handles and which the app does.
+---
+
+import { Button, IconButton, Input, Switch } from "@dxnter/ui";
+import { iconTrash2 } from "@dxnter/ui/icons";
+import { FocusRing } from "../../../app/components/foundations/focus-ring.tsx";
+
+Ivy's components are built on [Base UI](https://base-ui.com), which gives
+them their roles, states and keyboard behavior, and Ivy adds the visible
+parts: the focus ring, contrast held by tests, and motion that stops when
+asked. What is left to the app is mostly naming things.
+
+## Focus
+
+<Example>
+  <FocusRing />
+</Example>
+
+Every focusable control shows the same ring for keyboard focus: a 2px solid
+outline in `color.focus`, 2px clear of the control. It shows on
+`:focus-visible` only, so a mouse click on a button shows nothing while a
+text field shows it whenever it has focus, as browsers treat typing as
+keyboard use. Press Tab into the controls below to see it.
+
+<Example>
+  <Button>Cancel</Button>
+  <Button variant="primary">Save changes</Button>
+  <Input aria-label="Project name" placeholder="Northwind" />
+</Example>
+
+An element of the app's own that takes focus draws the same ring:
+
+```ts
+import { color } from "@dxnter/ui/tokens.stylex";
+import * as stylex from "@stylexjs/stylex";
+
+export const focus = stylex.create({
+  ring: {
+    outlineStyle: { default: "none", ":focus-visible": "solid" },
+    outlineWidth: 2,
+    outlineColor: color.focus,
+    outlineOffset: 2,
+  },
+});
+```
+
+Never set `outline: none` without putting the ring back. The ring sits
+outside the control, so a control inside a scrolling or clipping container
+keeps at least 4px of padding around it, or the ring is cut off.
+
+## Labels
+
+Every control needs a name a screen reader can read, and Ivy's components
+ask for it in their props. `Switch`, `Checkbox` and `SegmentedControl` take
+a required `label`; an `IconButton` has no visible text, so its `label` is
+its accessible name; a field takes its label from the `Field` around it.
+A bare `Input` outside a field needs an `aria-label`.
+
+<Example>
+  <IconButton icon={iconTrash2} label="Delete order #1042" />
+  <Switch label="Email alerts" defaultChecked />
+</Example>
+
+```tsx
+<IconButton icon={iconTrash2} label="Delete order #1042" />
+<Switch label="Email alerts" defaultChecked />
+```
+
+Name the thing as well as the action when several share a screen, as
+"Delete order #1042" does beside every other order's delete button. An icon
+is decorative and hidden from screen readers unless it has a `label`; give
+it one only when it stands alone and means something, such as a warning
+beside a value. The `jsx-a11y` rules in
+[`@dxnter/config`](/config) catch a missing name on plain elements.
+
+## Keyboard
+
+Everything a pointer can do, the keyboard can do. Menus, selects,
+comboboxes, tabs, radio groups and segmented controls move between their
+options with the arrow keys from one tab stop; Escape closes a popup, a
+dialog or a sheet; and focus returns to what opened it. A dialog keeps focus
+inside it while it is open. `ContextMenu` opens from the keyboard's menu key
+as well as a long press, and `CommandProvider` opens the command palette
+with ⌘K or Ctrl+K.
+
+The app's part is order: keep the DOM in the order things are read, so Tab
+moves through the page as it looks, and use a real `<button>` or `<a>` (or
+Ivy's `Button` and `Link`) for anything that acts or navigates.
+
+## Reduced motion
+
+When the system asks for less motion, Ivy's transitions collapse to nothing:
+popups, dialogs and sheets appear without easing, switches flip without a
+slide, page changes from `startNavigation` happen at once, and a spinning
+icon slows down. An app's own motion goes behind `media.reducedMotion`:
+
+```ts
+import { media } from "@dxnter/ui/media.stylex";
+
+const styles = stylex.create({
+  panel: {
+    transitionProperty: "opacity, translate",
+    transitionDuration: { default: "200ms", [media.reducedMotion]: "0s" },
+  },
+});
+```
+
+Name the properties that move. The lint rule
+[`ivy/transition-all`](/config/transition-all) rejects `transition: all`,
+which animates a color or layout change elsewhere by accident.
+
+## Forced colors
+
+In forced-colors mode, such as Windows' high contrast themes, the system
+replaces the page's colors with its own and drops box shadows. The focus
+ring is an outline rather than a shadow halo for this reason: the system
+keeps an outline and recolors it. Popups, dialogs and cards keep their
+borders, which forced colors keeps too, so their edges survive without the
+shadow.
+
+## Contrast
+
+Ivy's colors are solved for contrast, and a test fails the build when a
+pairing drops below its minimum:
+
+| Pairing                                           | Minimum |
+| ------------------------------------------------- | ------- |
+| Text on the surfaces it is used on                | 4.5:1   |
+| A tone's text on its subtle fill                  | 4.5:1   |
+| A control's border (`strokeStrong`) on the canvas | 3:1     |
+| The focus ring (`color.focus`) on the canvas      | 3:1     |
+
+The focus color is solved to 3.2:1 against the canvas in both themes. Text
+on the orange solid is dark, never white, since white reaches only about 3:1
+there: use the tone's `OnSolid` token for anything on a solid fill.
+[Color](/foundations/color) lists every token and what it pairs with.

@@ -1,0 +1,192 @@
+---
+title: CountStrip
+description: Counts over time as a compact strip of stacked columns, with no axis but its two ends.
+---
+
+import { CountStrip, formatNumber } from "@dxnter/charts";
+
+export const clock = (minutes) => {
+  const hour = Math.floor(minutes / 60);
+  const minute = String(minutes % 60).padStart(2, "0");
+  return `${hour > 12 ? hour - 12 : hour}:${minute}`;
+};
+
+export const succeeded = [
+  0, 0, 7, 12, 9, 14, 11, 8, 13, 15, 10, 12, 9, 6, 11, 14, 12, 16, 13, 10, 9,
+  12, 15, 11,
+];
+
+export const jobs = succeeded.map((done, i) => ({
+  period: `${clock(13 * 60 + i * 15)} to ${clock(13 * 60 + (i + 1) * 15)} PM`,
+  done,
+  retried: i === 9 || i === 17 ? 2 : i === 4 ? 1 : 0,
+  failed: i === 14 || i === 15 ? 1 + (i % 2) : 0,
+}));
+
+export const outcomes = [
+  { key: "done", label: "Succeeded", sentiment: "positive" },
+  { key: "retried", label: "Retried", sentiment: "neutral" },
+  { key: "failed", label: "Failed", sentiment: "negative" },
+];
+
+export const total = jobs.reduce(
+  (sum, period) => sum + period.done + period.retried + period.failed,
+  0,
+);
+
+export const ordersByDay = [
+  { day: "Mon, Apr 6", web: 42, app: 31 },
+  { day: "Tue, Apr 7", web: 38, app: 35 },
+  { day: "Wed, Apr 8", web: 47, app: 29 },
+  { day: "Thu, Apr 9", web: 51, app: 40 },
+  { day: "Fri, Apr 10", web: 63, app: 48 },
+  { day: "Sat, Apr 11", web: 29, app: 52 },
+  { day: "Sun, Apr 12", web: 24, app: 46 },
+];
+
+<Example layout="fill">
+  <CountStrip
+    title="Jobs finished"
+    description="Every quarter hour since 1:00 PM"
+    data={jobs}
+    x="period"
+    parts={outcomes}
+    describe={(period) => String(period)}
+    idle={`${formatNumber(total)} jobs this afternoon`}
+    ends={["1:00 PM", "Now"]}
+  />
+</Example>
+
+```tsx
+import { CountStrip, formatNumber } from "@dxnter/charts";
+
+const jobs = [
+  { period: "1:00 to 1:15 PM", done: 0, retried: 0, failed: 0 },
+  { period: "1:15 to 1:30 PM", done: 0, retried: 0, failed: 0 },
+  { period: "1:30 to 1:45 PM", done: 7, retried: 0, failed: 0 },
+  // …
+];
+
+<CountStrip
+  title="Jobs finished"
+  description="Every quarter hour since 1:00 PM"
+  data={jobs}
+  x="period"
+  parts={[
+    { key: "done", label: "Succeeded", sentiment: "positive" },
+    { key: "retried", label: "Retried", sentiment: "neutral" },
+    { key: "failed", label: "Failed", sentiment: "negative" },
+  ]}
+  describe={(period) => String(period)}
+  idle={`${formatNumber(total)} jobs this afternoon`}
+  ends={["1:00 PM", "Now"]}
+/>;
+```
+
+A count strip stacks each period's counts in a column and draws no axis but
+its two ends, so a day of quarter hours fits in the width of a card. Reach
+for it when the question is "how many, and did any fail" across many short
+periods. When the counts' sizes need reading against a scale, use a
+[BarChart](/charts/bar-chart) with `stacked`; a reading that rises and
+falls over time is a [TrendChart](/charts/trend-chart).
+
+Each datum is a period, oldest first, holding its counts at each part's
+`key`. `x` names the key that identifies the period, and `describe` turns
+that value into the period's name in the readout and the table: "1:30 to
+1:45 PM". `ends` labels the strip's two ends, such as a start time and
+"Now"; `idle` is the readout while nothing is inspected, such as a total.
+
+## Outcomes and kinds
+
+A part that is an outcome takes a `sentiment` and draws in the status
+colors: `positive` in the success color, `negative` in the danger color,
+`neutral` in the reserved gray. A failure then reads as a failure rather
+than as a series. A part that is a kind, such as an order's channel, takes
+a data `color` instead.
+
+<Example layout="fill">
+  <CountStrip
+    title="Orders by channel"
+    description="Last seven days"
+    data={ordersByDay}
+    x="day"
+    parts={[
+      { key: "web", label: "Web", color: 1 },
+      { key: "app", label: "App", color: 2 },
+    ]}
+    describe={(day) => String(day)}
+    ends={["Apr 6", "Apr 12"]}
+    height={48}
+  />
+</Example>
+
+```tsx
+<CountStrip
+  title="Orders by channel"
+  description="Last seven days"
+  data={ordersByDay}
+  x="day"
+  parts={[
+    { key: "web", label: "Web", color: 1 },
+    { key: "app", label: "App", color: 2 },
+  ]}
+  describe={(day) => String(day)}
+  ends={["Apr 6", "Apr 12"]}
+  height={48}
+/>
+```
+
+The strip has no legend: the readout names each nonzero part of the
+inspected period, and the table names every part. Say what the colors mean
+in the description when it is not plain. `height` sets the strip's height,
+64 pixels by default.
+
+## States
+
+<Example layout="fill">
+  <CountStrip
+    title="Jobs finished, loading"
+    data={jobs}
+    x="period"
+    parts={outcomes}
+    describe={(period) => String(period)}
+    state="loading"
+  />
+  <CountStrip
+    title="Jobs finished, none yet"
+    data={[]}
+    x="period"
+    parts={outcomes}
+    describe={(period) => String(period)}
+    emptyMessage="No jobs have run yet."
+  />
+  <CountStrip
+    title="Jobs finished, failed"
+    data={jobs}
+    x="period"
+    parts={outcomes}
+    describe={(period) => String(period)}
+    state="error"
+    errorMessage="Could not load jobs."
+  />
+</Example>
+
+A strip with no periods is empty without being told. A period with no
+counts draws a baseline, and the readout calls it "None", or what `none`
+says.
+
+## Accessibility
+
+The strip is one tab stop named by the title. The arrow keys move from
+period to period, Home and End go to the first and last, and Escape lets
+go; a finger reads the period it lands on and scrubs as it drags sideways.
+The readout names the period and each nonzero part, and is announced when
+the keyboard moved it. "View as table" lists every period's counts.
+
+## Props
+
+<Props name="CountStripProps" package="charts" />
+
+### CountStripPart
+
+<Props name="CountStripPart" package="charts" />

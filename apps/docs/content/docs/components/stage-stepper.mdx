@@ -1,0 +1,349 @@
+---
+title: StageStepper
+description: Where a piece of work is in a fixed sequence of stages.
+---
+
+import { Button, StageStepper } from "@dxnter/ui";
+import { useState } from "react";
+
+export const order = [
+  { id: "placed", label: "Placed", description: "Mar 3" },
+  { id: "packed", label: "Packed", description: "Mar 4" },
+  { id: "shipped", label: "Shipped", description: "Expected Mar 6" },
+  { id: "out", label: "Out for delivery" },
+  { id: "delivered", label: "Delivered" },
+];
+
+export function Order() {
+  return (
+    <StageStepper stages={order} current="shipped" label="Order progress" />
+  );
+}
+
+export function Selectable() {
+  const [current, setCurrent] = useState("packed");
+  const at = order.findIndex((stage) => stage.id === current);
+  return (
+    <div style={{ display: "grid", gap: 16, width: "100%" }}>
+      <StageStepper
+        stages={order}
+        current={current}
+        label="Order progress"
+        onStageSelect={setCurrent}
+      />
+      <div style={{ display: "flex", gap: 8, justifyContent: "center" }}>
+        <Button
+          size="sm"
+          disabled={at <= 0}
+          onClick={() => setCurrent(order[at - 1].id)}
+        >
+          Back
+        </Button>
+        <Button
+          size="sm"
+          variant="primary"
+          disabled={at >= order.length - 1}
+          onClick={() => setCurrent(order[at + 1].id)}
+        >
+          Advance
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+export function Setup() {
+  const [current, setCurrent] = useState("team");
+  const stages = [
+    {
+      id: "workspace",
+      label: "Create a workspace",
+      description: "Name, icon and address",
+    },
+    {
+      id: "team",
+      label: "Invite your team",
+      description: "Two seats left on the trial",
+      content: (
+        <Button size="sm" onClick={() => setCurrent("import")}>
+          Mark as done
+        </Button>
+      ),
+    },
+    {
+      id: "import",
+      label: "Import your projects",
+      content: (
+        <Button size="sm" onClick={() => setCurrent("alerts")}>
+          Mark as done
+        </Button>
+      ),
+    },
+    { id: "alerts", label: "Set up alerts", description: "Optional" },
+  ];
+  return (
+    <StageStepper
+      orientation="vertical"
+      label="Workspace setup"
+      stages={stages}
+      current={current}
+      onStageSelect={setCurrent}
+    />
+  );
+}
+
+export function Trouble() {
+  return (
+    <StageStepper
+      label="Import progress"
+      current="map"
+      stages={[
+        { id: "upload", label: "Upload", status: "complete" },
+        {
+          id: "check",
+          label: "Check columns",
+          status: "warning",
+          description: "2 renamed",
+        },
+        { id: "dupes", label: "Remove duplicates", status: "skipped" },
+        {
+          id: "map",
+          label: "Map fields",
+          status: "error",
+          description: "Date column unreadable",
+        },
+        { id: "import", label: "Import" },
+      ]}
+    />
+  );
+}
+
+export function Narrow() {
+  return (
+    <div style={{ maxWidth: 340, width: "100%" }}>
+      <StageStepper
+        stages={order}
+        current="shipped"
+        label="Order progress, narrow"
+      />
+    </div>
+  );
+}
+
+export function Small() {
+  return (
+    <StageStepper
+      size="sm"
+      stages={order}
+      current="shipped"
+      label="Order progress, small"
+    />
+  );
+}
+
+export function Disabled() {
+  return (
+    <StageStepper
+      label="Return progress"
+      current="inspect"
+      onStageSelect={() => {}}
+      stages={[
+        { id: "request", label: "Requested" },
+        { id: "label", label: "Label sent", disabled: true },
+        { id: "inspect", label: "Inspecting" },
+        { id: "refund", label: "Refunded" },
+      ]}
+    />
+  );
+}
+
+<Example layout="fill">
+  <Order />
+</Example>
+
+```tsx
+import { StageStepper } from "@dxnter/ui";
+
+const order = [
+  { id: "placed", label: "Placed", description: "Mar 3" },
+  { id: "packed", label: "Packed", description: "Mar 4" },
+  { id: "shipped", label: "Shipped", description: "Expected Mar 6" },
+  { id: "out", label: "Out for delivery" },
+  { id: "delivered", label: "Delivered" },
+];
+
+<StageStepper stages={order} current="shipped" label="Order progress" />;
+```
+
+A stage stepper shows where a piece of work stands in a fixed sequence, such
+as an order from placed to delivered or a setup from account to launch. Each
+stage says in words whether it is done, under way, not started or in
+trouble, and the one under way is marked as the current step. A history of
+what happened to a record, in no fixed order, is an
+[EventTimeline](/components/event-timeline); the progress of one task as an
+amount is a [Progress](/components/progress); the one thing to do next is a
+[NextAction](/components/next-action).
+
+## Stages and status
+
+Each stage has an `id`, a `label` and an optional `description`, such as a
+date or who did it. `current` is the id of the stage under way: the stages
+before it are complete and those after it upcoming. A stage's own `status`
+overrides that: `error` needs fixing before going on, `warning` was finished
+with something to look at, and `skipped` was passed over. `stageStatuses`
+returns the status of every stage, for use beside the stepper.
+
+<Example layout="fill">
+  <Trouble />
+</Example>
+
+```tsx
+<StageStepper
+  label="Import progress"
+  current="map"
+  stages={[
+    { id: "upload", label: "Upload", status: "complete" },
+    {
+      id: "check",
+      label: "Check columns",
+      status: "warning",
+      description: "2 renamed",
+    },
+    { id: "dupes", label: "Remove duplicates", status: "skipped" },
+    {
+      id: "map",
+      label: "Map fields",
+      status: "error",
+      description: "Date column unreadable",
+    },
+    { id: "import", label: "Import" },
+  ]}
+/>
+```
+
+## Going back
+
+`onStageSelect` turns the stages a person can go back to into buttons: the
+complete ones, the current one, and those with an error or a warning.
+Hovering one rings its marker and underlines its label. Upcoming stages stay
+out of reach unless `linear` is off. A stage with an `href` is a link
+instead, drawn by the nearest `LinkProvider`'s router or `renderLink`.
+
+<Example layout="fill">
+  <Selectable />
+</Example>
+
+```tsx
+const [current, setCurrent] = useState("packed");
+
+<StageStepper
+  stages={order}
+  current={current}
+  label="Order progress"
+  onStageSelect={setCurrent}
+/>;
+```
+
+## Vertical
+
+`orientation="vertical"` stacks the stages, for a setup a person works
+through on the page. The current stage's `content`, such as its form, shows
+under it.
+
+<Example layout="stack">
+  <Setup />
+</Example>
+
+```tsx
+<StageStepper
+  orientation="vertical"
+  label="Workspace setup"
+  current={current}
+  onStageSelect={setCurrent}
+  stages={[
+    { id: "workspace", label: "Create a workspace", description: "Name, icon and address" },
+    {
+      id: "team",
+      label: "Invite your team",
+      content: <Button size="sm" onClick={() => setCurrent("import")}>Mark as done</Button>,
+    },
+    …
+  ]}
+/>
+```
+
+## Narrow containers
+
+A horizontal stepper in a container narrower than 480px turns into one line,
+"Stage 3 of 5: Shipped", over a segmented bar. `collapse="never"` keeps every
+stage; `collapse="always"` shows the one line at any width. The width is the
+stepper's container's, not the window's.
+
+<Example layout="fill">
+  <Narrow />
+</Example>
+
+```tsx
+<div style={{ maxWidth: 340 }}>
+  <StageStepper stages={order} current="shipped" label="Order progress" />
+</div>
+```
+
+## Sizes
+
+`md` is the default. `sm` draws smaller markers and labels, for a stepper in
+a card or a side panel.
+
+<Example layout="fill">
+  <Small />
+</Example>
+
+```tsx
+<StageStepper size="sm" stages={order} current="shipped" />
+```
+
+## States
+
+The six statuses above are the stepper's states: complete, current,
+upcoming, warning, skipped and error. `disabled` on a stage holds it back
+from being chosen whatever its status; here "Label sent" cannot be chosen
+while the others can.
+
+<Example layout="fill">
+  <Disabled />
+</Example>
+
+```tsx
+{ id: "label", label: "Label sent", disabled: true }
+```
+
+## Accessibility
+
+The stepper is a `<nav>` named by `label`, "Progress" by default, with the
+stages in an ordered list. Each stage's status is read after its label,
+"Shipped, current", so it is not carried by color, and the current stage is
+marked `aria-current="step"`. The collapsed line reads the same way and adds
+how many stages are done. `statusLabels` and `stageOf` replace these words,
+for another language.
+
+```tsx
+<StageStepper
+  label="Progreso del pedido"
+  statusLabels={{
+    complete: "completado",
+    current: "actual",
+    upcoming: "pendiente",
+  }}
+  stageOf={(index, total) => `Etapa ${index} de ${total}`}
+  stages={stages}
+  current="shipped"
+/>
+```
+
+## Props
+
+<Props name="StageStepperProps" />
+
+### Stage
+
+<Props name="Stage" />

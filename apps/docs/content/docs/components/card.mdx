@@ -1,0 +1,441 @@
+---
+title: Card
+description: A surface that holds one thing, such as a record, a setting or a summary.
+---
+
+import {
+  Avatar,
+  Badge,
+  Button,
+  Card,
+  CardBody,
+  CardFooter,
+  CardHeader,
+  CardLink,
+  CardMedia,
+  IconButton,
+  IconTile,
+  Image,
+  LinkProvider,
+} from "@dxnter/ui";
+import {
+  iconEllipsis,
+  iconFolder,
+  iconImage,
+  iconMapPin,
+} from "@dxnter/ui/icons";
+
+export const stay = ({ children, onClick, ...props }) => (
+  <a
+    {...props}
+    onClick={(event) => {
+      onClick?.(event);
+      event.preventDefault();
+    }}
+  >
+    {children}
+  </a>
+);
+
+export const list = {
+  display: "grid",
+  gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))",
+  gap: 16,
+  alignItems: "start",
+  margin: 0,
+  padding: 0,
+  listStyle: "none",
+};
+
+export const grid = {
+  display: "grid",
+  gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))",
+  gap: 16,
+  alignItems: "start",
+};
+
+<Example layout="fill">
+  <div style={{ maxWidth: 360, marginInline: "auto" }}>
+    <Card as="article">
+      <CardHeader
+        title="Northwind"
+        description="Updated May 4, 2026"
+        leading={<IconTile icon={iconFolder} tone="accent" />}
+        actions={<Badge tone="success">Active</Badge>}
+      />
+      <CardBody>
+        Twelve open tasks, three due this week. Theo Park owns the launch
+        checklist.
+      </CardBody>
+      <CardFooter>
+        <Button size="sm">Share</Button>
+        <Button size="sm" variant="primary">
+          Open
+        </Button>
+      </CardFooter>
+    </Card>
+  </div>
+</Example>
+
+```tsx
+import {
+  Badge,
+  Button,
+  Card,
+  CardBody,
+  CardFooter,
+  CardHeader,
+  IconTile,
+} from "@dxnter/ui";
+import { iconFolder } from "@dxnter/ui/icons";
+
+<Card as="article">
+  <CardHeader
+    title="Northwind"
+    description="Updated May 4, 2026"
+    leading={<IconTile icon={iconFolder} tone="accent" />}
+    actions={<Badge tone="success">Active</Badge>}
+  />
+  <CardBody>
+    Twelve open tasks, three due this week. Theo Park owns the launch checklist.
+  </CardBody>
+  <CardFooter>
+    <Button size="sm">Share</Button>
+    <Button size="sm" variant="primary">
+      Open
+    </Button>
+  </CardFooter>
+</Card>;
+```
+
+A card holds one thing on a surface of its own: a project, a setting, a
+summary. Its parts share the card's padding, so their edges line up. A run
+of records a person scans and acts on reads better as a
+[List](/components/list) or a [Table](/components/table); a titled part of a
+page with no surface is a [Section](/components/section); a single number
+with its change is a [MetricCard](/components/metric-card).
+
+## Parts
+
+`CardHeader` takes the card's `title`, an `h3` by default, with a
+`description` under it, something `leading` before it, such as an Avatar or
+an IconTile, and `actions` at its end. `CardBody` is the content, in small
+secondary text. `CardFooter` holds actions or a summary, at the end by
+default; `justify` sets it to `start` or `between`, and `divider` draws a
+line above it. `CardMedia` is a picture, covered below.
+
+<Example layout="fill">
+  <div style={{ maxWidth: 360, marginInline: "auto" }}>
+    <Card>
+      <CardHeader
+        title="Ana Lima"
+        description="Design lead"
+        leading={<Avatar name="Ana Lima" size="md" />}
+        actions={
+          <IconButton
+            label="More for Ana Lima"
+            icon={iconEllipsis}
+            variant="ghost"
+            size="sm"
+          />
+        }
+      />
+      <CardBody>
+        Owns 4 projects and reviews every release before it ships.
+      </CardBody>
+      <CardFooter divider justify="between">
+        <Badge>Admin</Badge>
+        <Button size="sm">Message</Button>
+      </CardFooter>
+    </Card>
+  </div>
+</Example>
+
+```tsx
+<Card>
+  <CardHeader
+    title="Ana Lima"
+    description="Design lead"
+    leading={<Avatar name="Ana Lima" size="md" />}
+    actions={
+      <IconButton
+        label="More for Ana Lima"
+        icon={iconEllipsis}
+        variant="ghost"
+        size="sm"
+      />
+    }
+  />
+  <CardBody>
+    Owns 4 projects and reviews every release before it ships.
+  </CardBody>
+  <CardFooter divider justify="between">
+    <Badge>Admin</Badge>
+    <Button size="sm">Message</Button>
+  </CardFooter>
+</Card>
+```
+
+`as` sets the element: `article` for a record that stands on its own, `li`
+in a list of cards, `section` for a part of a page, and `div` by default. An
+`article` or a `section` is named by its header's title. Keep the title's
+`level` the same across a set of cards.
+
+## Variants
+
+`outline`, the default, is a raised surface with an edge. `raised` lifts it
+with a shadow. `sunken` sets it into the page, for a group inside another
+card.
+
+<Example layout="fill">
+  <div style={grid}>
+    <Card>
+      <CardHeader title="Outline" description="The default." />
+    </Card>
+    <Card variant="raised">
+      <CardHeader title="Raised" description="Lifted by a shadow." />
+    </Card>
+    <Card variant="sunken">
+      <CardHeader title="Sunken" description="Set into the page." />
+    </Card>
+  </div>
+</Example>
+
+```tsx
+<Card>…</Card>
+<Card variant="raised">…</Card>
+<Card variant="sunken">…</Card>
+```
+
+## Padding
+
+`padding` applies to every part: `sm` 12px, `md` 16px, the default, and
+`lg` 24px. The gap between the parts grows with it.
+
+<Example layout="fill">
+  <div style={grid}>
+    <Card padding="sm">
+      <CardHeader title="Small" description="12px" />
+      <CardBody>For a dense grid.</CardBody>
+    </Card>
+    <Card>
+      <CardHeader title="Medium" description="16px" />
+      <CardBody>The default.</CardBody>
+    </Card>
+    <Card padding="lg">
+      <CardHeader title="Large" description="24px" />
+      <CardBody>For a card that stands alone.</CardBody>
+    </Card>
+  </div>
+</Example>
+
+## Media and orientation
+
+`CardMedia` holds a picture, usually an [Image](/components/image), which
+fills its frame. It is drawn first, at the top, wherever it sits among the
+parts, so the title can come first in reading order. On a vertical card it
+runs to the card's edges at `aspectRatio`, 16 / 9 by default.
+`orientation="horizontal"` puts it at the start instead, at the card's full
+height and `width` pixels wide, 112 by default, as in a list of items with
+thumbnails. `inset` sets it inside the card's padding with its own corners.
+
+The pictures here are empty, so each Image shows its fallback.
+
+<Example layout="fill">
+  <div style={grid}>
+    <Card>
+      <CardHeader title="Harbor walk" description="4.2 km · Coast" />
+      <CardMedia>
+        <Image src={null} alt="" fallback={iconMapPin} />
+      </CardMedia>
+    </Card>
+    <Card>
+      <CardMedia inset aspectRatio="4 / 3">
+        <Image src={null} alt="" fallback={iconImage} />
+      </CardMedia>
+      <CardHeader title="Inset" description="Inside the padding." />
+    </Card>
+  </div>
+  <div
+    style={{
+      ...grid,
+      gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))",
+      marginTop: 16,
+    }}
+  >
+    <Card orientation="horizontal">
+      <CardMedia>
+        <Image src={null} alt="" fallback={iconMapPin} />
+      </CardMedia>
+      <CardHeader title="Cedar loop" description="6.8 km · Forest" />
+      <CardBody>Shaded most of the way.</CardBody>
+    </Card>
+    <Card orientation="horizontal">
+      <CardMedia inset width={72}>
+        <Image src={null} alt="" fallback={iconMapPin} />
+      </CardMedia>
+      <CardHeader title="Glass Lake" description="3.1 km · Uplands" />
+    </Card>
+  </div>
+</Example>
+
+```tsx
+<Card>
+  <CardHeader title="Harbor walk" description="4.2 km · Coast" />
+  <CardMedia>
+    <Image src="/walks/harbor.jpg" alt="" />
+  </CardMedia>
+</Card>
+
+<Card orientation="horizontal">
+  <CardMedia inset width={72}>
+    <Image src="/walks/glass-lake.jpg" alt="" />
+  </CardMedia>
+  <CardHeader title="Glass Lake" description="3.1 km · Uplands" />
+</Card>
+```
+
+`bleed` squares the corners and drops the side edges under 640px of window
+width, for a card that runs edge to edge across a phone with no gutter.
+
+## A card that opens something
+
+Put a `CardLink` in the header's `title`. The link is only as big as the
+title, so its name is the title alone, but its area covers the whole card:
+a press anywhere opens it, and a middle click, a modifier or the context menu
+work anywhere on the card, as on any link. Buttons in the header's `actions`
+and in the footer sit above that area and keep their own presses, so the
+actions are not nested inside an `<a>`. A link or button in `CardBody` sits
+under the area; put actions in the header or footer.
+
+Under a CardLink, the card tints on hover with a fine pointer and on press
+with a finger, and draws the focus ring around itself when the link has
+keyboard focus.
+
+<Example layout="fill">
+  <LinkProvider renderLink={stay}>
+    <ul style={list}>
+      <Card as="li">
+        <CardHeader
+          title={<CardLink href="/projects/northwind">Northwind</CardLink>}
+          description="12 open tasks"
+          actions={
+            <IconButton
+              label="More for Northwind"
+              icon={iconEllipsis}
+              variant="ghost"
+              size="sm"
+            />
+          }
+        />
+        <CardBody>Launch checklist due June 1, 2026.</CardBody>
+      </Card>
+      <Card as="li">
+        <CardHeader
+          title={<CardLink href="/projects/harbor">Harbor</CardLink>}
+          description="3 open tasks"
+        />
+        <CardBody>Waiting on a review from Theo Park.</CardBody>
+        <CardFooter>
+          <Button size="sm">Archive</Button>
+        </CardFooter>
+      </Card>
+    </ul>
+  </LinkProvider>
+</Example>
+
+```tsx
+<ul>
+  <Card as="li">
+    <CardHeader
+      title={<CardLink href="/projects/northwind">Northwind</CardLink>}
+      description="12 open tasks"
+      actions={
+        <IconButton
+          label="More for Northwind"
+          icon={iconEllipsis}
+          variant="ghost"
+          size="sm"
+        />
+      }
+    />
+    <CardBody>Launch checklist due June 1, 2026.</CardBody>
+  </Card>
+</ul>
+```
+
+A CardLink draws through the nearest [LinkProvider](/components/link), so it
+moves through the app's router, or through its own `renderLink`.
+
+## States
+
+`selected` draws the card as chosen, with an accent border two pixels deep.
+It is only a look: the control inside that chose it, such as a radio or a
+checkbox, carries the state for assistive technology. `disabled` sets the
+card into the page with quieter text and leaves its CardLink inert,
+announced as a disabled link; it suits a card someone may come back to, such
+as a plan that is not yet open.
+
+<Example layout="fill">
+  <LinkProvider renderLink={stay}>
+    <div style={grid}>
+      <Card>
+        <CardHeader
+          title={<CardLink href="/plans/starter">Default</CardLink>}
+          description="Hover or press it."
+        />
+      </Card>
+      <Card selected>
+        <CardHeader
+          title="Selected"
+          description="Chosen by a control inside."
+        />
+      </Card>
+      <Card disabled>
+        <CardHeader
+          title={<CardLink href="/plans/team">Disabled</CardLink>}
+          description="Its link is inert."
+        />
+      </Card>
+    </div>
+  </LinkProvider>
+</Example>
+
+```tsx
+<Card selected>…</Card>
+<Card disabled>
+  <CardHeader title={<CardLink href="/plans/team">Team</CardLink>} />
+</Card>
+```
+
+## Accessibility
+
+A card is a `div` unless `as` says otherwise; use `article`, `section` or
+`li` where the content is one, and an `article` or `section` takes its name
+from the header's title. A CardLink's accessible name is its title only, so
+give the title words that say where it leads. A selected card needs the
+control that chose it to say so.
+
+## Props
+
+<Props name="CardProps" />
+
+### CardHeader
+
+<Props name="CardHeaderProps" />
+
+### CardBody
+
+<Props name="CardBodyProps" />
+
+### CardFooter
+
+<Props name="CardFooterProps" />
+
+### CardMedia
+
+<Props name="CardMediaProps" />
+
+### CardLink
+
+<Props name="CardLinkProps" />

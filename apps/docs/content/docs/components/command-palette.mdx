@@ -1,0 +1,468 @@
+---
+title: CommandPalette
+description: Finds and runs any command by typing.
+---
+
+import {
+  Button,
+  CommandPalette,
+  CommandProvider,
+  useCommandPalette,
+  useRegisterCommands,
+  useToast,
+} from "@dxnter/ui";
+import {
+  iconArchive,
+  iconCopy,
+  iconFileText,
+  iconFolder,
+  iconInbox,
+  iconLayoutDashboard,
+  iconMoon,
+  iconPlus,
+  iconSettings,
+  iconSun,
+  iconUser,
+  iconUserPlus,
+} from "@dxnter/ui/icons";
+import { useEffect, useMemo, useState } from "react";
+
+export const people = [
+  "Ana Lima",
+  "Theo Park",
+  "Mira Okafor",
+  "Jonas Brandt",
+  "Lena Ostrova",
+];
+
+export function useDemoCommands() {
+  const toast = useToast();
+  return useMemo(() => {
+    const say = (title) => () => toast.add({ title });
+    return [
+      {
+        id: "go-dashboard",
+        label: "Dashboard",
+        section: "Go to",
+        icon: iconLayoutDashboard,
+        href: "#dashboard",
+        priority: 2,
+      },
+      {
+        id: "go-inbox",
+        label: "Inbox",
+        section: "Go to",
+        icon: iconInbox,
+        href: "#inbox",
+        subtitle: "4 unread",
+        priority: 1,
+      },
+      {
+        id: "go-projects",
+        label: "Projects",
+        section: "Go to",
+        icon: iconFolder,
+        href: "#projects",
+        keywords: ["work", "boards"],
+      },
+      {
+        id: "new-project",
+        label: "New project",
+        section: "Create",
+        icon: iconPlus,
+        shortcut: "alt+shift+N",
+        perform: say("New project"),
+      },
+      {
+        id: "new-doc",
+        label: "New document",
+        section: "Create",
+        icon: iconFileText,
+        perform: say("New document"),
+      },
+      {
+        id: "assign",
+        label: "Assign to…",
+        section: "This project",
+        icon: iconUserPlus,
+        keywords: ["owner", "person"],
+      },
+      ...people.map((name) => ({
+        id: `assign-${name}`,
+        label: name,
+        parent: "assign",
+        icon: iconUser,
+        perform: say(`Assigned to ${name}`),
+      })),
+      {
+        id: "copy-link",
+        label: "Copy link",
+        section: "This project",
+        icon: iconCopy,
+        perform: say("Link copied"),
+      },
+      {
+        id: "archive",
+        label: "Archive project",
+        section: "This project",
+        icon: iconArchive,
+        subtitle: "Only owners can archive",
+        disabled: true,
+      },
+      {
+        id: "theme",
+        label: "Change theme",
+        section: "Preferences",
+        icon: iconSun,
+        keywords: ["dark mode", "appearance"],
+      },
+      {
+        id: "theme-light",
+        label: "Light",
+        parent: "theme",
+        icon: iconSun,
+        perform: say("Theme: light"),
+      },
+      {
+        id: "theme-dark",
+        label: "Dark",
+        parent: "theme",
+        icon: iconMoon,
+        perform: say("Theme: dark"),
+      },
+      {
+        id: "compact",
+        label: "Toggle compact rows",
+        section: "Preferences",
+        icon: iconSettings,
+        keepOpen: true,
+        perform: say("Compact rows toggled"),
+      },
+    ];
+  }, [toast]);
+}
+
+export function AppCommands() {
+  useRegisterCommands(useDemoCommands());
+  return null;
+}
+
+export function OpenPalette() {
+  const palette = useCommandPalette();
+  return <Button onClick={palette.toggle}>Open command palette</Button>;
+}
+
+export function Registered() {
+  return (
+    <CommandProvider shortcut={false}>
+      <AppCommands />
+      <OpenPalette />
+      <CommandPalette />
+    </CommandProvider>
+  );
+}
+
+export function SlowSearch() {
+  const toast = useToast();
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const [found, setFound] = useState([]);
+  const [loading, setLoading] = useState(false);
+  useEffect(() => {
+    const q = query.trim().toLowerCase();
+    if (q === "") {
+      return;
+    }
+    const timer = setTimeout(() => {
+      setFound(
+        people
+          .filter((name) => name.toLowerCase().includes(q))
+          .map((name) => ({
+            id: name,
+            label: name,
+            section: "People",
+            icon: iconUser,
+            perform: () => toast.add({ title: `Opened ${name}` }),
+          })),
+      );
+      setLoading(false);
+    }, 600);
+    return () => clearTimeout(timer);
+  }, [query, toast]);
+  const search = (next) => {
+    setQuery(next);
+    setLoading(next.trim() !== "");
+    if (next.trim() === "") {
+      setFound([]);
+    }
+  };
+  return (
+    <>
+      <Button onClick={() => setOpen(true)}>Find a person</Button>
+      <CommandPalette
+        label="Find a person"
+        placeholder="Type a name…"
+        commands={found}
+        open={open}
+        onOpenChange={setOpen}
+        shortcut={false}
+        query={query}
+        onQueryChange={search}
+        loading={loading}
+        emptyMessage={(typed) =>
+          typed === "" ? "Start typing a name" : `No one called “${typed}”`
+        }
+      />
+    </>
+  );
+}
+
+export function Plain() {
+  const [open, setOpen] = useState(false);
+  const commands = useDemoCommands();
+  return (
+    <>
+      <Button onClick={() => setOpen(true)}>Without the footer</Button>
+      <CommandPalette
+        commands={commands}
+        open={open}
+        onOpenChange={setOpen}
+        shortcut={false}
+        hideFooter
+      />
+    </>
+  );
+}
+
+<Example>
+  <Registered />
+</Example>
+
+```tsx title="app.tsx"
+import {
+  CommandPalette,
+  CommandProvider,
+  useRegisterCommands,
+} from "@dxnter/ui";
+import type { Command } from "@dxnter/ui";
+import { iconInbox, iconPlus } from "@dxnter/ui/icons";
+
+const commands: Array<Command> = [
+  {
+    id: "go-inbox",
+    label: "Inbox",
+    section: "Go to",
+    icon: iconInbox,
+    href: "/inbox",
+    subtitle: "4 unread",
+  },
+  {
+    id: "new-project",
+    label: "New project",
+    section: "Create",
+    icon: iconPlus,
+    shortcut: "alt+shift+N",
+    perform: () => createProject(),
+  },
+];
+
+function AppCommands() {
+  useRegisterCommands(commands);
+  return null;
+}
+
+export function App() {
+  return (
+    <CommandProvider>
+      <AppCommands />
+      <Routes />
+      <CommandPalette />
+    </CommandProvider>
+  );
+}
+```
+
+The palette is one modal search over everything the app can do and every
+place it can go, for people who know what they want and would rather type
+than look for it. It opens with ⌘K on a Mac and Ctrl+K elsewhere. Every
+command should also be reachable some other way, from a button, a menu or
+a link; the palette is a shortcut to them, not their only home. Filtering
+one list on the page is a [SearchField](/components/search-field), and
+picking a value for a form is an [Autocomplete](/components/autocomplete)
+or a [Combobox](/components/combobox).
+
+## Commands
+
+Each command is a `Command` object with an `id` and a `label`. `section`
+is the heading it is listed under; sections keep the order they are first
+declared in until the person types, then the section with the best match
+comes first. `icon` and `subtitle`, quiet words after the label, help tell
+commands apart. `keywords` are other words that should find it, such as
+synonyms and old names.
+
+A command either goes somewhere or does something. With `href` it navigates
+through the nearest [LinkProvider](/components/link)'s router; with
+`perform` it runs. Either way the palette closes, unless `keepOpen` is set,
+as for a toggle. `priority` lifts a command within its section before
+anything is typed. `disabled` keeps it listed and dimmed, but it cannot be
+chosen.
+
+Typing matches the label first, then the keywords, then the subtitle. An
+exact match ranks highest, then a prefix, the start of a word, the initials
+("np" finds New project), anywhere inside, and last the letters in order
+with gaps. The matched letters are highlighted. `matchText` and
+`matchCommand` are exported for search elsewhere that should rank the same
+way.
+
+## Pages of commands
+
+A command named as another's `parent` becomes a page: choosing it lists its
+children instead of running. In the example, Assign to… opens a page of
+people and Change theme a page of themes. A search from the top level
+reaches commands on every page, shown with the path above them, such as
+"Assign to… › Ana Lima". Backspace in an empty search goes back a page, and
+so does the back button beside the search.
+
+```ts
+const commands: Array<Command> = [
+  { id: "assign", label: "Assign to…", section: "This project" },
+  { id: "assign-ana", label: "Ana Lima", parent: "assign", perform: assignAna },
+  {
+    id: "assign-theo",
+    label: "Theo Park",
+    parent: "assign",
+    perform: assignTheo,
+  },
+];
+```
+
+## CommandProvider and registering
+
+`CommandProvider` holds the commands every part of the app registers, opens
+the palette with `$mod+K`, and runs a command when its own shortcut is
+pressed. Put it near the root and a `CommandPalette` anywhere inside it;
+the palette lists what is registered.
+
+`useRegisterCommands(commands)` adds commands while the component that calls
+it is mounted and takes them away when it unmounts, so a page can add its
+own actions for as long as it is shown. Pass a list that keeps its identity
+between renders: a constant outside the component, or one from `useMemo`.
+
+```tsx
+function ProjectPage({ project }: { project: Project }) {
+  const commands = useMemo(
+    (): Array<Command> => [
+      {
+        id: "share-project",
+        label: `Share ${project.name}`,
+        section: "This project",
+        perform: () => share(project),
+      },
+    ],
+    [project],
+  );
+  useRegisterCommands(commands);
+  return …;
+}
+```
+
+`useCommandPalette()` returns `open`, `setOpen` and `toggle`, to open the
+palette from a button, as the example does. It must be called inside a
+`CommandProvider`.
+
+## Shortcuts
+
+A shortcut is written once for every platform: `"$mod+K"` is ⌘K on a Mac
+and Ctrl+K elsewhere, and keys are joined with `+`, the last being the key
+itself, such as `"alt+shift+N"` or `"/"`. A command's `shortcut` is shown
+beside it in the palette and announced as `aria-keyshortcuts`. Inside a
+`CommandProvider` it is also bound on the page: pressing it runs the
+command without opening the palette. A shortcut without a modifier, such
+as `"/"`, is ignored while the person types in a field.
+
+`shortcut` on the provider changes the key that opens the palette, or turns
+it off with `false`; `bindShortcuts={false}` stops commands' own shortcuts
+from being bound. The example on this page turns the opening shortcut off,
+because ⌘K already opens this site's search.
+
+## Without a provider
+
+A `CommandPalette` also takes its `commands` directly, with `open` and
+`onOpenChange` to control it. Outside a provider it opens on `$mod+K` by
+itself; give it `shortcut={false}` when something else opens it, or another
+key.
+
+`query` and `onQueryChange` control the search, so commands can be loaded
+as the person types, and `loading` shows a spinner in place of the search
+icon while they load. `emptyMessage` says what to show when nothing
+matches, and gets what was typed.
+
+<Example>
+  <SlowSearch />
+</Example>
+
+```tsx
+<CommandPalette
+  label="Find a person"
+  placeholder="Type a name…"
+  commands={found}
+  open={open}
+  onOpenChange={setOpen}
+  shortcut={false}
+  query={query}
+  onQueryChange={search}
+  loading={loading}
+  emptyMessage={(typed) =>
+    typed === "" ? "Start typing a name" : `No one called “${typed}”`
+  }
+/>
+```
+
+## States
+
+The registered example above shows a disabled command (Archive project),
+pages, a command that stays open (Toggle compact rows) and the empty
+message: type something that matches nothing. The search example shows the
+loading state. `hideFooter` hides the key hints at the bottom, keeping them
+for screen readers:
+
+<Example>
+  <Plain />
+</Example>
+
+```tsx
+<CommandPalette
+  commands={commands}
+  open={open}
+  onOpenChange={setOpen}
+  shortcut={false}
+  hideFooter
+/>
+```
+
+On a phone the palette opens from the top of the screen, full width.
+
+## Accessibility
+
+- `label` names the palette for a screen reader, "Command palette" by
+  default. The search field is named "Search commands", or "Search" and the
+  page's name on a page of commands.
+- The up and down arrows move through commands, Enter runs one, and Escape
+  first clears the search, then goes back a page, then closes.
+- The number of results is announced as the person types.
+
+## Props
+
+<Props name="CommandPaletteProps" />
+
+### Command
+
+<Props name="Command" />
+
+### CommandProvider
+
+<Props name="CommandProviderProps" />
+
+### useCommandPalette
+
+<Props name="CommandPaletteControls" />

@@ -1,0 +1,149 @@
+---
+title: Formatting
+description: The formatters every chart writes numbers and dates with, and the scales its axes step by.
+---
+
+Every number and date a chart writes, on an axis, in a readout, a legend, a
+summary or a table, goes through a formatter, so a value reads the same
+wherever it appears. A chart takes a `Formatter`, a function from a number
+to text, in its `format` prop; a trend takes a `DateFormatter` for its times.
+The module has no React in it, so server code and tests can import it.
+
+```ts
+import {
+  formatNumber,
+  formatCompact,
+  formatPercent,
+  signed,
+  numberFormat,
+  formatDay,
+  formatClock,
+  formatMoment,
+  dateFormat,
+} from "@dxnter/charts";
+```
+
+## Numbers
+
+| Formatter        | Writes                                                              | Example                                       |
+| ---------------- | ------------------------------------------------------------------- | --------------------------------------------- |
+| `formatNumber`   | Grouped thousands, up to two decimals. The default for every chart. | `12480.456` reads `12,480.46`                 |
+| `formatCompact`  | Short forms for large numbers on tight axes.                        | `12480` reads `12.5K`, `1400000` reads `1.4M` |
+| `formatPercent`  | A fraction as a whole percentage.                                   | `0.42` reads `42%`                            |
+| `signed(format)` | The same formatter with the sign always written, for a change.      | `+12`, `−4`, and `0` bare                     |
+
+Every number formatter writes a true minus sign, U+2212, which lines up with
+the plus sign in tabular figures where a hyphen does not. Negative zero reads
+as `0`, and a value that is not finite, such as `NaN`, reads as a dash, `–`.
+`signed` leaves zero bare, since it went neither way.
+
+```ts
+formatNumber(-4); // "−4"
+formatNumber(Number.NaN); // "–"
+signed(formatPercent)(0.06); // "+6%"
+signed(formatNumber)(0); // "0"
+```
+
+`numberFormat` makes a formatter from `Intl.NumberFormat` options, with the
+same minus sign, zero and dash. A unit the options cannot write is a
+function around a formatter:
+
+```ts
+const dollars = numberFormat({ style: "currency", currency: "USD" });
+dollars(86.4); // "$86.40"
+
+const tenths = numberFormat({ maximumFractionDigits: 1 });
+const gib = (bytes: number) => `${tenths(bytes / 1024 ** 3)} GiB`;
+const ms = (value: number) => `${formatNumber(value)} ms`;
+```
+
+## Dates
+
+| Formatter      | Writes            | Example          |
+| -------------- | ----------------- | ---------------- |
+| `formatDay`    | A day.            | `Mar 4`          |
+| `formatClock`  | A time of day.    | `9:05 PM`        |
+| `formatMoment` | A day and a time. | `Mar 4, 9:05 PM` |
+
+A `DateFormatter` takes epoch milliseconds, an ISO string or a `Date`, and
+an invalid instant reads as a dash. `dateFormat` makes one from
+`Intl.DateTimeFormat` options:
+
+```ts
+const weekdayHour = dateFormat({ weekday: "short", hour: "numeric" });
+const utcDay = dateFormat({ month: "short", day: "numeric", timeZone: "UTC" });
+
+utcDay(Date.UTC(2026, 2, 4)); // "Mar 4"
+formatDay("not a date"); // "–"
+```
+
+## Locale and time zone
+
+Formatters write in the reader's locale and time zone unless told
+otherwise. Both `numberFormat` and `dateFormat` take a `locale` as their
+second argument, and `dateFormat` takes a `timeZone` among its options:
+
+```ts
+const german = numberFormat({ maximumFractionDigits: 1 }, "de-DE");
+german(-1234.56); // "−1.234,6"
+```
+
+A page rendered ahead of time, on a server or at build, writes its first
+text where it was rendered and then again in the browser. Where the two can
+differ, pass the locale, and for dates the time zone, so both write the
+same text. A day stored as a date with no time, such as a
+[CalendarHeatmap](/charts/calendar-heatmap)'s, is read in UTC; format it in
+UTC too.
+
+Formatters are cached by their options and locale, so making one inside a
+component is cheap. Making it once outside keeps the function the same
+between renders.
+
+## Scales
+
+Every chart that draws a value axis takes its ticks from the same functions,
+so axes across a page step the same way. Charts call them for you; they are
+exported for a drawing of your own that should match. A `Scale` is its
+`minimum`, `maximum`, `ticks`, and whether it is `log`.
+
+`scaleFor(values, { zero, intervals })` is the linear scale for a set of
+readings. It starts at zero unless every reading is negative, so bars and
+areas keep their true proportions, and rounds out to the next tick. Pass
+`zero: false` for a scale that fits the readings alone. With no readings it
+is zero to one.
+
+```ts
+scaleFor([212, 388]);
+// { minimum: 0, maximum: 400, ticks: [0, 100, 200, 300, 400], log: false }
+scaleFor([212, 388, -40]);
+// ticks: [−100, 0, 100, 200, 300, 400]
+```
+
+`roundScale(low, high, intervals, unit)` gives round ticks between two
+ends: multiples of 1, 2 or 5 of a power of ten, in at most `intervals`
+steps, five by default, so the guides stay readable at a quarter of a
+desktop's width. `unit` is the size the ticks are round in, where readings
+are written in a unit other than the one they are stored in: bytes written
+as GiB take `1024 ** 3`, so the ticks fall on 1, 2, 3 GiB.
+
+```ts
+roundScale(0, 437); // ticks: [0, 100, 200, 300, 400, 500]
+roundScale(0, 3.4 * 1024 ** 3, 5, 1024 ** 3); // ticks at 0, 1, 2, 3 and 4 GiB
+```
+
+`logScale(low, high)` is a logarithmic scale from decade to decade around
+two readings above zero, for readings orders of magnitude apart, such as
+milliseconds beside seconds. `logTicks([low, high])` gives its marks: 1, 2
+and 5 of each decade, or the decades alone where those crowd it.
+
+```ts
+logScale(14, 2400); // ticks: [10, 100, 1000, 10000], log: true
+```
+
+`position(scale, value)` is where a value sits along a scale, from 0 at its
+start to 1 at its end, on either kind:
+
+```ts
+position(roundScale(0, 400), 100); // 0.25
+position(logScale(10, 1000), 100); // 0.5
+```

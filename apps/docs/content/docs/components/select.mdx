@@ -1,0 +1,269 @@
+---
+title: Select
+description: One choice, or several, from a list short enough to scroll.
+---
+
+import { Field, Select } from "@dxnter/ui";
+import {
+  iconCircleCheck,
+  iconCircleX,
+  iconTriangleAlert,
+  iconCircleDashed,
+} from "@dxnter/ui/icons";
+
+export const regions = [
+  { value: "north", label: "North" },
+  { value: "south", label: "South" },
+  { value: "east", label: "East" },
+  { value: "west", label: "West" },
+];
+
+export const roles = [
+  {
+    value: "owner",
+    label: "Owner",
+    description: "Manages billing, people and every project.",
+  },
+  {
+    value: "editor",
+    label: "Editor",
+    description: "Creates and edits projects.",
+  },
+  {
+    value: "viewer",
+    label: "Viewer",
+    description: "Reads projects and leaves comments.",
+  },
+];
+
+export const statuses = [
+  { value: "healthy", label: "Healthy", icon: iconCircleCheck },
+  { value: "degraded", label: "Degraded", icon: iconTriangleAlert },
+  { value: "failed", label: "Failed", icon: iconCircleX },
+  { value: "paused", label: "Paused", icon: iconCircleDashed, disabled: true },
+];
+
+export const zones = [
+  {
+    label: "Americas",
+    items: [
+      { value: "ny", label: "New York" },
+      { value: "chi", label: "Chicago" },
+      { value: "la", label: "Los Angeles" },
+    ],
+  },
+  {
+    label: "Europe",
+    items: [
+      { value: "lon", label: "London" },
+      { value: "par", label: "Paris" },
+      { value: "ber", label: "Berlin" },
+    ],
+  },
+  {
+    label: "Asia and Pacific",
+    items: [
+      { value: "tok", label: "Tokyo" },
+      { value: "sin", label: "Singapore" },
+      { value: "syd", label: "Sydney" },
+    ],
+  },
+];
+
+<Example layout="stack">
+  <Field label="Region">
+    <Select items={regions} placeholder="Choose a region" />
+  </Field>
+</Example>
+
+```tsx
+import { Field, Select } from "@dxnter/ui";
+
+const regions = [
+  { value: "north", label: "North" },
+  { value: "south", label: "South" },
+  { value: "east", label: "East" },
+  { value: "west", label: "West" },
+];
+
+<Field label="Region">
+  <Select items={regions} placeholder="Choose a region" />
+</Field>;
+```
+
+A select keeps its options out of sight until opened, so it suits a list of
+about five to twenty options in a form. Five or fewer, with room to show
+them, read better as a [RadioGroup](/components/radio-group), or a
+[SegmentedControl](/components/segmented-control) when the labels are a word
+each. A list long enough that people would rather type than scroll is a
+[Combobox](/components/combobox). Put the select inside a
+[Field](/components/field) for its label.
+
+## Options
+
+`items` is a list of options, each a `value` (a string or a number, which is
+what the form submits) and a `label`. An option can carry a `description` as
+a second line, an `icon` before the label, and `disabled`. The icon is one
+from the set, or any element, such as an avatar or a status dot; the trigger
+shows the chosen option's icon too.
+
+<Example layout="stack">
+  <Field label="Role">
+    <Select items={roles} defaultValue="editor" />
+  </Field>
+  <Field label="Status" description="Paused is set by the scheduler.">
+    <Select items={statuses} defaultValue="healthy" />
+  </Field>
+</Example>
+
+```tsx
+import { iconCircleCheck, iconCircleDashed, iconCircleX, iconTriangleAlert } from "@dxnter/ui/icons";
+
+const roles = [
+  { value: "owner", label: "Owner", description: "Manages billing, people and every project." },
+  { value: "editor", label: "Editor", description: "Creates and edits projects." },
+  { value: "viewer", label: "Viewer", description: "Reads projects and leaves comments." },
+];
+
+const statuses = [
+  { value: "healthy", label: "Healthy", icon: iconCircleCheck },
+  { value: "degraded", label: "Degraded", icon: iconTriangleAlert },
+  { value: "failed", label: "Failed", icon: iconCircleX },
+  { value: "paused", label: "Paused", icon: iconCircleDashed, disabled: true },
+];
+
+<Field label="Role">
+  <Select items={roles} defaultValue="editor" />
+</Field>
+<Field label="Status" description="Paused is set by the scheduler.">
+  <Select items={statuses} defaultValue="healthy" />
+</Field>
+```
+
+## Groups
+
+Give `items` a list of groups, each a `label` and its own `items`, to show
+the options under headings.
+
+<Example layout="stack">
+  <Field label="Office">
+    <Select items={zones} defaultValue="lon" />
+  </Field>
+</Example>
+
+```tsx
+const zones = [
+  { label: "Americas", items: [{ value: "ny", label: "New York" }, …] },
+  { label: "Europe", items: [{ value: "lon", label: "London" }, …] },
+];
+
+<Select items={zones} defaultValue="lon" />;
+```
+
+## Multiple
+
+With `multiple`, the value is an array and the list stays open while the
+person picks. The trigger shows the first choice and a count of the rest,
+such as "North +1"; `renderValue` replaces that with your own text.
+
+<Example layout="stack">
+  <Field label="Regions to watch">
+    <Select
+      multiple
+      items={regions}
+      defaultValue={["north", "east"]}
+      placeholder="Choose regions"
+    />
+  </Field>
+  <Field label="Regions to export">
+    <Select
+      multiple
+      items={regions}
+      defaultValue={["south", "west"]}
+      renderValue={(chosen) => `${chosen.length} of ${regions.length} regions`}
+    />
+  </Field>
+</Example>
+
+```tsx
+<Select multiple items={regions} defaultValue={["north", "east"]} placeholder="Choose regions" />
+<Select
+  multiple
+  items={regions}
+  defaultValue={["south", "west"]}
+  renderValue={(chosen) => `${chosen.length} of ${regions.length} regions`}
+/>
+```
+
+## Controlled
+
+Hold the value with `value` and `onValueChange`. A single select reports the
+chosen value, or `null`; a multiple one reports an array.
+
+```tsx
+const [region, setRegion] = useState<string | null>("north");
+
+<Select items={regions} value={region} onValueChange={setRegion} />;
+```
+
+## Sizes
+
+`sm`, `md` (the default) and `lg` match [Button](/components/button)'s
+heights, so a select lines up in a toolbar or filter bar. On a touch screen
+every size reaches 44px.
+
+<Example layout="stack">
+  <Select
+    size="sm"
+    items={regions}
+    defaultValue="north"
+    aria-label="Region, small"
+  />
+  <Select items={regions} defaultValue="north" aria-label="Region, medium" />
+  <Select
+    size="lg"
+    items={regions}
+    defaultValue="north"
+    aria-label="Region, large"
+  />
+</Example>
+
+## States
+
+<Example layout="stack">
+  <Field label="Empty">
+    <Select items={regions} placeholder="Choose a region" />
+  </Field>
+  <Field label="Chosen">
+    <Select items={regions} defaultValue="east" />
+  </Field>
+  <Field label="Required" description="Checked when the form is submitted.">
+    <Select items={regions} required placeholder="Choose a region" />
+  </Field>
+  <Field label="Invalid" error="Choose the region the data lives in.">
+    <Select items={regions} placeholder="Choose a region" />
+  </Field>
+  <Field label="Disabled" disabled>
+    <Select items={regions} defaultValue="north" />
+  </Field>
+  <Field label="Read-only" description="Fixed when the account was created.">
+    <Select items={regions} defaultValue="west" readOnly />
+  </Field>
+</Example>
+
+The placeholder says what to choose; it is not a default the person might
+miss. A disabled select dims and leaves the tab order. A read-only one sits
+on a sunken background and still opens, so the options can be read, but its
+value cannot change. An option with
+`disabled` shows in the list but cannot be picked.
+
+## Accessibility
+
+The trigger is a button that opens a listbox. The arrow keys move through the
+options, typing a letter jumps to the next option that starts with it, Enter
+or Space picks, and Escape closes without picking. Without a `Field`, name
+the select with `aria-label`.
+
+## Props
+
+<Props name="SelectProps" />

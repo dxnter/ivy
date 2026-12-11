@@ -1,0 +1,492 @@
+---
+title: ChipGroup
+description: Small pill-shaped controls in a row, as toggles in a group, links, removable values or menu filters.
+---
+
+import {
+  Button,
+  Chip,
+  ChipGroup,
+  ChipList,
+  Input,
+  LinkChip,
+  Menu,
+  MenuChip,
+  MenuRadioGroup,
+  MenuRadioItem,
+  RemovableChip,
+  Skeleton,
+} from "@dxnter/ui";
+import {
+  iconArrowUpDown,
+  iconCalendar,
+  iconHistory,
+  iconStar,
+  iconTag,
+} from "@dxnter/ui/icons";
+import { useRef, useState } from "react";
+
+export const topics = [
+  "Architecture",
+  "Botany",
+  "Ceramics",
+  "Cartography",
+  "Typography",
+  "Astronomy",
+  "Weaving",
+  "Glasswork",
+  "Printmaking",
+  "Bookbinding",
+  "Letterpress",
+  "Woodcut",
+];
+
+export function Several() {
+  const [kinds, setKinds] = useState(["bug", "design"]);
+  return (
+    <ChipGroup label="Labels" multiple value={kinds} onValueChange={setKinds}>
+      <Chip value="bug">Bug</Chip>
+      <Chip value="design">Design</Chip>
+      <Chip value="docs">Docs</Chip>
+      <Chip value="urgent">Urgent</Chip>
+    </ChipGroup>
+  );
+}
+
+export function TopicRow() {
+  const [topic, setTopic] = useState("Glasswork");
+  return (
+    <ChipGroup
+      label="Topic"
+      overflow="scroll"
+      required
+      value={topic}
+      onValueChange={(value) => value && setTopic(value)}
+    >
+      {topics.map((name) => (
+        <Chip key={name} value={name}>
+          {name}
+        </Chip>
+      ))}
+    </ChipGroup>
+  );
+}
+
+export const firstSearches = ["failed exports", "owner:ana", "audit trail"];
+
+export function RecentSearches() {
+  const [searches, setSearches] = useState(firstSearches);
+  const [ran, setRan] = useState(null);
+  const field = useRef(null);
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+      <Input ref={field} aria-label="Search" placeholder="Search" />
+      {searches.length > 0 ? (
+        <ChipList label="Recent searches" finalFocus={field}>
+          {searches.map((search) => (
+            <RemovableChip
+              key={search}
+              icon={iconHistory}
+              onClick={() => setRan(search)}
+              onRemove={() =>
+                setSearches((all) => all.filter((entry) => entry !== search))
+              }
+            >
+              {search}
+            </RemovableChip>
+          ))}
+        </ChipList>
+      ) : (
+        <div>
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={() => setSearches(firstSearches)}
+          >
+            Restore searches
+          </Button>
+        </div>
+      )}
+      <span aria-live="polite">
+        {ran === null ? "Press a search to run it again." : `Ran “${ran}”.`}
+      </span>
+    </div>
+  );
+}
+
+export const sorts = [
+  { value: "updated", label: "Last updated" },
+  { value: "created", label: "Date created" },
+  { value: "name", label: "Name" },
+];
+
+export const decades = [
+  { value: "any", label: "Any year" },
+  { value: "2020s", label: "2020s" },
+  { value: "2010s", label: "2010s" },
+  { value: "2000s", label: "2000s" },
+];
+
+export function MenuFilter({
+  label,
+  icon,
+  options,
+  initial,
+  defaultValue = options[0].value,
+  showLabel = false,
+}) {
+  const [value, setValue] = useState(initial);
+  const chosen = options.find((option) => option.value === value);
+  return (
+    <Menu
+      trigger={
+        <MenuChip
+          label={label}
+          value={chosen?.label}
+          active={value !== defaultValue}
+          showLabel={showLabel}
+          icon={icon}
+        />
+      }
+    >
+      <MenuRadioGroup
+        label={label}
+        value={value}
+        onValueChange={(next) => setValue(String(next))}
+      >
+        {options.map((option) => (
+          <MenuRadioItem key={option.value} value={option.value}>
+            {option.label}
+          </MenuRadioItem>
+        ))}
+      </MenuRadioGroup>
+    </Menu>
+  );
+}
+
+<Example>
+  <ChipGroup label="Status" defaultValue="open">
+    <Chip value="all">All</Chip>
+    <Chip value="open">Open</Chip>
+    <Chip value="review">In review</Chip>
+    <Chip value="closed">Closed</Chip>
+  </ChipGroup>
+</Example>
+
+```tsx
+import { Chip, ChipGroup } from "@dxnter/ui";
+
+<ChipGroup label="Status" defaultValue="open">
+  <Chip value="all">All</Chip>
+  <Chip value="open">Open</Chip>
+  <Chip value="review">In review</Chip>
+  <Chip value="closed">Closed</Chip>
+</ChipGroup>;
+```
+
+Chips are small pill-shaped controls in a row, in four kinds that share one
+look and differ in what they are to the keyboard and a screen reader. A `Chip`
+in a `ChipGroup` is a toggle that filters or picks in place from a short list
+shown in full. A `LinkChip` goes somewhere. A `RemovableChip` is a value
+someone added and can take away. A `MenuChip` is a filter whose options sit in
+a [Menu](/components/menu).
+
+Switching between views of a page is [Tabs](/components/tabs). Two to seven
+short, exclusive modes of one control read better as a
+[SegmentedControl](/components/segmented-control), and a long list belongs in
+a [Select](/components/select) or a [Combobox](/components/combobox). A list
+of search, filters and sort above a table is a
+[FilterBar](/components/filter-bar).
+
+## One or several
+
+A group picks one value by default, and `onValueChange` is called with the
+value or `null`. Pressing the chosen chip again clears it; `required` keeps
+one chip chosen. With `multiple`, the group picks any number and is called
+with an array.
+
+<Example>
+  <Several />
+</Example>
+
+```tsx
+const [kinds, setKinds] = useState(["bug", "design"]);
+
+<ChipGroup label="Labels" multiple value={kinds} onValueChange={setKinds}>
+  <Chip value="bug">Bug</Chip>
+  <Chip value="design">Design</Chip>
+  <Chip value="docs">Docs</Chip>
+  <Chip value="urgent">Urgent</Chip>
+</ChipGroup>;
+```
+
+## Sizes
+
+`md`, the default, is 32px tall and `sm` is 28px. On a touch screen each chip
+is 36px tall, and its target reaches into the gap until it meets its
+neighbor's. A `ChipList` sets the size of every chip inside it.
+
+<Example layout="stack">
+  <ChipGroup label="Period, small" size="sm" defaultValue="week">
+    <Chip value="day">Day</Chip>
+    <Chip value="week">Week</Chip>
+    <Chip value="month">Month</Chip>
+  </ChipGroup>
+  <ChipGroup label="Period" defaultValue="week">
+    <Chip value="day">Day</Chip>
+    <Chip value="week">Week</Chip>
+    <Chip value="month">Month</Chip>
+  </ChipGroup>
+</Example>
+
+```tsx
+<ChipGroup label="Period" size="sm" defaultValue="week">
+  …
+</ChipGroup>
+```
+
+## Icons
+
+`icon` puts a 14px icon before the label: an icon from the set, or an
+element such as a service's logo.
+
+<Example>
+  <ChipGroup label="Show" multiple defaultValue={["starred"]}>
+    <Chip value="starred" icon={iconStar}>
+      Starred
+    </Chip>
+    <Chip value="tagged" icon={iconTag}>
+      Tagged
+    </Chip>
+    <Chip value="scheduled" icon={iconCalendar}>
+      Scheduled
+    </Chip>
+  </ChipGroup>
+</Example>
+
+```tsx
+<Chip value="starred" icon={iconStar}>
+  Starred
+</Chip>
+```
+
+## Scrolling in one line
+
+`overflow="wrap"`, the default, wraps chips onto more lines. With
+`overflow="scroll"` the row stays in one line and scrolls sideways. Each end
+fades while there is more beyond it, a mouse drags the row, and touch keeps
+the browser's own scrolling. The chosen chip is kept in view when the row
+opens and whenever the choice changes. Scroll a row when wrapping would push
+the content below it down by more than a line.
+
+<Example layout="fill">
+  <TopicRow />
+</Example>
+
+```tsx
+<ChipGroup
+  label="Topic"
+  overflow="scroll"
+  required
+  value={topic}
+  onValueChange={(value) => value && setTopic(value)}
+>
+  {topics.map((name) => (
+    <Chip key={name} value={name}>
+      {name}
+    </Chip>
+  ))}
+</ChipGroup>
+```
+
+## Link chips
+
+A `LinkChip` is a link drawn as a chip, such as a category to browse. Put
+link chips in a `ChipList`, which makes them a list. `current` draws the chip
+set and marks it `aria-current="page"`. Inside a `LinkProvider` the chip
+navigates through the app's router; `render` takes a router's link for one
+chip.
+
+<Example>
+  <ChipList label="Topics">
+    <LinkChip href="#architecture">Architecture</LinkChip>
+    <LinkChip href="#botany" current>
+      Botany
+    </LinkChip>
+    <LinkChip href="#ceramics">Ceramics</LinkChip>
+    <LinkChip href="#saved" icon={iconStar}>
+      Saved
+    </LinkChip>
+  </ChipList>
+</Example>
+
+```tsx
+import { ChipList, LinkChip } from "@dxnter/ui";
+
+<ChipList label="Topics">
+  <LinkChip href="/topics/architecture">Architecture</LinkChip>
+  <LinkChip href="/topics/botany" current>
+    Botany
+  </LinkChip>
+  <LinkChip href="/topics/ceramics">Ceramics</LinkChip>
+</ChipList>;
+```
+
+## Removable chips
+
+A `RemovableChip` is a value someone added: an applied filter, a recipient, a
+recent search. Its remove button is named "Remove" and the label, and Delete
+or Backspace on the chip removes it too. With `onClick` the label is a button
+as well, such as a search that runs again. When the label is not plain text,
+pass `textValue` to name the remove button.
+
+In a `ChipList`, a removal moves focus to the chip that takes the removed
+one's place, or the one before it when it was last. `finalFocus` says where
+focus goes once the last chip is gone, such as the field the chips came from.
+
+<Example layout="stack">
+  <RecentSearches />
+</Example>
+
+```tsx
+const field = useRef<HTMLInputElement>(null);
+
+<Input ref={field} aria-label="Search" placeholder="Search" />
+<ChipList label="Recent searches" finalFocus={field}>
+  {searches.map((search) => (
+    <RemovableChip
+      key={search}
+      icon={iconHistory}
+      onClick={() => runSearch(search)}
+      onRemove={() => removeSearch(search)}
+    >
+      {search}
+    </RemovableChip>
+  ))}
+</ChipList>;
+```
+
+## Menu chips
+
+A `MenuChip` is the trigger of a [Menu](/components/menu) whose options set a
+filter. It shows the chosen option and a chevron. Pass `active` while the
+value differs from the default, so a filtered view reads as filtered at a
+glance; the chip cannot know the default itself. `showLabel` shows the label
+before the value, "Year: 2010s", where the value alone would be unclear.
+
+<Example>
+  <MenuFilter
+    label="Sort"
+    icon={iconArrowUpDown}
+    options={sorts}
+    initial="updated"
+  />
+  <MenuFilter
+    label="Year"
+    icon={iconCalendar}
+    options={decades}
+    initial="2010s"
+  />
+  <MenuFilter label="Year" options={decades} initial="2000s" showLabel />
+</Example>
+
+```tsx
+import { Menu, MenuChip, MenuRadioGroup, MenuRadioItem } from "@dxnter/ui";
+
+<Menu
+  trigger={
+    <MenuChip
+      label="Year"
+      value={chosen.label}
+      active={year !== "any"}
+      icon={iconCalendar}
+    />
+  }
+>
+  <MenuRadioGroup label="Year" value={year} onValueChange={setYear}>
+    <MenuRadioItem value="any">Any year</MenuRadioItem>
+    <MenuRadioItem value="2020s">2020s</MenuRadioItem>
+    <MenuRadioItem value="2010s">2010s</MenuRadioItem>
+  </MenuRadioGroup>
+</Menu>;
+```
+
+## States
+
+<Example layout="stack">
+  <ChipGroup label="Disabled group" disabled defaultValue="open">
+    <Chip value="open">Open</Chip>
+    <Chip value="closed">Closed</Chip>
+  </ChipGroup>
+  <ChipGroup label="One chip disabled" defaultValue="open">
+    <Chip value="open">Open</Chip>
+    <Chip value="archived" disabled>
+      Archived
+    </Chip>
+  </ChipGroup>
+  <ChipList label="Applied labels" size="sm">
+    <RemovableChip icon={iconTag} onRemove={() => {}}>
+      Design
+    </RemovableChip>
+    <RemovableChip icon={iconTag} disabled onRemove={() => {}}>
+      Locked
+    </RemovableChip>
+  </ChipList>
+  <div>
+    <MenuChip label="Owner" value="Anyone" disabled />
+  </div>
+  <div aria-busy="true" style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+    <Skeleton shape="pill" width={72} height={32} />
+    <Skeleton shape="pill" width={96} height={32} />
+    <Skeleton shape="pill" width={64} height={32} />
+  </div>
+</Example>
+
+`disabled` on a `ChipGroup` disables every chip; on a `Chip`, a
+`RemovableChip` or a `MenuChip` it disables that one. While chips load, draw
+pill [Skeletons](/components/skeleton) of a chip's height in a region marked
+`aria-busy`. A `ChipList` with nothing left in it is the page's to replace,
+with a line saying so or a way to bring the chips back, as the removable
+example above does.
+
+## Accessibility
+
+- A `ChipGroup` is a group of toggle buttons named by `label`. It is one tab
+  stop, and the arrow keys move between chips. Each chip reports whether it
+  is pressed.
+- A `ChipList` is a list named by `label`, and each chip is a list item.
+- A `RemovableChip`'s remove button is named "Remove" and the label; set
+  `removeLabel` to change it.
+- A `MenuChip` is a menu button. Its label is read before the value, so
+  "Sort, Last updated" names both what the menu sets and what it holds.
+
+## Props
+
+`ChipGroupProps` is one of two shapes. Without `multiple`, the group holds
+one value:
+
+<Props name="SingleChipGroupProps" />
+
+With `multiple`, it holds an array:
+
+<Props name="MultipleChipGroupProps" />
+
+### Chip
+
+<Props name="ChipProps" />
+
+### ChipList
+
+<Props name="ChipListProps" />
+
+### LinkChip
+
+<Props name="LinkChipProps" />
+
+### RemovableChip
+
+<Props name="RemovableChipProps" />
+
+### MenuChip
+
+<Props name="MenuChipProps" />

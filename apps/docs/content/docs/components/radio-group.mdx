@@ -1,0 +1,171 @@
+---
+title: RadioGroup
+description: One choice from a short list, every option visible.
+---
+
+import { Button, Form, Radio, RadioGroup } from "@dxnter/ui";
+
+<Example layout="stack">
+  <RadioGroup label="Delivery" defaultValue="standard">
+    <Radio
+      value="standard"
+      label="Standard"
+      description="3 to 5 business days. Free."
+    />
+    <Radio
+      value="express"
+      label="Express"
+      description="Next business day. $12.00."
+    />
+    <Radio value="pickup" label="Pick up in store" />
+  </RadioGroup>
+</Example>
+
+```tsx
+import { Radio, RadioGroup } from "@dxnter/ui";
+
+<RadioGroup label="Delivery" defaultValue="standard">
+  <Radio
+    value="standard"
+    label="Standard"
+    description="3 to 5 business days. Free."
+  />
+  <Radio
+    value="express"
+    label="Express"
+    description="Next business day. $12.00."
+  />
+  <Radio value="pickup" label="Pick up in store" />
+</RadioGroup>;
+```
+
+A radio group shows every option at once, so the person can compare them
+before choosing, and suits two to five options with room to list them. It
+carries its own label and error, so it goes straight in a form, not inside
+[Field](/components/field). A longer list is a [Select](/components/select).
+A compact row of short options, such as a period above a chart, is a
+[SegmentedControl](/components/segmented-control). An independent yes or no
+is a [Checkbox](/components/checkbox).
+
+## Label and description
+
+`label` names the group as a fieldset legend, and is required.
+`description` under it says what the choice is for. Each `Radio` takes its
+own `label`, which selects it when clicked, and an optional `description`
+under that, such as a price or a trade-off.
+
+## Default and controlled
+
+Give the group a `defaultValue` unless having no answer is a real answer, so
+the person is never left with nothing chosen by accident. To hold the value,
+pass `value` and `onValueChange`:
+
+```tsx
+const [delivery, setDelivery] = useState("standard");
+
+<RadioGroup
+  label="Delivery"
+  value={delivery}
+  onValueChange={(value) => setDelivery(String(value))}
+>
+  …
+</RadioGroup>;
+```
+
+## States
+
+<Example layout="stack">
+  <RadioGroup
+    label="Storage"
+    description="Where backups are kept."
+    defaultValue="ssd"
+  >
+    <Radio value="ssd" label="SSD" />
+    <Radio value="hdd" label="HDD" description="Cheaper, slower to restore." />
+    <Radio
+      value="tape"
+      label="Tape"
+      description="No longer offered."
+      disabled
+    />
+  </RadioGroup>
+  <RadioGroup label="Retention" error="Choose how long to keep backups.">
+    <Radio value="30" label="30 days" />
+    <Radio value="90" label="90 days" />
+  </RadioGroup>
+  <RadioGroup
+    label="Billing period"
+    description="Set by the plan."
+    defaultValue="year"
+    disabled
+  >
+    <Radio value="month" label="Monthly" />
+    <Radio value="year" label="Yearly" />
+  </RadioGroup>
+  <RadioGroup
+    label="Region"
+    description="Fixed when the account was created."
+    defaultValue="north"
+    readOnly
+  >
+    <Radio value="north" label="North" />
+    <Radio value="south" label="South" />
+  </RadioGroup>
+</Example>
+
+A `Radio` with `disabled` stays in the list, dimmed, and cannot be chosen;
+say why in its description. `disabled` on the group dims the legend and
+every option. `readOnly` keeps the options focusable and announced while the
+value stays put; the radios look the same as editable ones, so say why in
+the description. `error` is a message from the app's own validation: it
+sits under the options and marks the group invalid.
+
+## In a form
+
+`name` is the key the chosen value is submitted under. With `required`, a
+[Form](/components/form) will not submit until something is chosen, and the
+browser's message shows under the options.
+
+<Example layout="stack">
+  <Form>
+    <RadioGroup label="Size" name="size" required>
+      <Radio value="s" label="Small" />
+      <Radio value="m" label="Medium" />
+      <Radio value="l" label="Large" />
+    </RadioGroup>
+    <div>
+      <Button type="submit" variant="primary">
+        Add to order
+      </Button>
+    </div>
+  </Form>
+</Example>
+
+```tsx
+<Form>
+  <RadioGroup label="Size" name="size" required>
+    <Radio value="s" label="Small" />
+    <Radio value="m" label="Medium" />
+    <Radio value="l" label="Large" />
+  </RadioGroup>
+  <Button type="submit" variant="primary">
+    Add to order
+  </Button>
+</Form>
+```
+
+## Accessibility
+
+The group is a fieldset named by its legend, with `role="radiogroup"`. Tab
+reaches the chosen option, or the first when none is chosen, and the arrow
+keys move the choice. Each option's description sits under its label for
+sighted readers; put anything a screen reader must hear into the label
+itself.
+
+## Props
+
+<Props name="RadioGroupProps" />
+
+### Radio
+
+<Props name="RadioProps" />

@@ -1,0 +1,188 @@
+---
+title: Theming
+description: Light and dark from the system, data-theme to choose one, ThemeScope for a region with its own, and the tokens as CSS custom properties and StyleX constants.
+---
+
+import { Badge, Button } from "@dxnter/ui";
+import { ThemedPanel } from "../../app/components/foundations/themed-panel.tsx";
+
+Ivy has a light theme and a dark theme, and every token has a value in
+each. By default the page follows the system: `tokens.css` defines light on
+`:root` and switches to dark under `prefers-color-scheme: dark`. An app that
+imports the tokens is themed in both with nothing more to do.
+
+## Choosing a theme
+
+Set `data-theme` on the root element to hold the page in one theme whatever
+the system says, and remove it to follow the system again:
+
+```html
+<html data-theme="dark"></html>
+```
+
+```ts
+function applyTheme(choice: "system" | "light" | "dark") {
+  const root = document.documentElement;
+  if (choice === "system") {
+    delete root.dataset.theme;
+  } else {
+    root.dataset.theme = choice;
+  }
+}
+```
+
+The theme also sets `color-scheme`, so the browser's own scrollbars and form
+controls match it.
+
+An app that lets people choose keeps the choice, in `localStorage` for
+instance, and applies it from a small script in the `<head>`, before the
+page paints, so a reader who chose dark never sees light flash first. This
+site does it this way:
+
+```tsx title="app/root.tsx"
+const themeScript = `try{var t=localStorage.getItem("theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}`;
+
+<html lang="en" suppressHydrationWarning>
+  <head>
+    <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+  </head>
+</html>;
+```
+
+`suppressHydrationWarning` keeps React from objecting to an attribute the
+script set before it hydrated. Not every app needs a choice: one that
+follows the system needs no script at all.
+
+## A region with its own theme
+
+[`ThemeScope`](/components/theme-scope) gives a part of the page its own theme, such as a dark sidebar
+in a light app or a light preview in a dark one. Each example on this site
+is one.
+
+<Example>
+  <ThemedPanel theme="dark">
+    <Badge tone="success">Paid</Badge>
+    <span>Order #1042</span>
+    <Button variant="primary">Send receipt</Button>
+  </ThemedPanel>
+  <ThemedPanel theme="light">
+    <Badge tone="success">Paid</Badge>
+    <span>Order #1042</span>
+    <Button variant="primary">Send receipt</Button>
+  </ThemedPanel>
+</Example>
+
+```tsx
+import { ThemeScope } from "@dxnter/ui";
+import { color } from "@dxnter/ui/tokens.stylex";
+import * as stylex from "@stylexjs/stylex";
+
+const styles = stylex.create({
+  sidebar: {
+    backgroundColor: color.surfaceCanvas,
+    color: color.textPrimary,
+  },
+});
+
+<ThemeScope theme="dark" xstyle={styles.sidebar}>
+  <Navigation />
+</ThemeScope>;
+```
+
+`data-theme` works on any element, but popups such as a select's list, a
+menu or a tooltip render at the end of the page body, outside the region,
+and would take the page's theme. `ThemeScope` renders every Ivy popup opened
+inside it within itself, so they take its theme. An app themed only on the
+root needs none.
+
+The tokens change inside the scope, but a background is not inherited: give
+the scope its own surface and text color through `xstyle`, as above, or the
+page's canvas shows through behind dark text. Without `theme`, a
+`ThemeScope` keeps the theme around it and still holds its popups.
+
+## Tokens
+
+Every token is a CSS custom property with a stable name, `--ivy-*`, defined
+by `tokens.css` for each theme. StyleX code reaches the same properties
+through constants in `@dxnter/ui/tokens.stylex`, whose values are those
+`var()` references:
+
+```ts
+import { color, space } from "@dxnter/ui/tokens.stylex";
+import * as stylex from "@stylexjs/stylex";
+
+const styles = stylex.create({
+  label: { color: color.textPrimary, paddingBlock: space[2] },
+});
+```
+
+Anything outside StyleX, such as plain CSS, an inline SVG or a chart
+library's props, uses the property itself:
+
+```css
+.legend {
+  color: var(--ivy-text-muted);
+  border-color: var(--ivy-stroke-subtle);
+}
+```
+
+| Group    | Tokens                                                  | Custom properties                  | Page                                  |
+| -------- | ------------------------------------------------------- | ---------------------------------- | ------------------------------------- |
+| `color`  | `surfaceCanvas`, `textMuted`, `accentSolid`, `data1`, … | `--ivy-surface-canvas`, …          | [Color](/foundations/color)           |
+| `text`   | `bodySize`, `bodyLeading`, `titleSize`, …               | `--ivy-text-body-size`, …          | [Typography](/foundations/typography) |
+| `font`   | `sans`, `mono`, `trackingHeading`                       | `--ivy-font-sans`, …               | [Typography](/foundations/typography) |
+| `space`  | `1` to `16`                                             | `--ivy-space-1`, …                 | [Spacing](/foundations/spacing)       |
+| `size`   | `controlSm`, `controlMd`, `controlLg`, `row`            | `--ivy-control-sm`, `--ivy-row`, … | [Spacing](/foundations/spacing)       |
+| `radius` | `control`, `card`, `frame`, `pill`                      | `--ivy-radius-control`, …          | [Shape](/foundations/shape)           |
+| `shadow` | `raised`, `overlay`, `modal`                            | `--ivy-shadow-raised`, …           | [Elevation](/foundations/elevation)   |
+
+Only colors and shadows change with the theme. Sizes change with the
+pointer instead: under a coarse pointer every `size.control*` becomes 44px.
+
+The tokens are custom properties rather than StyleX `defineVars` for two
+reasons. A theme needs a selector, `data-theme`, and `defineVars` can vary a
+value only by an at-rule. And `defineVars` names its variables by hashing
+the package and file, so a plain-CSS reader or a chart would have no stable
+name to use.
+
+[`ivy/color-literal`](/config/color-literal) rejects a hex color or color
+function in an app's code, which keeps every color on a token and so in
+both themes.
+
+## Media conditions
+
+`@dxnter/ui/media.stylex` holds the media queries Ivy's components use, as
+StyleX keys:
+
+```ts
+import { media } from "@dxnter/ui/media.stylex";
+import { color } from "@dxnter/ui/tokens.stylex";
+
+const styles = stylex.create({
+  row: {
+    backgroundColor: {
+      default: color.surfaceRaised,
+      ":hover": { default: null, [media.hover]: color.surfaceHover },
+      ":active": color.surfaceHover,
+    },
+    transitionDuration: { default: "150ms", [media.reducedMotion]: "0s" },
+  },
+});
+```
+
+| Constant              | Query                                | Use                                                       |
+| --------------------- | ------------------------------------ | --------------------------------------------------------- |
+| `media.hover`         | `(hover: hover) and (pointer: fine)` | Every hover style, so a tap on a phone leaves none behind |
+| `media.coarse`        | `(pointer: coarse)`                  | A finger is the main pointer: larger targets, no hover    |
+| `media.reducedMotion` | `(prefers-reduced-motion: reduce)`   | Shorter motion, or none                                   |
+
+A hover style that is not behind `media.hover` fails
+[`ivy/hover-behind-media`](/config/hover-behind-media).
+[Touch and phones](/foundations/touch) explains why.
+
+## The browser's chrome
+
+`AppShell` keeps the page's `theme-color` meta on the canvas color, so the
+browser's bars and an installed app's status bar match the theme and change
+with it. An app without the shell calls `useThemeColor` itself, with a ref to the
+element painted in the canvas.

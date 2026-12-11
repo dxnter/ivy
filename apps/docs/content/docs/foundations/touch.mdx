@@ -1,0 +1,166 @@
+---
+title: Touch and phones
+description: What Ivy does so an app feels at home under a finger and installed on a phone's home screen, and what the app does itself.
+---
+
+Ivy is designed at phone width first, and it carries the behavior that makes
+a web app feel native under a finger: the press model, larger targets, the
+long press, the phone tab bar, moving between pages and the installed app.
+Most of it comes with the components and `base.css`; a few settings only the
+app can make.
+
+## Hover needs a real pointer
+
+A phone fakes `:hover` on the element last tapped and keeps it until the
+next tap elsewhere, so a hover style leaves a button lit after it was used.
+Every hover style in Ivy sits behind `media.hover`, which matches only a
+pointer that really hovers, and the press is shown with `:active` in the
+same tint, so a tap still answers.
+
+```ts
+import { media } from "@dxnter/ui/media.stylex";
+import { color } from "@dxnter/ui/tokens.stylex";
+import * as stylex from "@stylexjs/stylex";
+
+const styles = stylex.create({
+  row: {
+    backgroundColor: {
+      default: color.surfaceRaised,
+      ":hover": { default: null, [media.hover]: color.surfaceHover },
+      ":active": color.surfaceHover,
+    },
+  },
+});
+```
+
+| Constant              | Media query                          | Use                                          |
+| --------------------- | ------------------------------------ | -------------------------------------------- |
+| `media.hover`         | `(hover: hover) and (pointer: fine)` | Every hover style: a mouse or trackpad       |
+| `media.coarse`        | `(pointer: coarse)`                  | A finger is the main pointer: larger targets |
+| `media.reducedMotion` | `(prefers-reduced-motion: reduce)`   | Shorter or no motion                         |
+
+The lint rule [`ivy/hover-behind-media`](/config/hover-behind-media) rejects
+a StyleX `:hover` that is not behind `media.hover`.
+
+## Targets reach 44px
+
+Under a coarse pointer every control is 44px tall, whatever its `size`: the
+`size.control*` tokens all become 44px there, so an app's own controls built
+on them grow too. Table rows keep their height. Text fields set their text at
+16px under a finger, so iOS does not zoom into a field when it takes focus.
+[Spacing and sizes](/foundations/spacing#control-and-row-heights) lists the
+heights.
+
+## The document's defaults
+
+`@dxnter/ui/base.css`, imported once after the tokens, sets how the page
+behaves under a finger. It sits in its own cascade layer, so any rule of the
+app's wins over it.
+
+- No gray tap flash: every control draws its own press.
+- `touch-action: manipulation` on links, buttons, fields and elements with a
+  button, link or tab role, so a tap answers at once instead of waiting to
+  see whether it is a double tap.
+- Interface text does not select. A held finger on a label raises no
+  selection handles or Copy menu. Fields, editable regions, `pre` and `code`
+  still select; a value people copy gets a copy button or
+  `user-select: text`.
+- Images do not drag out as a ghost copy, and under a finger a held link or
+  image raises no preview or menu of its own: a long press is the app's to
+  answer.
+- Type keeps its size when the phone turns on its side.
+- The canvas color is painted before any script runs, so the area a bounce
+  opens is never a flash of white on a dark theme.
+
+## Long press
+
+Holding a card, a row or a tile for half a second opens its actions, as a
+right click does on a desktop. `ContextMenu` puts a menu on whatever it
+wraps: it opens on a long press, a right click and the keyboard's menu key,
+and beside a `trigger` button for a mouse and the keyboard. Where the device
+can vibrate, a short buzz marks the moment; iPhones have no web vibration
+and stay silent.
+
+```tsx
+import { ContextMenu, IconButton, MenuItem } from "@dxnter/ui";
+import { iconEllipsis } from "@dxnter/ui/icons";
+
+<ContextMenu
+  trigger={<IconButton icon={iconEllipsis} label="Actions for order #1042" />}
+  items={
+    <>
+      <MenuItem onClick={share}>Share</MenuItem>
+      <MenuItem onClick={archive}>Archive</MenuItem>
+    </>
+  }
+>
+  <OrderCard order={order} />
+</ContextMenu>;
+```
+
+The details took several fixes to get right, and `ContextMenu` and
+`useLongPress` hold them: a press is touch only by default, moving 10px, a
+second finger or a scroll cancels it, and the click the lifting finger makes
+is swallowed so it neither opens the card that was held nor chooses an item
+in the menu that just opened. Use `useLongPress` for a long press with its
+own answer, never a bare `contextmenu` listener or a timer.
+
+## Phone navigation
+
+On a phone, `AppShell` with `phoneNav="tabs"` draws its navigation as a tab
+bar: a glass capsule floating above the home indicator, padded by the
+safe-area insets. One item may be marked `apart` and sits beside the capsule
+as a round button, usually Search. Holding a tab or sliding along the bar
+raises a lens that follows the finger and opens the tab it is released over.
+Tapping the tab already open scrolls its page to the top.
+
+## Moving between pages
+
+Ivy has no router, so it gives the app `startNavigation(direction, update)`.
+A `push` slides the new page in from the trailing edge while the page beneath
+drifts back and dims; a `pop` reverses it. It runs on the View Transitions
+API, mirrors in right-to-left text, and changes the page at once under
+reduced motion.
+
+```ts
+import { startNavigation } from "@dxnter/ui";
+
+startNavigation("push", () => navigate(`/orders/1042`));
+
+addEventListener("popstate", (event) => {
+  void startNavigation("pop", () => render(location.pathname), { event });
+});
+```
+
+Passing the `popstate` event lets a step the browser has already drawn, as
+Safari's swipe back from the edge does, change at once instead of sliding a
+second time. A slide cannot keep the tap that started it, so a page that
+must focus a field to raise the keyboard, or start media with sound, passes
+`immediate` and changes without a slide. A page pushed over the shell
+renders in `StackPage`, which makes it the document's own scroller, so the
+status bar tap, the collapsing toolbar and the bounce all work on it.
+
+## The installed app
+
+Installed to the home screen, the app does not pinch or double-tap zoom and
+nothing pans it sideways; a browser tab keeps zoom for the people who need
+it. `AppShell` keeps the `theme-color` meta on the canvas color, so the
+status bar follows the theme. `isInstalledApp()` and `useInstalledApp()` say
+whether the app runs from the home screen.
+
+## What the app does itself
+
+Ivy cannot set these from a component:
+
+- A viewport that reaches the screen's edges:
+  `<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">`.
+- On iOS, `<meta name="apple-mobile-web-app-capable" content="yes">` and
+  `<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">`,
+  so the page draws under the status bar.
+- A `<meta name="theme-color">` without a `media` attribute for Ivy to
+  write, and a web app manifest.
+- Its routing: wrap each page change in `startNavigation`, pass the
+  `popstate` event on a step back, and render a pushed page in `StackPage`.
+- `await whenScreenReady()` before the first render, so the first frame of
+  the installed app already has the status bar's inset.
+- A copy button, or `user-select: text`, on anything people copy.

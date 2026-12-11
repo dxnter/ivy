@@ -1,0 +1,63 @@
+---
+title: ivy/ampersand
+description: A standalone & in visible text, an accessible name or a label, where "and" belongs.
+---
+
+Screen readers read `&` inconsistently, as "and", "ampersand" or nothing,
+and a label that is spoken should say what it shows. The rule flags an `&`
+standing as a word, or the entity `&amp;` standing as one, in JSX text, in a
+spoken attribute (`alt`, `aria-label`, `aria-description`,
+`aria-placeholder`, `aria-roledescription`, `aria-valuetext`, `description`,
+`label`, `placeholder` or `title`), and in an object's `label`, `title`,
+`description` or `placeholder`. `oxlint --fix` writes "and" in its place.
+
+```tsx
+// Flagged
+const node = <p>Metrics & logs</p>;
+const node = <button aria-label="Save & close" />;
+const item = { label: "Tips & tricks" };
+const node = <p title={`Rock & roll`} />;
+
+// Fixed by oxlint --fix
+const node = <p>Metrics and logs</p>;
+const node = <button aria-label="Save and close" />;
+const item = { label: "Tips and tricks" };
+const node = <p title={`Rock and roll`} />;
+
+// Fine
+const node = <p>Q&A</p>;
+const query = "a=1 & b=2";
+const node = <a href="?a=1&b=2">Link</a>;
+```
+
+An `&` inside a word, as in "Q&A", is part of the word and is left alone. A
+string that is not visible text or a label, such as a query, is not read.
+
+The rule takes no options.
+
+## What it does not catch
+
+- A string passed to JSX as an expression, as in `<p>{"Tips & tricks"}</p>`,
+  or held in a variable before it is rendered.
+- An attribute or property outside the lists above, such as a component's
+  own `heading` prop.
+
+## Suppressing it
+
+Mark a deliberate exception on the line before it, with the reason after
+`--`. Over an attribute, the comment sits above the attribute, where Oxlint
+reports the finding:
+
+```tsx
+<img
+  src="/northwind.svg"
+  // oxlint-disable-next-line ivy/ampersand -- the company's registered name is written with "&"
+  alt="Northwind & Co"
+/>
+```
+
+## Presets
+
+`recommended` turns the rule on as an error. `base` leaves it off; a React
+app not on `@dxnter/ui` can turn it on alone, as
+[An interface without Ivy](/config#an-interface-without-ivy) shows.

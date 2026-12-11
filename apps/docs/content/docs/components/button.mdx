@@ -3,49 +3,223 @@ title: Button
 description: An action, or with href a link drawn as a button.
 ---
 
-import { Button } from "@dxnter/ui";
-import { iconDownload } from "@dxnter/ui/icons";
+import { Button, IconButton, Tooltip } from "@dxnter/ui";
+import {
+  iconDownload,
+  iconLogOut,
+  iconPencil,
+  iconPlay,
+  iconPlus,
+  iconTrash2,
+} from "@dxnter/ui/icons";
 
 <Example>
-  <Button variant="primary">Save changes</Button>
   <Button>Cancel</Button>
-  <Button variant="ghost">Skip</Button>
-  <Button variant="danger">Delete project</Button>
+  <Button variant="primary">Save changes</Button>
 </Example>
 
 ```tsx
 import { Button } from "@dxnter/ui";
 
-<Button variant="primary">Save changes</Button>;
+<Button>Cancel</Button>
+<Button variant="primary">Save changes</Button>
 ```
+
+A button acts in place: it saves, opens a dialog, starts an upload. Text
+that takes the reader to another page is a [Link](/components/link); a
+button with `href` is for the rare link that must carry a button's weight,
+such as the main call to action on an empty page. Several actions on one
+thing go behind a [Menu](/components/menu).
 
 ## Variants
 
-Use `primary` for the one main action in a view and `secondary`, the default,
-for the rest. `ghost` is a quiet action beside others, and `danger` is
-destructive.
+<Example>
+  <Button variant="primary">Publish</Button>
+  <Button variant="secondary">Preview</Button>
+  <Button variant="ghost">Skip</Button>
+  <Button variant="danger">Delete project</Button>
+  <Button variant="danger-subtle" icon={iconLogOut}>
+    Sign out
+  </Button>
+</Example>
+
+```tsx
+<Button variant="primary">Publish</Button>
+<Button variant="secondary">Preview</Button>
+<Button variant="ghost">Skip</Button>
+<Button variant="danger">Delete project</Button>
+<Button variant="danger-subtle" icon={iconLogOut}>
+  Sign out
+</Button>
+```
+
+`primary` is the one main action in a view; a second primary button means
+neither is. `secondary`, the default, is every other action. `ghost` is a
+quiet action beside others, such as Skip or Cancel in a toolbar. `danger`
+destroys something or cannot be undone, and usually sits in the
+confirmation that asks first. `danger-subtle` is a destructive action that
+asks before it acts, such as Sign out in a sheet whose
+[AlertDialog](/components/alert-dialog) carries the solid `danger`.
+
+## Sizes
+
+<Example>
+  <Button size="sm">Small</Button>
+  <Button size="md">Medium</Button>
+  <Button size="lg">Large</Button>
+  <Button size="xl" variant="primary" icon={iconPlay}>
+    Play
+  </Button>
+</Example>
+
+```tsx
+<Button size="sm">Small</Button>
+<Button size="md">Medium</Button>
+<Button size="lg">Large</Button>
+<Button size="xl" variant="primary" icon={iconPlay}>
+  Play
+</Button>
+```
+
+`sm`, `md` (the default) and `lg` are 28, 32 and 36px tall, the same as the
+fields and selects they sit beside, and grow to 44px on a touch screen.
+`xl` is 48px on every screen, for media controls such as a play button over
+artwork.
+
+## Icon and shape
+
+<Example>
+  <Button icon={iconDownload}>Export</Button>
+  <Button variant="primary" icon={iconPlus} round>
+    New project
+  </Button>
+</Example>
+
+```tsx
+<Button icon={iconDownload}>Export</Button>
+<Button variant="primary" icon={iconPlus} round>
+  New project
+</Button>
+```
+
+`icon` puts an icon before the label: one from `@dxnter/ui/icons`, one made
+with `defineIcon`, or an element. It is drawn at 14px on a small button,
+20px on an extra-large one and 16px otherwise. `round` gives the button
+fully rounded ends.
+
+## Icon buttons
+
+<Example>
+  <Tooltip content="Rename">
+    <IconButton label="Rename" icon={iconPencil} />
+  </Tooltip>
+  <Tooltip content="Download">
+    <IconButton label="Download" variant="secondary" icon={iconDownload} />
+  </Tooltip>
+  <Tooltip content="New project">
+    <IconButton label="New project" variant="primary" icon={iconPlus} round />
+  </Tooltip>
+  <Tooltip content="Delete">
+    <IconButton label="Delete" variant="danger" icon={iconTrash2} />
+  </Tooltip>
+</Example>
+
+```tsx
+import { IconButton, Tooltip } from "@dxnter/ui";
+import { iconPencil } from "@dxnter/ui/icons";
+
+<Tooltip content="Rename">
+  <IconButton label="Rename" icon={iconPencil} />
+</Tooltip>;
+```
+
+An `IconButton` is a square button holding one icon, or a circle with
+`round`. It has no visible text, so `label` is required and becomes its
+accessible name. It defaults to `ghost`, since icon buttons usually sit in
+toolbars and rows, and takes every other variant and size a `Button` does.
+Wrap it in a [Tooltip](/components/tooltip) when the icon alone may not say
+what it does.
+
+## As a link
+
+<Example>
+  <Button href="#reports" variant="primary">
+    Open reports
+  </Button>
+  <Button href="#reports" disabled>
+    Open reports
+  </Button>
+</Example>
+
+```tsx
+<Button href="/reports" variant="primary">
+  Open reports
+</Button>
+```
+
+With `href`, the button is an `<a>` drawn as a button, and an `IconButton`
+takes `href` the same way. Inside a [LinkProvider](/components/link) it
+navigates through the app's router without reloading. `renderLink` draws
+this one link with a different component, in place of the provider's:
+
+```tsx
+import { Link as RouterLink } from "react-router";
+
+<Button
+  href="/reports"
+  renderLink={({ href = "", ...props }) => <RouterLink to={href} {...props} />}
+>
+  Open reports
+</Button>;
+```
+
+A disabled link loses its `href`, so it cannot be followed or focused, and
+is announced as a disabled link.
 
 ## States
 
 <Example>
-  <Button loading>Saving</Button>
-  <Button disabled>Unavailable</Button>
-  <Button icon={iconDownload}>Export</Button>
+  <Button variant="primary" loading>
+    Saving
+  </Button>
+  <Button loading>Exporting</Button>
+  <Button variant="primary" disabled>
+    Publish
+  </Button>
+  <Button disabled>Preview</Button>
+  <Button variant="ghost" disabled>
+    Skip
+  </Button>
+  <IconButton label="Download" icon={iconDownload} disabled />
 </Example>
 
-`loading` shows a spinner and blocks activation, keeping focus on the button
-and its width unchanged. `disabled` blocks activation and leaves the tab
-order.
-
-## As a link
-
-With `href`, the button is an `<a>`. Inside a `LinkProvider` it navigates
-through the app's router without reloading.
-
 ```tsx
-<Button href="/reports">Open reports</Button>
+<Button variant="primary" loading>
+  Saving
+</Button>
+<Button variant="primary" disabled>
+  Publish
+</Button>
 ```
+
+`loading` shows a spinner in place of the label and blocks activation. The
+button keeps its width and stays focused, so a person who pressed it with
+the keyboard does not lose their place. `disabled` blocks activation and
+takes the button out of the tab order. Hover and press tints apply only
+while the button can be activated.
+
+## Accessibility
+
+- A loading button stays in the tab order and reports `aria-busy`.
+- An `IconButton`'s `label` is its `aria-label`. Name the action, "Delete",
+  not the icon, "Trash can".
+- A disabled link keeps `role="link"` with `aria-disabled`, so it is still
+  announced as a link.
 
 ## Props
 
 <Props name="ButtonProps" />
+
+### IconButton
+
+<Props name="IconButtonProps" />

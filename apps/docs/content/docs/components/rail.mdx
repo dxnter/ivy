@@ -1,0 +1,182 @@
+---
+title: Rail
+description: A row of items that scrolls sideways, such as posters, cards or tiles.
+---
+
+import { Card, CardHeader, Image, Rail, Skeleton } from "@dxnter/ui";
+import { iconImage } from "@dxnter/ui/icons";
+
+export const walks = [
+  { id: "harbor", name: "Harbor Lights", length: "4.2 km" },
+  { id: "cedar", name: "Cedar Hollow", length: "6.8 km" },
+  { id: "glass", name: "Glass Lake", length: "3.1 km" },
+  { id: "northgate", name: "Northgate Steps", length: "1.4 km" },
+  { id: "saltmarsh", name: "Saltmarsh Walk", length: "5.5 km" },
+  { id: "quarry", name: "Quarry Ridge", length: "9.0 km" },
+  { id: "willow", name: "Willow Ferry", length: "2.7 km" },
+  { id: "copper", name: "Copper Dunes", length: "7.3 km" },
+];
+
+export const caption = {
+  display: "block",
+  marginTop: 8,
+  fontSize: "var(--ivy-text-small-size)",
+  lineHeight: "var(--ivy-text-small-leading)",
+  color: "var(--ivy-text-primary)",
+};
+
+export const meta = {
+  display: "block",
+  fontSize: "var(--ivy-text-caption-size)",
+  lineHeight: "var(--ivy-text-caption-leading)",
+  color: "var(--ivy-text-muted)",
+};
+
+export function Poster({ walk }) {
+  return (
+    <div style={{ width: 140 }}>
+      <Image
+        src={null}
+        alt=""
+        aspectRatio="2 / 3"
+        radius="card"
+        fallback={iconImage}
+      />
+      <span style={caption}>{walk.name}</span>
+      <span style={meta}>{walk.length}</span>
+    </div>
+  );
+}
+
+<Example layout="fill">
+  <Rail label="Recently added" controlOffset={22}>
+    {walks.map((walk) => (
+      <Poster key={walk.id} walk={walk} />
+    ))}
+  </Rail>
+</Example>
+
+```tsx
+import { Rail } from "@dxnter/ui";
+
+<Rail label="Recently added" controlOffset={22}>
+  {walks.map((walk) => (
+    <Poster key={walk.id} walk={walk} />
+  ))}
+</Rail>;
+```
+
+A rail is a shelf: a row of artwork or cards that a person browses by
+swiping, where only some fit at once. Size the items so part of the next
+one shows at the edge; that cut is what says the row scrolls. Records a
+person compares or acts on read better as a [List](/components/list) or a
+grid of [Cards](/components/card), where every item shows.
+
+## Moving through it
+
+Each child is one item, in a list item of its own, snapped to the start.
+On touch the row is swiped with the browser's own momentum and snapping, and
+a vertical swipe still scrolls the page. A mouse drags the row and lets go
+onto the nearest item, and the release is not a click. With a fine pointer,
+previous and next buttons appear at the ends that have more to show; each
+turns a page without cutting an item at the start. A keyboard user tabs
+through the items, and each scrolls into view as it takes focus.
+
+`controlOffset` raises the buttons from the middle by that many pixels, to
+center them on artwork with a caption below it, as in the example above.
+`controls={false}` leaves them out. `snap={false}` lets the row stop
+anywhere.
+
+## Gap
+
+`gap` is the space between items: `sm` 8px, `md` 12px, the default, or `lg`
+16px.
+
+<Example layout="fill">
+  <Rail label="Continue walking" gap="lg">
+    {walks.slice(0, 5).map((walk) => (
+      <div key={walk.id} style={{ width: 240 }}>
+        <Card>
+          <CardHeader
+            title={walk.name}
+            description={`${walk.length} · Started May 2, 2026`}
+          />
+        </Card>
+      </div>
+    ))}
+  </Rail>
+</Example>
+
+```tsx
+<Rail label="Continue walking" gap="lg">
+  {walks.map((walk) => (
+    <WalkCard key={walk.id} walk={walk} />
+  ))}
+</Rail>
+```
+
+## Bleed
+
+`bleed` reaches the row past its container on both sides, usually by the
+page's gutter, so the first item lines up with the content above while the
+row scrolls out to the screen's edge. It takes pixels or any CSS length.
+
+```tsx
+<Rail label="Nearby" bleed={24}>
+  …
+</Rail>
+```
+
+## States
+
+While the items load, render placeholders the size of the items and set
+`busy`: assistive technology waits for the items rather than reading the
+list. With few items the row does not scroll, and no buttons show.
+
+<Example layout="fill">
+  <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
+    <Rail label="Loading walks" busy controls={false}>
+      {[1, 2, 3, 4, 5, 6].map((key) => (
+        <div
+          key={key}
+          style={{
+            width: 140,
+            display: "flex",
+            flexDirection: "column",
+            gap: 8,
+          }}
+        >
+          <Skeleton aspectRatio="2 / 3" shape="card" />
+          <Skeleton width={96} height={12} />
+        </div>
+      ))}
+    </Rail>
+    <Rail label="Saved walks">
+      {walks.slice(0, 2).map((walk) => (
+        <Poster key={walk.id} walk={walk} />
+      ))}
+    </Rail>
+  </div>
+</Example>
+
+```tsx
+<Rail label="Loading walks" busy controls={false}>
+  {Array.from({ length: 6 }, (_, index) => (
+    <Skeleton key={index} width={140} aspectRatio="2 / 3" shape="card" />
+  ))}
+</Rail>
+```
+
+## Accessibility
+
+`label` names the list, and is required; the visible heading above the
+rail is usually the right words. The buttons are named after it, "Previous
+in Recently added" and "Next in Recently added", so a page of rails never
+has two controls with the same name. They stay out of the tab order, since
+keyboard users move item by item, but stay named for voice control. Pass
+`previousLabel` and `nextLabel` only when the default reads badly. Keep each
+item a link or a button of its own; the rail adds no selection.
+
+## Props
+
+<Props name="RailProps" />

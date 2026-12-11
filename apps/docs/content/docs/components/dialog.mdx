@@ -1,0 +1,308 @@
+---
+title: Dialog
+description: A window over the page for a short task.
+---
+
+import {
+  Button,
+  Dialog,
+  DialogClose,
+  Field,
+  Form,
+  Input,
+  Select,
+  Textarea,
+  useToast,
+} from "@dxnter/ui";
+import { useState } from "react";
+
+export function Rename() {
+  const [open, setOpen] = useState(false);
+  const toast = useToast();
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={setOpen}
+      trigger={<Button>Rename project</Button>}
+      title="Rename project"
+      description="The new name shows in every report and link."
+      size="sm"
+      footer={
+        <>
+          <DialogClose>
+            <Button>Cancel</Button>
+          </DialogClose>
+          <Button
+            variant="primary"
+            onClick={() => {
+              setOpen(false);
+              toast.add({ title: "Project renamed", tone: "success" });
+            }}
+          >
+            Save
+          </Button>
+        </>
+      }
+    >
+      <Field label="Name">
+        <Input defaultValue="Northwind launch" />
+      </Field>
+    </Dialog>
+  );
+}
+
+export function Sizes() {
+  return (
+    <>
+      {["sm", "md", "lg"].map((size) => (
+        <Dialog
+          key={size}
+          size={size}
+          trigger={<Button>{size}</Button>}
+          title={`A ${size} dialog`}
+          description="Small is 400px wide, medium 520px and large 720px."
+          footer={
+            <DialogClose>
+              <Button>Close</Button>
+            </DialogClose>
+          }
+        />
+      ))}
+    </>
+  );
+}
+
+export function Invite() {
+  return (
+    <Dialog
+      trigger={<Button variant="primary">Invite people</Button>}
+      title="Invite people"
+      description="They get an email with a link that expires in 7 days."
+      size="lg"
+      footer={
+        <>
+          <DialogClose>
+            <Button>Cancel</Button>
+          </DialogClose>
+          <Dialog
+            trigger={<Button variant="primary">Review invites</Button>}
+            title="Send 2 invites?"
+            size="sm"
+            footer={
+              <>
+                <DialogClose>
+                  <Button>Back</Button>
+                </DialogClose>
+                <DialogClose>
+                  <Button variant="primary">Send</Button>
+                </DialogClose>
+              </>
+            }
+          >
+            Ana Lima and Theo Park will join Northwind as viewers.
+          </Dialog>
+        </>
+      }
+    >
+      <Form>
+        <Field label="Emails" description="Separate addresses with commas.">
+          <Textarea placeholder="name@example.com" rows={3} />
+        </Field>
+        <Field label="Role">
+          <Select
+            items={[
+              { value: "viewer", label: "Viewer" },
+              { value: "editor", label: "Editor" },
+            ]}
+            defaultValue="viewer"
+          />
+        </Field>
+      </Form>
+    </Dialog>
+  );
+}
+
+export function Required() {
+  return (
+    <Dialog
+      trigger={<Button>Accept the terms</Button>}
+      title="Updated terms"
+      description="Read the changes before you continue."
+      dismissible={false}
+      closeButton={false}
+      footer={
+        <DialogClose>
+          <Button variant="primary">Accept</Button>
+        </DialogClose>
+      }
+    >
+      From March 1, 2026, invoices are sent on the first day of each month.
+    </Dialog>
+  );
+}
+
+<Example>
+  <Rename />
+</Example>
+
+```tsx
+import { Button, Dialog, DialogClose, Field, Input } from "@dxnter/ui";
+import { useState } from "react";
+
+const [open, setOpen] = useState(false);
+
+<Dialog
+  open={open}
+  onOpenChange={setOpen}
+  trigger={<Button>Rename project</Button>}
+  title="Rename project"
+  description="The new name shows in every report and link."
+  size="sm"
+  footer={
+    <>
+      <DialogClose>
+        <Button>Cancel</Button>
+      </DialogClose>
+      <Button variant="primary" onClick={save}>
+        Save
+      </Button>
+    </>
+  }
+>
+  <Field label="Name">
+    <Input defaultValue="Northwind launch" />
+  </Field>
+</Dialog>;
+```
+
+A dialog holds a short task the person chose to start, such as renaming a
+project or inviting someone, without leaving the page. Focus moves inside,
+the page behind turns inert, and closing returns focus to where it was. A
+question before a destructive action is an
+[AlertDialog](/components/alert-dialog); details or filters beside a list
+are a [Sheet](/components/sheet); a few fields anchored to a button are a
+[Popover](/components/popover). A task that needs scrolling or a second
+step belongs on its own page.
+
+## Title, description and footer
+
+`title` names the dialog and is required: a dialog without a name is
+announced as nothing. `description`, one or two sentences under the title,
+is read when the dialog opens. `children` is the body, such as a form.
+`footer` holds the buttons, Cancel first and the action last. Wrap a button
+in `DialogClose` to close the dialog when it is clicked; an action that
+must finish first, such as a save, closes it through `open` and
+`onOpenChange` instead, as the example does.
+
+## Sizes
+
+<Example>
+  <Sizes />
+</Example>
+
+```tsx
+<Dialog size="sm" … />
+<Dialog size="md" … />
+<Dialog size="lg" … />
+```
+
+`sm` is 400px wide, for a field or two; `md`, the default, is 520px; `lg`
+is 720px, for a longer form. Each stays 16px clear of the screen's edge.
+
+## A dialog over a dialog
+
+<Example>
+  <Invite />
+</Example>
+
+A dialog can open another, such as a review step before sending. The one
+behind steps back while the new one is open, and closing the new one
+returns to it.
+
+## Media
+
+`media` puts an image or video across the top, above the title, such as a
+picture of the record the dialog shows. An `<img>` or `<video>` is cropped
+to fill it, at `mediaRatio`, 16 / 9 by default. Give the image empty `alt`
+when the title already says what it shows. The close button sits over the
+media.
+
+```tsx
+<Dialog
+  trigger={<Button>Open album</Button>}
+  media={<img src="/albums/harbor.jpg" alt="" />}
+  title="Harbor at dusk"
+  description="Kept by Ana Lima · 3 photos"
+/>
+```
+
+## Closing
+
+A dialog closes on Escape, on its close button, and on a click outside.
+`dismissible={false}` keeps it open on a click outside, and
+`closeButton={false}` removes the button in the corner; Escape always
+closes. Take both away only when the dialog must be answered, and give it a
+button that answers it:
+
+<Example>
+  <Required />
+</Example>
+
+```tsx
+<Dialog
+  trigger={<Button>Accept the terms</Button>}
+  title="Updated terms"
+  description="Read the changes before you continue."
+  dismissible={false}
+  closeButton={false}
+  footer={
+    <DialogClose>
+      <Button variant="primary">Accept</Button>
+    </DialogClose>
+  }
+>
+  …
+</Dialog>
+```
+
+`onOpenChange` is called with the new state and why it changed, such as a
+press of Escape or a click outside.
+
+## On a phone
+
+On a screen under 640px wide the dialog comes up from the bottom as a
+[Sheet](/components/sheet), with a handle, and is dragged down to close, as
+a phone's own sheets are. Toasts raised while it is open keep clear of its
+footer, or of the whole sheet on a phone. An
+[AlertDialog](/components/alert-dialog) stays centered, because a
+confirmation should stop the person where they are.
+
+## In a container
+
+`container` opens the dialog inside an element and covers that element
+instead of the screen, as a video player's own dialog must to be seen in
+fullscreen. The element must be positioned. Popups opened inside the dialog
+render there too, and the page behind keeps scrolling, since `modal`
+defaults to `"trap-focus"` there.
+
+## Focus
+
+Focus starts on the first focusable element in the dialog. `initialFocus`
+moves it elsewhere, such as to the field the task is about, and
+`finalFocus` sends it somewhere other than the trigger on close.
+
+## Accessibility
+
+- The title names the dialog and the description describes it, both read
+  when it opens.
+- Tab and Shift+Tab stay inside the dialog while it is open.
+- The close button in the corner is named "Close".
+
+## Props
+
+<Props name="DialogProps" />
+
+### DialogClose
+
+`DialogClose` takes one element as `children`, usually a `Button`, and
+closes the dialog it is inside when that element is clicked.

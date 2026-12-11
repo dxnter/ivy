@@ -1,0 +1,47 @@
+---
+title: ivy/transition-all
+description: A transition or transitionProperty of all, where the animated properties belong.
+---
+
+A transition of `all` animates every property that changes, including ones
+added later or changed elsewhere: a theme switch fades every color, and a
+layout change slides what should snap. Naming the properties keeps motion to
+what was designed. The rule flags a `transition` or `transitionProperty`
+whose string or template value starts with `all`.
+
+```ts
+// Flagged
+const styles = { transition: "all 150ms" };
+const styles = { transitionProperty: "all" };
+const styles = { transition: `all ${duration}` };
+
+// Fine
+const styles = { transition: "opacity 150ms" };
+const styles = { transitionProperty: "background-color" };
+const styles = { all: "unset" };
+```
+
+The rule takes no options.
+
+## What it does not catch
+
+- `all` after the first entry of a list, as in `"opacity 150ms, all 300ms"`.
+- A value held in a variable or built in a template's first `${…}`, as in
+  ``{ transition: `${property} 150ms` }`` with `property` set to `"all"`.
+- A key written in kebab case, `"transition-property"`, or a transition in a
+  CSS file.
+
+## Suppressing it
+
+Mark a deliberate exception on the line before it, with the reason after
+`--`:
+
+```ts
+// oxlint-disable-next-line ivy/transition-all -- a third-party widget's root, whose properties are not ours to name
+```
+
+## Presets
+
+`recommended` turns the rule on as an error. `base` leaves it off; a React
+app not on `@dxnter/ui` can turn it on alone, as
+[An interface without Ivy](/config#an-interface-without-ivy) shows.

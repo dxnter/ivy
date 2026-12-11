@@ -1,0 +1,230 @@
+---
+title: EmptyState
+description: What stands in place of content that is not there, such as nothing yet, no results for a filter, or content that could not be loaded.
+---
+
+import { Button, EmptyState } from "@dxnter/ui";
+import {
+  iconCircleAlert,
+  iconFolderOpen,
+  iconInbox,
+  iconPlus,
+  iconSearchX,
+} from "@dxnter/ui/icons";
+import { useState } from "react";
+
+export function Retry() {
+  const [retrying, setRetrying] = useState(false);
+  return (
+    <EmptyState
+      tone="danger"
+      icon={iconCircleAlert}
+      titleAs="p"
+      title="Could not load activity"
+      description="The server did not answer. Your filters are kept."
+      actions={
+        <Button
+          size="sm"
+          variant="secondary"
+          loading={retrying}
+          onClick={() => {
+            setRetrying(true);
+            setTimeout(() => setRetrying(false), 1400);
+          }}
+        >
+          Try again
+        </Button>
+      }
+    />
+  );
+}
+
+<Example layout="fill">
+  <EmptyState
+    icon={iconFolderOpen}
+    titleAs="p"
+    title="No projects yet"
+    description="A project holds its tasks, files and the people who work on it."
+    actions={
+      <Button variant="primary" icon={iconPlus}>
+        Create a project
+      </Button>
+    }
+  />
+</Example>
+
+```tsx
+import { Button, EmptyState } from "@dxnter/ui";
+import { iconFolderOpen, iconPlus } from "@dxnter/ui/icons";
+
+<EmptyState
+  icon={iconFolderOpen}
+  title="No projects yet"
+  description="A project holds its tasks, files and the people who work on it."
+  actions={
+    <Button variant="primary" icon={iconPlus}>
+      Create a project
+    </Button>
+  }
+/>;
+```
+
+An empty state fills the space content would have: inside a page, a card, a
+list or a table cell. It draws no box of its own, so it takes the look of
+whatever holds it. It covers three cases with one anatomy, a mark, a title, a
+sentence and an action: nothing yet, nothing that matches, and content that
+could not be loaded.
+
+A message about content that is still on the screen is a
+[Callout](/components/callout). While content is loading, draw
+[Skeletons](/components/skeleton) in its shape instead.
+
+## Writing it
+
+`title` says what is missing in a few words: "No saved views yet", never "No
+data". `description` says why it is empty or what fills it, in a sentence or
+two. `actions` holds one or two buttons or links, the way to fill it or to
+try again, with one primary at most and only where the person can take it.
+
+## Tones
+
+`tone` colors the icon's tile. `neutral`, the default, is for nothing yet and
+no results. `danger` is for content that could not be loaded, with Try
+again as its action.
+
+<Example layout="fill">
+  <Retry />
+</Example>
+
+```tsx
+<EmptyState
+  tone="danger"
+  icon={iconCircleAlert}
+  title="Could not load activity"
+  description="The server did not answer. Your filters are kept."
+  actions={
+    <Button size="sm" variant="secondary" loading={retrying} onClick={retry}>
+      Try again
+    </Button>
+  }
+/>
+```
+
+Give a failure that replaces content that was there `role="alert"`, so it is
+read out.
+
+## Sizes
+
+`lg` is the whole page, `md`, the default, a card or a panel, and `sm` a
+table, a list or a small card. The icon is optional at every size; leave it
+out where space is short.
+
+<Example layout="fill">
+  <div style={{ display: "grid", gap: 24 }}>
+    <EmptyState
+      size="lg"
+      icon={iconInbox}
+      titleAs="p"
+      title="Your inbox is clear"
+      description="New requests land here."
+    />
+    <EmptyState
+      icon={iconInbox}
+      titleAs="p"
+      title="Your inbox is clear"
+      description="New requests land here."
+    />
+    <EmptyState
+      size="sm"
+      icon={iconInbox}
+      titleAs="p"
+      title="Your inbox is clear"
+      description="New requests land here."
+    />
+  </div>
+</Example>
+
+```tsx
+<EmptyState size="sm" icon={iconInbox} title="Your inbox is clear" />
+```
+
+## Alignment
+
+Centered by default. `align="start"` lines it up with the content around it,
+such as a section's heading: it takes no padding of its own, so its title
+starts where the heading does.
+
+<Example layout="fill">
+  <div>
+    <h3 style={{ margin: "0 0 8px" }}>Recent activity</h3>
+    <EmptyState
+      size="sm"
+      align="start"
+      titleAs="p"
+      title="Nothing in the last 30 days"
+      description="Activity on Northwind shows here once someone edits a task."
+    />
+  </div>
+</Example>
+
+```tsx
+<h3>Recent activity</h3>
+<EmptyState
+  size="sm"
+  align="start"
+  titleAs="p"
+  title="Nothing in the last 30 days"
+  description="Activity on Northwind shows here once someone edits a task."
+/>
+```
+
+## States
+
+<Example layout="fill">
+  <div style={{ display: "grid", gap: 24 }}>
+    <EmptyState
+      icon={iconFolderOpen}
+      titleAs="p"
+      title="No files yet"
+      description="Files added to an order appear here."
+    />
+    <EmptyState
+      icon={iconSearchX}
+      titleAs="p"
+      title="No orders match “#1042”"
+      description="Try another number, or clear the search."
+      actions={
+        <Button size="sm" variant="secondary">
+          Clear the search
+        </Button>
+      }
+    />
+    <EmptyState
+      tone="danger"
+      icon={iconCircleAlert}
+      titleAs="p"
+      title="Could not load orders"
+      description="The server did not answer."
+      actions={
+        <Button size="sm" variant="secondary">
+          Try again
+        </Button>
+      }
+    />
+  </div>
+</Example>
+
+An empty state is itself a state: nothing yet, no results and a failure, from
+top to bottom. A no-results state names what was searched for and offers to
+clear it.
+
+## Accessibility
+
+The title is an `h2` by default, so the empty state can be found by heading.
+Set `titleAs` to `h3` or `h4` to fit the page's outline, or to `p` inside a
+table cell or a list row, where a heading would break it. The icon is
+decorative.
+
+## Props
+
+<Props name="EmptyStateProps" />

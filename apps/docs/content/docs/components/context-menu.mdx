@@ -1,0 +1,219 @@
+---
+title: ContextMenu
+description: Opens a menu of actions for the content it wraps.
+---
+
+import {
+  Button,
+  Card,
+  CardBody,
+  CardHeader,
+  ContextMenu,
+  IconButton,
+  MenuItem,
+  MenuSeparator,
+  useToast,
+} from "@dxnter/ui";
+import {
+  iconBookmark,
+  iconEllipsis,
+  iconFileText,
+  iconPencil,
+  iconTrash2,
+} from "@dxnter/ui/icons";
+
+export function NoteActions() {
+  const toast = useToast();
+  return (
+    <>
+      <MenuItem
+        icon={iconPencil}
+        onClick={() => toast.add({ title: "Renaming Planting plan" })}
+      >
+        Rename
+      </MenuItem>
+      <MenuItem
+        icon={iconBookmark}
+        onClick={() => toast.add({ title: "Pinned Planting plan" })}
+      >
+        Pin
+      </MenuItem>
+      <MenuSeparator />
+      <MenuItem
+        icon={iconTrash2}
+        tone="danger"
+        onClick={() => toast.add({ title: "Deleted Planting plan" })}
+      >
+        Delete
+      </MenuItem>
+    </>
+  );
+}
+
+export function WithTrigger() {
+  const toast = useToast();
+  return (
+    <ContextMenu
+      items={<NoteActions />}
+      trigger={
+        <IconButton label="Actions for Planting plan" icon={iconEllipsis} />
+      }
+    >
+      <Button
+        variant="ghost"
+        icon={iconFileText}
+        onClick={() => toast.add({ title: "Opened Planting plan" })}
+      >
+        Planting plan
+      </Button>
+    </ContextMenu>
+  );
+}
+
+export function WithoutTrigger() {
+  return (
+    <ContextMenu items={<NoteActions />}>
+      <Card>
+        <CardHeader
+          title="Northwind kickoff"
+          description="Thursday, March 12, 2026"
+        />
+        <CardBody>
+          Right click this card, or hold it on a touch screen.
+        </CardBody>
+      </Card>
+    </ContextMenu>
+  );
+}
+
+<Example>
+  <WithTrigger />
+</Example>
+
+```tsx
+import { ContextMenu, IconButton, MenuItem, MenuSeparator } from "@dxnter/ui";
+import { iconEllipsis, iconPencil, iconTrash2 } from "@dxnter/ui/icons";
+
+<ContextMenu
+  trigger={<IconButton label="Actions for Planting plan" icon={iconEllipsis} />}
+  items={
+    <>
+      <MenuItem icon={iconPencil} onClick={rename}>
+        Rename
+      </MenuItem>
+      <MenuSeparator />
+      <MenuItem icon={iconTrash2} tone="danger" onClick={remove}>
+        Delete
+      </MenuItem>
+    </>
+  }
+>
+  <NoteTile note={note} />
+</ContextMenu>;
+```
+
+A context menu holds the actions for one thing on the screen, such as a
+card in a list, and opens three ways: holding the thing on a touch screen,
+right clicking it, or pressing its `trigger` button. The items are the same
+either way. Use it for anything in a list or grid that has its own actions;
+a toolbar's or a page's actions belong in a [Menu](/components/menu) behind
+a button.
+
+## Items
+
+`items` takes the same parts a [Menu](/components/menu) does: `MenuItem`,
+`MenuLinkItem`, `MenuCheckboxItem`, `MenuRadioGroup`, `MenuGroup`,
+`MenuSeparator` and `MenuSubmenu`. `children` is the content that is held or
+right clicked: a card, a row or a tile.
+
+## Trigger
+
+Give every context menu a `trigger`, usually an `IconButton` over the
+content. A long press and a right click are shortcuts that a mouse user may
+not try and a keyboard user cannot reach; the button is the way in for
+everyone. The menu opens beside the trigger after a press on it or a long
+press, and at the pointer after a right click, as a desktop's own context
+menu does.
+
+The trigger is drawn after the content, inside a wrapper that is
+`position: relative`, so it can be placed over the content with `xstyle`.
+The wrapper is a StyleX default marker, so the trigger can appear on hover:
+
+```tsx
+const s = stylex.create({
+  more: {
+    position: "absolute",
+    top: 8,
+    insetInlineEnd: 8,
+    opacity: { default: 0, [stylex.when.ancestor(":hover")]: 1 },
+  },
+});
+
+<ContextMenu
+  items={items}
+  trigger={<IconButton label="Actions" icon={iconEllipsis} xstyle={s.more} />}
+>
+  …
+</ContextMenu>;
+```
+
+Without a trigger, the menu opens beside the content, and only a long
+press, a right click or the keyboard's menu key reach it:
+
+<Example>
+  <WithoutTrigger />
+</Example>
+
+```tsx
+<ContextMenu items={items}>
+  <Card>
+    <CardHeader
+      title="Northwind kickoff"
+      description="Thursday, March 12, 2026"
+    />
+    <CardBody>Right click this card, or hold it on a touch screen.</CardBody>
+  </Card>
+</ContextMenu>
+```
+
+## Long press
+
+A long press on a touch screen opens the menu after `delay`, 500ms by
+default, and is canceled if the finger moves past 10px, a second finger
+lands, or the page scrolls. It vibrates briefly where the device can. The
+tap the finger leaves behind neither opens the content underneath nor lands
+on an item, and the menu opens with nothing highlighted. The next tap, on an
+item or anywhere else, works as usual. Decision 0017 records why it works
+this way.
+
+## Placement
+
+Beside the trigger or the content, the menu opens below and aligned to the
+end; `side` and `align` change that. After a right click it hangs from the
+pointer.
+
+## States
+
+`disabled` turns off the long press and the right click; the trigger still
+opens the menu. `open`,
+`defaultOpen` and `onOpenChange` control whether it is open.
+
+## Focus after closing
+
+Focus returns to the trigger, or to the content, when the menu closes. When
+an item removes the thing the menu is for, as deleting a card, `finalFocus`
+sends focus somewhere that remains: the list's heading, or the card that
+takes its place.
+
+## Accessibility
+
+- The trigger's `label` names the thing it acts on, "Actions for Planting
+  plan", so a list of triggers can be told apart.
+- The keyboard's menu key opens the menu while focus is inside the
+  content.
+- Items move with the arrow keys and Escape closes, as in a
+  [Menu](/components/menu).
+
+## Props
+
+<Props name="ContextMenuProps" />

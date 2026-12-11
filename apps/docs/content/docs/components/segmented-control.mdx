@@ -1,0 +1,241 @@
+---
+title: SegmentedControl
+description: A compact choice of one value from two to seven short options.
+---
+
+import { Button, Segment, SegmentedControl } from "@dxnter/ui";
+import { iconLayoutGrid, iconList, iconRows3 } from "@dxnter/ui/icons";
+import { useState } from "react";
+
+export const orders = {
+  week: "12 orders, $1,086.40",
+  month: "48 orders, $4,312.00",
+  year: "511 orders, $46,870.25",
+};
+
+export function Controlled() {
+  const [period, setPeriod] = useState("week");
+  return (
+    <div
+      style={{
+        display: "flex",
+        flexDirection: "column",
+        alignItems: "center",
+        gap: 12,
+      }}
+    >
+      <SegmentedControl label="Period" value={period} onValueChange={setPeriod}>
+        <Segment value="week">Week</Segment>
+        <Segment value="month">Month</Segment>
+        <Segment value="year">Year</Segment>
+      </SegmentedControl>
+      <span>{orders[period]}</span>
+    </div>
+  );
+}
+
+<Example>
+  <SegmentedControl label="View" defaultValue="list">
+    <Segment value="list" icon={iconList}>
+      List
+    </Segment>
+    <Segment value="grid" icon={iconLayoutGrid}>
+      Grid
+    </Segment>
+  </SegmentedControl>
+</Example>
+
+```tsx
+import { Segment, SegmentedControl } from "@dxnter/ui";
+import { iconLayoutGrid, iconList } from "@dxnter/ui/icons";
+
+<SegmentedControl label="View" defaultValue="list">
+  <Segment value="list" icon={iconList}>
+    List
+  </Segment>
+  <Segment value="grid" icon={iconLayoutGrid}>
+    Grid
+  </Segment>
+</SegmentedControl>;
+```
+
+A segmented control chooses a value that something else reads: a period for
+a chart, a kind of item for a list, a unit, a day. Every option is in view on
+a sunken track, with the chosen one raised. It holds two to seven options of
+a word or two; more options, or longer labels, want a
+[Select](/components/select). Options with descriptions, in a form, read
+better as a [RadioGroup](/components/radio-group).
+
+## Segmented control or segmented tabs
+
+[Tabs](/components/tabs) with `variant="segmented"` look the same and mean
+something else. Choose by the content, not the look (decision 0012):
+
+- The options change a value that something else reads, such as a list, a
+  chart or a setting: `SegmentedControl`. It is a radio group, and it joins a
+  form through `name`.
+- Each option shows its own panel of content: segmented `Tabs`. Each panel is
+  named by its tab.
+
+A tab list with no panels tells a screen reader that a panel follows when
+none does, which is why a filter is never a row of tabs.
+
+## Controlled
+
+Leave it uncontrolled with `defaultValue`, or hold the value with `value` and
+`onValueChange`:
+
+<Example>
+  <Controlled />
+</Example>
+
+```tsx
+const [period, setPeriod] = useState("week");
+
+<SegmentedControl label="Period" value={period} onValueChange={setPeriod}>
+  <Segment value="week">Week</Segment>
+  <Segment value="month">Month</Segment>
+  <Segment value="year">Year</Segment>
+</SegmentedControl>;
+```
+
+## Icons
+
+A `Segment` can show a 16px `icon` before its label, 14px on a small
+control. An option that shows only its icon has no children and must be
+named with `aria-label`.
+
+<Example>
+  <SegmentedControl label="Layout" defaultValue="grid">
+    <Segment value="grid" icon={iconLayoutGrid} aria-label="Grid" />
+    <Segment value="list" icon={iconList} aria-label="List" />
+    <Segment value="rows" icon={iconRows3} aria-label="Rows" />
+  </SegmentedControl>
+</Example>
+
+```tsx
+<SegmentedControl label="Layout" defaultValue="grid">
+  <Segment value="grid" icon={iconLayoutGrid} aria-label="Grid" />
+  <Segment value="list" icon={iconList} aria-label="List" />
+  <Segment value="rows" icon={iconRows3} aria-label="Rows" />
+</SegmentedControl>
+```
+
+## Stretch
+
+`stretch` fills the width it is given, the options sharing it equally, such
+as the days of a week across a phone. In a container that sizes to its
+content, each option is as wide as the widest label. Labels that do not fit
+end in an ellipsis. Stretch it when it is the only control in its row.
+
+<Example layout="stack">
+  <SegmentedControl label="Day" stretch defaultValue="wed">
+    <Segment value="mon">Mon</Segment>
+    <Segment value="tue">Tue</Segment>
+    <Segment value="wed">Wed</Segment>
+    <Segment value="thu">Thu</Segment>
+    <Segment value="fri">Fri</Segment>
+    <Segment value="sat">Sat</Segment>
+    <Segment value="sun">Sun</Segment>
+  </SegmentedControl>
+</Example>
+
+```tsx
+<SegmentedControl label="Day" stretch defaultValue="wed">
+  <Segment value="mon">Mon</Segment>…<Segment value="sun">Sun</Segment>
+</SegmentedControl>
+```
+
+## Sizes
+
+`sm`, `md` (the default) and `lg` are exactly as tall as a
+[Button](/components/button) or [Input](/components/input) of the same size,
+so the control lines up in a toolbar or filter bar.
+
+<Example layout="stack">
+  <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+    <SegmentedControl label="Period, small" size="sm" defaultValue="week">
+      <Segment value="day">Day</Segment>
+      <Segment value="week">Week</Segment>
+      <Segment value="month">Month</Segment>
+    </SegmentedControl>
+    <Button size="sm">Export</Button>
+  </div>
+  <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+    <SegmentedControl label="Period, medium" defaultValue="week">
+      <Segment value="day">Day</Segment>
+      <Segment value="week">Week</Segment>
+      <Segment value="month">Month</Segment>
+    </SegmentedControl>
+    <Button>Export</Button>
+  </div>
+  <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+    <SegmentedControl label="Period, large" size="lg" defaultValue="week">
+      <Segment value="day">Day</Segment>
+      <Segment value="week">Week</Segment>
+      <Segment value="month">Month</Segment>
+    </SegmentedControl>
+    <Button size="lg">Export</Button>
+  </div>
+</Example>
+
+```tsx
+<SegmentedControl label="Period" size="sm" defaultValue="week">
+  …
+</SegmentedControl>
+<Button size="sm">Export</Button>
+```
+
+## States
+
+<Example layout="stack">
+  <SegmentedControl label="Rating">
+    <Segment value="up">Liked</Segment>
+    <Segment value="down">Disliked</Segment>
+  </SegmentedControl>
+  <SegmentedControl label="Plan" defaultValue="month">
+    <Segment value="month">Monthly</Segment>
+    <Segment value="year">Yearly</Segment>
+    <Segment value="life" disabled>
+      Lifetime
+    </Segment>
+  </SegmentedControl>
+  <SegmentedControl label="Billing" defaultValue="year" disabled>
+    <Segment value="month">Monthly</Segment>
+    <Segment value="year">Yearly</Segment>
+  </SegmentedControl>
+</Example>
+
+With no `defaultValue` nothing is chosen until the person picks, and from
+then on one option always is. A `Segment` with `disabled` dims and cannot be
+chosen. `disabled` on the control dims every option and the thumb. There is
+no invalid or read-only state: a choice that can be wrong, or that the
+person cannot change, belongs in a [RadioGroup](/components/radio-group) or
+a [Select](/components/select).
+
+## In a form
+
+With `name`, the chosen value is submitted under that name.
+
+```tsx
+<SegmentedControl label="Unit" name="unit" defaultValue="kg">
+  <Segment value="kg">kg</Segment>
+  <Segment value="lb">lb</Segment>
+</SegmentedControl>
+```
+
+## Accessibility
+
+`label` names the group for assistive technology and is required, since the
+control has no visible label of its own. It is a radio group: Tab reaches the
+chosen option, the arrow keys move the choice, and each option is announced
+as a radio button. The thumb slides between options, and moves without
+animation when the reader asks for reduced motion. On a touch screen the whole 44px control answers a tap.
+
+## Props
+
+<Props name="SegmentedControlProps" />
+
+### Segment
+
+<Props name="SegmentProps" />

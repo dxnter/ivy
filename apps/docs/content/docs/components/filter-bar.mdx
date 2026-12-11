@@ -1,0 +1,392 @@
+---
+title: FilterBar
+description: Search, filters and sort above a list or table, with a line saying how many records are left.
+---
+
+import {
+  Badge,
+  Button,
+  EmptyState,
+  FilterBar,
+  List,
+  ListRow,
+  filtersFromSearchParams,
+  filtersToSearchParams,
+  matchesFilters,
+  useFilterState,
+} from "@dxnter/ui";
+import {
+  iconCircleDot,
+  iconFileText,
+  iconFlag,
+  iconPlus,
+  iconSearchX,
+  iconUser,
+} from "@dxnter/ui/icons";
+
+export const tasks = [
+  {
+    id: "NW-101",
+    title: "Draft the spring catalog",
+    status: "doing",
+    priority: "high",
+    assignee: "Ana Lima",
+  },
+  {
+    id: "NW-102",
+    title: "Order seed trays",
+    status: "todo",
+    priority: "medium",
+    assignee: "Theo Park",
+  },
+  {
+    id: "NW-103",
+    title: "Fix the invoice footer",
+    status: "review",
+    priority: "urgent",
+    assignee: "Ana Lima",
+  },
+  {
+    id: "NW-104",
+    title: "Photograph the north beds",
+    status: "done",
+    priority: "low",
+    assignee: "Iris Moreno",
+  },
+  {
+    id: "NW-105",
+    title: "Plan the June open day",
+    status: "todo",
+    priority: "high",
+    assignee: "Theo Park",
+  },
+  {
+    id: "NW-106",
+    title: "Update the supplier list",
+    status: "doing",
+    priority: "low",
+    assignee: "Iris Moreno",
+  },
+  {
+    id: "NW-107",
+    title: "Reply to order #1042",
+    status: "todo",
+    priority: "urgent",
+    assignee: "Ana Lima",
+  },
+  {
+    id: "NW-108",
+    title: "Archive last year’s invoices",
+    status: "done",
+    priority: "medium",
+    assignee: "Theo Park",
+  },
+];
+
+export const fields = [
+  {
+    id: "status",
+    label: "Status",
+    icon: iconCircleDot,
+    options: [
+      { value: "todo", label: "To do" },
+      { value: "doing", label: "In progress" },
+      { value: "review", label: "In review" },
+      { value: "done", label: "Done" },
+    ],
+  },
+  {
+    id: "priority",
+    label: "Priority",
+    icon: iconFlag,
+    options: [
+      { value: "urgent", label: "Urgent" },
+      { value: "high", label: "High" },
+      { value: "medium", label: "Medium" },
+      { value: "low", label: "Low" },
+    ],
+  },
+  {
+    id: "assignee",
+    label: "Assignee",
+    icon: iconUser,
+    options: [
+      { value: "Ana Lima", label: "Ana Lima" },
+      { value: "Theo Park", label: "Theo Park" },
+      { value: "Iris Moreno", label: "Iris Moreno" },
+    ],
+  },
+  { id: "title", label: "Title", icon: iconFileText, type: "text" },
+];
+
+export const readers = {
+  status: (task) => task.status,
+  priority: (task) => task.priority,
+  assignee: (task) => task.assignee,
+  title: (task) => task.title,
+  search: (task) => `${task.id} ${task.title} ${task.assignee}`,
+};
+
+export const sortOptions = [
+  { value: "title", label: "Title" },
+  { value: "priority", label: "Priority" },
+];
+
+export const start = filtersFromSearchParams(
+  "f=status.is:todo,doing,review",
+  fields,
+);
+
+export function Tasks() {
+  const filters = useFilterState({ defaultValue: start });
+  const { state } = filters;
+  const rows = tasks.filter((task) => matchesFilters(task, state, readers));
+  const link = filtersToSearchParams(state).toString();
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+      <FilterBar
+        fields={fields}
+        value={state}
+        onValueChange={filters.setState}
+        searchLabel="Search tasks"
+        sortOptions={sortOptions}
+        resultCount={rows.length}
+        totalCount={tasks.length}
+        actions={
+          <Button size="sm" icon={iconPlus}>
+            New task
+          </Button>
+        }
+      />
+      <code style={{ overflowWrap: "anywhere" }}>
+        ?{link === "" ? "" : decodeURIComponent(link)}
+      </code>
+      {rows.length > 0 ? (
+        <List aria-label="Tasks">
+          {rows.map((task) => (
+            <ListRow
+              key={task.id}
+              title={task.title}
+              description={`${task.id} · ${task.assignee}`}
+              meta={
+                <Badge size="sm">
+                  {
+                    fields[1].options.find((o) => o.value === task.priority)
+                      ?.label
+                  }
+                </Badge>
+              }
+            />
+          ))}
+        </List>
+      ) : (
+        <EmptyState
+          size="sm"
+          icon={iconSearchX}
+          titleAs="p"
+          title="No tasks match"
+          description="Try fewer filters, or a shorter search."
+          actions={
+            <Button size="sm" variant="secondary" onClick={filters.clear}>
+              Clear filters
+            </Button>
+          }
+        />
+      )}
+    </div>
+  );
+}
+
+<Example layout="fill">
+  <Tasks />
+</Example>
+
+```tsx
+import {
+  FilterBar,
+  filtersFromSearchParams,
+  matchesFilters,
+  useFilterState,
+} from "@dxnter/ui";
+import type { FilterField } from "@dxnter/ui";
+
+const fields: Array<FilterField> = [
+  {
+    id: "status",
+    label: "Status",
+    icon: iconCircleDot,
+    options: [
+      { value: "todo", label: "To do" },
+      { value: "doing", label: "In progress" },
+      { value: "review", label: "In review" },
+      { value: "done", label: "Done" },
+    ],
+  },
+  { id: "title", label: "Title", icon: iconFileText, type: "text" },
+];
+
+const filters = useFilterState();
+const rows = tasks.filter((task) =>
+  matchesFilters(task, filters.state, {
+    status: (task) => task.status,
+    title: (task) => task.title,
+    search: (task) => `${task.id} ${task.title}`,
+  }),
+);
+
+<FilterBar
+  fields={fields}
+  value={filters.state}
+  onValueChange={filters.setState}
+  searchLabel="Search tasks"
+  sortOptions={[{ value: "title", label: "Title" }]}
+  resultCount={rows.length}
+  totalCount={tasks.length}
+/>;
+```
+
+A filter bar sits above a list or a table and narrows it: a search field, a
+Filter menu that adds filters, a Sort menu, one token per filter, and a
+status line with the count of records left. Each token is a field, how it
+applies and its values, all editable in place: the operator changes from its
+middle, the values from a searchable list, and a button removes it. On a
+phone the tokens fold into a Filters button that opens a sheet with every
+field, a Reset and a Show results.
+
+Use it when a list has more than one way to narrow it. A single choice among
+a few views is a [ChipGroup](/components/chips) or a
+[SegmentedControl](/components/segmented-control), and a search on its own is
+a [SearchField](/components/search-field). A [DataTable](/components/data-table)
+sorts by its column headers; keep the bar's Sort menu and the headers in step
+through the same state.
+
+## Fields
+
+Each `FilterField` is a field a record can be filtered by. An options field,
+the default, takes values from its `options`, and its operators are "is" and
+"is not". A text field, `type: "text"`, takes typed text, and its operators
+are "contains" and "does not contain". `operators` replaces either set.
+
+Checking an option in the Filter menu adds it to that field's token, or
+starts one; a text field adds a token with its input focused. Two values in
+one token match either. Filters on different fields all apply.
+
+## State
+
+The state is plain data, `{ query, filters, sort }`, so it can live in the
+URL, in storage or on a server. The bar holds it itself with `defaultValue`,
+or takes it with `value` and `onValueChange`. `useFilterState` holds it
+outside the bar, with moves on it for buttons of your own: `addFilter`,
+`updateFilter`, `removeFilter`, `setQuery`, `setSort` and `clear`, which
+clears the search and the filters and keeps the sort. `activeCount` is how
+many filters have a value.
+
+```ts
+import type { FilterState } from "@dxnter/ui";
+
+const state: FilterState = {
+  query: "invoice",
+  filters: [
+    { id: "a", field: "status", operator: "is-not", value: ["done"] },
+    { id: "b", field: "title", operator: "contains", value: "spring" },
+  ],
+  sort: { field: "priority", direction: "asc" },
+};
+```
+
+`emptyFilterState` is the state with no search and no filters, and
+`isFilterActive(filter)` says whether one filter has a value yet.
+
+## Matching records
+
+`matchesFilters(record, state, readers)` tests a record against the state,
+for a list held in the page. `readers` says how to read each field's value
+from a record, as a string or a list of strings, and `search` says what text
+the search looks in. A negative operator (`is-not`, `not-contains`) excludes
+what matches; any other includes it. A list too long to hold in the page is
+filtered on the server from the same state.
+
+## In the URL
+
+`filtersToSearchParams(state)` writes the state as URL parameters: `q` for
+the search, one `f` per filter as `field.operator:value,value`, and `sort` as
+`field.asc`. Given a `base`, it replaces only those keys. The example above
+writes its state under the bar as it changes.
+`filtersFromSearchParams(params, fields)` reads it back, keeping only fields,
+operators and values that exist, so an old or hand-edited link cannot break
+the page.
+
+```ts
+const state = filtersFromSearchParams(location.search, fields);
+navigate(`?${filtersToSearchParams(next, location.search)}`);
+```
+
+## Result count
+
+`resultCount` and `totalCount` write the status line, "3 of 8 results", which
+screen readers hear as it changes. `resultLabel` writes other words, such as
+"3 tasks". `actions` puts more controls at the end of the bar, such as a New
+button or a view switcher.
+
+## States
+
+<Example layout="fill">
+  <div style={{ display: "flex", flexDirection: "column", gap: 32 }}>
+    <FilterBar fields={fields} resultCount={8} totalCount={8} />
+    <FilterBar
+      fields={fields.slice(0, 3)}
+      noSearch
+      defaultValue={{
+        query: "",
+        filters: [
+          { id: "p", field: "priority", operator: "is-not", value: ["low"] },
+          { id: "a", field: "assignee", operator: "is", value: [] },
+        ],
+      }}
+    />
+    <FilterBar
+      fields={fields}
+      defaultValue={{
+        query: "zebra",
+        filters: [
+          { id: "t", field: "title", operator: "contains", value: "invoice" },
+        ],
+      }}
+      resultCount={0}
+      totalCount={8}
+    />
+  </div>
+</Example>
+
+With no filters, the bar is the search and its menus. A token with no value
+yet, such as an assignee not chosen, is drawn dashed and filters nothing.
+`noSearch` hides the search, for a list filtered by fields alone. When
+nothing is left, the status line says "0 of 8 results"; put an
+[EmptyState](/components/empty-state) where the list was, with a way to
+clear the filters, as the first example does.
+
+## Accessibility
+
+- `searchLabel` names the search field, "Search" by default; name it for what
+  it searches.
+- Each token is a group named for its field, "Status filter", holding its
+  operator button, its values and a remove button named "Remove Status
+  filter".
+- The status line is a live region, so a change in the count is heard, and
+  it describes the search field.
+
+## Props
+
+<Props name="FilterBarProps" />
+
+### FilterField
+
+<Props name="FilterField" />
+
+### FilterState
+
+<Props name="FilterState" />
+
+### Filter
+
+<Props name="Filter" />

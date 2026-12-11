@@ -1,0 +1,265 @@
+---
+title: Tabs
+description: Views of one place, one visible at a time.
+---
+
+import { Tab, TabList, TabPanel, Tabs } from "@dxnter/ui";
+import { iconClock, iconLayoutGrid, iconList } from "@dxnter/ui/icons";
+
+export const text = {
+  margin: 0,
+  paddingBlock: 16,
+  fontSize: "var(--ivy-text-small-size)",
+  lineHeight: "var(--ivy-text-small-leading)",
+  color: "var(--ivy-text-secondary)",
+};
+
+<Example layout="fill">
+  <Tabs defaultValue="active">
+    <TabList aria-label="Tasks">
+      <Tab value="active" count={8}>
+        Active
+      </Tab>
+      <Tab value="scheduled" count={3}>
+        Scheduled
+      </Tab>
+      <Tab value="archived">Archived</Tab>
+    </TabList>
+    <TabPanel value="active">
+      <p style={text}>Eight tasks are running or waiting.</p>
+    </TabPanel>
+    <TabPanel value="scheduled">
+      <p style={text}>Three tasks start later today.</p>
+    </TabPanel>
+    <TabPanel value="archived">
+      <p style={text}>Archived tasks keep their history for 90 days.</p>
+    </TabPanel>
+  </Tabs>
+</Example>
+
+```tsx
+import { Tab, TabList, TabPanel, Tabs } from "@dxnter/ui";
+
+<Tabs defaultValue="active">
+  <TabList aria-label="Tasks">
+    <Tab value="active" count={8}>
+      Active
+    </Tab>
+    <Tab value="scheduled" count={3}>
+      Scheduled
+    </Tab>
+    <Tab value="archived">Archived</Tab>
+  </TabList>
+  <TabPanel value="active">Eight tasks are running or waiting.</TabPanel>
+  <TabPanel value="scheduled">Three tasks start later today.</TabPanel>
+  <TabPanel value="archived">
+    Archived tasks keep their history for 90 days.
+  </TabPanel>
+</Tabs>;
+```
+
+Tabs switch between views of the same thing: the overview and activity of
+one project, or the list and board of one set of tasks. Each tab has a panel.
+Going somewhere else is navigation, made of links, as in an
+[AppShell](/components/app-shell). Choosing a value that something else
+reads, such as a filter or a period, with no panel of its own, is a
+[SegmentedControl](/components/segmented-control) (decision 0012). Keep the
+order stable: tabs do not reorder or disappear because of what they hold.
+
+## Variants
+
+`variant="underline"`, the default, switches between views of a page or a
+card, with an accent line under the open tab. `variant="segmented"` is a
+compact switch between a few views, such as list and grid, on the same
+sunken track and raised thumb as a SegmentedControl. In both, the indicator
+slides to the tab chosen.
+
+<Example layout="fill">
+  <Tabs variant="segmented" defaultValue="list">
+    <TabList aria-label="Layout">
+      <Tab value="list" icon={iconList}>
+        List
+      </Tab>
+      <Tab value="grid" icon={iconLayoutGrid}>
+        Grid
+      </Tab>
+    </TabList>
+    <TabPanel value="list">
+      <p style={text}>Tasks as rows, newest first.</p>
+    </TabPanel>
+    <TabPanel value="grid">
+      <p style={text}>Tasks as cards, grouped by owner.</p>
+    </TabPanel>
+  </Tabs>
+</Example>
+
+```tsx
+<Tabs variant="segmented" defaultValue="list">
+  <TabList aria-label="Layout">
+    <Tab value="list" icon={iconList}>
+      List
+    </Tab>
+    <Tab value="grid" icon={iconLayoutGrid}>
+      Grid
+    </Tab>
+  </TabList>
+  <TabPanel value="list">…</TabPanel>
+  <TabPanel value="grid">…</TabPanel>
+</Tabs>
+```
+
+The two look alike but mean different things to a screen reader. A tab list
+announces "tab, 1 of 2" and leads to a panel; a row of options with no panel
+is a radio group, which is what a SegmentedControl is.
+
+## Sizes and stretch
+
+`size` is `md`, the default, or `sm`. Underline tabs are 40px and 32px tall,
+and 44px under a coarse pointer; segmented tabs match the height of the
+controls beside them. `stretch` shares the list's width equally among the
+tabs, each at least as wide as the widest label.
+
+<Example layout="fill">
+  <Tabs variant="segmented" size="sm" stretch defaultValue="day">
+    <TabList aria-label="Range">
+      <Tab value="day">Day</Tab>
+      <Tab value="week">Week</Tab>
+      <Tab value="month">Month</Tab>
+    </TabList>
+    <TabPanel value="day">
+      <p style={text}>Today, by hour.</p>
+    </TabPanel>
+    <TabPanel value="week">
+      <p style={text}>This week, by day.</p>
+    </TabPanel>
+    <TabPanel value="month">
+      <p style={text}>This month, by week.</p>
+    </TabPanel>
+  </Tabs>
+</Example>
+
+```tsx
+<Tabs variant="segmented" size="sm" stretch defaultValue="day">
+  …
+</Tabs>
+```
+
+## Icons and counts
+
+A `Tab` takes a 16px `icon` before its label and a `count` after it, drawn
+as a small badge: how many items the view holds.
+
+<Example layout="fill">
+  <Tabs size="sm" defaultValue="overview">
+    <TabList aria-label="Project">
+      <Tab value="overview" icon={iconLayoutGrid}>
+        Overview
+      </Tab>
+      <Tab value="activity" icon={iconClock} count={12}>
+        Activity
+      </Tab>
+    </TabList>
+    <TabPanel value="overview">
+      <p style={text}>Tiles and charts for Northwind.</p>
+    </TabPanel>
+    <TabPanel value="activity">
+      <p style={text}>Twelve changes since May 1, 2026, newest first.</p>
+    </TabPanel>
+  </Tabs>
+</Example>
+
+## Vertical
+
+`orientation="vertical"` puts the list beside the panels, with the line on
+its start edge, for a settings page with several sections. The arrow keys
+then move up and down.
+
+<Example layout="fill">
+  <Tabs orientation="vertical" defaultValue="general">
+    <TabList aria-label="Settings">
+      <Tab value="general">General</Tab>
+      <Tab value="members">Members</Tab>
+      <Tab value="billing">Billing</Tab>
+    </TabList>
+    <TabPanel value="general">
+      <p style={text}>Name, mark and time zone.</p>
+    </TabPanel>
+    <TabPanel value="members">
+      <p style={text}>Who can see and change this project.</p>
+    </TabPanel>
+    <TabPanel value="billing">
+      <p style={text}>Plan and invoices.</p>
+    </TabPanel>
+  </Tabs>
+</Example>
+
+```tsx
+<Tabs orientation="vertical" defaultValue="general">
+  …
+</Tabs>
+```
+
+## States
+
+A tab is open, closed or `disabled`. A disabled tab is drawn in the disabled
+text color and cannot be opened. A list wider than its space scrolls
+sideways, with room kept for the focus ring.
+
+<Example layout="fill">
+  <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
+    <Tabs defaultValue="summary">
+      <TabList aria-label="Tasks by state">
+        <Tab value="summary">Open</Tab>
+        <Tab value="done">Done</Tab>
+        <Tab value="drafts" disabled>
+          Drafts
+        </Tab>
+      </TabList>
+    </Tabs>
+    <div style={{ maxWidth: 320 }}>
+      <Tabs defaultValue="summary">
+        <TabList aria-label="Reports">
+          <Tab value="summary">Summary</Tab>
+          <Tab value="revenue">Revenue</Tab>
+          <Tab value="costs">Costs</Tab>
+          <Tab value="margins">Margins</Tab>
+          <Tab value="forecast">Forecast</Tab>
+          <Tab value="exports">Exports</Tab>
+        </TabList>
+      </Tabs>
+    </div>
+  </div>
+</Example>
+
+```tsx
+<Tab value="drafts" disabled>
+  Drafts
+</Tab>
+```
+
+Panels that are not open unmount. Set `keepMounted` on a `TabPanel` to keep
+its content, such as a form's entries, while another tab is open.
+
+## Accessibility
+
+Name the list with `aria-label`, or `aria-labelledby` pointing at a visible
+heading. Tab moves focus into the list and then to the open panel; the arrow
+keys move between tabs, Home and End to the first and last. A focused tab
+opens on Enter or Space; set `activateOnFocus` on the `TabList` to open each
+tab as focus reaches it. Each panel is named by its tab.
+
+## Props
+
+<Props name="TabsProps" />
+
+### TabList
+
+<Props name="TabListProps" />
+
+### Tab
+
+<Props name="TabProps" />
+
+### TabPanel
+
+<Props name="TabPanelProps" />

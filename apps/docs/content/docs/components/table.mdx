@@ -1,0 +1,482 @@
+---
+title: Table
+description: A table in its own scrolling box, built from semantic parts.
+---
+
+import {
+  Badge,
+  Table,
+  TableBody,
+  TableCell,
+  TableFooter,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@dxnter/ui";
+import { useState } from "react";
+
+export const invoices = [
+  {
+    id: "INV-1042",
+    customer: "Ana Lima",
+    status: "Paid",
+    tone: "success",
+    due: "Mar 4, 2026",
+    amount: 86.4,
+  },
+  {
+    id: "INV-1043",
+    customer: "Theo Park",
+    status: "Due soon",
+    tone: "warning",
+    due: "Mar 12, 2026",
+    amount: 1240,
+  },
+  {
+    id: "INV-1044",
+    customer: "Northwind Supply",
+    status: "Draft",
+    tone: "neutral",
+    due: "Mar 20, 2026",
+    amount: 318.75,
+  },
+  {
+    id: "INV-1045",
+    customer: "Mara Quill",
+    status: "Overdue",
+    tone: "danger",
+    due: "Feb 26, 2026",
+    amount: 57.2,
+  },
+];
+
+export const money = new Intl.NumberFormat("en-US", {
+  style: "currency",
+  currency: "USD",
+});
+
+export function InvoiceRows({ selected = [] }) {
+  return invoices.map((invoice) => (
+    <TableRow key={invoice.id} selected={selected.includes(invoice.id)}>
+      <TableCell mono>{invoice.id}</TableCell>
+      <TableCell>{invoice.customer}</TableCell>
+      <TableCell>
+        <Badge size="sm" tone={invoice.tone}>
+          {invoice.status}
+        </Badge>
+      </TableCell>
+      <TableCell muted>{invoice.due}</TableCell>
+      <TableCell numeric>{money.format(invoice.amount)}</TableCell>
+    </TableRow>
+  ));
+}
+
+export function InvoiceHeader() {
+  return (
+    <TableHeader>
+      <TableRow>
+        <TableHead>Invoice</TableHead>
+        <TableHead>Customer</TableHead>
+        <TableHead>Status</TableHead>
+        <TableHead>Due</TableHead>
+        <TableHead numeric>Amount</TableHead>
+      </TableRow>
+    </TableHeader>
+  );
+}
+
+export function Sortable() {
+  const [sort, setSort] = useState({ key: "amount", direction: "descending" });
+  const toggle = (key) =>
+    setSort((current) => ({
+      key,
+      direction:
+        current.key === key && current.direction === "ascending"
+          ? "descending"
+          : "ascending",
+    }));
+  const rows = invoices.toSorted((a, b) => {
+    const order = sort.direction === "ascending" ? 1 : -1;
+    return sort.key === "amount"
+      ? order * (a.amount - b.amount)
+      : order * a.customer.localeCompare(b.customer);
+  });
+  const direction = (key) => (sort.key === key ? sort.direction : "none");
+  return (
+    <Table aria-label="Invoices">
+      <TableHeader>
+        <TableRow>
+          <TableHead>Invoice</TableHead>
+          <TableHead
+            sort={direction("customer")}
+            onSort={() => toggle("customer")}
+          >
+            Customer
+          </TableHead>
+          <TableHead
+            numeric
+            sort={direction("amount")}
+            onSort={() => toggle("amount")}
+          >
+            Amount
+          </TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {rows.map((invoice) => (
+          <TableRow key={invoice.id}>
+            <TableCell mono>{invoice.id}</TableCell>
+            <TableCell>{invoice.customer}</TableCell>
+            <TableCell numeric>{money.format(invoice.amount)}</TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
+  );
+}
+
+export const shipments = Array.from({ length: 14 }, (_, index) => ({
+  id: `SHP-${2201 + index}`,
+  carrier: ["Harbor Freight Lines", "Bluepine Express", "Tallow Post"][
+    index % 3
+  ],
+  origin: ["Port Vela", "Easton Ridge", "Millbrook"][index % 3],
+  destination: ["Cedar Point", "Lowmarsh", "Granite Falls", "Ashford Bay"][
+    index % 4
+  ],
+  weight: 120 + ((index * 37) % 400),
+  packages: 1 + ((index * 5) % 9),
+}));
+
+export function Shipments() {
+  return (
+    <Table
+      aria-label="Shipments"
+      maxHeight={260}
+      stickyHeader
+      stickyFirstColumn
+    >
+      <TableHeader>
+        <TableRow>
+          <TableHead>Shipment</TableHead>
+          <TableHead>Carrier</TableHead>
+          <TableHead>Origin</TableHead>
+          <TableHead>Destination</TableHead>
+          <TableHead numeric>Packages</TableHead>
+          <TableHead numeric>Weight (kg)</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {shipments.map((shipment) => (
+          <TableRow key={shipment.id}>
+            <TableCell mono>{shipment.id}</TableCell>
+            <TableCell>{shipment.carrier}</TableCell>
+            <TableCell muted>{shipment.origin}</TableCell>
+            <TableCell muted>{shipment.destination}</TableCell>
+            <TableCell numeric>{shipment.packages}</TableCell>
+            <TableCell numeric>{shipment.weight}</TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
+  );
+}
+
+<Example layout="fill">
+  <Table caption="Invoices">
+    <InvoiceHeader />
+    <TableBody>
+      <InvoiceRows />
+    </TableBody>
+  </Table>
+</Example>
+
+```tsx
+import {
+  Badge,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@dxnter/ui";
+
+<Table caption="Invoices">
+  <TableHeader>
+    <TableRow>
+      <TableHead>Invoice</TableHead>
+      <TableHead>Customer</TableHead>
+      <TableHead>Status</TableHead>
+      <TableHead>Due</TableHead>
+      <TableHead numeric>Amount</TableHead>
+    </TableRow>
+  </TableHeader>
+  <TableBody>
+    {invoices.map((invoice) => (
+      <TableRow key={invoice.id}>
+        <TableCell mono>{invoice.id}</TableCell>
+        <TableCell>{invoice.customer}</TableCell>
+        <TableCell>
+          <Badge size="sm" tone={invoice.tone}>
+            {invoice.status}
+          </Badge>
+        </TableCell>
+        <TableCell muted>{invoice.due}</TableCell>
+        <TableCell numeric>{money.format(invoice.amount)}</TableCell>
+      </TableRow>
+    ))}
+  </TableBody>
+</Table>;
+```
+
+`Table` and its parts are a real `<table>`, styled, so a screen reader
+announces rows, columns and headers. Use the parts for a table that only
+shows data, or a layout that column definitions cannot express. For records
+that sort, select, load and go empty, [DataTable](/components/data-table)
+builds all of that on these parts from a list of columns. Facts about one
+thing, a label and a value each, are a
+[DescriptionList](/components/description-list); records a person owns and
+acts on one at a time read better as a [List](/components/list).
+
+## Density
+
+`density` sets the body rows' height: `compact` is 28px with smaller text,
+`regular`, the default, is 36px, and `relaxed` is 44px. Use compact for a
+dense log a person scans, relaxed for a short table with controls in its
+rows.
+
+<Example layout="fill">
+  <Table density="compact" aria-label="Invoices, compact">
+    <InvoiceHeader />
+    <TableBody>
+      <InvoiceRows />
+    </TableBody>
+  </Table>
+</Example>
+
+<Example layout="fill">
+  <Table density="relaxed" aria-label="Invoices, relaxed">
+    <InvoiceHeader />
+    <TableBody>
+      <InvoiceRows />
+    </TableBody>
+  </Table>
+</Example>
+
+```tsx
+<Table density="compact">…</Table>
+<Table density="relaxed">…</Table>
+```
+
+## Cells
+
+`numeric` aligns a cell to the end with tabular figures, so digits line up
+down the column; give the column's `TableHead` `numeric` too. `align` sets
+`start`, `center` or `end` directly. `mono` sets identifiers and codes in the
+mono face, and `muted` sets a supporting column in secondary text. `width`
+fixes a column's width, such as `48` or `"30%"`.
+
+Cells stay on one line, and a wide table scrolls sideways inside its box.
+`wrap` lets a column of prose wrap instead.
+
+<Example layout="fill">
+  <Table aria-label="Invoice notes">
+    <TableHeader>
+      <TableRow>
+        <TableHead width={110}>Invoice</TableHead>
+        <TableHead>Note</TableHead>
+        <TableHead align="center">Items</TableHead>
+        <TableHead numeric>Amount</TableHead>
+      </TableRow>
+    </TableHeader>
+    <TableBody>
+      <TableRow>
+        <TableCell mono>INV-1042</TableCell>
+        <TableCell wrap muted>
+          Two linen aprons and a cast-iron skillet, shipped together to save a
+          second delivery.
+        </TableCell>
+        <TableCell align="center">3</TableCell>
+        <TableCell numeric>$86.40</TableCell>
+      </TableRow>
+      <TableRow>
+        <TableCell mono>INV-1043</TableCell>
+        <TableCell wrap muted>
+          Annual plan for the Northwind team.
+        </TableCell>
+        <TableCell align="center">1</TableCell>
+        <TableCell numeric>$1,240.00</TableCell>
+      </TableRow>
+    </TableBody>
+  </Table>
+</Example>
+
+```tsx
+<TableRow>
+  <TableCell mono>INV-1042</TableCell>
+  <TableCell wrap muted>
+    Two linen aprons and a cast-iron skillet, shipped together to save a second
+    delivery.
+  </TableCell>
+  <TableCell align="center">3</TableCell>
+  <TableCell numeric>$86.40</TableCell>
+</TableRow>
+```
+
+## Caption and footer
+
+`caption` is a visible title above the table that also names it. A table
+without one needs an `aria-label`. `TableFooter` holds a totals row, set
+apart by a stronger rule and medium weight.
+
+<Example layout="fill">
+  <Table caption="March invoices" surface="raised">
+    <InvoiceHeader />
+    <TableBody>
+      <InvoiceRows />
+    </TableBody>
+    <TableFooter>
+      <TableRow>
+        <TableCell colSpan={4}>Total</TableCell>
+        <TableCell numeric>$1,702.35</TableCell>
+      </TableRow>
+    </TableFooter>
+  </Table>
+</Example>
+
+```tsx
+<Table caption="March invoices">
+  <TableHeader>…</TableHeader>
+  <TableBody>…</TableBody>
+  <TableFooter>
+    <TableRow>
+      <TableCell colSpan={4}>Total</TableCell>
+      <TableCell numeric>$1,702.35</TableCell>
+    </TableRow>
+  </TableFooter>
+</Table>
+```
+
+## Surface
+
+`surface` is what the table sits on: `canvas`, the default, or `raised`
+inside a [Card](/components/card) or a sheet. Rows and pinned cells are
+painted with it, so scrolling rows do not show through a sticky header or
+column. Match it to the container, as the example above does.
+
+## Sticky header and first column
+
+`maxHeight` caps the table's height so the body scrolls inside its box, and
+`stickyHeader` keeps the header row, and a footer, in view while it does.
+`stickyFirstColumn` keeps the first column in view while a wide table
+scrolls sideways.
+
+<Example layout="fill">
+  <Shipments />
+</Example>
+
+```tsx
+<Table aria-label="Shipments" maxHeight={260} stickyHeader stickyFirstColumn>
+  …
+</Table>
+```
+
+## Sorting
+
+With `onSort`, a `TableHead`'s label becomes a button that sorts by that
+column. Pass the column's current direction as `sort`, `"ascending"`,
+`"descending"` or `"none"`; the header shows an arrow and sets `aria-sort`.
+The parts draw the control and leave the ordering to you;
+[DataTable](/components/data-table) does both.
+
+<Example layout="fill">
+  <Sortable />
+</Example>
+
+```tsx
+const [sort, setSort] = useState({ key: "amount", direction: "descending" });
+
+<TableHead
+  numeric
+  sort={sort.key === "amount" ? sort.direction : "none"}
+  onSort={() => toggle("amount")}
+>
+  Amount
+</TableHead>;
+```
+
+## States
+
+A body row highlights under a mouse pointer. `selected` on a `TableRow`
+tints it and sets `aria-selected`, for rows chosen elsewhere, such as by a
+checkbox or the row open in a side panel.
+
+<Example layout="fill">
+  <Table aria-label="Invoices, two selected">
+    <InvoiceHeader />
+    <TableBody>
+      <InvoiceRows selected={["INV-1043", "INV-1044"]} />
+    </TableBody>
+  </Table>
+</Example>
+
+```tsx
+<TableRow selected>…</TableRow>
+```
+
+An empty table is a single row whose cell spans every column and says why
+there is nothing:
+
+<Example layout="fill">
+  <Table aria-label="Invoices, none">
+    <InvoiceHeader />
+    <TableBody>
+      <TableRow>
+        <TableCell colSpan={5} align="center" muted>
+          No invoices in March.
+        </TableCell>
+      </TableRow>
+    </TableBody>
+  </Table>
+</Example>
+
+```tsx
+<TableBody>
+  <TableRow>
+    <TableCell colSpan={5} align="center" muted>
+      No invoices in March.
+    </TableCell>
+  </TableRow>
+</TableBody>
+```
+
+Loading rows, an empty state and selection by checkbox come built into
+[DataTable](/components/data-table).
+
+## Accessibility
+
+Name every table, with `caption` or `aria-label`. A named table's scrolling
+box becomes a focusable region with that name, so a keyboard user can
+scroll a wide or tall table without a pointer. Header cells are `<th
+scope="col">`, and a sortable header's button sits inside it with the
+direction in `aria-sort`.
+
+## Props
+
+<Props name="TableProps" />
+
+`TableHeader`, `TableBody` and `TableFooter` take the props of `<thead>`,
+`<tbody>` and `<tfoot>`.
+
+### TableRow
+
+<Props name="TableRowProps" />
+
+### TableHead
+
+<Props name="TableHeadProps" />
+
+### TableCell
+
+<Props name="TableCellProps" />

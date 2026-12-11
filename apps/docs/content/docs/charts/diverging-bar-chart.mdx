@@ -1,0 +1,169 @@
+---
+title: DivergingBarChart
+description: Changes either side of zero, rises one way and falls the other.
+---
+
+import { DivergingBarChart, formatPercent, signed } from "@dxnter/charts";
+
+export const share = [
+  { label: "Team", value: 0.06, detail: "38% now, 32% before" },
+  { label: "Business", value: 0.03, detail: "14% now, 11% before" },
+  { label: "Annual", value: 0.01, detail: "9% now, 8% before" },
+  { label: "Free", value: -0.04, detail: "31% now, 35% before" },
+  { label: "Starter", value: -0.06, detail: "8% now, 14% before" },
+];
+
+export const visits = [
+  { label: "Docs", value: 1840, detail: "9,420 this month" },
+  { label: "Blog", value: 620, detail: "3,110 this month" },
+  { label: "Pricing", value: 95, detail: "4,880 this month" },
+  { label: "Careers", value: -210, detail: "760 this month" },
+  { label: "Changelog", value: -480, detail: "1,350 this month" },
+];
+
+export const visitsBefore = [
+  { label: "Docs", value: 960, detail: "7,580 last month" },
+  { label: "Blog", value: -140, detail: "2,490 last month" },
+  { label: "Pricing", value: 310, detail: "4,785 last month" },
+  { label: "Careers", value: 40, detail: "970 last month" },
+  { label: "Changelog", value: 220, detail: "1,830 last month" },
+];
+
+<Example layout="fill">
+  <DivergingBarChart
+    title="Share of sign-ups by plan"
+    description="Points against last quarter"
+    data={share}
+    format={signed(formatPercent)}
+  />
+</Example>
+
+```tsx
+import { DivergingBarChart, formatPercent, signed } from "@dxnter/charts";
+
+<DivergingBarChart
+  title="Share of sign-ups by plan"
+  description="Points against last quarter"
+  data={[
+    { label: "Team", value: 0.06, detail: "38% now, 32% before" },
+    { label: "Business", value: 0.03, detail: "14% now, 11% before" },
+    { label: "Annual", value: 0.01, detail: "9% now, 8% before" },
+    { label: "Free", value: -0.04, detail: "31% now, 35% before" },
+    { label: "Starter", value: -0.06, detail: "8% now, 14% before" },
+  ]}
+  format={signed(formatPercent)}
+/>;
+```
+
+A diverging bar chart draws changes from a zero line: rises run right in
+`data-rise`, falls run left in `data-fall`, with each value at its bar's
+end. The pair is blue and gold, chosen to stay apart for common color-vision
+deficiencies, and it carries no meaning of good or bad; where a change is
+good or bad, say so with status colors elsewhere, such as a
+[Badge](/components/badge). Values that are not changes, compared across
+categories, are a [BarChart](/charts/bar-chart); a change beside each of
+many named parts, read as text, can sit in a [BarList](/charts/bar-list).
+
+Each row is a `DivergingDatum`: a label, the change, and an optional
+`detail` the readout adds after the label, such as "38% now, 32% before".
+Rows draw in the order given, often by size of change. `format` writes the
+changes and defaults to signed numbers: +12, −4. While nothing is inspected
+the readout counts how many rose and fell, "3 rose · 2 fell", unless `idle`
+says otherwise.
+
+## Names and readout
+
+`names` sets what a rise and a fall are called in the legend, "Rose" and
+"Fell" by default. `describe` writes what the readout says after the
+inspected row's change, in place of its label and detail, for a sentence
+that reads in full.
+
+<Example layout="fill">
+  <DivergingBarChart
+    title="Visits by section"
+    description="Against last month"
+    data={visits}
+    names={{ rise: "More visits", fall: "Fewer visits" }}
+    describe={(row) => `${row.label}: ${row.detail}, against last month`}
+  />
+</Example>
+
+```tsx
+<DivergingBarChart
+  title="Visits by section"
+  description="Against last month"
+  data={visits}
+  names={{ rise: "More visits", fall: "Fewer visits" }}
+  describe={(row) => `${row.label}: ${row.detail}, against last month`}
+/>
+```
+
+## One scale for two charts
+
+The scale defaults to the largest change, the same distance either side of
+zero. Give charts side by side one `domain` so their bars compare.
+
+<Example layout="fill">
+  <DivergingBarChart
+    title="Visits by section, this month"
+    data={visits}
+    domain={[-2000, 2000]}
+    height={150}
+  />
+  <DivergingBarChart
+    title="Visits by section, last month"
+    data={visitsBefore}
+    domain={[-2000, 2000]}
+    height={150}
+  />
+</Example>
+
+```tsx
+<DivergingBarChart title="This month" data={visits} domain={[-2000, 2000]} />
+<DivergingBarChart title="Last month" data={visitsBefore} domain={[-2000, 2000]} />
+```
+
+## States
+
+<Example layout="fill">
+  <DivergingBarChart
+    title="Visits by section, loading"
+    data={visits}
+    state="loading"
+    height={120}
+  />
+  <DivergingBarChart
+    title="Visits by section, no change"
+    data={[]}
+    emptyMessage="Nothing to compare yet."
+    height={120}
+  />
+  <DivergingBarChart
+    title="Visits by section, failed"
+    data={visits}
+    state="error"
+    errorMessage="Could not load visits."
+    height={120}
+  />
+</Example>
+
+A chart where nothing changed is empty without being told. Every state holds
+the plot's height, 32 pixels a row unless `height` says otherwise.
+
+## Accessibility
+
+The plot is one tab stop named by the title. The arrow keys, up and down as
+well as left and right, move from row to row, Home and End go to the first
+and last, and Escape lets go. The readout is announced only when the keyboard
+moved it. The chart writes a summary for screen readers, how many rose and
+fell and the largest change, and "View as table" lists every row. Since rise
+and fall differ in direction as well as color, the chart reads without
+color.
+
+## Props
+
+<Props name="DivergingBarChartProps" package="charts" />
+
+### DivergingDatum
+
+<Props name="DivergingDatum" package="charts" />

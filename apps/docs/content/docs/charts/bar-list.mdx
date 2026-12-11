@@ -1,0 +1,169 @@
+---
+title: BarList
+description: Parts ranked by size, each a name and a value over a bar against the largest.
+---
+
+import { BarList, numberFormat } from "@dxnter/charts";
+
+export const tenths = numberFormat({ maximumFractionDigits: 1 });
+export const gb = (value) => `${tenths(value)} GB`;
+export const dollars = numberFormat({ style: "currency", currency: "USD" });
+
+export const folders = [
+  {
+    name: "Design files",
+    value: 48.2,
+    detail: "1,204 files",
+    change: { label: "+3.1 GB" },
+  },
+  { name: "Recordings", value: 31.6, detail: "86 files" },
+  {
+    name: "Exports",
+    value: 12.4,
+    detail: "412 files",
+    change: { label: "−0.8 GB" },
+  },
+  { name: "Shared with Northwind", value: 6.9, detail: "57 files" },
+  { name: "Everything else", value: 4.3, other: true },
+];
+
+export const bill = [
+  {
+    name: "Compute",
+    value: 412.8,
+    detail: "Four app servers",
+    change: { label: "+12%", sentiment: "negative" },
+  },
+  {
+    name: "Storage",
+    value: 186.4,
+    change: { label: "−4%", sentiment: "positive" },
+  },
+  { name: "Bandwidth", value: 74.15 },
+  { name: "Support plan", value: 49 },
+];
+
+<Example layout="fill">
+  <BarList label="Space by folder" items={folders} format={gb} />
+</Example>
+
+```tsx
+import { BarList, numberFormat } from "@dxnter/charts";
+
+const tenths = numberFormat({ maximumFractionDigits: 1 });
+
+<BarList
+  label="Space by folder"
+  items={[
+    {
+      name: "Design files",
+      value: 48.2,
+      detail: "1,204 files",
+      change: { label: "+3.1 GB" },
+    },
+    { name: "Recordings", value: 31.6, detail: "86 files" },
+    // …
+    { name: "Everything else", value: 4.3, other: true },
+  ]}
+  format={(value) => `${tenths(value)} GB`}
+/>;
+```
+
+A bar list reads as text first: each row is a name and a detail, the change
+and the value, over a thin bar measured against the largest row. Reach for
+it to rank parts by size where names are long and exact values matter more
+than the shape: what fills a disk, what a bill is made of. A comparison
+where the bars carry the reading, with an axis and several series, is a
+[BarChart](/charts/bar-chart) with `orientation="horizontal"`. Parts of one
+whole whose shares matter more than their values are a
+[DonutChart](/charts/donut-chart) or a [Treemap](/charts/treemap).
+
+The list keeps the order it is given, so sort the items largest first. The
+rest together is one item with `other`, drawn in the reserved gray, last.
+`detail` is a line under the name; `mark` puts a small element, such as an
+icon, before it, and `href` links the name.
+
+## Change and color
+
+A row's `change` is written before its value, such as the move from the
+period before. It carries no color unless it has a `sentiment`, because
+growth is not good or bad by itself: `positive` takes the success color,
+`negative` the danger color. `color` sets the bars, the first data slot by
+default.
+
+<Example layout="fill">
+  <BarList label="Bill by service" items={bill} format={dollars} color={4} />
+</Example>
+
+```tsx
+const dollars = numberFormat({ style: "currency", currency: "USD" });
+
+<BarList
+  label="Bill by service"
+  items={[
+    {
+      name: "Compute",
+      value: 412.8,
+      detail: "Four app servers",
+      change: { label: "+12%", sentiment: "negative" },
+    },
+    {
+      name: "Storage",
+      value: 186.4,
+      change: { label: "−4%", sentiment: "positive" },
+    },
+    { name: "Bandwidth", value: 74.15 },
+    { name: "Support plan", value: 49 },
+  ]}
+  format={dollars}
+  color={4}
+/>;
+```
+
+## Against a whole
+
+The bars measure against the largest row unless `max` sets the value a full
+bar stands for, such as a disk's size, so every bar reads as its share of
+it.
+
+<Example layout="fill">
+  <BarList
+    label="Space by folder, of a 200 GB plan"
+    items={folders}
+    format={gb}
+    max={200}
+  />
+</Example>
+
+```tsx
+<BarList label="Space by folder" items={folders} format={gb} max={200} />
+```
+
+## States
+
+<Example layout="fill">
+  <BarList
+    label="Space by folder"
+    items={[]}
+    format={gb}
+    emptyMessage="No files uploaded yet."
+  />
+</Example>
+
+With no items the list shows `emptyMessage`. A bar list draws no loading
+state of its own; show a [Skeleton](/components/skeleton) of its height
+while the items load.
+
+## Accessibility
+
+`label` names the list: "Space by folder". Each row is a list item read as
+its text, name, detail, change and value; the bar is hidden from screen
+readers, since the value already says what it shows.
+
+## Props
+
+<Props name="BarListProps" package="charts" />
+
+### BarListItem
+
+<Props name="BarListItem" package="charts" />
