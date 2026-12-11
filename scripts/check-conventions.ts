@@ -51,7 +51,7 @@ const britishForms = [
 const british = new RegExp(`\\b(?:${britishForms.join("|")})\\b`, "gi");
 
 const textFile =
-  /\.(?:md|ts|tsx|js|mjs|json|css|html|ya?ml|sh|kt)$|(?:^|\/)commit-msg$/;
+  /\.(?:mdx?|ts|tsx|js|mjs|json|css|html|ya?ml|sh|kt)$|(?:^|\/)commit-msg$/;
 const exempt = new Set(["pnpm-lock.yaml", "LICENSE"]);
 // Third-party notices quote other licenses verbatim; this file lists the
 // British forms it rejects.
