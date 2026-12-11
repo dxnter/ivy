@@ -1,5 +1,19 @@
 # @dxnter/ui
 
+## 0.6.0
+
+### Minor Changes
+
+- 39fa848: Code gets Ivy's own colors and frame:
+  
+  - `CodeBlock` shows a block of code on the sunken surface in the mono face, with a button that copies it. `title` names the file in a bar above it, with an icon for its `language`; `copyable={false}` drops the button.
+  - Six syntax tokens, `syntaxKeyword`, `syntaxString`, `syntaxFunction`, `syntaxConstant`, `syntaxType` and `syntaxProperty`, color code by role in light and dark. Each is solved to 5:1 on the sunken surface in light and 7:1 in dark. Compose apps get them in `IvyTokens.kt`.
+  - `syntaxTheme`, from `@dxnter/ui/syntax-theme`, is a TextMate theme for Shiki and other highlighters that colors code from those tokens, so one highlight follows the theme.
+
+### Patch Changes
+
+- 39fa848: `Textarea` fits its field: its padding and border count inside its width, as an `Input`'s do, so it no longer runs 22 pixels past the fields beside it.
+
 ## 0.5.0
 
 ### Minor Changes
