@@ -6,7 +6,7 @@ import * as stylex from "@stylexjs/stylex";
 import { useState } from "react";
 import type { ReactNode } from "react";
 
-import type { SidebarSection } from "../lib/navigation.ts";
+import type { SidebarItem, SidebarSection } from "../lib/navigation.ts";
 import { ThemeToggle } from "./theme-toggle.tsx";
 
 /** A page as search finds it. */
@@ -18,17 +18,22 @@ export interface SearchEntry {
 }
 
 const narrow = "@media (max-width: 720px)";
+// Below this the top bar's tabs need the room the search and version take.
+const medium = "@media (max-width: 1100px)";
 
 /**
- * The frame of every page: the sidebar of every page, and a top bar with
- * search, the version, the repository and the theme.
+ * The frame of every page: the site's areas as tabs in the top bar, the
+ * sidebar of the area being read, and search, the version, the repository
+ * and the theme.
  */
 export function DocsShell({
+  areas,
   nav,
   search,
   version,
   children,
 }: {
+  areas: Array<SidebarItem>;
   nav: Array<SidebarSection>;
   search: Array<SearchEntry>;
   version: string;
@@ -49,6 +54,8 @@ export function DocsShell({
         mark: <img src="/mark.svg" alt="" width={24} height={24} />,
         name: "Ivy",
       }}
+      areas={areas}
+      areasLabel="Sections of the docs"
       nav={nav}
       layout="sidebar"
       navLabel="Documentation"
@@ -65,7 +72,7 @@ export function DocsShell({
               <Kbd>⌘K</Kbd>
             </span>
           </Button>
-          <span {...stylex.props(s.wide)}>
+          <span {...stylex.props(s.roomy)}>
             <Badge variant="outline">{version}</Badge>
           </span>
           <span {...stylex.props(s.wide)}>
@@ -98,9 +105,10 @@ export function DocsShell({
 const s = stylex.create({
   actions: { display: "flex", alignItems: "center", gap: space[3] },
   search: {
-    minWidth: { default: 200, [narrow]: 0 },
+    minWidth: { default: 200, [medium]: 0 },
     justifyContent: "space-between",
   },
   searchLabel: { flexGrow: 1, textAlign: "start", color: color.textMuted },
   wide: { display: { default: "contents", [narrow]: "none" } },
+  roomy: { display: { default: "contents", [medium]: "none" } },
 });

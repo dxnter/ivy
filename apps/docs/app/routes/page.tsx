@@ -1,24 +1,11 @@
-import {
-  Button,
-  canAnimateNavigation,
-  focusRing,
-  Icon,
-  PageHeader,
-  useRenderLink,
-} from "@dxnter/ui";
+import { Button, focusRing, Icon, PageHeader, useRenderLink } from "@dxnter/ui";
 import { iconCheck, iconCopy, iconPencil } from "@dxnter/ui/icons";
 import { media } from "@dxnter/ui/media.stylex";
 import { version } from "@dxnter/ui/package.json";
 import { color, font, radius, space, text } from "@dxnter/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { findNeighbour } from "fumadocs-core/page-tree";
-import {
-  use,
-  useEffect,
-  useState,
-  useSyncExternalStore,
-  ViewTransition,
-} from "react";
+import { use, useEffect, useState } from "react";
 import type { ReactNode } from "react";
 
 import { DocsShell } from "../components/docs-shell.tsx";
@@ -26,7 +13,7 @@ import type { SearchEntry } from "../components/docs-shell.tsx";
 import { mdxComponents } from "../components/mdx.tsx";
 import { TableOfContents } from "../components/toc.tsx";
 import { updatedOn } from "../lib/history.server.ts";
-import { sidebarOf } from "../lib/navigation.ts";
+import { areasOf, sidebarOf } from "../lib/navigation.ts";
 import { docsClient, source } from "../lib/source.ts";
 import type { Route } from "./+types/page.ts";
 
@@ -91,9 +78,10 @@ export function loader({ params }: Route.LoaderArgs) {
           title: typeof item.name === "string" ? item.name : "",
           href: item.url,
         };
-  const nav = sidebarOf(tree, page.url);
+  const everything = sidebarOf(tree, page.url);
+  const { areas, sidebar: nav } = areasOf(everything, page.url);
   const sectionOf = new Map(
-    nav.flatMap((section) =>
+    everything.flatMap((section) =>
       section.items.map((entry) => [entry.href, section.label ?? ""]),
     ),
   );
@@ -109,6 +97,7 @@ export function loader({ params }: Route.LoaderArgs) {
     description: page.data.description ?? null,
     markdownUrl: `/llms.mdx${page.url === "/" ? "/index" : page.url}.md`,
     package: packageOf(page.slugs),
+    areas,
     nav,
     previous: link(previous),
     next: link(next),
@@ -210,95 +199,79 @@ function CopyMarkdown({ url }: { url: string }) {
   );
 }
 
-const noChange = () => () => undefined;
-
-/**
- * Fades the old page's content out and the new one's in as the reader moves
- * between pages, while the shell around it stays put. Nothing moves under
- * reduced motion, or as the page itself changes in place.
- */
-function PageFade({ path, children }: { path: string; children: ReactNode }) {
-  const animate = useSyncExternalStore(
-    noChange,
-    canAnimateNavigation,
-    () => false,
-  );
-  const fade = animate ? "auto" : "none";
-  return (
-    <ViewTransition key={path} enter={fade} exit={fade} default="none">
-      {children}
-    </ViewTransition>
-  );
-}
-
 export default function Page({ loaderData }: Route.ComponentProps) {
-  const { path, title, description, markdownUrl, nav, previous, next, search } =
-    loaderData;
+  const {
+    path,
+    title,
+    description,
+    markdownUrl,
+    areas,
+    nav,
+    previous,
+    next,
+    search,
+  } = loaderData;
   return (
-    <DocsShell nav={nav} search={search} version={loaderData.version}>
-      <PageFade path={path}>
-        <Document path={path} markdownUrl={markdownUrl}>
-          <PageHeader
-            title={title}
-            description={description}
-            actions={<CopyMarkdown url={markdownUrl} />}
-          />
-          {loaderData.package !== null && (
-            <p {...stylex.props(s.facts)}>
-              <span>
-                Package{" "}
-                <code {...stylex.props(s.mono)}>{loaderData.package.name}</code>
-              </span>
-              {loaderData.package.source !== null && (
-                <a
-                  href={`${repository}/${loaderData.package.source}`}
-                  {...stylex.props(s.factLink, focusRing)}
-                >
-                  Source
-                </a>
-              )}
-            </p>
+    <DocsShell
+      areas={areas}
+      nav={nav}
+      search={search}
+      version={loaderData.version}
+    >
+      <Document path={path} markdownUrl={markdownUrl}>
+        <PageHeader
+          title={title}
+          description={description}
+          actions={<CopyMarkdown url={markdownUrl} />}
+        />
+        {loaderData.package !== null && (
+          <p {...stylex.props(s.facts)}>
+            <span>
+              Package{" "}
+              <code {...stylex.props(s.mono)}>{loaderData.package.name}</code>
+            </span>
+            {loaderData.package.source !== null && (
+              <a
+                href={`${repository}/${loaderData.package.source}`}
+                {...stylex.props(s.factLink, focusRing)}
+              >
+                Source
+              </a>
+            )}
+          </p>
+        )}
+      </Document>
+      <footer {...stylex.props(s.footer)}>
+        <div {...stylex.props(s.pageFacts)}>
+          <a
+            href={loaderData.edit}
+            {...stylex.props(s.factLink, s.edit, focusRing)}
+          >
+            <Icon icon={iconPencil} size="sm" />
+            Edit this page
+          </a>
+          {loaderData.updated !== null && (
+            <span>
+              Last updated{" "}
+              <time dateTime={loaderData.updated}>
+                {longDate(loaderData.updated)}
+              </time>
+            </span>
           )}
-        </Document>
-      </PageFade>
-      <PageFade path={path}>
-        <footer {...stylex.props(s.footer)}>
-          <div {...stylex.props(s.pageFacts)}>
-            <a
-              href={loaderData.edit}
-              {...stylex.props(s.factLink, s.edit, focusRing)}
-            >
-              <Icon icon={iconPencil} size="sm" />
-              Edit this page
-            </a>
-            {loaderData.updated !== null && (
-              <span>
-                Last updated{" "}
-                <time dateTime={loaderData.updated}>
-                  {longDate(loaderData.updated)}
-                </time>
-              </span>
-            )}
-          </div>
-          <div {...stylex.props(s.pager)}>
-            {previous !== null && (
-              <PagerLink
-                href={previous.href}
-                label="Previous"
-                title={previous.title}
-              />
-            )}
-            {next !== null && (
-              <PagerLink
-                href={next.href}
-                label="Next"
-                title={next.title}
-                next
-              />
-            )}
-          </div>
-        </footer>
-      </PageFade>
+        </div>
+        <div {...stylex.props(s.pager)}>
+          {previous !== null && (
+            <PagerLink
+              href={previous.href}
+              label="Previous"
+              title={previous.title}
+            />
+          )}
+          {next !== null && (
+            <PagerLink href={next.href} label="Next" title={next.title} next />
+          )}
+        </div>
+      </footer>
     </DocsShell>
   );
 }
