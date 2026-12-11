@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "react-router dev --port 5191",
     "build": "react-router build",
+    "typegen": "react-router typegen",
     "typecheck": "react-router typegen && tsc --noEmit"
   },
   "dependencies": {
