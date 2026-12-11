@@ -78,7 +78,7 @@
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
-    "@ivy/foundations": "workspace:*",
+    "@dxnter/foundations": "workspace:*",
     "@stylexjs/stylex": "0.19.2",
     "@stylexjs/unplugin": "0.19.2",
     "@testing-library/react": "16.3.3",

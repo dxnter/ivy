@@ -41,7 +41,7 @@ floating tooltip.
 
 ## Tokens
 
-The tokens are generated in `@ivy/foundations` like the rest and tested there.
+The tokens are generated in `@dxnter/foundations` like the rest and tested there.
 
 | Token                | Light                 | Dark                  | Rule                                                   |
 | -------------------- | --------------------- | --------------------- | ------------------------------------------------------ |

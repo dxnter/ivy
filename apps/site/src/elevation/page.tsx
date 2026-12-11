@@ -1,5 +1,3 @@
-import { Button, Field, Select, ThemeScope } from "@dxnter/ui";
-import { color, radius, shadow, text } from "@dxnter/ui/tokens.stylex";
 import {
   chosen,
   chosenElevation,
@@ -9,7 +7,9 @@ import {
   levelUse,
   neutrals,
   type Theme,
-} from "@ivy/foundations";
+} from "@dxnter/foundations";
+import { Button, Field, Select, ThemeScope } from "@dxnter/ui";
+import { color, radius, shadow, text } from "@dxnter/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import type { ReactNode } from "react";
 import { asVars } from "../vars.ts";

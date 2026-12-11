@@ -1,5 +1,3 @@
-import { ThemeScope } from "@dxnter/ui";
-import { color } from "@dxnter/ui/tokens.stylex";
 import {
   brands,
   type Choice,
@@ -22,7 +20,9 @@ import {
   statusNames,
   stylesheet,
   type Theme,
-} from "@ivy/foundations";
+} from "@dxnter/foundations";
+import { ThemeScope } from "@dxnter/ui";
+import { color } from "@dxnter/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { differenceCiede2000 } from "culori";
 import { useMemo } from "react";

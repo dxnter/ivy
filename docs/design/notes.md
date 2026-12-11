@@ -293,7 +293,7 @@ across at a quarter of a desktop.
   `DonutChart`, `Sparkline`, `SmallMultiples`, `RangeRows`, `TrendChart`,
   `TrendComparison`, `DotMatrix`, `Treemap`, `CalendarHeatmap` and `Sankey`.
   The metric card stays in `@dxnter/ui` and takes a sparkline as its chart.
-- **Chart tokens** in `@ivy/foundations`, beside the six-slot data palette:
+- **Chart tokens** in `@dxnter/foundations`, beside the six-slot data palette:
   - `data-rise` and `data-fall`, a blue and gold diverging pair at the series'
     lightness and chroma. It stays apart under deuteranopia and protanopia, and
     its gold keeps off the brand orange.
@@ -375,10 +375,10 @@ its text in Inter from its own font resources.
 ## Planned layout
 
 ```
-packages/ui           @dxnter/ui        tokens, themes, components, patterns, formatting
-packages/charts       @dxnter/charts    charts on the same tokens
-packages/config       @dxnter/config    Biome preset and TypeScript bases
-packages/foundations  @ivy/foundations  candidates and color engine; private, generates tokens
+packages/ui           @dxnter/ui           tokens, themes, components, patterns, formatting
+packages/charts       @dxnter/charts       charts on the same tokens
+packages/config       @dxnter/config       Biome preset and TypeScript bases
+packages/foundations  @dxnter/foundations  candidates and color engine; private, generates tokens
 apps/site             documentation and workbench, built with Ivy itself
 docs/design           these notes and the decision records
 docs/audit            findings from the existing apps

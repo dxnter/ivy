@@ -2,7 +2,7 @@
 
 `@dxnter/ui`, `@dxnter/charts` and `@dxnter/config` are published to npm from
 GitHub Actions, with npm's trusted publishing and provenance, under one shared
-version. `@ivy/foundations` and the site stay private.
+version. `@dxnter/foundations` and the site stay private.
 
 ## The app compiles Ivy's StyleX
 

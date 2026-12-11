@@ -15,7 +15,7 @@
     "@fontsource-variable/jetbrains-mono": "5.3.1",
     "@fontsource-variable/space-grotesk": "5.3.1",
     "@fontsource/ibm-plex-mono": "5.3.2",
-    "@ivy/foundations": "workspace:*",
+    "@dxnter/foundations": "workspace:*",
     "@stylexjs/stylex": "0.19.2",
     "culori": "4.0.2",
     "react": "19.3.1",

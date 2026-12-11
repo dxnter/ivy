@@ -203,6 +203,9 @@ importers:
       '@dxnter/charts':
         specifier: workspace:*
         version: link:../../packages/charts
+      '@dxnter/foundations':
+        specifier: workspace:*
+        version: link:../../packages/foundations
       '@dxnter/ui':
         specifier: workspace:*
         version: link:../../packages/ui
@@ -218,9 +221,6 @@ importers:
       '@fontsource/ibm-plex-mono':
         specifier: 5.3.2
         version: 5.3.2
-      '@ivy/foundations':
-        specifier: workspace:*
-        version: link:../../packages/foundations
       '@stylexjs/stylex':
         specifier: 0.19.2
         version: 0.19.2
@@ -339,7 +339,7 @@ importers:
         specifier: 5.3.1
         version: 5.3.1
     devDependencies:
-      '@ivy/foundations':
+      '@dxnter/foundations':
         specifier: workspace:*
         version: link:../foundations
       '@stylexjs/stylex':

@@ -19,9 +19,6 @@ import {
   TrendChart,
   TrendComparison,
 } from "@dxnter/charts";
-import { Badge, IconButton, MetricCard, ThemeScope } from "@dxnter/ui";
-import { iconArrowUpRight } from "@dxnter/ui/icons";
-import { color, radius, text } from "@dxnter/ui/tokens.stylex";
 import {
   chosen,
   type DivergingName,
@@ -32,7 +29,10 @@ import {
   semanticTokens,
   solveLightness,
   type Theme,
-} from "@ivy/foundations";
+} from "@dxnter/foundations";
+import { Badge, IconButton, MetricCard, ThemeScope } from "@dxnter/ui";
+import { iconArrowUpRight } from "@dxnter/ui/icons";
+import { color, radius, text } from "@dxnter/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { type ReactNode, useState } from "react";
 import { Demo, Rules, Themes } from "../components/frame.tsx";

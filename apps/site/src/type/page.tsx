@@ -1,12 +1,3 @@
-import { ThemeScope } from "@dxnter/ui";
-import {
-  color,
-  font,
-  radius,
-  shadow,
-  size,
-  text,
-} from "@dxnter/ui/tokens.stylex";
 import {
   chosenTypeAndShape,
   coarsePointerVars,
@@ -20,7 +11,16 @@ import {
   spacing,
   type TypeAndShape,
   typeAndShapeVars,
-} from "@ivy/foundations";
+} from "@dxnter/foundations";
+import { ThemeScope } from "@dxnter/ui";
+import {
+  color,
+  font,
+  radius,
+  shadow,
+  size,
+  text,
+} from "@dxnter/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import type { ReactNode } from "react";
 import { Specimen } from "../specimen.tsx";

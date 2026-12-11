@@ -4,7 +4,7 @@ import { color } from "./tokens.stylex.ts";
 // The colors that Badge and Callout draw a tone with. `neutral` carries no
 // meaning, `accent` is the brand orange for emphasis, and the four statuses
 // mean what they say. Text on a subtle fill and on the canvas is held to 4.5:1
-// by the contrast tests in @ivy/foundations.
+// by the contrast tests in @dxnter/foundations.
 
 export type Tone =
   | "neutral"

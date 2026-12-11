@@ -4,7 +4,7 @@ Three levels stand off the page, each a shadow token set per theme:
 `--ivy-shadow-raised` for a card lifted while dragged, `--ivy-shadow-overlay`
 for menus, select lists, popovers and tooltips, and `--ivy-shadow-modal` for
 dialogs. `--ivy-scrim` dims the page behind a dialog. They come from the
-**Soft** candidate in `@ivy/foundations`: two or three faint layers that spread
+**Soft** candidate in `@dxnter/foundations`: two or three faint layers that spread
 wider as the level rises. Components use them through the `shadow` StyleX group
 and `color.scrim`.
 
