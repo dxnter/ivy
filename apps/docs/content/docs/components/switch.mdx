@@ -3,7 +3,7 @@ title: Switch
 description: An on/off setting that takes effect immediately.
 ---
 
-import { Switch } from "@dxnter/ui";
+import { Button, Checkbox, Kbd, Switch } from "@dxnter/ui";
 import { useState } from "react";
 
 export function Controlled() {
@@ -62,6 +62,19 @@ const [on, setOn] = useState(true);
 />;
 ```
 
+## Guidelines
+
+<DoDont>
+  <Do caption="Use a Checkbox for a choice that applies when the form is saved.">
+    <Checkbox label="Send a weekly summary" />
+    <Button variant="primary">Save changes</Button>
+  </Do>
+  <Dont caption="Don’t use a switch in a form that waits for Save.">
+    <Switch label="Send a weekly summary" />
+    <Button variant="primary">Save changes</Button>
+  </Dont>
+</DoDont>
+
 ## States
 
 <Example layout="stack">
@@ -91,8 +104,14 @@ nothing while off unless `uncheckedValue` is set.
 ## Accessibility
 
 The switch has `role="switch"` and sits inside its label, so the label names
-it and Space toggles it. The description is attached with
-`aria-describedby`.
+it. The description is attached with `aria-describedby`.
+
+### Keyboard
+
+| Key              | Action                       |
+| ---------------- | ---------------------------- |
+| <Kbd>Space</Kbd> | Turns the setting on or off. |
+| <Kbd>Enter</Kbd> | Turns the setting on or off. |
 
 ## Props
 

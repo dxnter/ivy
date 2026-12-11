@@ -1,0 +1,297 @@
+---
+title: Settings
+description: A settings page with a profile form that saves on demand and switches that apply at once.
+---
+
+import {
+  AppShell,
+  Avatar,
+  Button,
+  Field,
+  Form,
+  IconTile,
+  Input,
+  PageHeader,
+  Section,
+  Select,
+  Skeleton,
+  Switch,
+  Textarea,
+  useToast,
+} from "@dxnter/ui";
+import {
+  iconCompass,
+  iconFolder,
+  iconHouse,
+  iconSettings,
+} from "@dxnter/ui/icons";
+import { useState } from "react";
+
+export const frame = {
+  height: 560,
+  overflow: "auto",
+  borderRadius: "var(--ivy-radius-card)",
+  borderWidth: 1,
+  borderStyle: "solid",
+  borderColor: "var(--ivy-stroke-default)",
+};
+
+export const page = {
+  display: "flex",
+  flexDirection: "column",
+  gap: 32,
+  maxWidth: 560,
+  padding: 20,
+};
+
+export const weekStarts = [
+  { value: "sunday", label: "Sunday" },
+  { value: "monday", label: "Monday" },
+];
+
+export const wait = (ms) =>
+  new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
+
+export function Settings() {
+  const toast = useToast();
+  const [saving, setSaving] = useState(false);
+  const [assigned, setAssigned] = useState(true);
+  const [summary, setSummary] = useState(false);
+  return (
+    <div style={frame}>
+      <AppShell
+        fullHeight={false}
+        brand={{
+          mark: (
+            <IconTile
+              icon={iconCompass}
+              tone="accent"
+              variant="solid"
+              size="sm"
+            />
+          ),
+          name: "Northwind",
+        }}
+        nav={[
+          { label: "Home", href: "/home", icon: iconHouse },
+          { label: "Projects", href: "/projects", icon: iconFolder },
+          {
+            label: "Settings",
+            href: "/settings",
+            icon: iconSettings,
+            current: true,
+          },
+        ]}
+        actions={<Avatar name="Ana Lima" size="sm" />}
+      >
+        <div style={page}>
+          <PageHeader
+            level={2}
+            title="Settings"
+            description="Your profile, and how Northwind reaches you."
+          />
+          <Section
+            level={3}
+            title="Profile"
+            description="Shown to everyone in the workspace."
+          >
+            <Form
+              onFormSubmit={async () => {
+                setSaving(true);
+                await wait(600);
+                setSaving(false);
+                toast.add({ title: "Profile saved", tone: "success" });
+              }}
+            >
+              <Field
+                label="Name"
+                messages={{ valueMissing: "Enter your name." }}
+              >
+                <Input
+                  name="name"
+                  defaultValue="Ana Lima"
+                  autoComplete="name"
+                  required
+                />
+              </Field>
+              <Field
+                label="Email"
+                description="Your workspace manages this address."
+                disabled
+              >
+                <Input
+                  name="email"
+                  type="email"
+                  defaultValue="ana.lima@example.com"
+                />
+              </Field>
+              <Field label="Week starts on">
+                <Select
+                  name="weekStart"
+                  items={weekStarts}
+                  defaultValue="monday"
+                />
+              </Field>
+              <Field
+                label="About you"
+                description="Up to 160 characters, shown on your profile."
+              >
+                <Textarea
+                  name="about"
+                  rows={3}
+                  maxLength={160}
+                  defaultValue="Runs the spring catalog and the June open day."
+                />
+              </Field>
+              <div>
+                <Button type="submit" variant="primary" loading={saving}>
+                  Save profile
+                </Button>
+              </div>
+            </Form>
+          </Section>
+          <Section
+            level={3}
+            title="Notifications"
+            description="These apply as soon as you change them."
+            divider
+          >
+            <Switch
+              label="Tasks assigned to me"
+              description="An email for each new task."
+              checked={assigned}
+              onCheckedChange={setAssigned}
+            />
+            <Switch
+              label="Weekly summary"
+              description="Each Monday, what changed in your projects."
+              checked={summary}
+              onCheckedChange={setSummary}
+            />
+            <Switch
+              label="Text messages"
+              description="Add a phone number to your profile to turn these on."
+              disabled
+            />
+          </Section>
+        </div>
+      </AppShell>
+    </div>
+  );
+}
+
+<Example layout="fill">
+  <Settings />
+</Example>
+
+A settings page holds two kinds of setting, and the difference decides its
+layout. A profile is text a person types, and a half-typed name should not
+reach everyone in the workspace, so the profile is a form that saves when
+the person presses Save. A notification is on or off, and there is nothing
+to finish before it counts, so each one is a switch that applies the moment
+it changes and has no Save button.
+
+## Components
+
+- [AppShell](/components/app-shell) frames the page, with Settings marked
+  `current` in its navigation.
+- [PageHeader](/components/page-header) names the page, and each
+  [Section](/components/section) names one group of settings below it, a
+  heading level down. The Notifications section's `divider` draws a line
+  that separates it from the form above.
+- [Form](/components/form) holds the profile. It validates every field on
+  submit, moves focus to the first one that fails, and calls `onFormSubmit`
+  only when all of them pass.
+- Each [Field](/components/field) gives its control a label, a description
+  and an error. The controls are an [Input](/components/input) for one
+  line, a [Select](/components/select) for a choice from a short list, and a
+  [Textarea](/components/textarea) for a paragraph.
+- [Switch](/components/switch) is each notification. Its label says what is
+  on when it is on, and its description says what that means.
+- [Button](/components/button) with `type="submit"` and `variant="primary"`
+  is the form's one main action. It sits after the last field, where a
+  person ends up when they finish the form.
+- A [toast](/components/toast) confirms the save, since nothing on the page
+  changes when it succeeds.
+
+## Saving
+
+Keep the two kinds apart. A switch inside the form that waits for Save
+looks as if it applied and has not; for an on/off choice that is saved with
+the form, use a [Checkbox](/components/checkbox). A text field outside a
+form that saves on every keystroke sends half-typed values; for one value
+edited in place, use [InlineEdit](/components/inline-edit).
+
+Save a switch's change as it happens. If the server refuses it, set the
+switch back and say so in a toast with `tone: "danger"`, such as "Could not
+turn on the weekly summary".
+
+## States
+
+### Loading
+
+Until the settings arrive, draw [Skeletons](/components/skeleton) in
+the shape of the fields, a label over a control, so the page does not
+move when they come in.
+
+<Example layout="stack">
+  <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+    <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+      <Skeleton width={64} />
+      <Skeleton shape="block" height={32} />
+    </div>
+    <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+      <Skeleton width={48} />
+      <Skeleton shape="block" height={32} />
+    </div>
+    <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+      <Skeleton width={112} />
+      <Skeleton shape="block" height={32} />
+    </div>
+  </div>
+</Example>
+
+```tsx
+import { Skeleton } from "@dxnter/ui";
+
+<div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+  <Skeleton width={64} />
+  <Skeleton shape="block" height={32} />
+</div>;
+```
+
+### Saving
+
+The Save button's `loading` shows a spinner in its place and ignores
+more presses, and the fields stay as typed. A toast says "Profile saved"
+when the server answers.
+
+### Error
+
+Clear the Name field and press Save: the field shows "Enter your name."
+and takes focus. An error only the server knows, such as a name another
+member already uses, goes to Form's `errors` under the field's `name`
+and shows in the same place. A save that fails outright keeps every
+value and says "Could not save your profile" in a toast with
+`tone: "danger"`.
+
+### Disabled
+
+The Email field is disabled because the workspace manages it, and its
+description says so. The Text messages switch is disabled until there
+is a phone number, and its description says how to turn it on. Never
+disable a control without saying why next to it.
+
+## On a phone
+
+Under 600px of its own width, the AppShell moves its navigation behind a
+menu button and opens it in a sheet; switch the example to a phone's width
+to see it. The page
+needs nothing else: the fields are one column at every width, a Field's
+description wraps under its control, and the Save button stays at the end
+of the form. The 560px `maxWidth` on the page keeps a line of fields
+readable on a wide screen; on a phone the page is narrower than that and
+fills the width. Drop the 20px padding to 16px there if the page's sides
+should line up with the shell's bar.

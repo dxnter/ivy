@@ -10,9 +10,9 @@ CSS and fonts once, and wrap the app in the providers it uses.
 
 ## Install
 
-```sh
-pnpm add @dxnter/ui @stylexjs/stylex react react-dom
-pnpm add -D @stylexjs/unplugin
+```npm
+npm install @dxnter/ui @stylexjs/stylex react react-dom
+npm install -D @stylexjs/unplugin
 ```
 
 `@dxnter/ui` needs React 19.3.1 or later and StyleX 0.19.2 or later. Before 1.0, any
@@ -185,15 +185,18 @@ const styles = stylex.create({
 Charts are a separate package, so an app without them never installs
 Recharts. Set up `@dxnter/ui` first, then:
 
-```sh
-pnpm add @dxnter/charts
+```npm
+npm install @dxnter/charts
 ```
 
 and pre-bundle Recharts for Vite's dev server beside Base UI:
 
 ```ts title="vite.config.ts"
 optimizeDeps: {
-  include: ["@dxnter/ui > @base-ui/react", "@dxnter/charts > recharts"],
+  include: [
+    "@dxnter/ui > @base-ui/react",
+    "@dxnter/charts > recharts", // [!code ++]
+  ],
 },
 ```
 
@@ -203,8 +206,8 @@ optimizeDeps: {
 The `recommended` preset adds Ivy's interface rules, which keep an app on
 the tokens and on Ivy's copy rules.
 
-```sh
-pnpm add -D @dxnter/config oxlint oxfmt tsrs
+```npm
+npm install -D @dxnter/config oxlint oxfmt tsrs
 ```
 
 ```ts title="oxlint.config.ts"

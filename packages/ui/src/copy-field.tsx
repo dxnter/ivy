@@ -44,7 +44,7 @@ export interface CopyFieldProps {
 }
 
 /** Writes text to the clipboard, falling back to a selection and copy. */
-async function writeClipboard(value: string) {
+export async function writeClipboard(value: string) {
   if (navigator.clipboard?.writeText) {
     await navigator.clipboard.writeText(value);
     return;

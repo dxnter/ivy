@@ -15,6 +15,7 @@ import { Badge } from "./badge.tsx";
 import { Button } from "./button.tsx";
 import { Callout } from "./callout.tsx";
 import { Card, CardBody, CardHeader, CardLink } from "./card.tsx";
+import { CodeBlock } from "./code-block.tsx";
 import { DescriptionItem, DescriptionList } from "./description-list.tsx";
 import { useDragScroll } from "./drag-scroll.ts";
 import { EmptyState } from "./empty-state.tsx";
@@ -61,6 +62,32 @@ describe("Badge", () => {
   it("passes native attributes through", () => {
     render(<Badge title="3 unread">3</Badge>);
     expect(screen.getByTitle("3 unread").textContent).toBe("3");
+  });
+});
+
+describe("CodeBlock", () => {
+  it("copies the code it shows and says it did", async () => {
+    const writeText = vi.fn(() => Promise.resolve());
+    Object.defineProperty(navigator, "clipboard", {
+      value: { writeText },
+      configurable: true,
+    });
+    render(
+      <CodeBlock title="invite.sh" language="sh">
+        {"pnpm add @dxnter/ui"}
+      </CodeBlock>,
+    );
+    expect(screen.getByText("invite.sh")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Copy code" }));
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Copied" })).toBeTruthy(),
+    );
+    expect(writeText).toHaveBeenCalledWith("pnpm add @dxnter/ui");
+  });
+
+  it("leaves the copy button out when the code is not copyable", () => {
+    render(<CodeBlock copyable={false}>{"Order #1042 shipped."}</CodeBlock>);
+    expect(screen.queryByRole("button")).toBeNull();
   });
 });
 

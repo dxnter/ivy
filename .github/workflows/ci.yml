@@ -26,6 +26,10 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
       - run: pnpm build
+      # Builds the documentation site and loads every page in Chrome, which
+      # the runner image includes.
+      - run: pnpm --filter docs build
+      - run: pnpm --filter docs sweep
 
   # Every commit pushed or proposed is a Conventional Commit. The commit-msg
   # hook checks the same rule locally; this catches commits made without it.

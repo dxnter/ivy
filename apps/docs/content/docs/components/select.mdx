@@ -3,7 +3,7 @@ title: Select
 description: One choice, or several, from a list short enough to scroll.
 ---
 
-import { Field, Select } from "@dxnter/ui";
+import { Field, Kbd, Radio, RadioGroup, Select } from "@dxnter/ui";
 import {
   iconCircleCheck,
   iconCircleX,
@@ -16,6 +16,12 @@ export const regions = [
   { value: "south", label: "South" },
   { value: "east", label: "East" },
   { value: "west", label: "West" },
+];
+
+export const deliveries = [
+  { value: "standard", label: "Standard" },
+  { value: "express", label: "Express" },
+  { value: "pickup", label: "Pick up in store" },
 ];
 
 export const roles = [
@@ -228,6 +234,34 @@ every size reaches 44px.
   />
 </Example>
 
+## Guidelines
+
+<DoDont>
+  <Do caption="Show three options as a RadioGroup when there is room for them.">
+    <RadioGroup label="Delivery" defaultValue="standard">
+      <Radio value="standard" label="Standard" />
+      <Radio value="express" label="Express" />
+      <Radio value="pickup" label="Pick up in store" />
+    </RadioGroup>
+  </Do>
+  <Dont caption="Don’t hide three options behind a select.">
+    <Field label="Delivery">
+      <Select items={deliveries} defaultValue="standard" />
+    </Field>
+  </Dont>
+</DoDont>
+
+<DoDont>
+  <Do caption="Put the select in a Field, which gives it a visible label.">
+    <Field label="Region">
+      <Select items={regions} placeholder="Choose a region" />
+    </Field>
+  </Do>
+  <Dont caption="Don’t let the placeholder stand in for the label.">
+    <Select items={regions} placeholder="Region" aria-label="Region" />
+  </Dont>
+</DoDont>
+
 ## States
 
 <Example layout="stack">
@@ -260,10 +294,19 @@ the list but cannot be picked.
 
 ## Accessibility
 
-The trigger is a button that opens a listbox. The arrow keys move through the
-options, typing a letter jumps to the next option that starts with it, Enter
-or Space picks, and Escape closes without picking. Without a `Field`, name
-the select with `aria-label`.
+The trigger is a button that opens a listbox. Without a `Field`, name the
+select with `aria-label`.
+
+### Keyboard
+
+| Key                                          | Action                                                                                                                                                                                            |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| <Kbd>Enter</Kbd> or <Kbd>Space</Kbd>         | On the trigger, opens the list at the chosen option. In the list, picks the highlighted option and closes it; with `multiple`, turns the option on or off and keeps the list open.                |
+| <Kbd>Down Arrow</Kbd> or <Kbd>Up Arrow</Kbd> | On the trigger, opens the list at the chosen option. In the list, moves to the next or previous option.                                                                                           |
+| <Kbd>Home</Kbd>                              | Moves to the first option.                                                                                                                                                                        |
+| <Kbd>End</Kbd>                               | Moves to the last option.                                                                                                                                                                         |
+| A letter                                     | In the list, moves to the next option whose label starts with the letters typed. On the closed trigger, picks that option without opening the list, unless the select is `multiple` or read-only. |
+| <Kbd>Escape</Kbd>                            | Closes the list without picking.                                                                                                                                                                  |
 
 ## Props
 

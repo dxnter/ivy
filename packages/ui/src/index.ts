@@ -74,6 +74,7 @@ export {
   type SingleChipGroupProps,
 } from "./chips.tsx";
 export { useToastClearance } from "./clearance.ts";
+export { CodeBlock, type CodeBlockProps } from "./code-block.tsx";
 export { CodeField, type CodeFieldProps } from "./code-field.tsx";
 export {
   Combobox,

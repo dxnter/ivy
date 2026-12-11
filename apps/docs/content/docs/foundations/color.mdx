@@ -219,6 +219,38 @@ from light to dark in the first series' hue, for heatmaps.
 `@dxnter/charts` picks these for you; an app drawing its own chart reads
 them as tokens like any other color.
 
+## Syntax
+
+Code takes six colors of its own, one per role: keywords in the brand
+orange, then strings, functions, constants, types and properties. Each is
+solved to 5:1 against the sunken surface code sits on in light and 7:1 in
+dark, so no role reads louder than another; comments and punctuation take
+`textMuted`, and names `textPrimary`. [CodeBlock](/components/code-block)
+draws code with them, and `syntaxTheme` from `@dxnter/ui/syntax-theme` hands
+them to Shiki.
+
+<Example layout="fill">
+  <Swatches
+    tokens={[
+      "syntaxKeyword",
+      "syntaxString",
+      "syntaxFunction",
+      "syntaxConstant",
+      "syntaxType",
+      "syntaxProperty",
+    ]}
+  />
+</Example>
+
+| Token            | Light     | Dark      |
+| ---------------- | --------- | --------- |
+| `syntaxKeyword`  | `#b04c00` | `#ed7b3b` |
+| `syntaxString`   | `#0d7a3e` | `#4ead6d` |
+| `syntaxFunction` | `#106cbd` | `#4c9ef3` |
+| `syntaxConstant` | `#8256af` | `#b387e4` |
+| `syntaxType`     | `#007677` | `#1cabab` |
+| `syntaxProperty` | `#876500` | `#bd9536` |
+
 ## Scrim
 
 `color.scrim` dims the page behind a dialog or a sheet: the neutral at 32%

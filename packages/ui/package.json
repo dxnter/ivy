@@ -25,6 +25,7 @@
     "./base.css": "./src/base.css",
     "./fonts": "./src/fonts.ts",
     "./icons": "./src/icon-set.ts",
+    "./syntax-theme": "./src/syntax-theme.ts",
     "./media.stylex": "./src/media.stylex.ts",
     "./tokens.css": "./src/tokens.css",
     "./tokens.stylex": "./src/tokens.stylex.ts",
@@ -45,6 +46,10 @@
       "./icons": {
         "types": "./dist/icon-set.d.ts",
         "default": "./dist/icon-set.js"
+      },
+      "./syntax-theme": {
+        "types": "./dist/syntax-theme.d.ts",
+        "default": "./dist/syntax-theme.js"
       },
       "./media.stylex": {
         "types": "./dist/media.stylex.d.ts",

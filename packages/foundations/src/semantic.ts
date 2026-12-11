@@ -9,6 +9,8 @@ import {
   otherMark,
   sequentialRamp,
   statuses,
+  syntaxContrast,
+  syntaxRoles,
 } from "./candidates.ts";
 import type { Choice, DataPaletteName, DivergingName } from "./candidates.ts";
 import {
@@ -122,6 +124,14 @@ export function semanticTokens(choice: Choice, theme: Theme): Tokens {
     tokens[`${kind}-stroke`] = stepOf(scale, 7);
     tokens[`${kind}-text`] = stepOf(scale, 11);
   }
+  const sunken = tokenOf(tokens, "surface-sunken");
+  for (const [role, { hue, chroma }] of Object.entries(syntaxRoles)) {
+    tokens[`syntax-${role}`] = hex(
+      solveLightness(syntaxContrast[theme], sunken, chroma, hue, theme),
+      chroma,
+      hue,
+    );
+  }
   const markSurfaces = chartSurfaces.map((name) => tokenOf(tokens, name));
   // oxlint-disable-next-line quality/no-known-value-widening -- a custom-property map is open by design: its names are built from scales, and the token writers take any name.
   return {
@@ -183,6 +193,12 @@ export function contrastChecks(): ReadonlyArray<ContrastCheck> {
     add(`${kind}-text`, "surface-canvas", 4.5);
     add(`${kind}-on-solid`, `${kind}-solid`, 4.5);
     add(`${kind}-on-solid`, `${kind}-solid-hover`, 4.5);
+  }
+  // Code sits on the sunken surface; a code block's bar and the page
+  // around it are the canvas.
+  for (const role of Object.keys(syntaxRoles)) {
+    add(`syntax-${role}`, "surface-sunken", 4.5);
+    add(`syntax-${role}`, "surface-canvas", 4.5);
   }
   // Chart marks are graphical objects: 3:1 against the surfaces charts sit on.
   // The ramp's lighter steps are fills read against each other, so only its

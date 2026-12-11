@@ -1,0 +1,440 @@
+---
+title: Filtered table
+description: A data table under a filter bar, with search, sorting, pagination and an empty result.
+---
+
+import {
+  AppShell,
+  Avatar,
+  Badge,
+  Button,
+  DataTable,
+  EmptyState,
+  FilterBar,
+  IconTile,
+  PageHeader,
+  Pagination,
+  matchesFilters,
+  useFilterState,
+} from "@dxnter/ui";
+import {
+  iconCircleAlert,
+  iconCircleDot,
+  iconCompass,
+  iconDownload,
+  iconHouse,
+  iconPackage,
+  iconSearchX,
+  iconTruck,
+  iconUsers,
+} from "@dxnter/ui/icons";
+import { useState } from "react";
+
+export const frame = {
+  height: 640,
+  overflow: "auto",
+  borderRadius: "var(--ivy-radius-card)",
+  borderWidth: 1,
+  borderStyle: "solid",
+  borderColor: "var(--ivy-stroke-default)",
+};
+
+export const customers = [
+  "Ana Lima",
+  "Theo Park",
+  "Mira Osei",
+  "Jonah Reyes",
+  "Ines Okafor",
+  "Lena Brandt",
+  "Iris Moreno",
+];
+
+export const statuses = [
+  { value: "processing", label: "Processing", tone: "info" },
+  { value: "shipped", label: "Shipped", tone: "success" },
+  { value: "on-hold", label: "On hold", tone: "warning" },
+  { value: "refunded", label: "Refunded", tone: "neutral" },
+];
+
+export const deliveries = [
+  { value: "standard", label: "Standard" },
+  { value: "express", label: "Express" },
+  { value: "pickup", label: "Pickup" },
+];
+
+export const orders = Array.from({ length: 27 }, (_, index) => ({
+  id: String(1042 + index),
+  customer: customers[(index * 3) % customers.length],
+  status: statuses[(index * 5 + 1) % statuses.length].value,
+  delivery: deliveries[(index * 2) % deliveries.length].value,
+  placed: `2026-03-${String(2 + Math.floor(index / 2)).padStart(2, "0")}`,
+  total: index === 0 ? 86.4 : 24 + ((index * 3779) % 52000) / 100,
+}));
+
+export const fields = [
+  {
+    id: "status",
+    label: "Status",
+    icon: iconCircleDot,
+    options: statuses.map(({ value, label }) => ({ value, label })),
+  },
+  {
+    id: "delivery",
+    label: "Delivery",
+    icon: iconTruck,
+    options: deliveries,
+  },
+];
+
+export const readers = {
+  status: (order) => order.status,
+  delivery: (order) => order.delivery,
+  search: (order) => `${order.id} ${order.customer}`,
+};
+
+export const money = new Intl.NumberFormat("en-US", {
+  style: "currency",
+  currency: "USD",
+});
+
+export const columns = [
+  {
+    key: "id",
+    header: "Order",
+    mono: true,
+    sortable: true,
+    cell: (order) => `#${order.id}`,
+  },
+  { key: "customer", header: "Customer", sortable: true },
+  {
+    key: "status",
+    header: "Status",
+    cell: (order) => {
+      const status = statuses.find((each) => each.value === order.status);
+      return (
+        <Badge size="sm" tone={status.tone} dot>
+          {status.label}
+        </Badge>
+      );
+    },
+  },
+  { key: "placed", header: "Placed", muted: true, sortable: true },
+  {
+    key: "total",
+    header: "Total",
+    numeric: true,
+    sortable: true,
+    cell: (order) => money.format(order.total),
+  },
+];
+
+export const sortOptions = [
+  { value: "id", label: "Order" },
+  { value: "customer", label: "Customer" },
+  { value: "placed", label: "Placed" },
+  { value: "total", label: "Total" },
+];
+
+export const byField = (field) => (a, b) =>
+  typeof a[field] === "number"
+    ? a[field] - b[field]
+    : String(a[field]).localeCompare(String(b[field]), "en-US");
+
+export const pageSize = 8;
+
+export function OrdersTable() {
+  const filters = useFilterState({
+    defaultValue: {
+      query: "",
+      filters: [
+        {
+          id: "status",
+          field: "status",
+          operator: "is-not",
+          value: ["refunded"],
+        },
+      ],
+      sort: { field: "placed", direction: "desc" },
+    },
+  });
+  const { state } = filters;
+  const [page, setPage] = useState(1);
+  const matching = orders.filter((order) =>
+    matchesFilters(order, state, readers),
+  );
+  const sorted =
+    state.sort === undefined
+      ? matching
+      : matching.toSorted(
+          (a, b) =>
+            (state.sort.direction === "asc" ? 1 : -1) *
+            byField(state.sort.field)(a, b),
+        );
+  const first = (page - 1) * pageSize;
+  const rows = sorted.slice(first, first + pageSize);
+  return (
+    <div style={frame}>
+      <AppShell
+        fullHeight={false}
+        brand={{
+          mark: (
+            <IconTile
+              icon={iconCompass}
+              tone="accent"
+              variant="solid"
+              size="sm"
+            />
+          ),
+          name: "Northwind",
+        }}
+        nav={[
+          { label: "Home", href: "/home", icon: iconHouse },
+          {
+            label: "Orders",
+            href: "/orders",
+            icon: iconPackage,
+            current: true,
+          },
+          { label: "Customers", href: "/customers", icon: iconUsers },
+        ]}
+        actions={<Avatar name="Theo Park" size="sm" />}
+      >
+        <div
+          style={{
+            display: "flex",
+            flexDirection: "column",
+            gap: 16,
+            padding: 20,
+          }}
+        >
+          <PageHeader
+            level={2}
+            title="Orders"
+            description="Every order placed in March 2026."
+            actions={
+              <Button
+                size="sm"
+                icon={iconDownload}
+                disabled={matching.length === 0}
+              >
+                Export
+              </Button>
+            }
+          />
+          <FilterBar
+            fields={fields}
+            value={state}
+            onValueChange={(next) => {
+              filters.setState(next);
+              setPage(1);
+            }}
+            searchLabel="Search orders"
+            searchPlaceholder="Order or customer"
+            sortOptions={sortOptions}
+            resultCount={matching.length}
+            totalCount={orders.length}
+            resultLabel={(count, total) => `${count} of ${total} orders`}
+          />
+          <DataTable
+            aria-label="Orders"
+            columns={columns}
+            rows={rows}
+            getRowId={(order) => order.id}
+            manualSort
+            sort={
+              state.sort === undefined
+                ? null
+                : {
+                    key: state.sort.field,
+                    direction:
+                      state.sort.direction === "asc"
+                        ? "ascending"
+                        : "descending",
+                  }
+            }
+            onSortChange={(next) => {
+              filters.setSort(
+                next === null
+                  ? undefined
+                  : {
+                      field: next.key,
+                      direction:
+                        next.direction === "ascending" ? "asc" : "desc",
+                    },
+              );
+              setPage(1);
+            }}
+            empty={
+              <EmptyState
+                size="sm"
+                icon={iconSearchX}
+                titleAs="p"
+                title="No orders match"
+                description="Try fewer filters, or a shorter search."
+                actions={
+                  <Button
+                    size="sm"
+                    onClick={() => {
+                      filters.clear();
+                      setPage(1);
+                    }}
+                  >
+                    Clear filters
+                  </Button>
+                }
+              />
+            }
+          />
+          {matching.length > pageSize && (
+            <Pagination
+              count={matching.length}
+              pageSize={pageSize}
+              page={page}
+              onPageChange={setPage}
+              showSummary
+              size="sm"
+              locale="en-US"
+            />
+          )}
+        </div>
+      </AppShell>
+    </div>
+  );
+}
+
+<Example layout="fill">
+  <OrdersTable />
+</Example>
+
+The table shows a page of records, and everything above and below it
+decides which page: the filter bar narrows and orders the records, the
+table draws them, and the pagination moves through what is left. All three
+read one state, held by `useFilterState` and a page number, and the order
+of the work is fixed: filter, then sort, then cut out the page. Sorting a
+page after cutting it would order eight records and leave the rest out of
+place.
+
+## Components
+
+- [AppShell](/components/app-shell) frames the screen, with Orders marked
+  `current`.
+- [PageHeader](/components/page-header) names the list and holds the
+  action on all of it, Export, which exports what the filters leave.
+- [FilterBar](/components/filter-bar) holds the search, the filters on
+  Status and Delivery, the Sort menu, and the status line that says how
+  many orders are left. `resultLabel` names the records, "20 of 27
+  orders", rather than "results".
+- [DataTable](/components/data-table) draws the page of records. Its
+  column headers sort too. With `manualSort` it draws the rows in the order
+  given and reports a header press through `onSortChange`, so the headers
+  and the bar's Sort menu change the same `sort` in the filter state and
+  always agree.
+- [Badge](/components/badge) shows each status with a dot in its tone.
+- [Pagination](/components/pagination) moves between pages, with a summary
+  of the rows shown. It appears only when there is more than one page.
+- [EmptyState](/components/empty-state) takes the table's place in its
+  `empty` slot when nothing matches, with a button that clears the
+  filters.
+
+## Matching, sorting and the page
+
+`matchesFilters` tests each order against the state, with `readers` saying
+where each field's value is and what the search looks in: the order number
+and the customer. A list too long to hold in the page sends the same state
+to the server, written into the URL with `filtersToSearchParams`, and gets
+back one page and a total.
+
+Every change to the filters, the search or the sort goes back to page 1.
+Staying on page 3 of a list that now has one page would show an empty
+table for no reason.
+
+## States
+
+### Empty result
+
+Search for "zebra": the status line says "0 of 27 orders" and the table's
+`empty` slot shows an EmptyState with Clear filters. The pagination is
+gone, as there is nothing to page through. Clear filters keeps the sort.
+
+### Nothing yet
+
+A store with no orders at all is not an empty result: there is nothing to
+filter. Leave the filter bar out and show an EmptyState that says how
+orders arrive, as on the [first run](/patterns/first-run) screen.
+
+### Loading
+
+Set the table's `loading` while a page loads. With no rows yet it draws
+skeleton rows; give it `loadingRows={8}`, the page size, so the page keeps
+its height. With rows already shown, as after a filter change, it keeps
+them, marked as stale, until the new ones arrive.
+
+### Error
+
+A page that could not load goes in the same `empty` slot: an EmptyState
+with `tone="danger"`, "Could not load orders", and a Try again button. Keep
+the filter bar as it was, so the person's filters survive the retry.
+
+<Example layout="fill">
+  <DataTable
+    aria-label="Orders, could not load"
+    columns={columns}
+    rows={[]}
+    getRowId={(order) => order.id}
+    empty={
+      <EmptyState
+        size="sm"
+        tone="danger"
+        icon={iconCircleAlert}
+        titleAs="p"
+        title="Could not load orders"
+        description="The server did not answer. Your filters are kept."
+        actions={<Button size="sm">Try again</Button>}
+      />
+    }
+  />
+</Example>
+
+```tsx
+<DataTable
+  aria-label="Orders"
+  columns={columns}
+  rows={[]}
+  getRowId={(order) => order.id}
+  empty={
+    <EmptyState
+      size="sm"
+      tone="danger"
+      icon={iconCircleAlert}
+      titleAs="p"
+      title="Could not load orders"
+      description="The server did not answer. Your filters are kept."
+      actions={
+        <Button size="sm" onClick={retry}>
+          Try again
+        </Button>
+      }
+    />
+  }
+/>
+```
+
+### Disabled
+
+Export is disabled while no orders match, as there is nothing to export;
+the status line beside it, "0 of 27 orders", says why. Keep the button in
+place rather than hiding it, so the header does not shift as the filters
+change.
+
+## On a phone
+
+On a screen under 640px wide, the filter bar folds its filter tokens into a
+Filters button that opens a sheet with every field, a Reset and a Show
+results, and its search takes the full width. It goes by the screen's
+width, not its own, so the example's phone switch leaves it as it is;
+narrow the window to see it fold. The table keeps its columns and scrolls sideways inside its
+own box, so the page does not. Drop columns a phone can do without, here
+Placed, or give the table `stickyFirstColumn` so the order number stays in
+view as it scrolls. Pagination turns into its compact form, "Page 2 of 3",
+in a container under 480px, and the AppShell moves its navigation into a
+sheet under 600px.

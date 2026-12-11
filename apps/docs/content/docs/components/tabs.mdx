@@ -3,7 +3,7 @@ title: Tabs
 description: Views of one place, one visible at a time.
 ---
 
-import { Tab, TabList, TabPanel, Tabs } from "@dxnter/ui";
+import { Kbd, Tab, TabList, TabPanel, Tabs } from "@dxnter/ui";
 import { iconClock, iconLayoutGrid, iconList } from "@dxnter/ui/icons";
 
 export const text = {
@@ -199,6 +199,33 @@ then move up and down.
 </Tabs>
 ```
 
+## Guidelines
+
+<DoDont>
+  <Do caption="Give each tab a panel of its own.">
+    <Tabs defaultValue="overview">
+      <TabList aria-label="Northwind">
+        <Tab value="overview">Overview</Tab>
+        <Tab value="activity">Activity</Tab>
+      </TabList>
+      <TabPanel value="overview">
+        <p style={text}>Northwind is on track for June 12, 2026.</p>
+      </TabPanel>
+      <TabPanel value="activity">
+        <p style={text}>Ana Lima moved two tasks to Done.</p>
+      </TabPanel>
+    </Tabs>
+  </Do>
+  <Dont caption="Don’t use tabs without panels to filter a list; use a SegmentedControl.">
+    <Tabs defaultValue="open">
+      <TabList aria-label="Filter tasks">
+        <Tab value="open">Open</Tab>
+        <Tab value="done">Done</Tab>
+      </TabList>
+    </Tabs>
+  </Dont>
+</DoDont>
+
 ## States
 
 A tab is open, closed or `disabled`. A disabled tab is drawn in the disabled
@@ -243,10 +270,17 @@ its content, such as a form's entries, while another tab is open.
 ## Accessibility
 
 Name the list with `aria-label`, or `aria-labelledby` pointing at a visible
-heading. Tab moves focus into the list and then to the open panel; the arrow
-keys move between tabs, Home and End to the first and last. A focused tab
-opens on Enter or Space; set `activateOnFocus` on the `TabList` to open each
-tab as focus reaches it. Each panel is named by its tab.
+heading. Each panel is named by its tab.
+
+### Keyboard
+
+| Key                                             | Action                                                                                                                                  |
+| ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| <Kbd>Tab</Kbd>                                  | Moves focus into the list, then to the open panel.                                                                                      |
+| <Kbd>Left Arrow</Kbd> or <Kbd>Right Arrow</Kbd> | Moves to the previous or next tab, from the last back to the first. A vertical list uses <Kbd>Up Arrow</Kbd> and <Kbd>Down Arrow</Kbd>. |
+| <Kbd>Home</Kbd>                                 | Moves to the first tab.                                                                                                                 |
+| <Kbd>End</Kbd>                                  | Moves to the last tab.                                                                                                                  |
+| <Kbd>Enter</Kbd> or <Kbd>Space</Kbd>            | Opens the focused tab. With `activateOnFocus` on the `TabList`, a tab opens as focus reaches it.                                        |
 
 ## Props
 

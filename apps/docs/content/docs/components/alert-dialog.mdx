@@ -7,6 +7,7 @@ import {
   AlertDialog,
   Button,
   IconButton,
+  Kbd,
   Menu,
   MenuItem,
   useConfirm,
@@ -202,6 +203,19 @@ says why.
 
 Decision 0018 records why a page keeps one confirmation.
 
+## Guidelines
+
+<DoDont>
+  <Do caption="For “Delete Northwind launch?”, label the confirm button Delete.">
+    <Button>Cancel</Button>
+    <Button variant="danger">Delete</Button>
+  </Do>
+  <Dont caption="Don’t label the confirm button OK or Yes.">
+    <Button>Cancel</Button>
+    <Button variant="danger">OK</Button>
+  </Dont>
+</DoDont>
+
 ## States
 
 The examples show the closed dialog behind its trigger, the confirm button
@@ -212,9 +226,18 @@ dialog (Remove), and the default tone (Leave workspace).
 
 - The dialog has the `alertdialog` role, named by its title and described
   by its description, both read when it opens.
-- Focus starts on Cancel, and Tab stays inside the dialog while it is open.
+- Focus starts on Cancel, the first button in the dialog.
 - A failure is announced as it appears.
 - On a phone the dialog stays centered rather than coming up as a sheet.
+
+### Keyboard
+
+| Key                                  | Action                                                                                   |
+| ------------------------------------ | ---------------------------------------------------------------------------------------- |
+| <Kbd>Tab</Kbd>                       | Moves to the next control in the dialog. Focus stays inside the dialog while it is open. |
+| <Kbd>Shift</Kbd> + <Kbd>Tab</Kbd>    | Moves to the previous control in the dialog.                                             |
+| <Kbd>Enter</Kbd> or <Kbd>Space</Kbd> | Presses the focused button. As focus starts on Cancel, a key pressed at once cancels.    |
+| <Kbd>Escape</Kbd>                    | Closes the dialog as Cancel does. While the action runs, it waits.                       |
 
 ## Props
 

@@ -1,0 +1,106 @@
+---
+title: CodeBlock
+description: A block of code on the sunken surface, with a button that copies it.
+---
+
+import { CodeBlock } from "@dxnter/ui";
+
+<Example layout="fill">
+  <CodeBlock title="invite.sh" language="sh">
+    {
+      "curl https://api.northwind.test/invites \\\n  -d email=ana.lima@northwind.test"
+    }
+  </CodeBlock>
+</Example>
+
+```tsx
+import { CodeBlock } from "@dxnter/ui";
+
+<CodeBlock title="invite.sh" language="sh">
+  {
+    "curl https://api.northwind.test/invites \\\n  -d email=ana.lima@northwind.test"
+  }
+</CodeBlock>;
+```
+
+CodeBlock shows code a reader reads or copies whole: a command to run, a
+snippet to paste, a response to inspect. It sets the code in the mono face
+on the sunken surface and scrolls long lines rather than wrapping them. A
+single value to copy, such as an invite link or a key, is a
+[CopyField](/components/copy-field); code in a sentence is a `<code>` element.
+
+## Title and language
+
+`title` names the file in a bar above the code, with the copy button beside
+it. `language` picks the icon in that bar: a terminal for shell commands, a
+page for data and prose such as JSON and Markdown, and brackets for code.
+Without a title the copy button floats at the block's top corner.
+
+<Example layout="fill">
+  <CodeBlock>{"pnpm add @dxnter/ui"}</CodeBlock>
+  <CodeBlock title="northwind.json" language="json">
+    {'{\n  "project": "Northwind",\n  "owner": "Theo Park"\n}'}
+  </CodeBlock>
+</Example>
+
+## Syntax colors
+
+CodeBlock colors nothing itself: pass it code a highlighter has colored.
+`syntaxTheme`, from `@dxnter/ui/syntax-theme`, is a TextMate theme whose
+colors are Ivy's syntax tokens, so Shiki and other highlighters that read
+the format color code in Ivy's palette. The tokens are custom properties, so
+one highlight follows the light and dark themes. The theme lives at its own
+path so a build script can import it without loading React.
+
+```tsx title="invoice-code.tsx"
+import { CodeBlock } from "@dxnter/ui";
+import { syntaxTheme } from "@dxnter/ui/syntax-theme";
+import { codeToTokens } from "shiki";
+
+export async function InvoiceCode({ code }: { code: string }) {
+  const { tokens } = await codeToTokens(code, {
+    lang: "tsx",
+    theme: syntaxTheme,
+  });
+  return (
+    <CodeBlock title="invoice.tsx" language="tsx" tabIndex={0}>
+      {tokens.map((line, index) => (
+        <span key={index}>
+          {line.map((token, at) => (
+            <span key={at} style={{ color: token.color }}>
+              {token.content}
+            </span>
+          ))}
+          {"\n"}
+        </span>
+      ))}
+    </CodeBlock>
+  );
+}
+```
+
+Highlight at build time or on the server where you can: the highlighter and
+its grammars stay out of the browser. [Color](/foundations/color#syntax)
+lists the six syntax tokens and what each role takes.
+
+## States
+
+`copyable={false}` drops the copy button, for code shown only to be read,
+such as a snippet beside the steps it belongs to.
+
+<Example layout="fill">
+  <CodeBlock title="output.txt" language="txt" copyable={false}>
+    {"Order #1042 shipped to Ana Lima on 2026-03-14."}
+  </CodeBlock>
+</Example>
+
+## Accessibility
+
+The copy button is named "Copy code", or `copyLabel`, and says "Copied" for
+a moment once the code is on the clipboard. Give the block `tabIndex={0}`
+when its lines may be wider than the block, so a keyboard can scroll it; the
+props a `<pre>` takes go to the code itself.
+
+## Props
+
+<Props name="CodeBlockProps" />

@@ -3,7 +3,7 @@ title: ToastProvider
 description: Short notices that confirm what just happened, in a stack at the bottom corner.
 ---
 
-import { Button, Dialog, DialogClose, useToast } from "@dxnter/ui";
+import { Button, Dialog, DialogClose, Kbd, useToast } from "@dxnter/ui";
 
 export const wait = (ms) =>
   new Promise((resolve) => {
@@ -66,6 +66,23 @@ export function Tones() {
         Danger
       </Button>
     </>
+  );
+}
+
+export function FailureToast({ title }) {
+  const toast = useToast();
+  return (
+    <Button
+      onClick={() =>
+        toast.add({
+          title,
+          description: "The destination refused the upload.",
+          tone: "danger",
+        })
+      }
+    >
+      Show “{title}”
+    </Button>
   );
 }
 
@@ -379,14 +396,30 @@ import { manager } from "./toaster.ts";
 </ToastProvider>;
 ```
 
+## Guidelines
+
+<DoDont>
+  <Do caption="Start a failure’s title with “Could not” and the action that failed.">
+    <FailureToast title="Could not export" />
+  </Do>
+  <Dont caption="Don’t title a failure with a noun and “failed”.">
+    <FailureToast title="Export failed" />
+  </Dont>
+</DoDont>
+
 ## Accessibility
 
 - Toasts are announced as they appear: politely, or at once for `danger`
   and `priority: "high"`.
-- F6 moves focus into the stack, where Tab reaches each toast's action and
-  close button. Escape there closes the toast and nothing else, so a dialog
-  open behind it stays open.
 - The close button is named "Dismiss".
+
+### Keyboard
+
+| Key               | Action                                                                                          |
+| ----------------- | ----------------------------------------------------------------------------------------------- |
+| <Kbd>F6</Kbd>     | Moves focus into the stack while a toast shows, and pauses the timers.                          |
+| <Kbd>Tab</Kbd>    | In the stack, moves to each toast's action and close button.                                    |
+| <Kbd>Escape</Kbd> | In the stack, closes the focused toast and nothing else, so a dialog open behind it stays open. |
 
 ## Props
 

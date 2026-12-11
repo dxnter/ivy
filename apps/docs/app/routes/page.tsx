@@ -1,8 +1,8 @@
-import { Button, focusRing, PageHeader } from "@dxnter/ui";
+import { Button, focusRing, PageHeader, useRenderLink } from "@dxnter/ui";
 import { iconCheck, iconCopy } from "@dxnter/ui/icons";
 import { media } from "@dxnter/ui/media.stylex";
 import { version } from "@dxnter/ui/package.json";
-import { color, font, space, text } from "@dxnter/ui/tokens.stylex";
+import { color, font, radius, space, text } from "@dxnter/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { findNeighbour } from "fumadocs-core/page-tree";
 import { use, useEffect, useState } from "react";
@@ -194,21 +194,49 @@ export default function Page({ loaderData }: Route.ComponentProps) {
         )}
       </Document>
       <footer {...stylex.props(s.pager)}>
-        {previous === null ? (
-          <span />
-        ) : (
-          <Button variant="ghost" href={previous.href}>
-            ← {previous.title}
-          </Button>
+        {previous !== null && (
+          <PagerLink
+            href={previous.href}
+            label="Previous"
+            title={previous.title}
+          />
         )}
         {next !== null && (
-          <Button variant="ghost" href={next.href}>
-            {next.title} →
-          </Button>
+          <PagerLink href={next.href} label="Next" title={next.title} next />
         )}
       </footer>
     </DocsShell>
   );
+}
+
+/**
+ * A link to the page before or after this one in the sidebar's order. The
+ * title wraps, since a rule's name can be wider than a phone.
+ */
+function PagerLink({
+  href,
+  label,
+  title,
+  next = false,
+}: {
+  href: string;
+  label: string;
+  title: string;
+  next?: boolean;
+}) {
+  const renderLink = useRenderLink();
+  return renderLink({
+    href,
+    ...stylex.props(s.pagerLink, next && s.pagerNext, focusRing),
+    children: (
+      <>
+        <span {...stylex.props(s.pagerLabel)}>{label}</span>
+        <span {...stylex.props(s.pagerTitle)}>
+          {next ? `${title} →` : `← ${title}`}
+        </span>
+      </>
+    ),
+  });
 }
 
 const wide = "@media (min-width: 1180px)";
@@ -250,9 +278,12 @@ const s = stylex.create({
     borderRadius: 2,
   },
   pager: {
-    display: "flex",
-    justifyContent: "space-between",
-    gap: space[4],
+    display: "grid",
+    gridTemplateColumns: {
+      default: "repeat(2, minmax(0, 1fr))",
+      [narrow]: "minmax(0, 1fr)",
+    },
+    gap: space[3],
     maxWidth: { default: "none", [wide]: "46rem" },
     marginBlockStart: space[12],
     marginInline: { default: space[8], [narrow]: space[4] },
@@ -262,4 +293,24 @@ const s = stylex.create({
     borderTopStyle: "solid",
     borderTopColor: color.strokeSubtle,
   },
+  pagerLink: {
+    display: "flex",
+    flexDirection: "column",
+    gap: space[1],
+    minWidth: 0,
+    paddingBlock: space[3],
+    paddingInline: space[4],
+    borderWidth: 1,
+    borderStyle: "solid",
+    borderColor: {
+      default: color.strokeSubtle,
+      ":hover": { default: null, [media.hover]: color.strokeStrong },
+    },
+    borderRadius: radius.card,
+    textDecorationLine: "none",
+    color: color.textPrimary,
+  },
+  pagerNext: { gridColumn: { default: 2, [narrow]: 1 }, textAlign: "end" },
+  pagerLabel: { fontSize: text.smallSize, color: color.textMuted },
+  pagerTitle: { fontWeight: 600, overflowWrap: "anywhere" },
 });

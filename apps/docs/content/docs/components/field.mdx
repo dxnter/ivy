@@ -122,6 +122,36 @@ of all of them. An error from the server, passed through a `Form`'s
 `errors` under the field's `name`, shows as sent, with or without
 `messages`.
 
+## Guidelines
+
+<DoDont>
+  <Do caption="Give the field a label, and use the placeholder for an example.">
+    <Field label="Contact email">
+      <Input type="email" placeholder="name@example.com" />
+    </Field>
+  </Do>
+  <Dont caption="Don’t use the placeholder as the label, since it goes once the person types.">
+    <Input
+      type="email"
+      placeholder="Contact email"
+      aria-label="Contact email"
+    />
+  </Dont>
+</DoDont>
+
+<DoDont>
+  <Do caption="Write an error as what to do, in a sentence.">
+    <Field label="Slug" error="Use lowercase letters, numbers and dashes.">
+      <Input defaultValue="Spring Launch" />
+    </Field>
+  </Do>
+  <Dont caption="Don’t only say that the value is wrong.">
+    <Field label="Slug" error="Invalid slug.">
+      <Input defaultValue="Spring Launch" />
+    </Field>
+  </Dont>
+</DoDont>
+
 ## States
 
 <Example layout="stack">

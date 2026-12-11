@@ -1,0 +1,207 @@
+---
+title: Error page
+description: A page that is not there and a page that could not load, each with a way to move on.
+---
+
+import {
+  AppShell,
+  Avatar,
+  Button,
+  EmptyState,
+  IconTile,
+  PageHeader,
+} from "@dxnter/ui";
+import {
+  iconCircleAlert,
+  iconCompass,
+  iconFolder,
+  iconHouse,
+  iconMap,
+  iconPackage,
+} from "@dxnter/ui/icons";
+import { useState } from "react";
+
+export const frame = {
+  height: 480,
+  overflow: "auto",
+  borderRadius: "var(--ivy-radius-card)",
+  borderWidth: 1,
+  borderStyle: "solid",
+  borderColor: "var(--ivy-stroke-default)",
+};
+
+export const brand = {
+  mark: <IconTile icon={iconCompass} tone="accent" variant="solid" size="sm" />,
+  name: "Northwind",
+};
+
+export function NotFound() {
+  return (
+    <div style={frame}>
+      <AppShell
+        fullHeight={false}
+        brand={brand}
+        nav={[
+          { label: "Home", href: "/home", icon: iconHouse },
+          { label: "Projects", href: "/projects", icon: iconFolder },
+          { label: "Orders", href: "/orders", icon: iconPackage },
+        ]}
+        actions={<Avatar name="Ana Lima" size="sm" />}
+      >
+        <EmptyState
+          size="lg"
+          icon={iconMap}
+          title="Page not found"
+          description="Nothing is at this address. The page may have moved, or the link may be mistyped."
+          actions={
+            <>
+              <Button variant="primary" href="/home">
+                Go to Home
+              </Button>
+              <Button href="/projects">See all projects</Button>
+            </>
+          }
+        />
+      </AppShell>
+    </div>
+  );
+}
+
+export function CouldNotLoad() {
+  const [retrying, setRetrying] = useState(false);
+  return (
+    <div style={frame}>
+      <AppShell
+        fullHeight={false}
+        brand={brand}
+        nav={[
+          { label: "Home", href: "/home", icon: iconHouse },
+          { label: "Projects", href: "/projects", icon: iconFolder },
+          {
+            label: "Orders",
+            href: "/orders",
+            icon: iconPackage,
+            current: true,
+          },
+        ]}
+        actions={<Avatar name="Ana Lima" size="sm" />}
+      >
+        <div
+          style={{
+            display: "flex",
+            flexDirection: "column",
+            gap: 16,
+            padding: 20,
+          }}
+        >
+          <PageHeader level={2} title="Order #1042" />
+          <div role="alert">
+            <EmptyState
+              tone="danger"
+              icon={iconCircleAlert}
+              titleAs="p"
+              title="Could not load order #1042"
+              description="The server did not answer. Check your connection, then try again."
+              actions={
+                <>
+                  <Button
+                    variant="primary"
+                    loading={retrying}
+                    onClick={() => {
+                      setRetrying(true);
+                      setTimeout(() => setRetrying(false), 1400);
+                    }}
+                  >
+                    Try again
+                  </Button>
+                  <Button href="/orders">Back to orders</Button>
+                </>
+              }
+            />
+          </div>
+        </div>
+      </AppShell>
+    </div>
+  );
+}
+
+<Example layout="fill">
+  <NotFound />
+</Example>
+
+Two pages stand in for one that cannot be shown. Not found means there is
+nothing at the address, and trying again will not change that, so it
+offers somewhere else to go. Could not load means the page exists and
+fetching it failed, so it offers to try again. Both keep the app's shell
+around them, so the navigation is still there to leave by.
+
+<Example layout="fill">
+  <CouldNotLoad />
+</Example>
+
+## Components
+
+- [AppShell](/components/app-shell) keeps the brand, the navigation and the
+  account in place. Not found marks no item `current`, as the address
+  belongs to none of them; Could not load keeps Orders current, since the
+  person is still in Orders.
+- [EmptyState](/components/empty-state) is the message in both. Not found
+  is `size="lg"`, the whole page, with its title as the page's heading.
+  Could not load is `tone="danger"`, `md`, under the page's own header, with
+  its title a paragraph so the page keeps one heading for the order.
+- [PageHeader](/components/page-header) on Could not load names what failed
+  to load, "Order #1042", from the address alone, so the person knows
+  which page this is before it loads.
+- [Button](/components/button) with `href` is a link drawn as a button: Go
+  to Home and Back to orders go somewhere. Try again acts in place, so it
+  is a button, and `loading` holds it while the retry runs.
+
+## Writing them
+
+Say what happened in the title, plainly: "Page not found", "Could not load
+order #1042". A failure starts with "Could not" and names the thing. The
+description says why, as far as the app knows, and what the person can do
+about it. Leave out codes such as 404 and 500, which mean nothing to most
+people; the server still answers with the status, and the page title can
+carry it for the person who looks.
+
+Offer one or two actions. The primary one is the likely next step: Home
+for an address that leads nowhere, Try again for a load that failed. The
+other is a way out, to the list the page belongs to.
+
+## States
+
+### Retrying
+
+Press Try again: it shows a spinner, keeps its place and ignores more
+presses until the retry ends. If it fails again, the same message stays;
+if it succeeds, the order replaces it.
+
+### Loading
+
+While the order loads the first time, show the PageHeader and
+[Skeletons](/components/skeleton) in the shape of the order, not the error.
+Show Could not load only once the request has failed or timed out.
+
+### Part of a page
+
+When one part of a page could not load and the rest did, keep the rest and
+put the danger EmptyState, `size="sm"`, in that part alone, as the
+[filtered table](/patterns/filtered-table) does inside its table. A message
+about content that is still shown, such as data that may be out of date,
+is a [Callout](/components/callout) above it instead.
+
+## Accessibility
+
+The Could not load message is wrapped in `role="alert"`, so a screen reader
+announces it when it replaces the page's content. Not found is the page,
+not a change to it, so it has no role; its heading is the page's first, and
+the document's title should say "Page not found" too.
+
+## On a phone
+
+Both pages need nothing extra. The EmptyState centers in any width, wraps
+its text, and wraps its two buttons onto two lines where they do not fit
+on one; a `lg` EmptyState takes less padding on a screen under 640px. The
+AppShell moves its navigation into a sheet under 600px of its width, so the
+menu button is the way to another section.

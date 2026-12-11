@@ -1,14 +1,41 @@
-/* Shiki writes each token's light and dark color as variables; these pick
-   the one for the theme, following tokens.css. Until Ivy has syntax tokens
-   of its own, the colors are Shiki's GitHub themes. */
-pre span {
-  color: var(--shiki-light);
+/* Lines Shiki marks in a code block: `// [!code highlight]` highlights a
+   line, `// [!code ++]` and `// [!code --]` mark it added or removed. Each
+   line spans the block's width so its tint does, and the tint runs into the
+   block's padding. */
+pre[data-language] code {
+  display: grid;
+  min-width: 100%;
+  width: max-content;
 }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) pre span {
-    color: var(--shiki-dark);
-  }
+pre[data-language] .line {
+  /* A blank line keeps its height in the grid. */
+  min-height: 1lh;
+  margin-inline: calc(-1 * var(--ivy-space-4));
+  padding-inline: var(--ivy-space-4);
 }
-[data-theme="dark"] pre span {
-  color: var(--shiki-dark);
+pre[data-language] .line.highlighted {
+  background-color: var(--ivy-accent-subtle);
+  box-shadow: inset 2px 0 var(--ivy-accent-solid);
+}
+pre[data-language] .line.diff.add {
+  background-color: var(--ivy-success-subtle);
+  box-shadow: inset 2px 0 var(--ivy-success-solid);
+}
+pre[data-language] .line.diff.remove {
+  background-color: var(--ivy-danger-subtle);
+  box-shadow: inset 2px 0 var(--ivy-danger-solid);
+  opacity: 0.8;
+}
+pre[data-language] .line.diff.add::before,
+pre[data-language] .line.diff.remove::before {
+  position: absolute;
+  margin-inline-start: calc(-1 * var(--ivy-space-3));
+}
+pre[data-language] .line.diff.add::before {
+  content: "+";
+  color: var(--ivy-success-text);
+}
+pre[data-language] .line.diff.remove::before {
+  content: "−";
+  color: var(--ivy-danger-text);
 }
