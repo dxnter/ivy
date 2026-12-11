@@ -1,0 +1,337 @@
+---
+title: List and detail
+description: A searchable list of records beside the detail of the one chosen, in a SplitView.
+---
+
+import {
+  AppShell,
+  Avatar,
+  Badge,
+  Button,
+  DescriptionItem,
+  DescriptionList,
+  EmptyState,
+  IconTile,
+  List,
+  ListRow,
+  PageHeader,
+  SearchField,
+  SplitView,
+} from "@dxnter/ui";
+import {
+  iconCompass,
+  iconHouse,
+  iconPackage,
+  iconSearchX,
+  iconUsers,
+} from "@dxnter/ui/icons";
+import { useState } from "react";
+
+export const frame = {
+  height: 520,
+  overflow: "hidden",
+  borderRadius: "var(--ivy-radius-card)",
+  borderWidth: 1,
+  borderStyle: "solid",
+  borderColor: "var(--ivy-stroke-default)",
+};
+
+export const orders = [
+  {
+    id: "1042",
+    customer: "Ana Lima",
+    status: "Shipped",
+    tone: "success",
+    placed: "2026-03-02",
+    items: 3,
+    total: 86.4,
+    delivery: "Standard, 3 to 5 days",
+  },
+  {
+    id: "1043",
+    customer: "Theo Park",
+    status: "Processing",
+    tone: "info",
+    placed: "2026-03-03",
+    items: 1,
+    total: 1240,
+    delivery: "Express, next day",
+  },
+  {
+    id: "1044",
+    customer: "Mira Osei",
+    status: "On hold",
+    tone: "warning",
+    placed: "2026-03-03",
+    items: 5,
+    total: 318.75,
+    delivery: "Standard, 3 to 5 days",
+  },
+  {
+    id: "1045",
+    customer: "Jonah Reyes",
+    status: "Refunded",
+    tone: "neutral",
+    placed: "2026-03-05",
+    items: 2,
+    total: 57.2,
+    delivery: "Pickup",
+  },
+  {
+    id: "1046",
+    customer: "Ines Okafor",
+    status: "Shipped",
+    tone: "success",
+    placed: "2026-03-06",
+    items: 4,
+    total: 412.9,
+    delivery: "Standard, 3 to 5 days",
+  },
+];
+
+export const money = new Intl.NumberFormat("en-US", {
+  style: "currency",
+  currency: "USD",
+});
+
+export const day = new Intl.DateTimeFormat("en-US", {
+  month: "short",
+  day: "numeric",
+  year: "numeric",
+  timeZone: "UTC",
+});
+
+export const dateOf = (iso) => day.format(new Date(`${iso}T00:00:00Z`));
+
+export function Orders({ width, initial = "1042" }) {
+  const [chosen, setChosen] = useState(initial);
+  const [query, setQuery] = useState("");
+  const shown = orders.filter((order) =>
+    `${order.id} ${order.customer}`
+      .toLowerCase()
+      .includes(query.trim().toLowerCase()),
+  );
+  const order = orders.find((each) => each.id === chosen);
+  return (
+    <div style={{ ...frame, maxWidth: width, marginInline: "auto" }}>
+      <AppShell
+        fullHeight={false}
+        brand={{
+          mark: (
+            <IconTile
+              icon={iconCompass}
+              tone="accent"
+              variant="solid"
+              size="sm"
+            />
+          ),
+          name: "Northwind",
+        }}
+        nav={[
+          { label: "Home", href: "/home", icon: iconHouse },
+          {
+            label: "Orders",
+            href: "/orders",
+            icon: iconPackage,
+            current: true,
+          },
+          { label: "Customers", href: "/customers", icon: iconUsers },
+        ]}
+        actions={<Avatar name="Theo Park" size="sm" />}
+      >
+        <div style={{ height: 467 }}>
+          <SplitView
+            listLabel="Orders"
+            detailLabel="Order"
+            detailOpen={order !== undefined}
+            onBack={() => setChosen(null)}
+            defaultSize={280}
+            minDetailSize={280}
+            list={
+              <div
+                style={{
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: 8,
+                  padding: 8,
+                }}
+              >
+                <SearchField
+                  size="sm"
+                  aria-label="Search orders"
+                  placeholder="Order or customer"
+                  value={query}
+                  onValueChange={setQuery}
+                />
+                {shown.length > 0 ? (
+                  <List aria-label="Orders">
+                    {shown.map((each) => (
+                      <ListRow
+                        key={each.id}
+                        leading={<Avatar name={each.customer} size="md" />}
+                        title={each.customer}
+                        description={`#${each.id} · ${money.format(each.total)}`}
+                        meta={dateOf(each.placed)}
+                        current={each.id === chosen}
+                        onPress={() => setChosen(each.id)}
+                      />
+                    ))}
+                  </List>
+                ) : (
+                  <EmptyState
+                    size="sm"
+                    icon={iconSearchX}
+                    titleAs="p"
+                    title="No orders match"
+                    description="Search by order number or customer name."
+                  />
+                )}
+              </div>
+            }
+            detail={
+              order === undefined ? (
+                <EmptyState
+                  size="sm"
+                  icon={iconPackage}
+                  titleAs="p"
+                  title="No order open"
+                  description="Choose one from the list."
+                />
+              ) : (
+                <div
+                  style={{
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: 20,
+                    padding: 20,
+                  }}
+                >
+                  <PageHeader
+                    level={2}
+                    title={`Order #${order.id}`}
+                    description={`Placed by ${order.customer} on ${dateOf(order.placed)}`}
+                    actions={
+                      <Button size="sm" disabled={order.status === "Refunded"}>
+                        Refund
+                      </Button>
+                    }
+                  />
+                  <DescriptionList divided>
+                    <DescriptionItem label="Status">
+                      <Badge size="sm" tone={order.tone} dot>
+                        {order.status}
+                      </Badge>
+                    </DescriptionItem>
+                    <DescriptionItem label="Items">
+                      {order.items}
+                    </DescriptionItem>
+                    <DescriptionItem label="Total">
+                      {money.format(order.total)}
+                    </DescriptionItem>
+                    <DescriptionItem label="Delivery">
+                      {order.delivery}
+                    </DescriptionItem>
+                  </DescriptionList>
+                </div>
+              )
+            }
+          />
+        </div>
+      </AppShell>
+    </div>
+  );
+}
+
+<Example layout="fill">
+  <Orders />
+</Example>
+
+A list beside a detail lets a person move through records without losing
+their place: the list keeps its scroll and its search while the detail
+changes. Reach for it when people open many records in a row and compare
+them, as with orders, messages or tickets. When a record is opened once and
+acted on, a [DataTable](/components/data-table) that links to a page for
+each record is simpler. When the detail is short, a
+[Sheet](/components/sheet) over the list is enough.
+
+## Components
+
+- [AppShell](/components/app-shell) frames the screen, with Orders
+  marked `current`.
+- [SplitView](/components/split-view) lays out the two panes and the
+  splitter between them, and stacks them on a narrow screen. It fills its
+  parent's height, so the page gives it one: here the frame's height less
+  the shell's bar.
+- [SearchField](/components/search-field) narrows the list. It sits inside
+  the list's pane, so it scrolls and stacks with the list it filters.
+- [List](/components/list) and [ListRow](/components/list) draw the
+  records. A row with `onPress` is one button that opens the record, and
+  `current` marks the one open beside the list.
+- [Avatar](/components/avatar) puts a face to each customer, so a person
+  scanning the list can find a name by its initials.
+- [PageHeader](/components/page-header) names the open record and holds its
+  actions, at a heading level under the page.
+- [DescriptionList](/components/description-list) lays out the record's
+  facts as label and value, with a [Badge](/components/badge) for the
+  status.
+- [EmptyState](/components/empty-state) stands in for the detail when
+  nothing is open, and for the list when the search matches nothing.
+
+## States
+
+### Nothing chosen
+
+The detail pane shows an EmptyState that says to choose a record. On a wide
+screen a person can start with the first record open, as above; on a phone
+start with nothing chosen, so the list shows first.
+
+### No results
+
+Type "zebra" in the search: the list gives way to an EmptyState that says
+what can be searched. Keep the search field above it, so the person can
+change the words without looking for it.
+
+### Loading
+
+While the list loads, draw [Skeletons](/components/skeleton) in the shape
+of rows, an avatar and two lines. While one record loads, keep its row
+`current` and draw skeletons in the detail, so the list does not move.
+
+### Error
+
+A list that could not load is an EmptyState with `tone="danger"`, "Could not
+load orders" and a Try again button, in the list's pane. A record that
+could not load gets the same in the detail pane, and the list stays usable.
+
+### Disabled
+
+An action that does not apply to the open record is disabled: a refunded
+order cannot be refunded again. Choose Jonah Reyes to see Refund disabled;
+the status badge beside it says why.
+
+## On a phone
+
+SplitView goes by its own width, not the window's. Under 640px it stacks:
+the list alone, then the detail alone with a Back button. Choosing a row
+opens the detail and moves focus into it; Back returns to the list with its
+scroll kept and focus on the row. The view needs `detailOpen` and `onBack`
+for this, and `onBack` clears the choice. The AppShell moves its navigation
+into a sheet at the same time.
+
+<Example layout="fill">
+  <Orders width={390} initial={null} />
+</Example>
+
+```tsx
+const [chosen, setChosen] = useState<string | null>(null);
+
+<SplitView
+  detailOpen={chosen !== null}
+  onBack={() => setChosen(null)}
+  list={…}
+  detail={…}
+/>;
+```
+
+The list keeps its search at the top on a phone, and each row's `meta`,
+the date, moves under its description where the row is narrow.

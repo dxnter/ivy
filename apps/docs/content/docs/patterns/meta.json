@@ -1,0 +1,11 @@
+{
+  "title": "Patterns",
+  "pages": [
+    "settings",
+    "list-detail",
+    "filtered-table",
+    "sign-in",
+    "first-run",
+    "error-page"
+  ]
+}

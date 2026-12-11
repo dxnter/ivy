@@ -1,0 +1,232 @@
+---
+title: First run
+description: The screen a new workspace opens on, with nothing in it yet and the one step to take next.
+---
+
+import {
+  AppShell,
+  Avatar,
+  Badge,
+  Button,
+  EmptyState,
+  IconTile,
+  List,
+  ListRow,
+  NextAction,
+  PageHeader,
+  Progress,
+  Section,
+} from "@dxnter/ui";
+import {
+  iconActivity,
+  iconCompass,
+  iconFolder,
+  iconFolderOpen,
+  iconHouse,
+  iconSettings,
+  iconUserPlus,
+} from "@dxnter/ui/icons";
+import { useState } from "react";
+
+export const frame = {
+  height: 600,
+  overflow: "auto",
+  borderRadius: "var(--ivy-radius-card)",
+  borderWidth: 1,
+  borderStyle: "solid",
+  borderColor: "var(--ivy-stroke-default)",
+};
+
+export function FirstRun() {
+  const [created, setCreated] = useState(false);
+  return (
+    <div style={frame}>
+      <AppShell
+        fullHeight={false}
+        brand={{
+          mark: (
+            <IconTile
+              icon={iconCompass}
+              tone="accent"
+              variant="solid"
+              size="sm"
+            />
+          ),
+          name: "Northwind",
+        }}
+        nav={[
+          { label: "Home", href: "/home", icon: iconHouse, current: true },
+          { label: "Projects", href: "/projects", icon: iconFolder },
+          { label: "Settings", href: "/settings", icon: iconSettings },
+        ]}
+        actions={<Avatar name="Ana Lima" size="sm" />}
+      >
+        <div
+          style={{
+            display: "flex",
+            flexDirection: "column",
+            gap: 32,
+            padding: 20,
+          }}
+        >
+          <PageHeader
+            level={2}
+            title="Welcome, Ana"
+            description="Two more steps and Northwind is ready for your team."
+          />
+          {created ? (
+            <NextAction
+              level={3}
+              eyebrow="Step 3 of 3"
+              icon={iconUserPlus}
+              title="Invite your team"
+              description="Projects are easier to share once everyone has an account."
+              primaryAction={<Button variant="primary">Invite people</Button>}
+              secondaryAction={<Button variant="ghost">Remind me later</Button>}
+            >
+              <Progress
+                value={67}
+                label="Workspace setup"
+                showValue
+                size="sm"
+              />
+            </NextAction>
+          ) : (
+            <NextAction
+              level={3}
+              eyebrow="Step 2 of 3"
+              icon={iconFolderOpen}
+              title="Create your first project"
+              description="A project holds its tasks, files and the people who work on it."
+              primaryAction={
+                <Button variant="primary" onClick={() => setCreated(true)}>
+                  Create a project
+                </Button>
+              }
+            >
+              <Progress
+                value={33}
+                label="Workspace setup"
+                showValue
+                size="sm"
+              />
+            </NextAction>
+          )}
+          <Section level={3} title="Projects">
+            {created ? (
+              <List aria-label="Projects">
+                <ListRow
+                  icon={iconFolder}
+                  title="Spring catalog"
+                  badges={<Badge size="sm">New</Badge>}
+                  description="No tasks yet"
+                  meta="Created today"
+                />
+              </List>
+            ) : (
+              <EmptyState
+                icon={iconFolderOpen}
+                titleAs="p"
+                title="No projects yet"
+                description="Projects you create or join show here."
+              />
+            )}
+          </Section>
+          <Section level={3} title="Recent activity">
+            <EmptyState
+              size="sm"
+              align="start"
+              icon={iconActivity}
+              titleAs="p"
+              title="Nothing yet"
+              description="Edits to tasks and files show here as your team works."
+            />
+          </Section>
+        </div>
+      </AppShell>
+    </div>
+  );
+}
+
+<Example layout="fill">
+  <FirstRun />
+</Example>
+
+A new workspace has nothing in it, and a screen of empty sections does not
+say where to start. This screen says it once, at the top: a NextAction
+with the one step to take now, and empty states below that say what each
+section will hold. Press Create a project to see the next step take its
+place and the first project fill the list.
+
+## Components
+
+- [AppShell](/components/app-shell) frames the screen, with Home marked
+  `current`. The navigation is all there from the start, so the person
+  learns where things live before there is anything in them.
+- [PageHeader](/components/page-header) greets the person and says how much
+  setup is left.
+- [NextAction](/components/next-action) is the step to take now, with its
+  place in the setup as the `eyebrow` and a [Progress](/components/progress)
+  bar under it. Its `primaryAction` is the screen's one primary button. A
+  step that can wait, such as inviting the team, gets a quieter
+  `secondaryAction`.
+- [Section](/components/section) names each part of the page, as it will
+  read once it is full.
+- [EmptyState](/components/empty-state) fills each section until there is
+  something in it. The Projects one is `md`, centered, as the main content;
+  the Recent activity one is `sm` and `align="start"`, lined up with its
+  heading, as a quieter part of the page.
+- [List](/components/list) with a [ListRow](/components/list) and a
+  [Badge](/components/badge) takes the empty state's place once a project
+  exists.
+
+## One action, in one place
+
+The empty Projects section has no button of its own. Create a project is
+already the primary action in the NextAction above it, and two buttons for
+the same thing on one screen make a person wonder whether they differ. Once
+setup is done and the NextAction is gone, an empty section gets its own
+action: a "No projects yet" with a Create a project button, as on the
+[EmptyState](/components/empty-state) page.
+
+The empty states say what will be there and how it gets there, never "No
+data". The person has done nothing wrong, so neither one is a warning or
+uses a status tone.
+
+## States
+
+### Loading
+
+Until the workspace loads, draw [Skeletons](/components/skeleton) where the
+NextAction and the sections go. Do not show the empty states while the
+content might still arrive: a person who sees "No projects yet" for a
+moment, then a list, has been told something untrue.
+
+### Error
+
+If the workspace could not load, replace the content under the
+PageHeader with an EmptyState with `tone="danger"`, "Could not load your
+workspace" and a Try again button, as on the
+[error page](/patterns/error-page). Leave the NextAction out: the step it
+offers may already be done.
+
+### Disabled
+
+A step the person is not allowed to take, such as inviting people without
+the right role, is not the next action for them. Show the next step they
+can take instead, or none, rather than a NextAction with a disabled
+button.
+
+### Dismissed
+
+A NextAction that can wait takes `onDismiss`, which shows a dismiss button.
+Remember the dismissal, so the step does not return on the next visit, and
+keep a way back to it in Settings.
+
+## On a phone
+
+The NextAction goes by its own width: under 520px its buttons move under
+the text. The AppShell moves its navigation into a sheet under 600px of its
+width. The empty states need nothing: they center in whatever width they
+are given and their text wraps. Keep the order: on a phone the NextAction is the first thing under the header,
+and the empty sections follow it down the page.
