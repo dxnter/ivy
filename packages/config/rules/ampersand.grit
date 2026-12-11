@@ -1,0 +1,18 @@
+// Visible text and accessible names say "and", not "&". Regexes use
+// (?:…) only: a capturing group makes Biome skip the whole file.
+language js
+
+or {
+  JsxText() as $text where {
+    $text <: r"(?s)(?:.*\s)?&(?:amp;)?(?:\s.*)?",
+    register_diagnostic(span=$text, message="ampersand: write “and”, not “&”.")
+  },
+  JsxAttribute() as $prop where {
+    $prop <: r"(?s)(?:aria-[a-z]+|label|title|alt|placeholder|description)=.*[\s\"'`{]&(?:amp;)?[\s\"'`}].*",
+    register_diagnostic(span=$prop, message="ampersand: write “and”, not “&”, in an accessible name or label.")
+  },
+  JsPropertyObjectMember() as $member where {
+    $member <: r"(?s)[\"']?(?:label|title|description)[\"']?\s*:\s*[\"'`].*[\s\"'`]&[\s\"'`].*",
+    register_diagnostic(span=$member, message="ampersand: write “and”, not “&”, in a label.")
+  }
+}

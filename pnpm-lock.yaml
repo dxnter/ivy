@@ -188,6 +188,9 @@ importers:
       '@biomejs/biome':
         specifier: 2.6.10
         version: 2.6.10
+      '@dxnter/config':
+        specifier: workspace:*
+        version: link:packages/config
       typescript:
         specifier: 7.0.2
         version: 7.0.2
@@ -298,6 +301,12 @@ importers:
       vitest:
         specifier: 5.1.2
         version: 5.1.2(@types/node@26.6.11)(happy-dom@21.0.4)(vite@8.4.2(@types/node@26.6.11))
+
+  packages/config:
+    dependencies:
+      '@biomejs/biome':
+        specifier: ^2.6.0
+        version: 2.6.10
 
   packages/foundations:
     dependencies:

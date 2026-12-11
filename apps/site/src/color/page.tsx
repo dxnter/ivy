@@ -257,6 +257,7 @@ function Swatches({
               {...stylex.props(
                 s.swatchStep,
                 swatch.ink(
+                  // biome-ignore lint/plugin: the color workbench draws raw scale steps
                   i < 8 ? (scale[11] ?? "#000") : (scale[0] ?? "#fff"),
                 ),
               )}

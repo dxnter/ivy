@@ -118,6 +118,7 @@ export function useThemeColor(
         const node = element.current;
         if (!node) return;
         const color = getComputedStyle(node).backgroundColor;
+        // biome-ignore lint/plugin: compares the computed color the browser reports
         if (!color || color === "rgba(0, 0, 0, 0)" || color === "transparent")
           return;
         const tag = meta();

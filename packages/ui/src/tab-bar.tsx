@@ -382,8 +382,10 @@ function useLens(
 // it, as light catches iOS's glass. Without backdrop-filter it is solid.
 const glassFill = `color-mix(in oklch, ${color.surfaceRaised} 62%, transparent)`;
 const glassEdge = `color-mix(in oklch, ${color.textPrimary} 12%, transparent)`;
+// biome-ignore lint/plugin: white specular highlights on the glass, the same in both themes
 const glassShadow = `${shadow.overlay}, inset 0 1px 0 oklch(1 0 0 / 0.28), inset 0 -1px 0 oklch(1 0 0 / 0.06)`;
 const glassSheen =
+  // biome-ignore lint/plugin: white specular highlights on the glass, the same in both themes
   "linear-gradient(180deg, oklch(1 0 0 / 0.12), oklch(1 0 0 / 0.02) 45%, oklch(1 0 0 / 0.05))";
 const mix = (token: string, share: number) =>
   `color-mix(in oklch, ${token} ${share}%, transparent)`;
@@ -533,6 +535,7 @@ const s = stylex.create({
     opacity: 0,
     pointerEvents: "none",
     backgroundColor: mix(color.surfaceRaised, 95),
+    // biome-ignore lint/plugin: a white specular highlight on the glass, the same in both themes
     boxShadow: `inset 0 1.5px 1px oklch(1 0 0 / 0.55), inset 0 -2px 4px ${mix(color.textPrimary, 14)}, inset 0 0 14px ${mix(color.textPrimary, 10)}, ${shadow.overlay}`,
   },
   lensTabs: {
@@ -553,6 +556,7 @@ const s = stylex.create({
     borderRadius: "inherit",
     padding: 1.5,
     backgroundImage: `conic-gradient(from 210deg, ${mix(color.infoText, 70)}, ${mix(color.textPrimary, 15)} 12%, ${mix(color.accentText, 55)} 25%, ${mix(color.textPrimary, 15)} 40%, ${mix(color.successText, 50)} 55%, ${mix(color.textPrimary, 15)} 70%, ${mix(color.infoText, 70)})`,
+    // biome-ignore lint/plugin: mask layers take an opaque color, not a token
     maskImage: "linear-gradient(#000 0 0), linear-gradient(#000 0 0)",
     maskClip: "content-box, border-box",
     maskComposite: "exclude",

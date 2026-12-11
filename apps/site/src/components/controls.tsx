@@ -601,6 +601,7 @@ function LinkButtonSection() {
               <div
                 {...stylex.props(s.art)}
                 style={{
+                  // biome-ignore lint/plugin: fixture artwork, not interface color
                   backgroundImage: `linear-gradient(160deg, oklch(0.62 0.12 ${title?.hue ?? 28}), oklch(0.28 0.08 ${(title?.hue ?? 28) + 40}))`,
                 }}
               >

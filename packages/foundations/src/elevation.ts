@@ -1,3 +1,5 @@
+// biome-ignore-all lint/plugin: the color engine computes literal colors; it is where tokens come from.
+
 import type { Theme } from "./scale.ts";
 
 // The elevation options on the workbench's elevation page: how far raised

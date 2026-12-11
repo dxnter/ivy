@@ -1,3 +1,5 @@
+// biome-ignore-all lint/plugin: the color engine computes literal colors; it is where tokens come from.
+
 import {
   brands,
   type Choice,

@@ -1,0 +1,18 @@
+// An ellipsis is one character, not three periods. Regexes use (?:…)
+// only: a capturing group makes Biome skip the whole file.
+language js
+
+or {
+  JsxText() as $text where {
+    $text <: r"(?s).*\.\.\..*",
+    register_diagnostic(span=$text, message="ellipsis: write … (U+2026), not three periods.")
+  },
+  JsStringLiteralExpression() as $text where {
+    $text <: r"(?s).*\.\.\..*",
+    register_diagnostic(span=$text, message="ellipsis: write … (U+2026), not three periods.")
+  },
+  JsTemplateChunkElement() as $text where {
+    $text <: r"(?s).*\.\.\..*",
+    register_diagnostic(span=$text, message="ellipsis: write … (U+2026), not three periods.")
+  }
+}

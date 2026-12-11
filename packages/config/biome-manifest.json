@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "plugins": {
+    "rules": [
+      {
+        "colorLiteral": "./rules/color-literal.grit"
+      },
+      {
+        "ellipsis": "./rules/ellipsis.grit"
+      },
+      {
+        "ampersand": "./rules/ampersand.grit"
+      },
+      {
+        "transitionAll": "./rules/transition-all.grit"
+      }
+    ],
+    "presets": {
+      "recommended": ["colorLiteral", "ellipsis", "ampersand", "transitionAll"]
+    }
+  },
+  "configs": [
+    {
+      "recommended": "./configs/recommended.json"
+    }
+  ]
+}

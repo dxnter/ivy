@@ -16,7 +16,9 @@ function Avatar({ name, hue }: { name: string; hue: number }) {
       aria-hidden="true"
       {...stylex.props(s.avatar)}
       style={{
+        // biome-ignore lint/plugin: fixture avatars are tinted by hue
         backgroundColor: `oklch(0.9 0.05 ${hue})`,
+        // biome-ignore lint/plugin: fixture avatars are tinted by hue
         color: `oklch(0.35 0.08 ${hue})`,
       }}
     >

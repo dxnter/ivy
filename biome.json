@@ -1,24 +1,11 @@
 {
   "$schema": "https://biomejs.dev/schemas/2.6.10/schema.json",
+  "extends": ["@dxnter/config/configs/recommended"],
   "files": {
     "includes": ["**", "!**/dist", "!.audit"]
   },
-  "formatter": {
-    "enabled": true,
-    "indentStyle": "space"
-  },
-  "assist": {
-    "enabled": true,
-    "actions": {
-      "source": {
-        "organizeImports": "on"
-      }
-    }
-  },
   "linter": {
-    "enabled": true,
     "rules": {
-      "preset": "recommended",
       "correctness": {
         "useImportExtensions": "error"
       }

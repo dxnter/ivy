@@ -403,6 +403,7 @@ function WayfareMark() {
 }
 
 const artwork = (hue: number) =>
+  // biome-ignore lint/plugin: fixture artwork, not interface color
   `radial-gradient(120% 90% at 20% 10%, oklch(0.82 0.12 ${hue}), transparent 60%), linear-gradient(160deg, oklch(0.55 0.14 ${hue}), oklch(0.3 0.08 ${(hue + 40) % 360}))`;
 
 const s = stylex.create({

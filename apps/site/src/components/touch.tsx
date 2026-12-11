@@ -125,6 +125,7 @@ function LongPressList() {
             <span
               aria-hidden="true"
               {...stylex.props(s.swatch)}
+              // biome-ignore lint/plugin: fixture artwork, not interface color
               style={{ backgroundColor: `oklch(0.72 0.12 ${note.hue})` }}
             />
             <span {...stylex.props(s.text)}>

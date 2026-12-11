@@ -233,6 +233,7 @@ function FaceSample() {
           <span {...stylex.props(s.w500)}>Medium 500</span>
           <span {...stylex.props(s.w600)}>Semibold 600</span>
         </p>
+        {/* biome-ignore lint/plugin: the glyph sample shows the ampersand itself */}
         <p {...stylex.props(s.glyphs)}>Il1 O0 rn m 5S 8B @ & ? {"{ }"}</p>
       </div>
       <table {...stylex.props(s.numerals)}>

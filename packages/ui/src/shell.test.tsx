@@ -175,6 +175,7 @@ function MemoryTab({ name }: { name: string }) {
 function ThemedCanvas() {
   const frame = useRef<HTMLDivElement>(null);
   useThemeColor(frame);
+  // biome-ignore lint/plugin: the test compares the computed color the browser reports
   return <div ref={frame} style={{ backgroundColor: "rgb(14, 17, 22)" }} />;
 }
 
@@ -1018,6 +1019,7 @@ describe("installed app", () => {
         document.head
           .querySelector('meta[name="theme-color"]')
           ?.getAttribute("content"),
+        // biome-ignore lint/plugin: the test compares the computed color the browser reports
       ).toBe("rgb(14, 17, 22)"),
     );
   });

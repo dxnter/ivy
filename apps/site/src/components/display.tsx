@@ -1137,16 +1137,19 @@ function RetryDemo() {
 
 // A stand-in for a photo: a soft gradient in place of a real portrait.
 const portrait = `data:image/svg+xml,${encodeURIComponent(
+  // biome-ignore lint/plugin: fixture artwork, not interface color
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><defs><linearGradient id="g" x2="0" y2="1"><stop offset="0" stop-color="#c9a27e"/><stop offset="1" stop-color="#7a5236"/></linearGradient></defs><rect width="40" height="40" fill="url(#g)"/><circle cx="20" cy="16" r="7" fill="#f1d6bd"/><path d="M6 40c2-9 8-13 14-13s12 4 14 13z" fill="#f1d6bd"/></svg>',
 )}`;
 
 // The same stand-in, framed 2:3 for a portrait.
 const tallPortrait = `data:image/svg+xml,${encodeURIComponent(
+  // biome-ignore lint/plugin: fixture artwork, not interface color
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 60"><defs><linearGradient id="g" x2="0" y2="1"><stop offset="0" stop-color="#9fb4c9"/><stop offset="1" stop-color="#3d5468"/></linearGradient></defs><rect width="40" height="60" fill="url(#g)"/><circle cx="20" cy="22" r="9" fill="#efd2b6"/><path d="M2 60c2-14 9-20 18-20s16 6 18 20z" fill="#efd2b6"/></svg>',
 )}`;
 
 function artwork(hue: number) {
   return {
+    // biome-ignore lint/plugin: fixture artwork, not interface color
     backgroundImage: `linear-gradient(160deg, oklch(0.62 0.12 ${hue}), oklch(0.28 0.08 ${hue + 40}))`,
   };
 }

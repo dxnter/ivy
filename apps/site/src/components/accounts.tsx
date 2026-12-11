@@ -90,7 +90,7 @@ export function AccountSections() {
             "ListRow lays out icon, title, badges, description, meta and actions; under 480px the meta moves under the title.",
             "InlineEdit keeps busy while onSave's promise runs and shows its rejection under the field.",
             "Open the rename from a menu with editing and onEditingChange, and give the menu finalFocus so focus lands in the field.",
-            "useConfirm puts one AlertDialog on the page; await confirm(...) before anything that cannot be undone.",
+            "useConfirm puts one AlertDialog on the page; await confirm(…) before anything that cannot be undone.",
           ]}
         />
       </Section>

@@ -1,0 +1,40 @@
+{
+  "name": "@dxnter/config",
+  "version": "0.0.0",
+  "description": "Ivy's Biome preset and TypeScript base for apps built on @dxnter/ui.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/dxnter/ivy.git",
+    "directory": "packages/config"
+  },
+  "type": "module",
+  "exports": {
+    ".": {
+      "biome": "./biome-manifest.json"
+    },
+    "./tsconfig": "./tsconfig.json",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "biome-manifest.json",
+    "configs",
+    "rules",
+    "tsconfig.json",
+    "README.md"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "peerDependencies": {
+    "@biomejs/biome": "^2.6.0"
+  },
+  "peerDependenciesMeta": {
+    "@biomejs/biome": {
+      "optional": true
+    }
+  },
+  "keywords": [
+    "biome-plugin"
+  ]
+}
