@@ -6,6 +6,7 @@ import type { ComponentProps, ReactNode } from "react";
 
 import { IconButton } from "./button.tsx";
 import { writeClipboard } from "./copy-field.tsx";
+import { focus } from "./focus.ts";
 import {
   iconCheck,
   iconCode,
@@ -114,8 +115,15 @@ export function CodeBlock({
       )}
       <pre
         ref={ref}
+        // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a long line scrolls the code sideways, and a box that scrolls takes focus so a keyboard can scroll it (WCAG 2.1.1)
+        tabIndex={0}
         {...props}
-        {...stylex.props(s.pre, copyable && title === undefined && s.clearCopy)}
+        {...stylex.props(
+          s.pre,
+          copyable && title === undefined && s.clearCopy,
+          focus.ring,
+          s.ringInside,
+        )}
       >
         {children}
       </pre>
@@ -175,4 +183,6 @@ const s = stylex.create({
     tabSize: 2,
   },
   clearCopy: { paddingInlineEnd: space[12] },
+  // The frame clips what is outside it, so the ring is drawn inside.
+  ringInside: { outlineOffset: -2 },
 });

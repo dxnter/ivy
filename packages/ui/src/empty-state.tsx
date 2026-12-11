@@ -26,11 +26,13 @@ export interface EmptyStateProps extends Omit<
   /** What is missing, in a few words: "No saved views yet". */
   title: ReactNode;
   /**
-   * The title's element. A heading, so it can be found by heading; `p` inside a
-   * table cell or a list row, where a heading would break the outline.
+   * The title's element. A heading, so it can be found by heading; `h1` when
+   * the empty state is the whole page, such as a page that was not found; `p`
+   * inside a table cell or a list row, where a heading would break the
+   * outline.
    * @default "h2"
    */
-  titleAs?: "h2" | "h3" | "h4" | "p";
+  titleAs?: "h1" | "h2" | "h3" | "h4" | "p";
   /** Why it is empty, or what fills it, in a sentence or two. */
   description?: ReactNode;
   /** One or two buttons or links: the way to fill it, or to try again. */

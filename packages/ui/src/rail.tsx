@@ -13,6 +13,7 @@ import type { ReactNode } from "react";
 
 import { IconButton } from "./button.tsx";
 import { useDragScroll } from "./drag-scroll.ts";
+import { focus } from "./focus.ts";
 import { iconChevronLeft, iconChevronRight } from "./icon-set.ts";
 import { media } from "./media.stylex.ts";
 import { radius, shadow } from "./tokens.stylex.ts";
@@ -21,11 +22,12 @@ import { radius, shadow } from "./tokens.stylex.ts";
 // its start. On touch the row is swiped, with the browser's own momentum and
 // snapping, and a vertical swipe still scrolls the page. A mouse drags it,
 // settling on the nearest item, and the release is not a click; previous and
-// next buttons page through it for a fine pointer only. Keyboard users tab through the items, and
-// each scrolls into view as it takes focus, so the buttons stay out of the
-// tab order. They are named after the rail ("Next in Recently added"), so a
-// page of rails never has two controls with the same name, and voice control
-// can tell them apart.
+// next buttons page through it for a fine pointer only. Keyboard users tab
+// through the items, and each scrolls into view as it takes focus, so the
+// buttons stay out of the tab order. They are named after the rail ("Next in
+// Recently added"), so a page of rails never has two controls with the same
+// name, and voice control can tell them apart. Where no item takes focus and
+// the row overflows, the row itself does, and the arrow keys scroll it.
 
 export interface RailProps {
   /** Names the list for assistive technology. */
@@ -74,6 +76,10 @@ export interface RailProps {
 
 const gaps = { sm: 8, md: 12, lg: 16 } as const;
 
+// What takes keyboard focus inside an item.
+const focusable =
+  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
 export function Rail({
   label,
   children,
@@ -89,6 +95,8 @@ export function Rail({
 }: RailProps) {
   const scroller = useRef<HTMLUListElement>(null);
   const [edges, setEdges] = useState({ start: true, end: true });
+  // The row overflows and holds nothing a keyboard can focus.
+  const [unreachable, setUnreachable] = useState(false);
   useDragScroll(scroller, { snap });
 
   const measure = useCallback(() => {
@@ -102,6 +110,10 @@ export function Rail({
       start: traveled <= 1,
       end: traveled + el.clientWidth >= el.scrollWidth - 1,
     });
+    setUnreachable(
+      el.scrollWidth > el.clientWidth + 1 &&
+        el.querySelector(focusable) === null,
+    );
   }, []);
 
   useEffect(() => {
@@ -173,10 +185,13 @@ export function Rail({
         ref={scroller}
         aria-label={label}
         aria-busy={busy || undefined}
+        // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a row that scrolls with nothing focusable in it takes focus itself, so a keyboard can scroll it (WCAG 2.1.1)
+        tabIndex={unreachable ? 0 : undefined}
         {...stylex.props(
           s.scroller,
           s.spacing(`${gaps[gap]}px`, inset),
           snap && s.snap,
+          focus.ring,
         )}
       >
         {Children.toArray(children).map((child, index) => (

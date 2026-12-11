@@ -467,10 +467,13 @@ export function MonthCalendar({
                         data-month={isoOfMonth(month)}
                         tabIndex={month === active ? 0 : -1}
                         disabled={off}
+                        // The name starts with the month as the cell shows
+                        // it, so voice control finds "Dec" (WCAG 2.5.3);
+                        // the year follows, and any note sits between.
                         aria-label={
                           description
-                            ? `${format.monthYear(month)}, ${description.label}`
-                            : format.monthYear(month)
+                            ? `${format.monthName(month, "short")}, ${description.label}, ${format.year(year)}`
+                            : `${format.monthName(month, "short")} ${format.year(year)}`
                         }
                         aria-current={month === current ? "date" : undefined}
                         aria-disabled={muted || undefined}
@@ -506,6 +509,9 @@ export function MonthCalendar({
                         )}
                       >
                         {format.monthName(month, "short")}
+                        {/* Keeps the name and the note two words in the
+                            button's text; the grid does not draw it. */}
+                        {description && " "}
                         {description && (
                           <span
                             {...stylex.props(

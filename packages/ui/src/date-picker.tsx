@@ -3,7 +3,6 @@
 import { Field as BaseField } from "@base-ui/react";
 import * as stylex from "@stylexjs/stylex";
 import { useId, useState } from "react";
-import type { ReactNode } from "react";
 
 import { CalendarPopover } from "./calendar-popover.tsx";
 import type { PickerPresentation } from "./calendar-popover.tsx";
@@ -228,8 +227,9 @@ export function DateRangePicker({
 }
 
 // The control box that opens the calendar. It is the field's control, so a
-// Field label names it; the chosen date describes it, so a screen reader hears
-// the label, then the date.
+// Field label (or aria-label) names it, followed by the date it shows: a
+// screen reader hears the label, then the date, and voice control finds the
+// control by either (WCAG 2.5.3).
 function Trigger({
   text,
   size,
@@ -240,7 +240,7 @@ function Trigger({
   xstyle,
   ...popoverProps
 }: {
-  text: ReactNode;
+  text: string | undefined;
   size: ControlSize;
   open: boolean;
   disabled: boolean;
@@ -261,22 +261,32 @@ function Trigger({
       focus.ring,
       xstyle,
     );
+  const shown = text !== undefined && text !== "";
   return (
     <BaseField.Control
       {...popoverProps}
       disabled={disabled}
-      {...(ariaLabel === undefined ? {} : { "aria-label": ariaLabel })}
-      aria-describedby={text == null || text === "" ? undefined : valueId}
-      render={<button type="button" />}
+      {...(ariaLabel === undefined
+        ? {}
+        : { "aria-label": shown ? `${ariaLabel}, ${text}` : ariaLabel })}
+      render={(props) => (
+        <button
+          {...props}
+          type="button"
+          // A Field's label names the control; the date follows it.
+          aria-labelledby={
+            props["aria-labelledby"] === undefined || !shown
+              ? props["aria-labelledby"]
+              : `${props["aria-labelledby"]} ${valueId}`
+          }
+        />
+      )}
       className={(state) => look(state).className}
       style={(state) => look(state).style}
     >
       <span
         id={valueId}
-        {...stylex.props(
-          s.value,
-          (text == null || text === "") && control.placeholder,
-        )}
+        {...stylex.props(s.value, !shown && control.placeholder)}
       >
         {text}
       </span>
