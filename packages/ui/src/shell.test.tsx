@@ -251,6 +251,29 @@ describe("AppShell", () => {
     ]);
   });
 
+  it("spans the shell with the bar when there are areas, the brand in it", () => {
+    render(
+      <AppShell
+        brand={{ mark: <svg />, name: "Northwind" }}
+        nav={nav}
+        areas={[{ label: "Guides", href: "#guides", current: true }]}
+        layout="sidebar"
+      >
+        Page
+      </AppShell>,
+    );
+    const banner = screen.getByRole("banner");
+    expect(
+      within(banner).getByRole("link", { name: "Northwind" }),
+    ).toBeTruthy();
+    // The bar sits above the sidebar, not beside it in the page's column.
+    expect(banner.closest("main")).toBeNull();
+    expect(banner.parentElement?.contains(screen.getByRole("main"))).toBe(true);
+    const sidebar = screen.getAllByRole("navigation", { name: "Main" })[0];
+    expect(sidebar?.contains(banner)).toBe(false);
+    expect(within(sidebar!).queryByText("Northwind")).toBeNull();
+  });
+
   it("keeps a sidebar's brand out of the list that scrolls", () => {
     render(
       <AppShell brand="Northwind" nav={nav} layout="sidebar">
