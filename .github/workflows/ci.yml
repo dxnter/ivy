@@ -53,14 +53,16 @@ jobs:
   # Publishes every package whose version is not on npm yet, so a push that
   # carries a `changeset version` commit releases it and any other push
   # publishes nothing. npm trusts this workflow to publish and attaches
-  # provenance.
+  # provenance. The packages share one version, so the version is tagged
+  # `v<version>` and gets one GitHub Release, made the first time it
+  # appears on main.
   release:
     needs: [check, commits]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
-      contents: read
+      contents: write
       id-token: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -72,3 +74,15 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
       - run: pnpm -r publish --access public --provenance --no-git-checks
+      - name: Create the GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(node -p 'require("./packages/ui/package.json").version')
+          if gh release view "v$version" > /dev/null 2>&1; then
+            echo "v$version is already released"
+          else
+            scripts/release-notes.sh "$version" > notes.md
+            gh release create "v$version" --target "$GITHUB_SHA" \
+              --title "v$version" --notes-file notes.md
+          fi

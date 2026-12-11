@@ -39,8 +39,9 @@ pnpm build    # build the published packages to dist
 1. Add a changeset with `pnpm changeset` for each change worth a line in the
    changelog.
 2. Run `pnpm changeset version` and commit the result.
-3. Push. CI checks the commit and publishes the new version to npm with
-   provenance.
+3. Push. CI checks the commit, publishes the new version to npm with
+   provenance, and tags it `v<version>` with a GitHub Release built from the
+   changelogs.
 
 ## License
 

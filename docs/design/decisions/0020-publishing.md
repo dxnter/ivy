@@ -40,6 +40,9 @@ bundler, or a change to those settings, has to reach every app.
 - CI's `release` job runs after the checks on every push to `main` and
   publishes each package whose version is not on npm yet. Any other push
   publishes nothing.
+- The shared version gets one tag, `v<version>`, and one GitHub Release whose
+  notes join the three changelog sections for it. CI makes both the first
+  time a version reaches `main`.
 - Peers: StyleX `^0.19.2`, since a 0.x minor can change compiled output;
   React `^19.3.1`; charts on `@dxnter/ui` by caret, the same release line.
 
