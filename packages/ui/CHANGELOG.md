@@ -1,5 +1,51 @@
 # @dxnter/ui
 
+## 0.5.0
+
+### Minor Changes
+
+- fac720a: Form controls behave alike when read-only, invalid or described:
+  
+  - `Textarea` sits on a sunken background when `readOnly`, as `Input` does.
+  - `Checkbox` takes `error`, and shows the message for a failed `required` once a `Form` validates it, as `RadioGroup` does.
+  - A `Radio`'s `description` is attached to it with `aria-describedby`, so a screen reader reads it after the label.
+  - A `Field` with `messages` shows an error a `Form` holds for it, such as one from the server, where it showed nothing.
+  
+  **Breaking:** a read-only `Select` no longer opens, as a read-only `DatePicker` does not; it shows its value and stays focusable. The default file rejection messages end with a period, as Ivy's other error text does ("plan.pdf must be a PNG."), so code that adds its own period or matches the old text needs updating. `DropZone`'s announcement adds a period only to a reason that has none.
+- fac720a: Layout components behave as their docs say:
+  
+  - The phone tab bar reads a tab's count after its name, "Inbox 3", as the bar and the sidebar do. It was drawn inside the icon, which assistive technology skips.
+  - A `StackPage` renders beside the shell, wherever it is opened from, so one inside a `ThemeScope`, a `PortalContainer` or a popup covers the shell instead of being pinned and hidden with it. It keeps the theme of the `ThemeScope` it was opened from.
+  - `Disclosure`'s summary tints on press as it does on hover.
+  - `Card`'s `bleed` goes by the width of the `AppShell` it is in, as the shell lays itself out, and by the window's width outside a shell.
+  - AppShell's header navigation keeps the current destination in view and fades an end while there is more beyond it, as a row of chips does.
+  - `NavSection`, `ShellBrand`, SplitView's `collapsed`, `defaultCollapsed`, `onCollapsedChange` and `onSizeChange`, `CardLink`'s `href`, the `children` of `CardBody` and `CardFooter`, and `AccordionItem`'s `disabled` have descriptions.
+  
+  **Breaking:** outside a full-height `AppShell`, a `StackPage` renders where it is, as an ordinary page, rather than at the end of the body, where it covered nothing. Render it in place of the page it would have covered.
+- fac720a: Menus, overlays and tables export what an app needs to type and style its own parts:
+  
+  - `MenuLinkItem` goes through the nearest `LinkProvider`, as every other link Ivy draws does, so the app's router handles it, and takes its own `renderLink` for one link that differs. It closes the menu when chosen; `closeOnClick={false}` keeps it open.
+  - New prop types: `MenuGroupProps`, `MenuSeparatorProps`, `TooltipProviderProps`, `DialogCloseProps`, `TableHeaderProps`, `TableBodyProps` and `TableFooterProps`. `AvatarSize` is exported. `MenuGroup` and `MenuSeparator` pass their other props to the Base UI part beneath them.
+  - `focusRing` is Ivy's focus ring as a StyleX style, for an app's own focusable elements: `stylex.props(styles.row, focusRing)`.
+  - `iconCategories` lists each icon once: `iconPrinter` is only in Actions and `iconLightbulb` only in Status.
+  - `Menu`, `MenuRadioItem`, `MenuGroup`, `MenuSeparator`, `MenuSubmenu`, `Sheet`, `Popover`, `ToastOptions`, `Toaster` and `Command` document the props and methods that had no description.
+  
+  **Breaking:** `MenuLinkItem` no longer takes `render`; the `LinkProvider` draws it, or its own `renderLink`. `PrivacyToggleProps` no longer lists `renderLink`, which the toggle never used, and now takes the props of a button-shaped `IconButton`.
+- fac720a: Read-only controls look and behave alike, and the date pickers can open on a chosen month:
+  
+  - `Checkbox`, `Radio` and `Switch` sit on the sunken box of a read-only `Input` when `readOnly`, with the mark in the text color, where they looked editable.
+  - `DatePicker` and `DateRangePicker` take `defaultMonth`, the month the calendar shows when it opens, as `Calendar` does.
+  - A read-only `MonthPicker`'s button sits on the same sunken box.
+  - A file that fails to upload says "Could not upload." by default, with a period as Ivy's other error text has, and `useFileQueue` announces a reason of the app's own with a period when it has none.
+  
+  **Breaking:** a read-only `Combobox`, `Autocomplete` or `MonthPicker` no longer opens, as a read-only `Select` or `DatePicker` does not; it shows its value and stays focusable. A read-only `Combobox` or `Autocomplete` hides its clear button, and a read-only multiple `Combobox` its chips' remove buttons. Code that matches the old "Could not upload" text needs updating.
+
+### Patch Changes
+
+- fac720a: Calendar, RangeCalendar and MonthCalendar hydrate when the server's date or time zone differs from the browser's. They read today through `useSyncExternalStore`, so a server and the render that hydrates its page both leave today unknown and mark no date; the browser's today follows right after hydrating. A calendar with no value and no `defaultMonth`, or a MonthCalendar with no value and no `defaultYear`, renders hidden on the server and opens on today's month or year once it hydrates. A client-only app sees today on the first render, as before. AppShell's header navigation no longer runs under the actions when the bar is too narrow for every item: it narrows and scrolls sideways with no scrollbar, and a mouse drags it.
+- fac720a: Inside a `Field`, Combobox's open button is named "Show options" rather than by the field's label, so a screen reader tells it apart from the input. A disabled `Combobox` or `Autocomplete` hides its clear button, as a disabled `SearchField` does. A finished upload in `useFileQueue` is announced as a sentence, "plan.pdf uploaded.", like Ivy's other announcements.
+- fac720a: `DateRangePicker` writes its range with plain spaces around the dash in every runtime. Node's ICU wrote thin spaces where browsers write plain ones, so a range rendered on a server did not match once the page hydrated.
+
 ## 0.4.1
 
 No changes in this release.
