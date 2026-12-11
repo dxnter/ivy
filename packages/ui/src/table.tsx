@@ -6,11 +6,11 @@ import {
   useContext,
   useId,
 } from "react";
-import { focus } from "./focus";
-import { Icon } from "./icon";
-import { iconArrowDown, iconArrowUp, iconChevronsUpDown } from "./icon-set";
-import { media } from "./media.stylex";
-import { color, font, size, text } from "./tokens.stylex";
+import { focus } from "./focus.ts";
+import { Icon } from "./icon.tsx";
+import { iconArrowDown, iconArrowUp, iconChevronsUpDown } from "./icon-set.ts";
+import { media } from "./media.stylex.ts";
+import { color, font, size, text } from "./tokens.stylex.ts";
 
 // The table parts, styled and semantic: a real <table>, so a screen reader
 // announces rows, columns and headers. DataTable builds sorting, selection,

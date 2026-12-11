@@ -1,11 +1,11 @@
 import { color, radius, text } from "@dxnter/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import type { ReactNode } from "react";
-import { type ChartColor, chartColor, ink, slotAt } from "./color";
-import { type Formatter, formatNumber, formatPercent } from "./format";
-import { type ChartBaseProps, ChartFrame } from "./frame";
-import { useMarks } from "./interaction";
-import { Readout } from "./readout";
+import { type ChartColor, chartColor, ink, slotAt } from "./color.ts";
+import { type Formatter, formatNumber, formatPercent } from "./format.ts";
+import { type ChartBaseProps, ChartFrame } from "./frame.tsx";
+import { useMarks } from "./interaction.ts";
+import { Readout } from "./readout.tsx";
 
 /** A tile of a treemap: one part of the whole. */
 export interface TreemapDatum {

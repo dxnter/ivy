@@ -2,11 +2,11 @@
 
 import * as stylex from "@stylexjs/stylex";
 import { type ReactNode, useState } from "react";
-import { focus } from "./focus";
-import { Icon } from "./icon";
-import { iconChevronRight } from "./icon-set";
-import { media } from "./media.stylex";
-import { color, radius, text } from "./tokens.stylex";
+import { focus } from "./focus.ts";
+import { Icon } from "./icon.tsx";
+import { iconChevronRight } from "./icon-set.ts";
+import { media } from "./media.stylex.ts";
+import { color, radius, text } from "./tokens.stylex.ts";
 
 export interface DisclosureProps {
   /** The line that opens it, saying what is folded away: "View as table". */

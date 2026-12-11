@@ -4,11 +4,11 @@ import { Checkbox as BaseCheckbox } from "@base-ui/react/checkbox";
 import { Field as BaseField } from "@base-ui/react/field";
 import * as stylex from "@stylexjs/stylex";
 import type { ComponentProps, ReactNode } from "react";
-import { choice } from "./choice";
-import { focus } from "./focus";
-import { Icon } from "./icon";
-import { iconCheck, iconMinus } from "./icon-set";
-import { color } from "./tokens.stylex";
+import { choice } from "./choice.ts";
+import { focus } from "./focus.ts";
+import { Icon } from "./icon.tsx";
+import { iconCheck, iconMinus } from "./icon-set.ts";
+import { color } from "./tokens.stylex.ts";
 
 export interface CheckboxProps
   extends Omit<

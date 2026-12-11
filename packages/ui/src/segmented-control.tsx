@@ -11,13 +11,13 @@ import {
   useRef,
   useState,
 } from "react";
-import type { ControlSize } from "./control";
-import { focus } from "./focus";
-import { type IconSlot, renderIcon } from "./icon";
-import { media } from "./media.stylex";
-import { segmented, segmentedSize } from "./segmented";
-import { color } from "./tokens.stylex";
-import { useControlled } from "./use-controlled";
+import type { ControlSize } from "./control.ts";
+import { focus } from "./focus.ts";
+import { type IconSlot, renderIcon } from "./icon.tsx";
+import { media } from "./media.stylex.ts";
+import { segmented, segmentedSize } from "./segmented.ts";
+import { color } from "./tokens.stylex.ts";
+import { useControlled } from "./use-controlled.ts";
 
 // One value from a few, every option in view, in the segmented look. It is a
 // radio group: Tab reaches the chosen option, the arrow keys move the choice.

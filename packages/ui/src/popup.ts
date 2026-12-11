@@ -1,6 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
-import { media } from "./media.stylex";
-import { color, radius, shadow, size, text } from "./tokens.stylex";
+import { media } from "./media.stylex.ts";
+import { color, radius, shadow, size, text } from "./tokens.stylex.ts";
 
 // The list popup that Select, Combobox and Autocomplete share: an overlay
 // surface at the overlay elevation, with options, group headings, separators

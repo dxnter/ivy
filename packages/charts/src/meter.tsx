@@ -2,8 +2,8 @@ import { media } from "@dxnter/ui/media.stylex";
 import { color, radius, text } from "@dxnter/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { type ReactNode, useId } from "react";
-import { type ChartColor, chartColor } from "./color";
-import { type Formatter, formatPercent } from "./format";
+import { type ChartColor, chartColor } from "./color.ts";
+import { type Formatter, formatPercent } from "./format.ts";
 
 /** How far a meter's reading has gone toward its levels. */
 export type MeterStatus = "normal" | "warning" | "critical";

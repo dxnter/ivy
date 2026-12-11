@@ -1,9 +1,9 @@
 import * as stylex from "@stylexjs/stylex";
 import { isValidElement, type ReactNode, useId } from "react";
-import { type IconSlot, renderIcon } from "./icon";
-import { Skeleton } from "./skeleton";
-import { color, text } from "./tokens.stylex";
-import { outline, subtle, type Tone } from "./tone";
+import { type IconSlot, renderIcon } from "./icon.tsx";
+import { Skeleton } from "./skeleton.tsx";
+import { color, text } from "./tokens.stylex.ts";
+import { outline, subtle, type Tone } from "./tone.ts";
 
 /** One thing that happened, or that waits, on an EventTimeline. */
 export interface TimelineEvent {

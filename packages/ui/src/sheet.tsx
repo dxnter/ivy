@@ -8,14 +8,14 @@ import {
   type ReactNode,
   useSyncExternalStore,
 } from "react";
-import { IconButton } from "./button";
-import { useKeepClear } from "./clearance";
-import { iconX } from "./icon-set";
-import { media } from "./media.stylex";
-import { overlay } from "./overlay";
-import { CloseOverMedia, mediaClose, OverlayMedia } from "./overlay-media";
-import { PortalContainer, usePortalContainer } from "./theme-scope";
-import { color, radius, shadow, text } from "./tokens.stylex";
+import { IconButton } from "./button.tsx";
+import { useKeepClear } from "./clearance.ts";
+import { iconX } from "./icon-set.ts";
+import { media } from "./media.stylex.ts";
+import { overlay } from "./overlay.ts";
+import { CloseOverMedia, mediaClose, OverlayMedia } from "./overlay-media.tsx";
+import { PortalContainer, usePortalContainer } from "./theme-scope.tsx";
+import { color, radius, shadow, text } from "./tokens.stylex.ts";
 
 type RootProps = ComponentProps<typeof BaseDrawer.Root>;
 type PopupProps = ComponentProps<typeof BaseDrawer.Popup>;

@@ -8,10 +8,10 @@ import {
   useRef,
 } from "react";
 import { type PlotArea, Tooltip, usePlotArea } from "recharts";
-import { type ChartColor, ink } from "./color";
-import type { Formatter } from "./format";
-import { useInspection } from "./interaction";
-import type { Scale } from "./scale";
+import { type ChartColor, ink } from "./color.ts";
+import type { Formatter } from "./format.ts";
+import { useInspection } from "./interaction.ts";
+import type { Scale } from "./scale.ts";
 
 // What the Recharts charts share: axis and grid styling from tokens, and one
 // way of inspecting a category. Recharts draws; Ivy owns the interaction, so

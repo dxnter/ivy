@@ -8,17 +8,17 @@ import {
   waitFor,
 } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { Avatar, initials } from "./avatar";
-import { Badge } from "./badge";
-import { Button } from "./button";
-import { Callout } from "./callout";
-import { DescriptionItem, DescriptionList } from "./description-list";
-import { EmptyState } from "./empty-state";
-import { iconInbox, iconLaptop } from "./icon-set";
-import { List, ListRow } from "./list";
-import { Progress } from "./progress";
-import { Rail } from "./rail";
-import { Skeleton } from "./skeleton";
+import { Avatar, initials } from "./avatar.tsx";
+import { Badge } from "./badge.tsx";
+import { Button } from "./button.tsx";
+import { Callout } from "./callout.tsx";
+import { DescriptionItem, DescriptionList } from "./description-list.tsx";
+import { EmptyState } from "./empty-state.tsx";
+import { iconInbox, iconLaptop } from "./icon-set.ts";
+import { List, ListRow } from "./list.tsx";
+import { Progress } from "./progress.tsx";
+import { Rail } from "./rail.tsx";
+import { Skeleton } from "./skeleton.tsx";
 
 afterEach(() => {
   cleanup();

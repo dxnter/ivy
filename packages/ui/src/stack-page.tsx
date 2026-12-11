@@ -10,8 +10,8 @@ import {
   useState,
 } from "react";
 import { createPortal } from "react-dom";
-import { usePortalContainer } from "./theme-scope";
-import { color, text } from "./tokens.stylex";
+import { usePortalContainer } from "./theme-scope.tsx";
+import { color, text } from "./tokens.stylex.ts";
 
 // A page pushed over the app, as a phone's navigation stack pushes a detail
 // page over a list. It covers what is beneath rather than replacing it, and

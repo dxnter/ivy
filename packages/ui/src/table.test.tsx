@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { type Column, DataTable } from "./data-table";
+import { type Column, DataTable } from "./data-table.tsx";
 
 afterEach(cleanup);
 

@@ -1,9 +1,9 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { ChartFrame } from "./frame";
-import { Legend } from "./legend";
-import { Readout } from "./readout";
-import { testWidth } from "./test-setup";
+import { ChartFrame } from "./frame.tsx";
+import { Legend } from "./legend.tsx";
+import { Readout } from "./readout.tsx";
+import { testWidth } from "./test-setup.ts";
 
 afterEach(cleanup);
 

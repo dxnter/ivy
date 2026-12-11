@@ -11,9 +11,9 @@ import {
   useRef,
   useState,
 } from "react";
-import { MenuPopup } from "./menu";
-import { useLongPress } from "./press";
-import { useControlled } from "./use-controlled";
+import { MenuPopup } from "./menu.tsx";
+import { useLongPress } from "./press.ts";
+import { useControlled } from "./use-controlled.ts";
 
 // The actions for one thing on the screen, such as a card in a list, opened
 // by holding it on a touch screen, by a right click, or by a button drawn on

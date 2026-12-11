@@ -1,5 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
-import { color, radius, shadow, size, text } from "./tokens.stylex";
+import { color, radius, shadow, size, text } from "./tokens.stylex.ts";
 
 // The segmented look that SegmentedControl and segmented Tabs share: a sunken
 // track holding the options, with a raised thumb behind the chosen one. The

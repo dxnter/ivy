@@ -1,20 +1,20 @@
 import { color } from "@dxnter/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { useId } from "react";
-import { axisWidth } from "./cartesian";
-import { type ChartColor, chartColor, ink, slotAt } from "./color";
+import { axisWidth } from "./cartesian.tsx";
+import { type ChartColor, chartColor, ink, slotAt } from "./color.ts";
 import {
   type DateFormatter,
   type Formatter,
   formatClock,
   formatDay,
   formatMoment,
-} from "./format";
-import { type ChartBaseProps, ChartFrame } from "./frame";
-import { useInspection } from "./interaction";
-import { Legend, type LegendItem } from "./legend";
-import { Readout, type ReadoutEntry } from "./readout";
-import { logScale, position, roundScale, type Scale } from "./scale";
+} from "./format.ts";
+import { type ChartBaseProps, ChartFrame } from "./frame.tsx";
+import { useInspection } from "./interaction.ts";
+import { Legend, type LegendItem } from "./legend.tsx";
+import { Readout, type ReadoutEntry } from "./readout.tsx";
+import { logScale, position, roundScale, type Scale } from "./scale.ts";
 
 /** A reading: when it was taken, in epoch milliseconds, and its value. */
 export type TrendPoint = readonly [time: number, value: number | null];

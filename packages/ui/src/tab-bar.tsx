@@ -2,13 +2,13 @@
 
 import * as stylex from "@stylexjs/stylex";
 import { type MouseEvent, type RefObject, useEffect, useRef } from "react";
-import type { NavItem, RenderLink } from "./app-shell";
-import { useToastClearance } from "./clearance";
-import { focus } from "./focus";
-import { renderIcon } from "./icon";
-import { media } from "./media.stylex";
-import { scrollToTop } from "./navigation";
-import { color, radius, shadow } from "./tokens.stylex";
+import type { NavItem, RenderLink } from "./app-shell.tsx";
+import { useToastClearance } from "./clearance.ts";
+import { focus } from "./focus.ts";
+import { renderIcon } from "./icon.tsx";
+import { media } from "./media.stylex.ts";
+import { scrollToTop } from "./navigation.ts";
+import { color, radius, shadow } from "./tokens.stylex.ts";
 
 // A phone's navigation, as iOS draws its own: a capsule of glass floating
 // above the home indicator, holding every destination as an icon over its

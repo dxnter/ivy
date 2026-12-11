@@ -2,8 +2,8 @@
 
 import * as stylex from "@stylexjs/stylex";
 import { type ReactNode, useMemo, useRef } from "react";
-import { CheckboxBox } from "./checkbox";
-import { Skeleton } from "./skeleton";
+import { CheckboxBox } from "./checkbox.tsx";
+import { Skeleton } from "./skeleton.tsx";
 import {
   type Align,
   type SortDirection,
@@ -15,9 +15,9 @@ import {
   TableHeader,
   type TableProps,
   TableRow,
-} from "./table";
-import { color, text } from "./tokens.stylex";
-import { useControlled } from "./use-controlled";
+} from "./table.tsx";
+import { color, text } from "./tokens.stylex.ts";
+import { useControlled } from "./use-controlled.ts";
 
 type Sortable = string | number | bigint | boolean | Date | null | undefined;
 

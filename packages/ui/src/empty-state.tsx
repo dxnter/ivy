@@ -6,9 +6,9 @@ import {
   IconTile,
   type IconTileSize,
   renderIcon,
-} from "./icon";
-import { color, font, text } from "./tokens.stylex";
-import type { Tone } from "./tone";
+} from "./icon.tsx";
+import { color, font, text } from "./tokens.stylex.ts";
+import type { Tone } from "./tone.ts";
 
 export type EmptyStateSize = "sm" | "md" | "lg";
 

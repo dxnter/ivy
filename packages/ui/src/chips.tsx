@@ -21,15 +21,15 @@ import {
   useRef,
   useState,
 } from "react";
-import type { RenderLink } from "./app-shell";
-import { removeMark } from "./chips.stylex";
-import { useDragScroll } from "./drag-scroll";
-import { focus } from "./focus";
-import { Icon, type IconSlot, renderIcon } from "./icon";
-import { iconChevronDown, iconX } from "./icon-set";
-import { media } from "./media.stylex";
-import { color, radius, text } from "./tokens.stylex";
-import { useControlled } from "./use-controlled";
+import type { RenderLink } from "./app-shell.tsx";
+import { removeMark } from "./chips.stylex.ts";
+import { useDragScroll } from "./drag-scroll.ts";
+import { focus } from "./focus.ts";
+import { Icon, type IconSlot, renderIcon } from "./icon.tsx";
+import { iconChevronDown, iconX } from "./icon-set.ts";
+import { media } from "./media.stylex.ts";
+import { color, radius, text } from "./tokens.stylex.ts";
+import { useControlled } from "./use-controlled.ts";
 
 // Chips are small, pill-shaped controls in a row. Four kinds share one look:
 //

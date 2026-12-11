@@ -1,7 +1,7 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { EventTimeline } from "./event-timeline";
-import { iconPackage } from "./icon-set";
+import { EventTimeline } from "./event-timeline.tsx";
+import { iconPackage } from "./icon-set.ts";
 
 afterEach(cleanup);
 

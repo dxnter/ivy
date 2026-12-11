@@ -6,9 +6,9 @@ import { Radio as BaseRadio } from "@base-ui/react/radio";
 import { RadioGroup as BaseRadioGroup } from "@base-ui/react/radio-group";
 import * as stylex from "@stylexjs/stylex";
 import type { ComponentProps, ReactNode } from "react";
-import { choice } from "./choice";
-import { focus } from "./focus";
-import { color, text } from "./tokens.stylex";
+import { choice } from "./choice.ts";
+import { focus } from "./focus.ts";
+import { color, text } from "./tokens.stylex.ts";
 
 export interface RadioGroupProps
   extends Omit<

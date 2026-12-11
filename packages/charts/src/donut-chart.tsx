@@ -1,11 +1,11 @@
 import { media } from "@dxnter/ui/media.stylex";
 import { color, radius, text } from "@dxnter/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
-import { type ChartColor, chartColor, ink, slotAt } from "./color";
-import { type Formatter, formatNumber, formatPercent } from "./format";
-import { type ChartBaseProps, ChartFrame } from "./frame";
-import { useMarks } from "./interaction";
-import { Key } from "./legend";
+import { type ChartColor, chartColor, ink, slotAt } from "./color.ts";
+import { type Formatter, formatNumber, formatPercent } from "./format.ts";
+import { type ChartBaseProps, ChartFrame } from "./frame.tsx";
+import { useMarks } from "./interaction.ts";
+import { Key } from "./legend.tsx";
 
 /** A slice of a donut: one part of the whole. */
 export interface DonutDatum {

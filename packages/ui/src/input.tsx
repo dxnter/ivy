@@ -3,9 +3,9 @@
 import { Input as BaseInput } from "@base-ui/react/input";
 import * as stylex from "@stylexjs/stylex";
 import type { ComponentProps, PointerEvent, ReactNode } from "react";
-import { type ControlSize, control, controlSize } from "./control";
-import { focus } from "./focus";
-import { color } from "./tokens.stylex";
+import { type ControlSize, control, controlSize } from "./control.ts";
+import { focus } from "./focus.ts";
+import { color } from "./tokens.stylex.ts";
 
 /** What a slot is drawn with, so it can follow the field's state. */
 export interface InputSlotState {

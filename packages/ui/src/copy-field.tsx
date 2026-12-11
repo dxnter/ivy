@@ -8,10 +8,10 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import { Button } from "./button";
-import { iconCheck, iconCopy, iconShare } from "./icon-set";
-import { type ToastOptions, useToast } from "./toast";
-import { color, font, radius, text } from "./tokens.stylex";
+import { Button } from "./button.tsx";
+import { iconCheck, iconCopy, iconShare } from "./icon-set.ts";
+import { type ToastOptions, useToast } from "./toast.tsx";
+import { color, font, radius, text } from "./tokens.stylex.ts";
 
 export interface CopyFieldProps {
   /** What is copied: a link, a key, a code. */

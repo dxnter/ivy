@@ -1,9 +1,9 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { BarList } from "./bar-list";
-import { CountStrip } from "./count-strip";
-import { numberFormat } from "./format";
-import { Meter, meterStatus } from "./meter";
+import { BarList } from "./bar-list.tsx";
+import { CountStrip } from "./count-strip.tsx";
+import { numberFormat } from "./format.ts";
+import { Meter, meterStatus } from "./meter.tsx";
 
 afterEach(cleanup);
 

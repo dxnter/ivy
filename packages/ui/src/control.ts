@@ -1,6 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
-import { media } from "./media.stylex";
-import { color, radius, size, text } from "./tokens.stylex";
+import { media } from "./media.stylex.ts";
+import { color, radius, size, text } from "./tokens.stylex.ts";
 
 // The box every text-like control shares: Input, Select's trigger, and the
 // input group of Combobox and Autocomplete. Sizes match Button's, so a row of

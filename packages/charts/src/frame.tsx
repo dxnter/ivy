@@ -13,7 +13,7 @@ import { iconCircleAlert } from "@dxnter/ui/icons";
 import { color, radius, text } from "@dxnter/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { type ReactNode, useId } from "react";
-import { useWidth } from "./use-width";
+import { useWidth } from "./use-width.ts";
 
 /**
  * Where a chart's data stands. Every state keeps the plot's height, so

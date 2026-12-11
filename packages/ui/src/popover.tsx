@@ -3,12 +3,12 @@
 import { Popover as BasePopover } from "@base-ui/react/popover";
 import * as stylex from "@stylexjs/stylex";
 import type { ComponentProps, ReactElement, ReactNode } from "react";
-import { IconButton } from "./button";
-import { iconX } from "./icon-set";
-import { media } from "./media.stylex";
-import { offstage, popup } from "./popup";
-import { usePortalContainer } from "./theme-scope";
-import { color, radius, shadow, text } from "./tokens.stylex";
+import { IconButton } from "./button.tsx";
+import { iconX } from "./icon-set.ts";
+import { media } from "./media.stylex.ts";
+import { offstage, popup } from "./popup.ts";
+import { usePortalContainer } from "./theme-scope.tsx";
+import { color, radius, shadow, text } from "./tokens.stylex.ts";
 
 type RootProps = ComponentProps<typeof BasePopover.Root>;
 type PositionerProps = ComponentProps<typeof BasePopover.Positioner>;

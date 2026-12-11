@@ -3,12 +3,12 @@
 import { NumberField as BaseNumberField } from "@base-ui/react/number-field";
 import * as stylex from "@stylexjs/stylex";
 import type { ComponentProps, KeyboardEvent, Ref } from "react";
-import { type ControlSize, control, controlSize } from "./control";
-import { Icon } from "./icon";
-import { iconMinus, iconPlus } from "./icon-set";
-import { media } from "./media.stylex";
-import { color, radius, size as sizes } from "./tokens.stylex";
-import { useControlled } from "./use-controlled";
+import { type ControlSize, control, controlSize } from "./control.ts";
+import { Icon } from "./icon.tsx";
+import { iconMinus, iconPlus } from "./icon-set.ts";
+import { media } from "./media.stylex.ts";
+import { color, radius, size as sizes } from "./tokens.stylex.ts";
+import { useControlled } from "./use-controlled.ts";
 
 type RootProps = ComponentProps<typeof BaseNumberField.Root>;
 

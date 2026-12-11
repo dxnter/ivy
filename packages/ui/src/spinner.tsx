@@ -1,5 +1,5 @@
 import type * as stylex from "@stylexjs/stylex";
-import { defineIcon, Icon, type IconSize, type IconTone } from "./icon";
+import { defineIcon, Icon, type IconSize, type IconTone } from "./icon.tsx";
 
 // A faint full ring with a quarter arc running round it, on the set's grid.
 const ring = defineIcon({

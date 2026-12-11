@@ -1,18 +1,23 @@
 import * as stylex from "@stylexjs/stylex";
 import type { ComponentProps, ReactNode } from "react";
-import { controlButton } from "./control";
-import { focus } from "./focus";
-import { Icon, type IconDefinition, type IconSlot, renderIcon } from "./icon";
+import { controlButton } from "./control.ts";
+import { focus } from "./focus.ts";
+import {
+  Icon,
+  type IconDefinition,
+  type IconSlot,
+  renderIcon,
+} from "./icon.tsx";
 import {
   iconCircleAlert,
   iconCircleCheck,
   iconInfo,
   iconTriangleAlert,
   iconX,
-} from "./icon-set";
-import { media } from "./media.stylex";
-import { radius, text } from "./tokens.stylex";
-import { outline, subtle, type Tone } from "./tone";
+} from "./icon-set.ts";
+import { media } from "./media.stylex.ts";
+import { radius, text } from "./tokens.stylex.ts";
+import { outline, subtle, type Tone } from "./tone.ts";
 
 export interface CalloutProps
   extends Omit<ComponentProps<"div">, "className" | "style" | "title"> {

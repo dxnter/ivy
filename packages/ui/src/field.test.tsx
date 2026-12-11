@@ -7,9 +7,9 @@ import {
 } from "@testing-library/react";
 import { createRef } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { Field } from "./field";
-import { Input } from "./input";
-import { SearchField } from "./search-field";
+import { Field } from "./field.tsx";
+import { Input } from "./input.tsx";
+import { SearchField } from "./search-field.tsx";
 
 afterEach(cleanup);
 

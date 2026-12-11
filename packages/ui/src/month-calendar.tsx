@@ -10,14 +10,17 @@ import {
   useRef,
   useState,
 } from "react";
-import { Button } from "./button";
+import { Button } from "./button.tsx";
 import {
   CalendarFill,
   CalendarHeader,
   calendarParts,
   useGridPointer,
-} from "./calendar";
-import { CalendarPopover, type PickerPresentation } from "./calendar-popover";
+} from "./calendar.tsx";
+import {
+  CalendarPopover,
+  type PickerPresentation,
+} from "./calendar-popover.tsx";
 import {
   clamp,
   dateFormatting,
@@ -29,13 +32,13 @@ import {
   parseMonth,
   today,
   yearOf,
-} from "./dates";
-import { focus } from "./focus";
-import { Icon } from "./icon";
-import { iconChevronDown, iconChevronUp } from "./icon-set";
-import { media } from "./media.stylex";
-import { color, radius, size, text } from "./tokens.stylex";
-import { useControlled } from "./use-controlled";
+} from "./dates.ts";
+import { focus } from "./focus.ts";
+import { Icon } from "./icon.tsx";
+import { iconChevronDown, iconChevronUp } from "./icon-set.ts";
+import { media } from "./media.stylex.ts";
+import { color, radius, size, text } from "./tokens.stylex.ts";
+import { useControlled } from "./use-controlled.ts";
 
 // A year of months for jumping through history: a 3 by 4 grid under the year,
 // stepped a year at a time. Keyboard follows the grid pattern: arrow keys move

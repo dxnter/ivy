@@ -1,8 +1,8 @@
 import { color, text } from "@dxnter/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { useEffect, useId, useRef } from "react";
-import { type ChartColor, chartColor, ink } from "./color";
-import { useInspection } from "./interaction";
+import { type ChartColor, chartColor, ink } from "./color.ts";
+import { useInspection } from "./interaction.ts";
 
 export interface SparklineProps {
   /** The readings in order; null is a gap. */

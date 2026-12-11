@@ -8,12 +8,12 @@ import {
   type ReactNode,
   useContext,
 } from "react";
-import { Badge } from "./badge";
-import { focus } from "./focus";
-import { type IconSlot, renderIcon } from "./icon";
-import { media } from "./media.stylex";
-import { segmented, segmentedSize } from "./segmented";
-import { color, radius, text } from "./tokens.stylex";
+import { Badge } from "./badge.tsx";
+import { focus } from "./focus.ts";
+import { type IconSlot, renderIcon } from "./icon.tsx";
+import { media } from "./media.stylex.ts";
+import { segmented, segmentedSize } from "./segmented.ts";
+import { color, radius, text } from "./tokens.stylex.ts";
 
 type Variant = "underline" | "segmented";
 type Size = "sm" | "md";

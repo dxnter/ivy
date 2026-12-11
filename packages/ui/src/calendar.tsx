@@ -12,7 +12,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { IconButton } from "./button";
+import { IconButton } from "./button.tsx";
 import {
   addMonths,
   clamp,
@@ -33,12 +33,12 @@ import {
   today,
   type Weekday,
   weekdayOf,
-} from "./dates";
-import { focus } from "./focus";
-import { iconChevronLeft, iconChevronRight } from "./icon-set";
-import { media } from "./media.stylex";
-import { color, radius, size, text } from "./tokens.stylex";
-import { useControlled } from "./use-controlled";
+} from "./dates.ts";
+import { focus } from "./focus.ts";
+import { iconChevronLeft, iconChevronRight } from "./icon-set.ts";
+import { media } from "./media.stylex.ts";
+import { color, radius, size, text } from "./tokens.stylex.ts";
+import { useControlled } from "./use-controlled.ts";
 
 // A month grid for choosing a date or a range, following the WAI-ARIA date
 // grid: one tab stop, arrow keys by day and week, Page Up and Page Down by

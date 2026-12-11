@@ -5,7 +5,7 @@
 // Copyright (c) 2013-present Cole Bemis. The full notices are in
 // THIRD_PARTY_NOTICES.md.
 
-import type { IconDefinition } from "./icon";
+import type { IconDefinition } from "./icon.tsx";
 
 export const iconCheck: IconDefinition = {
   name: "check",

@@ -9,7 +9,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { barRow } from "./bar-chart";
+import { barRow } from "./bar-chart.tsx";
 import {
   axisProps,
   gridProps,
@@ -18,13 +18,13 @@ import {
   truncate,
   unbroken,
   useCategoryInspection,
-} from "./cartesian";
-import { chartColor, ink } from "./color";
-import { type Formatter, formatNumber, signed } from "./format";
-import { type ChartBaseProps, ChartFrame } from "./frame";
-import { Legend } from "./legend";
-import { Readout } from "./readout";
-import { roundScale } from "./scale";
+} from "./cartesian.tsx";
+import { chartColor, ink } from "./color.ts";
+import { type Formatter, formatNumber, signed } from "./format.ts";
+import { type ChartBaseProps, ChartFrame } from "./frame.tsx";
+import { Legend } from "./legend.tsx";
+import { Readout } from "./readout.tsx";
+import { roundScale } from "./scale.ts";
 
 /** A row of a diverging bar chart: a change in one direction or the other. */
 export interface DivergingDatum {

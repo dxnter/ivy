@@ -2,9 +2,9 @@ import { media } from "@dxnter/ui/media.stylex";
 import { color, radius, text } from "@dxnter/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import type { ReactNode } from "react";
-import { type ChartColor, chartColor } from "./color";
-import type { Formatter } from "./format";
-import type { Sentiment } from "./small-multiples";
+import { type ChartColor, chartColor } from "./color.ts";
+import type { Formatter } from "./format.ts";
+import type { Sentiment } from "./small-multiples.tsx";
 
 /** A row of a BarList: one part and its size. */
 export interface BarListItem {

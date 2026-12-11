@@ -2,13 +2,13 @@
 
 import * as stylex from "@stylexjs/stylex";
 import { useRef } from "react";
-import { controlButton } from "./control";
-import { Icon } from "./icon";
-import { iconSearch, iconX } from "./icon-set";
-import { Input, type InputProps } from "./input";
-import { Spinner } from "./spinner";
-import { useControlled } from "./use-controlled";
-import { useDismissKeyboard } from "./use-dismiss-keyboard";
+import { controlButton } from "./control.ts";
+import { Icon } from "./icon.tsx";
+import { iconSearch, iconX } from "./icon-set.ts";
+import { Input, type InputProps } from "./input.tsx";
+import { Spinner } from "./spinner.tsx";
+import { useControlled } from "./use-controlled.ts";
+import { useDismissKeyboard } from "./use-dismiss-keyboard.ts";
 
 export interface SearchFieldProps
   extends Omit<

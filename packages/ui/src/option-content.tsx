@@ -1,7 +1,7 @@
 import * as stylex from "@stylexjs/stylex";
 import type { ReactNode } from "react";
-import { matchRange, type Option, type OptionValue } from "./options";
-import { popup } from "./popup";
+import { matchRange, type Option, type OptionValue } from "./options.ts";
+import { popup } from "./popup.ts";
 
 /** A label with the part that matches the typed query in bold. */
 export function Highlight({ text, query }: { text: string; query: string }) {

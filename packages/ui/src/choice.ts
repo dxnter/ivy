@@ -1,6 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
-import { media } from "./media.stylex";
-import { color, text } from "./tokens.stylex";
+import { media } from "./media.stylex.ts";
+import { color, text } from "./tokens.stylex.ts";
 
 // The row a checkbox, radio or switch sits in: the control, then its label,
 // with any description aligned under the label. On touch screens the row is

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import type { Options, OptionValue } from "./options";
+import type { Options, OptionValue } from "./options.ts";
 
 export interface AsyncOptionsSettings<V extends OptionValue> {
   /**

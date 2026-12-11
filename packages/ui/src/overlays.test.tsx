@@ -10,14 +10,14 @@ import {
 } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { AlertDialog } from "./alert-dialog";
-import { Button, IconButton } from "./button";
-import { type Box, clearance } from "./clearance";
-import { useConfirm } from "./confirm";
-import { CopyField } from "./copy-field";
-import { Dialog, DialogClose } from "./dialog";
-import { focus } from "./focus";
-import { iconSearch } from "./icon-set";
+import { AlertDialog } from "./alert-dialog.tsx";
+import { Button, IconButton } from "./button.tsx";
+import { type Box, clearance } from "./clearance.ts";
+import { useConfirm } from "./confirm.tsx";
+import { CopyField } from "./copy-field.tsx";
+import { Dialog, DialogClose } from "./dialog.tsx";
+import { focus } from "./focus.ts";
+import { iconSearch } from "./icon-set.ts";
 import {
   Menu,
   MenuCheckboxItem,
@@ -25,13 +25,13 @@ import {
   MenuRadioGroup,
   MenuRadioItem,
   MenuSeparator,
-} from "./menu";
-import { Popover } from "./popover";
-import { Select } from "./select";
-import { Sheet, sheetDim } from "./sheet";
-import { TabBar as PhoneTabBar } from "./tab-bar";
-import { type ToastOptions, ToastProvider, useToast } from "./toast";
-import { Tooltip } from "./tooltip";
+} from "./menu.tsx";
+import { Popover } from "./popover.tsx";
+import { Select } from "./select.tsx";
+import { Sheet, sheetDim } from "./sheet.tsx";
+import { TabBar as PhoneTabBar } from "./tab-bar.tsx";
+import { type ToastOptions, ToastProvider, useToast } from "./toast.tsx";
+import { Tooltip } from "./tooltip.tsx";
 
 afterEach(cleanup);
 

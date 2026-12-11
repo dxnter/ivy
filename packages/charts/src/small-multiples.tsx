@@ -2,9 +2,9 @@ import { media } from "@dxnter/ui/media.stylex";
 import { color, text } from "@dxnter/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { type ReactNode, useState } from "react";
-import type { ChartColor } from "./color";
-import { type DateFormatter, type Formatter, formatMoment } from "./format";
-import { Sparkline } from "./sparkline";
+import type { ChartColor } from "./color.ts";
+import { type DateFormatter, type Formatter, formatMoment } from "./format.ts";
+import { Sparkline } from "./sparkline.tsx";
 
 /** Whether a change is good news, which colors it. */
 export type Sentiment = "positive" | "negative" | "neutral";

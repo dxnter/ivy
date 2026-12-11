@@ -8,10 +8,10 @@ import {
   useRef,
   useSyncExternalStore,
 } from "react";
-import { CalendarFill } from "./calendar";
-import { offstage, popup } from "./popup";
-import { Sheet } from "./sheet";
-import { usePortalContainer } from "./theme-scope";
+import { CalendarFill } from "./calendar.tsx";
+import { offstage, popup } from "./popup.ts";
+import { Sheet } from "./sheet.tsx";
+import { usePortalContainer } from "./theme-scope.tsx";
 
 // Where the date pickers and MonthPicker open their calendar. On a phone a
 // popover under the control is cramped and easy to miss, so by default it is

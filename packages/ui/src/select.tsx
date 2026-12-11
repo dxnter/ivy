@@ -3,27 +3,27 @@
 import { Select as BaseSelect } from "@base-ui/react/select";
 import * as stylex from "@stylexjs/stylex";
 import { type ComponentProps, type ReactNode, useMemo } from "react";
-import { type ControlSize, control, controlSize } from "./control";
-import { focus } from "./focus";
-import { Icon } from "./icon";
+import { type ControlSize, control, controlSize } from "./control.ts";
+import { focus } from "./focus.ts";
+import { Icon } from "./icon.tsx";
 import {
   iconCheck,
   iconChevronDown,
   iconChevronsUpDown,
   iconChevronUp,
-} from "./icon-set";
-import { media } from "./media.stylex";
-import { OptionContent } from "./option-content";
+} from "./icon-set.ts";
+import { media } from "./media.stylex.ts";
+import { OptionContent } from "./option-content.tsx";
 import {
   flatten,
   isGrouped,
   type Option,
   type Options,
   type OptionValue,
-} from "./options";
-import { offstage, popup } from "./popup";
-import { usePortalContainer } from "./theme-scope";
-import { color } from "./tokens.stylex";
+} from "./options.ts";
+import { offstage, popup } from "./popup.ts";
+import { usePortalContainer } from "./theme-scope.tsx";
+import { color } from "./tokens.stylex.ts";
 
 type RootProps = ComponentProps<typeof BaseSelect.Root>;
 

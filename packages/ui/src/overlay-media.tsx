@@ -7,7 +7,7 @@ import {
   type ReactElement,
   type ReactNode,
 } from "react";
-import { color, radius } from "./tokens.stylex";
+import { color, radius } from "./tokens.stylex.ts";
 
 // The full-bleed image or video at the top of a dialog or sheet, above its
 // title: a backdrop over a record's details, a cover, a clip. It keeps its

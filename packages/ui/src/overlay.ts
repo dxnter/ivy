@@ -1,6 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
-import { media } from "./media.stylex";
-import { color, radius, shadow, text } from "./tokens.stylex";
+import { media } from "./media.stylex.ts";
+import { color, radius, shadow, text } from "./tokens.stylex.ts";
 
 // What Dialog, AlertDialog and Sheet share: the scrim behind them, the modal
 // surface, and the header, body and footer inside it.

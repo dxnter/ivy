@@ -8,12 +8,12 @@ import {
   type ReactNode,
   useState,
 } from "react";
-import { Button } from "./button";
-import { useKeepClear } from "./clearance";
-import { overlay } from "./overlay";
-import { offstage } from "./popup";
-import { usePortalContainer } from "./theme-scope";
-import { useControlled } from "./use-controlled";
+import { Button } from "./button.tsx";
+import { useKeepClear } from "./clearance.ts";
+import { overlay } from "./overlay.ts";
+import { offstage } from "./popup.ts";
+import { usePortalContainer } from "./theme-scope.tsx";
+import { useControlled } from "./use-controlled.ts";
 
 type RootProps = ComponentProps<typeof BaseAlertDialog.Root>;
 

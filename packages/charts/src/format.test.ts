@@ -6,8 +6,8 @@ import {
   formatPercent,
   numberFormat,
   signed,
-} from "./format";
-import { logScale, position, roundScale, scaleFor } from "./scale";
+} from "./format.ts";
+import { logScale, position, roundScale, scaleFor } from "./scale.ts";
 
 describe("numberFormat", () => {
   const us = numberFormat({}, "en-US");

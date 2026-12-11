@@ -1,8 +1,8 @@
 import { color, text } from "@dxnter/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import type { ReactNode } from "react";
-import { type ChartColor, chartColor } from "./color";
-import { Key, type KeyMark } from "./legend";
+import { type ChartColor, chartColor } from "./color.ts";
+import { Key, type KeyMark } from "./legend.tsx";
 
 /** One series' value in a readout that reads several at once. */
 export interface ReadoutEntry {

@@ -2,13 +2,13 @@ import { media } from "@dxnter/ui/media.stylex";
 import { color, text } from "@dxnter/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { type ReactNode, useId } from "react";
-import type { Datum } from "./cartesian";
-import { type ChartColor, chartColor } from "./color";
-import { type Formatter, formatNumber } from "./format";
-import { type ChartBaseProps, ChartFrame } from "./frame";
-import { useInspection } from "./interaction";
-import { Readout } from "./readout";
-import type { Sentiment } from "./small-multiples";
+import type { Datum } from "./cartesian.tsx";
+import { type ChartColor, chartColor } from "./color.ts";
+import { type Formatter, formatNumber } from "./format.ts";
+import { type ChartBaseProps, ChartFrame } from "./frame.tsx";
+import { useInspection } from "./interaction.ts";
+import { Readout } from "./readout.tsx";
+import type { Sentiment } from "./small-multiples.tsx";
 
 /** A part of each column: one kind of count, such as those that failed. */
 export interface CountStripPart {

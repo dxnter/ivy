@@ -1,16 +1,16 @@
 import { color, text } from "@dxnter/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { type ReactNode, useRef } from "react";
-import { ink, rampColor } from "./color";
+import { ink, rampColor } from "./color.ts";
 import {
   type DateFormatter,
   dateFormat,
   type Formatter,
   formatNumber,
-} from "./format";
-import { type ChartBaseProps, ChartFrame } from "./frame";
-import { useMarks } from "./interaction";
-import { Readout } from "./readout";
+} from "./format.ts";
+import { type ChartBaseProps, ChartFrame } from "./frame.tsx";
+import { useMarks } from "./interaction.ts";
+import { Readout } from "./readout.tsx";
 
 /** A day's reading. */
 export interface CalendarDatum {

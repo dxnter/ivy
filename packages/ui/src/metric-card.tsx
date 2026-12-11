@@ -1,10 +1,10 @@
 import * as stylex from "@stylexjs/stylex";
 import { type ComponentProps, type ReactNode, useId } from "react";
-import { Icon, type IconSlot, renderIcon } from "./icon";
-import { iconArrowDown, iconArrowUp, iconMinus } from "./icon-set";
-import { media } from "./media.stylex";
-import { Skeleton } from "./skeleton";
-import { color, font, radius, text } from "./tokens.stylex";
+import { Icon, type IconSlot, renderIcon } from "./icon.tsx";
+import { iconArrowDown, iconArrowUp, iconMinus } from "./icon-set.ts";
+import { media } from "./media.stylex.ts";
+import { Skeleton } from "./skeleton.tsx";
+import { color, font, radius, text } from "./tokens.stylex.ts";
 
 export interface MetricChange {
   /** The change as written, with its sign: "+12", "−4.1%". */

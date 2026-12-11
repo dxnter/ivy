@@ -11,17 +11,17 @@ import {
   useRef,
   useState,
 } from "react";
-import { Badge } from "./badge";
-import { IconButton } from "./button";
-import { focus } from "./focus";
-import { type IconSlot, renderIcon } from "./icon";
-import { iconMenu } from "./icon-set";
-import { useInstalledZoomLock, useThemeColor } from "./installed";
-import { media } from "./media.stylex";
-import { Sheet } from "./sheet";
-import { createLayerStack, LayerStackContext } from "./stack-page";
-import { TabBar } from "./tab-bar";
-import { color, radius, text } from "./tokens.stylex";
+import { Badge } from "./badge.tsx";
+import { IconButton } from "./button.tsx";
+import { focus } from "./focus.ts";
+import { type IconSlot, renderIcon } from "./icon.tsx";
+import { iconMenu } from "./icon-set.ts";
+import { useInstalledZoomLock, useThemeColor } from "./installed.ts";
+import { media } from "./media.stylex.ts";
+import { Sheet } from "./sheet.tsx";
+import { createLayerStack, LayerStackContext } from "./stack-page.tsx";
+import { TabBar } from "./tab-bar.tsx";
+import { color, radius, text } from "./tokens.stylex.ts";
 
 // The frame around every screen: the brand, the navigation, actions such as
 // search and the account menu, and the page. Navigation runs across the top

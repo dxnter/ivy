@@ -7,8 +7,8 @@ import {
   within,
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { Calendar, CalendarFill, RangeCalendar } from "./calendar";
-import { DatePicker, DateRangePicker } from "./date-picker";
+import { Calendar, CalendarFill, RangeCalendar } from "./calendar.tsx";
+import { DatePicker, DateRangePicker } from "./date-picker.tsx";
 import {
   addMonths,
   dayOf,
@@ -18,9 +18,9 @@ import {
   today,
   weekdayOf,
   weekStartOf,
-} from "./dates";
-import { Field } from "./field";
-import { MonthCalendar, MonthPicker } from "./month-calendar";
+} from "./dates.ts";
+import { Field } from "./field.tsx";
+import { MonthCalendar, MonthPicker } from "./month-calendar.tsx";
 
 // Every date here is invented. The clock is held at noon on 2026-12-10, a
 // Thursday, so "today" is the same on every run.

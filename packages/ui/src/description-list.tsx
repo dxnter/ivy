@@ -5,7 +5,7 @@ import {
   type ReactNode,
   useContext,
 } from "react";
-import { color, text } from "./tokens.stylex";
+import { color, text } from "./tokens.stylex.ts";
 
 // Labels and their values, as a real description list: `dt` and `dd` pairs,
 // each pair in a `div` so it can be drawn as a row. The list sits in a

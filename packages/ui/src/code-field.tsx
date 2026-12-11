@@ -3,8 +3,8 @@
 import { OTPField } from "@base-ui/react/otp-field";
 import * as stylex from "@stylexjs/stylex";
 import { type ComponentProps, useId } from "react";
-import { media } from "./media.stylex";
-import { color, font, radius } from "./tokens.stylex";
+import { media } from "./media.stylex.ts";
+import { color, font, radius } from "./tokens.stylex.ts";
 
 type RootProps = ComponentProps<typeof OTPField.Root>;
 

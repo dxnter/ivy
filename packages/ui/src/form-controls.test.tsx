@@ -6,16 +6,16 @@ import {
   waitFor,
 } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { CodeField } from "./code-field";
-import { Field } from "./field";
-import { Form } from "./form";
-import { InlineEdit } from "./inline-edit";
-import { Input } from "./input";
-import { NumberField } from "./number-field";
-import { Select } from "./select";
-import { Slider } from "./slider";
-import { Textarea } from "./textarea";
-import { ThemeScope } from "./theme-scope";
+import { CodeField } from "./code-field.tsx";
+import { Field } from "./field.tsx";
+import { Form } from "./form.tsx";
+import { InlineEdit } from "./inline-edit.tsx";
+import { Input } from "./input.tsx";
+import { NumberField } from "./number-field.tsx";
+import { Select } from "./select.tsx";
+import { Slider } from "./slider.tsx";
+import { Textarea } from "./textarea.tsx";
+import { ThemeScope } from "./theme-scope.tsx";
 
 afterEach(cleanup);
 

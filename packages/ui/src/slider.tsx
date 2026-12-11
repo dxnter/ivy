@@ -12,11 +12,11 @@ import {
   useRef,
   useState,
 } from "react";
-import { media } from "./media.stylex";
-import { tip } from "./popover";
-import { color, radius, text } from "./tokens.stylex";
-import type { Tone } from "./tone";
-import { useControlled } from "./use-controlled";
+import { media } from "./media.stylex.ts";
+import { tip } from "./popover.tsx";
+import { color, radius, text } from "./tokens.stylex.ts";
+import type { Tone } from "./tone.ts";
+import { useControlled } from "./use-controlled.ts";
 
 type SliderValue = number | readonly number[];
 type Size = "sm" | "md" | "lg";

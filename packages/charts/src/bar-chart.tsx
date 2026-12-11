@@ -17,13 +17,13 @@ import {
   truncate,
   unbroken,
   useCategoryInspection,
-} from "./cartesian";
-import { chartColor, ink, slotAt } from "./color";
-import { type Formatter, formatNumber } from "./format";
-import { type ChartBaseProps, ChartFrame } from "./frame";
-import { Legend } from "./legend";
-import { Readout } from "./readout";
-import { scaleFor } from "./scale";
+} from "./cartesian.tsx";
+import { chartColor, ink, slotAt } from "./color.ts";
+import { type Formatter, formatNumber } from "./format.ts";
+import { type ChartBaseProps, ChartFrame } from "./frame.tsx";
+import { Legend } from "./legend.tsx";
+import { Readout } from "./readout.tsx";
+import { scaleFor } from "./scale.ts";
 
 export interface BarChartProps extends ChartBaseProps {
   /** One datum per category, in the order to draw them. */

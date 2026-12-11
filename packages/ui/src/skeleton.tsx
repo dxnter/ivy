@@ -1,6 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
-import { media } from "./media.stylex";
-import { color, radius } from "./tokens.stylex";
+import { media } from "./media.stylex.ts";
+import { color, radius } from "./tokens.stylex.ts";
 
 export interface SkeletonProps {
   /** A length, such as `"60%"` or `120`. Fills its container by default. */

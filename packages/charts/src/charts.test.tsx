@@ -6,20 +6,20 @@ import {
   screen,
 } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { BarChart } from "./bar-chart";
-import { CalendarHeatmap } from "./calendar-heatmap";
-import { DivergingBarChart } from "./diverging-bar-chart";
-import { DonutChart } from "./donut-chart";
-import { DotMatrix } from "./dot-matrix";
-import { numberFormat } from "./format";
-import { RangeRows } from "./range-rows";
-import { Sankey } from "./sankey";
-import { SeriesChart } from "./series-chart";
-import { SmallMultiples } from "./small-multiples";
-import { Sparkline } from "./sparkline";
-import { testWidth } from "./test-setup";
-import { squarify, Treemap } from "./treemap";
-import { TrendChart, TrendComparison } from "./trend-chart";
+import { BarChart } from "./bar-chart.tsx";
+import { CalendarHeatmap } from "./calendar-heatmap.tsx";
+import { DivergingBarChart } from "./diverging-bar-chart.tsx";
+import { DonutChart } from "./donut-chart.tsx";
+import { DotMatrix } from "./dot-matrix.tsx";
+import { numberFormat } from "./format.ts";
+import { RangeRows } from "./range-rows.tsx";
+import { Sankey } from "./sankey.tsx";
+import { SeriesChart } from "./series-chart.tsx";
+import { SmallMultiples } from "./small-multiples.tsx";
+import { Sparkline } from "./sparkline.tsx";
+import { testWidth } from "./test-setup.ts";
+import { squarify, Treemap } from "./treemap.tsx";
+import { TrendChart, TrendComparison } from "./trend-chart.tsx";
 
 afterEach(cleanup);
 

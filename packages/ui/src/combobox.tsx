@@ -15,18 +15,18 @@ import {
   control,
   controlButton,
   controlSize,
-} from "./control";
-import { focus } from "./focus";
-import { Icon } from "./icon";
+} from "./control.ts";
+import { focus } from "./focus.ts";
+import { Icon } from "./icon.tsx";
 import {
   iconCheck,
   iconChevronsUpDown,
   iconPlus,
   iconSearch,
   iconX,
-} from "./icon-set";
-import { media } from "./media.stylex";
-import { OptionContent } from "./option-content";
+} from "./icon-set.ts";
+import { media } from "./media.stylex.ts";
+import { OptionContent } from "./option-content.tsx";
 import {
   flatten,
   isGrouped,
@@ -35,12 +35,12 @@ import {
   type Options,
   type OptionValue,
   searchText,
-} from "./options";
-import { offstage, popup } from "./popup";
-import { Spinner } from "./spinner";
-import { usePortalContainer } from "./theme-scope";
-import { color, radius, text } from "./tokens.stylex";
-import { useControlled } from "./use-controlled";
+} from "./options.ts";
+import { offstage, popup } from "./popup.ts";
+import { Spinner } from "./spinner.tsx";
+import { usePortalContainer } from "./theme-scope.tsx";
+import { color, radius, text } from "./tokens.stylex.ts";
+import { useControlled } from "./use-controlled.ts";
 
 type RootProps = ComponentProps<typeof BaseCombobox.Root>;
 

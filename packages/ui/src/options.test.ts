@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
-import { flatten, isGrouped, matchRange, searchText } from "./options";
+import { flatten, isGrouped, matchRange, searchText } from "./options.ts";
 
 describe("matchRange", () => {
   it("finds the query ignoring case", () => {

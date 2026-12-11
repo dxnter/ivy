@@ -3,10 +3,10 @@
 import { Tooltip as BaseTooltip } from "@base-ui/react/tooltip";
 import * as stylex from "@stylexjs/stylex";
 import type { ComponentProps, ReactElement, ReactNode } from "react";
-import { Kbd } from "./kbd";
-import { tip } from "./popover";
-import { offstage, popup } from "./popup";
-import { usePortalContainer } from "./theme-scope";
+import { Kbd } from "./kbd.tsx";
+import { tip } from "./popover.tsx";
+import { offstage, popup } from "./popup.ts";
+import { usePortalContainer } from "./theme-scope.tsx";
 
 type PositionerProps = ComponentProps<typeof BaseTooltip.Positioner>;
 

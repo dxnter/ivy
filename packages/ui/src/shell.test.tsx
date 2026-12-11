@@ -16,25 +16,25 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { AppShell } from "./app-shell";
-import { IconButton } from "./button";
-import { ContextMenu } from "./context-menu";
-import { iconEllipsis } from "./icon-set";
-import { isInstalledApp, useThemeColor } from "./installed";
-import { MenuItem } from "./menu";
-import { MetricCard } from "./metric-card";
+import { AppShell } from "./app-shell.tsx";
+import { IconButton } from "./button.tsx";
+import { ContextMenu } from "./context-menu.tsx";
+import { iconEllipsis } from "./icon-set.ts";
+import { isInstalledApp, useThemeColor } from "./installed.ts";
+import { MenuItem } from "./menu.tsx";
+import { MetricCard } from "./metric-card.tsx";
 import {
   carryType,
   navigationTypes,
   startNavigation,
   useScrollMemory,
-} from "./navigation";
-import { PageHeader } from "./page-header";
-import { haptic, type PointerKind, useLongPress } from "./press";
-import { PullStretch } from "./pull-stretch";
-import { Rail } from "./rail";
-import { StackPage } from "./stack-page";
-import { ThemeScope } from "./theme-scope";
+} from "./navigation.ts";
+import { PageHeader } from "./page-header.tsx";
+import { haptic, type PointerKind, useLongPress } from "./press.ts";
+import { PullStretch } from "./pull-stretch.tsx";
+import { Rail } from "./rail.tsx";
+import { StackPage } from "./stack-page.tsx";
+import { ThemeScope } from "./theme-scope.tsx";
 
 afterEach(cleanup);
 

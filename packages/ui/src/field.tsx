@@ -3,7 +3,7 @@
 import { Field as BaseField } from "@base-ui/react/field";
 import * as stylex from "@stylexjs/stylex";
 import type { ReactNode } from "react";
-import { color, text } from "./tokens.stylex";
+import { color, text } from "./tokens.stylex.ts";
 
 /** A native constraint a control can fail, as named by `ValidityState`. */
 export type Constraint =

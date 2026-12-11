@@ -3,11 +3,11 @@
 import { Menu as BaseMenu } from "@base-ui/react/menu";
 import * as stylex from "@stylexjs/stylex";
 import type { ComponentProps, ReactElement, ReactNode } from "react";
-import { Icon, type IconSlot, renderIcon } from "./icon";
-import { iconCheck, iconChevronRight } from "./icon-set";
-import { offstage, popup } from "./popup";
-import { usePortalContainer } from "./theme-scope";
-import { color, text } from "./tokens.stylex";
+import { Icon, type IconSlot, renderIcon } from "./icon.tsx";
+import { iconCheck, iconChevronRight } from "./icon-set.ts";
+import { offstage, popup } from "./popup.ts";
+import { usePortalContainer } from "./theme-scope.tsx";
+import { color, text } from "./tokens.stylex.ts";
 
 // A list of actions behind a button. Items run an action and close the menu;
 // checkbox and radio items set an option and keep it open; link items go

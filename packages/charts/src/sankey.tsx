@@ -5,12 +5,12 @@ import {
   type SankeyLinkProps,
   type SankeyNodeProps,
 } from "recharts";
-import { truncate } from "./cartesian";
-import { type ChartColor, chartColor, ink, slotAt } from "./color";
-import { type Formatter, formatNumber } from "./format";
-import { type ChartBaseProps, ChartFrame } from "./frame";
-import { useMarks } from "./interaction";
-import { Readout } from "./readout";
+import { truncate } from "./cartesian.tsx";
+import { type ChartColor, chartColor, ink, slotAt } from "./color.ts";
+import { type Formatter, formatNumber } from "./format.ts";
+import { type ChartBaseProps, ChartFrame } from "./frame.tsx";
+import { useMarks } from "./interaction.ts";
+import { Readout } from "./readout.tsx";
 
 /** A node of a sankey: a source, a stage or a destination of the flow. */
 export interface SankeyNode {

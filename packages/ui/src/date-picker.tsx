@@ -3,21 +3,24 @@
 import { Field as BaseField } from "@base-ui/react/field";
 import * as stylex from "@stylexjs/stylex";
 import { type ReactNode, useId, useState } from "react";
-import { Calendar, type CalendarProps, RangeCalendar } from "./calendar";
-import { CalendarPopover, type PickerPresentation } from "./calendar-popover";
-import { type ControlSize, control, controlSize } from "./control";
+import { Calendar, type CalendarProps, RangeCalendar } from "./calendar.tsx";
+import {
+  CalendarPopover,
+  type PickerPresentation,
+} from "./calendar-popover.tsx";
+import { type ControlSize, control, controlSize } from "./control.ts";
 import {
   type DateRange,
   dateFormatting,
   type IsoDate,
   parseDay,
-} from "./dates";
-import { focus } from "./focus";
-import { Icon } from "./icon";
-import { iconCalendar } from "./icon-set";
-import { media } from "./media.stylex";
-import { color } from "./tokens.stylex";
-import { useControlled } from "./use-controlled";
+} from "./dates.ts";
+import { focus } from "./focus.ts";
+import { Icon } from "./icon.tsx";
+import { iconCalendar } from "./icon-set.ts";
+import { media } from "./media.stylex.ts";
+import { color } from "./tokens.stylex.ts";
+import { useControlled } from "./use-controlled.ts";
 
 // A date, or a range, chosen from a calendar in a popover, or in a sheet on a
 // phone. The trigger is a control box like Select's, so it lines up with

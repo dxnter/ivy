@@ -1,14 +1,14 @@
 // Ivy's charts. Every color, size and font comes from @dxnter/ui's tokens;
 // every number and date goes through one formatter.
 
-export { BarChart, type BarChartProps } from "./bar-chart";
-export { BarList, type BarListItem, type BarListProps } from "./bar-list";
+export { BarChart, type BarChartProps } from "./bar-chart.tsx";
+export { BarList, type BarListItem, type BarListProps } from "./bar-list.tsx";
 export {
   type CalendarDatum,
   CalendarHeatmap,
   type CalendarHeatmapProps,
-} from "./calendar-heatmap";
-export type { Datum, Series } from "./cartesian";
+} from "./calendar-heatmap.tsx";
+export type { Datum, Series } from "./cartesian.tsx";
 export {
   type ChartColor,
   chartColor,
@@ -16,23 +16,23 @@ export {
   rampColor,
   slotAt,
   slotCount,
-} from "./color";
+} from "./color.ts";
 export {
   CountStrip,
   type CountStripPart,
   type CountStripProps,
-} from "./count-strip";
+} from "./count-strip.tsx";
 export {
   DivergingBarChart,
   type DivergingBarChartProps,
   type DivergingDatum,
-} from "./diverging-bar-chart";
+} from "./diverging-bar-chart.tsx";
 export {
   DonutChart,
   type DonutChartProps,
   type DonutDatum,
-} from "./donut-chart";
-export { DotMatrix, type DotMatrixProps } from "./dot-matrix";
+} from "./donut-chart.tsx";
+export { DotMatrix, type DotMatrixProps } from "./dot-matrix.tsx";
 export {
   type DateFormatter,
   dateFormat,
@@ -45,43 +45,47 @@ export {
   formatPercent,
   numberFormat,
   signed,
-} from "./format";
+} from "./format.ts";
 export {
   type ChartBaseProps,
   ChartFrame,
   type ChartFrameProps,
   type ChartState,
   type ChartTable,
-} from "./frame";
+} from "./frame.tsx";
 export {
   type InspectionKey,
   type Marks,
   type MarksOptions,
   useInspection,
   useMarks,
-} from "./interaction";
+} from "./interaction.ts";
 export {
   Key,
   type KeyMark,
   Legend,
   type LegendItem,
   type LegendProps,
-} from "./legend";
+} from "./legend.tsx";
 export {
   Meter,
   type MeterMark,
   type MeterProps,
   type MeterStatus,
   meterStatus,
-} from "./meter";
-export { type RangeRow, RangeRows, type RangeRowsProps } from "./range-rows";
-export { Readout, type ReadoutEntry, type ReadoutProps } from "./readout";
+} from "./meter.tsx";
+export {
+  type RangeRow,
+  RangeRows,
+  type RangeRowsProps,
+} from "./range-rows.tsx";
+export { Readout, type ReadoutEntry, type ReadoutProps } from "./readout.tsx";
 export {
   Sankey,
   type SankeyLink,
   type SankeyNode,
   type SankeyProps,
-} from "./sankey";
+} from "./sankey.tsx";
 export {
   logScale,
   logTicks,
@@ -89,22 +93,22 @@ export {
   roundScale,
   type Scale,
   scaleFor,
-} from "./scale";
-export { SeriesChart, type SeriesChartProps } from "./series-chart";
+} from "./scale.ts";
+export { SeriesChart, type SeriesChartProps } from "./series-chart.tsx";
 export {
   type Sentiment,
   type SmallMultiple,
   SmallMultiples,
   type SmallMultiplesProps,
-} from "./small-multiples";
-export { Sparkline, type SparklineProps } from "./sparkline";
+} from "./small-multiples.tsx";
+export { Sparkline, type SparklineProps } from "./sparkline.tsx";
 export {
   squarify,
   type Tile,
   Treemap,
   type TreemapDatum,
   type TreemapProps,
-} from "./treemap";
+} from "./treemap.tsx";
 export {
   type TrendAnnotation,
   type TrendBand,
@@ -115,5 +119,5 @@ export {
   type TrendComparisonProps,
   type TrendPoint,
   type TrendSeries,
-} from "./trend-chart";
-export { useWidth } from "./use-width";
+} from "./trend-chart.tsx";
+export { useWidth } from "./use-width.ts";

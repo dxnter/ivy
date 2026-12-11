@@ -9,12 +9,12 @@ import {
   useRef,
   useState,
 } from "react";
-import { IconButton } from "./button";
-import type { ControlSize } from "./control";
-import { iconCheck, iconPencil, iconX } from "./icon-set";
-import { Input } from "./input";
-import { color, text } from "./tokens.stylex";
-import { useControlled } from "./use-controlled";
+import { IconButton } from "./button.tsx";
+import type { ControlSize } from "./control.ts";
+import { iconCheck, iconPencil, iconX } from "./icon-set.ts";
+import { Input } from "./input.tsx";
+import { color, text } from "./tokens.stylex.ts";
+import { useControlled } from "./use-controlled.ts";
 
 export interface InlineEditProps {
   /** The text as it is saved now. */

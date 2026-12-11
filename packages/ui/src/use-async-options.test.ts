@@ -1,7 +1,7 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { Option } from "./options";
-import { useAsyncOptions } from "./use-async-options";
+import type { Option } from "./options.ts";
+import { useAsyncOptions } from "./use-async-options.ts";
 
 const option = (label: string): Option => ({ value: label, label });
 

@@ -4,10 +4,10 @@ import { Field as BaseField } from "@base-ui/react/field";
 import { Switch as BaseSwitch } from "@base-ui/react/switch";
 import * as stylex from "@stylexjs/stylex";
 import type { ComponentProps, ReactNode } from "react";
-import { choice } from "./choice";
-import { focus } from "./focus";
-import { media } from "./media.stylex";
-import { color } from "./tokens.stylex";
+import { choice } from "./choice.ts";
+import { focus } from "./focus.ts";
+import { media } from "./media.stylex.ts";
+import { color } from "./tokens.stylex.ts";
 
 export interface SwitchProps
   extends Omit<

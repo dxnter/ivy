@@ -10,11 +10,11 @@ import {
   useRef,
   useState,
 } from "react";
-import { IconButton } from "./button";
-import { useDragScroll } from "./drag-scroll";
-import { iconChevronLeft, iconChevronRight } from "./icon-set";
-import { media } from "./media.stylex";
-import { radius, shadow } from "./tokens.stylex";
+import { IconButton } from "./button.tsx";
+import { useDragScroll } from "./drag-scroll.ts";
+import { iconChevronLeft, iconChevronRight } from "./icon-set.ts";
+import { media } from "./media.stylex.ts";
+import { radius, shadow } from "./tokens.stylex.ts";
 
 // A row of items that scrolls sideways: posters, cards, tiles. Items snap to
 // its start. On touch the row is swiped, with the browser's own momentum and

@@ -2,10 +2,10 @@
 
 import * as stylex from "@stylexjs/stylex";
 import { type ComponentProps, type ReactNode, useState } from "react";
-import { Icon, type IconDefinition, IconTile } from "./icon";
-import { iconChevronRight } from "./icon-set";
-import { media } from "./media.stylex";
-import { color, text } from "./tokens.stylex";
+import { Icon, type IconDefinition, IconTile } from "./icon.tsx";
+import { iconChevronRight } from "./icon-set.ts";
+import { media } from "./media.stylex.ts";
+import { color, text } from "./tokens.stylex.ts";
 
 export interface ListProps
   extends Omit<ComponentProps<"ul">, "className" | "style"> {

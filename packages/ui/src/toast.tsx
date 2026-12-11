@@ -8,21 +8,21 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import { Button, IconButton } from "./button";
-import { clearance, useTopObstacle } from "./clearance";
-import { focus } from "./focus";
-import { Icon } from "./icon";
+import { Button, IconButton } from "./button.tsx";
+import { clearance, useTopObstacle } from "./clearance.ts";
+import { focus } from "./focus.ts";
+import { Icon } from "./icon.tsx";
 import {
   iconCircleAlert,
   iconCircleCheck,
   iconInfo,
   iconTriangleAlert,
   iconX,
-} from "./icon-set";
-import { media } from "./media.stylex";
-import { Spinner } from "./spinner";
-import { usePortalContainer } from "./theme-scope";
-import { color, radius, shadow, text } from "./tokens.stylex";
+} from "./icon-set.ts";
+import { media } from "./media.stylex.ts";
+import { Spinner } from "./spinner.tsx";
+import { usePortalContainer } from "./theme-scope.tsx";
+import { color, radius, shadow, text } from "./tokens.stylex.ts";
 
 // Short notices that confirm what just happened, in a stack at the bottom
 // corner. They leave on their own after five seconds, or ten when they hold an

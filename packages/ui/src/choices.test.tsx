@@ -8,7 +8,7 @@ import {
 } from "@testing-library/react";
 import { type ComponentProps, useRef, useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { Checkbox } from "./checkbox";
+import { Checkbox } from "./checkbox.tsx";
 import {
   Chip,
   ChipGroup,
@@ -16,12 +16,12 @@ import {
   LinkChip,
   MenuChip,
   RemovableChip,
-} from "./chips";
-import { iconLayoutGrid, iconList } from "./icon-set";
-import { Menu, MenuRadioGroup, MenuRadioItem } from "./menu";
-import { Radio, RadioGroup } from "./radio";
-import { Segment, SegmentedControl } from "./segmented-control";
-import { Switch } from "./switch";
+} from "./chips.tsx";
+import { iconLayoutGrid, iconList } from "./icon-set.ts";
+import { Menu, MenuRadioGroup, MenuRadioItem } from "./menu.tsx";
+import { Radio, RadioGroup } from "./radio.tsx";
+import { Segment, SegmentedControl } from "./segmented-control.tsx";
+import { Switch } from "./switch.tsx";
 
 afterEach(() => {
   cleanup();

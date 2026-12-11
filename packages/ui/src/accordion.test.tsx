@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { Accordion, AccordionItem } from "./accordion";
-import { Disclosure } from "./disclosure";
+import { Accordion, AccordionItem } from "./accordion.tsx";
+import { Disclosure } from "./disclosure.tsx";
 
 afterEach(cleanup);
 

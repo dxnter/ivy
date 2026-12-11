@@ -3,9 +3,9 @@
 import { Field as BaseField } from "@base-ui/react/field";
 import * as stylex from "@stylexjs/stylex";
 import type { ComponentProps } from "react";
-import { focus } from "./focus";
-import { media } from "./media.stylex";
-import { color, radius, text } from "./tokens.stylex";
+import { focus } from "./focus.ts";
+import { media } from "./media.stylex.ts";
+import { color, radius, text } from "./tokens.stylex.ts";
 
 export interface TextareaProps
   extends Omit<

@@ -1,6 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
 import type { ComponentProps, ReactNode } from "react";
-import { color, font, text } from "./tokens.stylex";
+import { color, font, text } from "./tokens.stylex.ts";
 
 export interface PageHeaderProps
   extends Omit<ComponentProps<"header">, "className" | "style" | "title"> {

@@ -1,10 +1,10 @@
 import * as stylex from "@stylexjs/stylex";
 import type { ReactNode } from "react";
-import { type ChartColor, chartColor, ink } from "./color";
-import { type Formatter, formatNumber } from "./format";
-import { type ChartBaseProps, ChartFrame } from "./frame";
-import { useMarks } from "./interaction";
-import { Readout } from "./readout";
+import { type ChartColor, chartColor, ink } from "./color.ts";
+import { type Formatter, formatNumber } from "./format.ts";
+import { type ChartBaseProps, ChartFrame } from "./frame.tsx";
+import { useMarks } from "./interaction.ts";
+import { Readout } from "./readout.tsx";
 
 export interface DotMatrixProps extends ChartBaseProps {
   /** The rows' labels, top to bottom: "Mon", "Tue", … */

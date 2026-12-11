@@ -3,9 +3,9 @@
 import { Avatar as BaseAvatar } from "@base-ui/react/avatar";
 import * as stylex from "@stylexjs/stylex";
 import { useState } from "react";
-import { media } from "./media.stylex";
-import { radius } from "./tokens.stylex";
-import { subtle, type Tone } from "./tone";
+import { media } from "./media.stylex.ts";
+import { radius } from "./tokens.stylex.ts";
+import { subtle, type Tone } from "./tone.ts";
 
 // A person, or an account, at a glance: their photo, or their initials on a
 // quiet tile while the photo loads, when it fails, or when there is none.

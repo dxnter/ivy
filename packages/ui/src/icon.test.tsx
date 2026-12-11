@@ -1,8 +1,8 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { Button, IconButton } from "./button";
-import { defineIcon, Icon, IconTile, renderIcon, strokeFor } from "./icon";
-import * as set from "./icon-set";
+import { Button, IconButton } from "./button.tsx";
+import { defineIcon, Icon, IconTile, renderIcon, strokeFor } from "./icon.tsx";
+import * as set from "./icon-set.ts";
 import {
   iconCategories,
   iconCircleCheck,
@@ -14,8 +14,8 @@ import {
   iconTriangleAlert,
   iconWallet,
   iconX,
-} from "./icon-set";
-import { Spinner } from "./spinner";
+} from "./icon-set.ts";
+import { Spinner } from "./spinner.tsx";
 
 afterEach(cleanup);
 

@@ -1,7 +1,7 @@
 import { color, text } from "@dxnter/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import type { ReactNode } from "react";
-import { type ChartColor, chartColor } from "./color";
+import { type ChartColor, chartColor } from "./color.ts";
 
 /**
  * A key's shape, mirroring the mark it names: a square for a filled mark

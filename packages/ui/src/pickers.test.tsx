@@ -9,10 +9,10 @@ import {
 } from "@testing-library/react";
 import { createRef } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { Autocomplete } from "./autocomplete";
-import { Combobox } from "./combobox";
-import { Field } from "./field";
-import { Select } from "./select";
+import { Autocomplete } from "./autocomplete.tsx";
+import { Combobox } from "./combobox.tsx";
+import { Field } from "./field.tsx";
+import { Select } from "./select.tsx";
 
 afterEach(cleanup);
 

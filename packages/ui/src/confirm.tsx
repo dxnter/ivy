@@ -7,8 +7,8 @@ import {
   useRef,
   useState,
 } from "react";
-import { AlertDialog } from "./alert-dialog";
-import { Callout } from "./callout";
+import { AlertDialog } from "./alert-dialog.tsx";
+import { Callout } from "./callout.tsx";
 
 export interface ConfirmOptions {
   /** A question that names the action and its object: "Sign out Den TV?" */

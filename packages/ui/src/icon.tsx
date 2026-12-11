@@ -6,9 +6,9 @@ import {
   type Ref,
   type SVGProps,
 } from "react";
-import { media } from "./media.stylex";
-import { color, radius } from "./tokens.stylex";
-import { outline, solid, subtle, type Tone } from "./tone";
+import { media } from "./media.stylex.ts";
+import { color, radius } from "./tokens.stylex.ts";
+import { outline, solid, subtle, type Tone } from "./tone.ts";
 
 // One icon component for Ivy's set and an app's own glyphs. Each icon in the
 // set is its own export (iconTrash2), so an app's bundle carries only the

@@ -2,11 +2,11 @@ import { media } from "@dxnter/ui/media.stylex";
 import { color, text } from "@dxnter/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import type { ReactNode } from "react";
-import { type ChartColor, chartColor } from "./color";
-import type { Formatter } from "./format";
-import { logScale, position, roundScale, type Scale } from "./scale";
-import type { Sentiment } from "./small-multiples";
-import { useWidth } from "./use-width";
+import { type ChartColor, chartColor } from "./color.ts";
+import type { Formatter } from "./format.ts";
+import { logScale, position, roundScale, type Scale } from "./scale.ts";
+import type { Sentiment } from "./small-multiples.tsx";
+import { useWidth } from "./use-width.ts";
 
 // A micro-text character's width, near enough to space tick labels.
 const labelCharacter = 6.4;

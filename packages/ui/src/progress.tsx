@@ -3,10 +3,10 @@
 import { Progress as BaseProgress } from "@base-ui/react/progress";
 import * as stylex from "@stylexjs/stylex";
 import type { ReactNode } from "react";
-import { type IconSlot, renderIcon } from "./icon";
-import { media } from "./media.stylex";
-import { color, radius, text } from "./tokens.stylex";
-import type { Tone } from "./tone";
+import { type IconSlot, renderIcon } from "./icon.tsx";
+import { media } from "./media.stylex.ts";
+import { color, radius, text } from "./tokens.stylex.ts";
+import type { Tone } from "./tone.ts";
 
 // How far along a task is: a bar for a row or a page, a ring where space is
 // square, such as beside a file name or on a card's corner. A null value is

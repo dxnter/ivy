@@ -1,8 +1,8 @@
 import * as stylex from "@stylexjs/stylex";
 import type { ComponentProps, ReactNode } from "react";
-import { type IconSlot, renderIcon } from "./icon";
-import { radius, text } from "./tokens.stylex";
-import { mark, outline, solid, subtle, type Tone } from "./tone";
+import { type IconSlot, renderIcon } from "./icon.tsx";
+import { radius, text } from "./tokens.stylex.ts";
+import { mark, outline, solid, subtle, type Tone } from "./tone.ts";
 
 export interface BadgeProps
   extends Omit<ComponentProps<"span">, "className" | "style"> {

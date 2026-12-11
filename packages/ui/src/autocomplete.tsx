@@ -14,22 +14,22 @@ import {
   control,
   controlButton,
   controlSize,
-} from "./control";
-import { Icon } from "./icon";
-import { iconX } from "./icon-set";
-import { OptionContent } from "./option-content";
+} from "./control.ts";
+import { Icon } from "./icon.tsx";
+import { iconX } from "./icon-set.ts";
+import { OptionContent } from "./option-content.tsx";
 import {
   type Option,
   type OptionGroup,
   type OptionValue,
   searchText,
-} from "./options";
-import { offstage, popup } from "./popup";
-import { Spinner } from "./spinner";
-import { usePortalContainer } from "./theme-scope";
-import { color } from "./tokens.stylex";
-import { useControlled } from "./use-controlled";
-import { useDismissKeyboard } from "./use-dismiss-keyboard";
+} from "./options.ts";
+import { offstage, popup } from "./popup.ts";
+import { Spinner } from "./spinner.tsx";
+import { usePortalContainer } from "./theme-scope.tsx";
+import { color } from "./tokens.stylex.ts";
+import { useControlled } from "./use-controlled.ts";
+import { useDismissKeyboard } from "./use-dismiss-keyboard.ts";
 
 type RootProps = ComponentProps<typeof BaseAutocomplete.Root>;
 type InputProps = ComponentProps<typeof BaseAutocomplete.Input>;
