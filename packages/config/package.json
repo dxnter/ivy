@@ -1,6 +1,6 @@
 {
   "name": "@dxnter/config",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Ivy's Biome preset and TypeScript base for apps built on @dxnter/ui.",
   "license": "MIT",
   "repository": {
