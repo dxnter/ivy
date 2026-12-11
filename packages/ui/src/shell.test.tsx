@@ -809,6 +809,7 @@ describe("StackPage", () => {
     expect(shell.style.position).toBe("fixed");
     expect(shell.style.top).toBe("-420px");
     expect(shell.inert).toBe(true);
+    expect(shell.getAttribute("aria-hidden")).toBe("true");
     expect(scrollTo).toHaveBeenLastCalledWith(0, 0);
     const page = screen.getByRole("main", { name: "Harbor Lights" });
     expect(document.activeElement).toBe(page);
@@ -816,6 +817,7 @@ describe("StackPage", () => {
     rerender(<StackApp open={false} />);
     expect(shell.style.position).toBe("");
     expect(shell.inert).toBe(false);
+    expect(shell.hasAttribute("aria-hidden")).toBe(false);
     expect(scrollTo).toHaveBeenLastCalledWith(0, 420);
     expect(document.activeElement?.textContent).toBe("Harbor Lights");
     scrollTo.mockRestore();

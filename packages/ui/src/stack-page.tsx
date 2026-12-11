@@ -85,11 +85,16 @@ export function createLayerStack(
   };
 }
 
+/** A pinned layer's own `aria-hidden`, put back when it is uncovered. */
+const ariaHiddenBefore = new WeakMap<HTMLElement, string | null>();
+
 /**
  * Pins a covered layer where it was scrolled, transparent and inert. It
  * stays laid out and painted, so iOS's swipe back shows it at once, as it
  * was, instead of drawing it afresh; transparent, nothing of it shows when
- * the page over it is pulled past its top or beside the status bar.
+ * the page over it is pulled past its top or beside the status bar. It is
+ * also `aria-hidden`, for assistive technology that does not yet treat
+ * inert content as gone.
  */
 function pin(element: HTMLElement, top: number) {
   Object.assign(element.style, {
@@ -100,6 +105,9 @@ function pin(element: HTMLElement, top: number) {
     pointerEvents: "none",
   });
   element.inert = true;
+  if (!ariaHiddenBefore.has(element))
+    ariaHiddenBefore.set(element, element.getAttribute("aria-hidden"));
+  element.setAttribute("aria-hidden", "true");
 }
 
 function unpin(element: HTMLElement) {
@@ -112,6 +120,11 @@ function unpin(element: HTMLElement) {
   ])
     element.style.removeProperty(property);
   element.inert = false;
+  if (!ariaHiddenBefore.has(element)) return;
+  const before = ariaHiddenBefore.get(element);
+  ariaHiddenBefore.delete(element);
+  if (before == null) element.removeAttribute("aria-hidden");
+  else element.setAttribute("aria-hidden", before);
 }
 
 export interface StackPageProps {
