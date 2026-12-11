@@ -165,6 +165,33 @@ describe("Autocomplete", () => {
   });
 });
 
+describe("Autocomplete names", () => {
+  it("names its clear button and suggestion list for what they hold", async () => {
+    render(
+      <Autocomplete
+        items={["Designer", "Engineer"]}
+        aria-label="Search"
+        clearLabel="Clear search"
+        listLabel="Suggestions"
+      />,
+    );
+    await type(screen.getByRole("combobox", { name: "Search" }), "e");
+    expect(screen.getByRole("listbox", { name: "Suggestions" })).toBeTruthy();
+    // The open list hides the rest from assistive technology.
+    expect(
+      screen.getByRole("button", { name: "Clear search", hidden: true }),
+    ).toBeTruthy();
+  });
+
+  it("keeps the plain clear name by default", async () => {
+    render(<Autocomplete items={["Designer"]} aria-label="Job" />);
+    await type(screen.getByRole("combobox", { name: "Job" }), "d");
+    expect(
+      screen.getByRole("button", { name: "Clear", hidden: true }),
+    ).toBeTruthy();
+  });
+});
+
 describe("Autocomplete fixes", () => {
   it("gives inputRef the text input, not the hidden form input", () => {
     const ref = createRef<HTMLInputElement>();
