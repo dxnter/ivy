@@ -156,7 +156,6 @@ if (messageAt !== -1) {
 }
 
 if (problems.length > 0) {
-  // oxlint-disable-next-line eslint/no-console -- the script reports its problems on stderr by design.
   console.error(problems.join("\n"));
   process.exit(1);
 }

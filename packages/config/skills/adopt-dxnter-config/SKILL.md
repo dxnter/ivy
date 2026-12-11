@@ -81,10 +81,12 @@ its reason after `--`:
 
 Biome's names map to the ESLint plugin rules Oxlint implements:
 `noArrayIndexKey` is `react/no-array-index-key`,
-`useExhaustiveDependencies` is `react/exhaustive-deps`, `useSemanticElements`
-is `jsx-a11y/prefer-tag-over-role`, `useFocusableInteractive` is
-`jsx-a11y/interactive-supports-focus`, and so on; `oxlint --rules` lists
-them. A Grit plugin's suppression maps to the `ivy/` rule that replaced it.
+`useExhaustiveDependencies` is `react/exhaustive-deps`,
+`useFocusableInteractive` is `jsx-a11y/interactive-supports-focus`, and so
+on; `oxlint --rules` lists them. `useSemanticElements` maps to
+`jsx-a11y/prefer-tag-over-role`, which the preset leaves off, so its
+suppressions go. A Grit plugin's suppression maps to the `ivy/` rule that
+replaced it.
 
 Then run `oxlint` and read every "unused oxlint-disable directive". Oxlint
 reports most JSX findings on the attribute line, where Biome reported the

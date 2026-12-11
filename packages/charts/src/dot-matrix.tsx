@@ -210,7 +210,6 @@ export function DotMatrix({
                 )}
               </g>
               {rows.map((label, row) => (
-                // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a row of the SVG grid.
                 <g key={label} role="row">
                   {columns.map((columnLabel, column) => {
                     const key = keyOf(row, column);
@@ -222,7 +221,6 @@ export function DotMatrix({
                     return (
                       <g
                         key={columnLabel}
-                        // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a cell of the SVG grid, a mark.
                         role="gridcell"
                         aria-label={`${cellName(row, column)}: ${write(value)}`}
                         {...marks.mark(key)}

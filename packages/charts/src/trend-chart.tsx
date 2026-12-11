@@ -677,7 +677,6 @@ function TrendFigure({
           threshold.value <= scale.maximum;
         return (
           <div
-            // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a chart's plot, one tab stop with arrow keys.
             role="group"
             aria-label={typeof frame.title === "string" ? frame.title : "Chart"}
             aria-describedby={instructions}
