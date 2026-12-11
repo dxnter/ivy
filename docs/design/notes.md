@@ -106,10 +106,9 @@ package, a documentation site per component.
   scale runs at hue 43.8 with `primary-500` at `oklch(0.705 0.187 47.6)`, and the
   existing kit's accent is `oklch(0.67 0.18 47)`. Ivy builds a full scale on that hue.
 - **Green is not a brand color.** It stays semantic (success).
-- **The mark** is undecided. It is crisp geometry in the brand orange, readable
-  at 16px, with balanced negative space and a refined wordmark beside it.
-  Present several options, then refine one. Gradients, mascots and literal
-  clip-art are out.
+- **The mark** is decided in [0022](decisions/0022-the-mark.md): two leaf
+  tiles climbing a diagonal, in the brand orange, with a lowercase wordmark
+  whose dot is the same tile. The files are in [`brand/`](../../brand).
 
 ## Foundations to settle
 
@@ -383,6 +382,7 @@ packages/foundations  @ivy/foundations  candidates and color engine; private, ge
 apps/site             documentation and workbench, built with Ivy itself
 docs/design           these notes and the decision records
 docs/audit            findings from the existing apps
+brand                 the mark, wordmark, logo and icon
 ```
 
 Toolchain: pnpm, Turbo, Biome, Vitest, Playwright, TypeScript and Vite, kept
@@ -393,6 +393,5 @@ at the versions the consuming apps use.
 1. Interface typeface and mono (compare in the site).
 2. Whether apps differ by accent or share the orange.
 3. Whether reading pages get a serif.
-4. The mark.
-5. Whether an app built as a single HTML file keeps that build once on Ivy (it
+4. Whether an app built as a single HTML file keeps that build once on Ivy (it
    should work: StyleX emits CSS that the build inlines).
