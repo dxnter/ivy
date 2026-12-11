@@ -1,0 +1,7 @@
+{
+  "extends": "@dxnter/config/tsconfig",
+  "compilerOptions": {
+    "types": ["node"]
+  },
+  "include": ["scripts", "*.config.ts"]
+}

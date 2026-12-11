@@ -2,23 +2,26 @@
   "name": "ivy",
   "private": true,
   "type": "module",
-  "packageManager": "pnpm@12.26.0",
-  "engines": {
-    "node": ">=26.14.0",
-    "pnpm": ">=12.26.0"
-  },
   "scripts": {
     "prepare": "git config core.hooksPath .githooks",
     "site": "pnpm --filter site dev",
     "build": "pnpm -r --filter \"./packages/*\" build",
-    "check": "biome check . && node scripts/check-conventions.ts && pnpm -r typecheck && pnpm -r test",
-    "format": "biome check --write .",
+    "check": "oxfmt --check && oxlint && node scripts/check-conventions.ts && tsc --noEmit && pnpm -r typecheck && pnpm -r test",
+    "format": "oxfmt && oxlint --fix && oxfmt",
     "changeset": "changeset"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.10",
     "@changesets/cli": "3.0.3",
     "@dxnter/config": "workspace:*",
+    "@types/node": "26.6.11",
+    "oxfmt": "0.82.0",
+    "oxlint": "1.97.0",
+    "tsrs": "7.1.0-rc.3",
     "typescript": "7.0.2"
-  }
+  },
+  "engines": {
+    "node": ">=26.14.0",
+    "pnpm": ">=12.26.0"
+  },
+  "packageManager": "pnpm@12.26.0"
 }

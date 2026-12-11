@@ -8,9 +8,6 @@
 //   art is SVG.
 // - Decision records are numbered 0001, 0002, … with no gaps, each with a
 //   title.
-// - A StyleX `:hover` style sits behind `media.hover`, or repeats its
-//   `default` to cancel a hover; a phone fakes hover on the element last
-//   tapped.
 // - No term from `.private-names`, a gitignored list the owner keeps of
 //   names that must never reach this public repository.
 import { execFileSync } from "node:child_process";
@@ -54,7 +51,7 @@ const britishForms = [
 const british = new RegExp(`\\b(?:${britishForms.join("|")})\\b`, "gi");
 
 const textFile =
-  /\.(?:md|ts|tsx|js|mjs|json|css|html|ya?ml|sh|kt|grit)$|(?:^|\/)commit-msg$/;
+  /\.(?:md|ts|tsx|js|mjs|json|css|html|ya?ml|sh|kt)$|(?:^|\/)commit-msg$/;
 const exempt = new Set(["pnpm-lock.yaml", "LICENSE"]);
 // Third-party notices quote other licenses verbatim; this file lists the
 // British forms it rejects.
@@ -62,15 +59,17 @@ const exemptFromSpelling =
   /(?:^|\/)THIRD_PARTY_NOTICES\.md$|^scripts\/check-conventions\.ts$/;
 const capture = /\.(?:png|jpe?g|gif|webp|avif|heic|bmp|tiff?|mp4|mov|webm)$/i;
 
-const problems: string[] = [];
+const problems: Array<string> = [];
 
 function privateNames(): RegExp | null {
-  if (!existsSync(".private-names")) return null;
+  if (!existsSync(".private-names")) {
+    return null;
+  }
   const names = readFileSync(".private-names", "utf8")
     .split("\n")
     .map((line) => line.trim())
     .filter((line) => line !== "" && !line.startsWith("#"))
-    .map((name) => name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+    .map((name) => name.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`));
   return names.length === 0
     ? null
     : new RegExp(`\\b(?:${names.join("|")})\\b`, "gi");
@@ -96,61 +95,11 @@ function checkText(where: string, text: string, names: RegExp | null) {
   });
 }
 
-/** The text of the balanced `{…}` that opens at `start`. */
-function braced(source: string, start: number): string {
-  let depth = 0;
-  for (let i = start; i < source.length; i++) {
-    if (source[i] === "{") depth++;
-    else if (source[i] === "}" && --depth === 0) {
-      return source.slice(start, i + 1);
-    }
-  }
-  return source.slice(start);
-}
-
-/** Where the object literal enclosing `at` opens, or -1. */
-function enclosingBrace(source: string, at: number): number {
-  let depth = 0;
-  for (let i = at; i >= 0; i--) {
-    if (source[i] === "}") depth++;
-    else if (source[i] === "{" && depth-- === 0) return i;
-  }
-  return -1;
-}
-
-function checkHover(file: string, source: string) {
-  const hover = /":hover"\)?\]?\s*:\s*/g;
-  for (const match of source.matchAll(hover)) {
-    const at = match.index;
-    const valueStart = at + match[0].length;
-    const line = source.slice(0, at).split("\n").length;
-    if (source[valueStart] === "{") {
-      if (!braced(source, valueStart).includes("media.hover")) {
-        problems.push(
-          `${file}:${line}: a :hover style must sit behind media.hover, as in ":hover": { default: null, [media.hover]: … }.`,
-        );
-      }
-      continue;
-    }
-    const value = source
-      .slice(valueStart)
-      .match(/^[^,}\n]+/)?.[0]
-      .trim();
-    const open = enclosingBrace(source, at - 1);
-    const key = source.slice(Math.max(0, open - 40), open);
-    if (/\[media\.hover\]\s*:\s*$/.test(key)) continue;
-    const siblings = open === -1 ? "" : braced(source, open);
-    const fallback = siblings.match(/\bdefault\s*:\s*([^,}\n]+)/)?.[1]?.trim();
-    if (value !== undefined && value === fallback) continue;
-    problems.push(
-      `${file}:${line}: a :hover style must sit behind media.hover, or repeat its default to cancel a hover.`,
-    );
-  }
-}
-
 function checkDecisions() {
   const folder = "docs/design/decisions";
-  if (!existsSync(folder)) return;
+  if (!existsSync(folder)) {
+    return;
+  }
   const files = readdirSync(folder)
     .filter((name) => name.endsWith(".md"))
     .sort();
@@ -197,21 +146,17 @@ if (messageAt !== -1) {
       );
       continue;
     }
-    if (exempt.has(file) || !textFile.test(file)) continue;
+    if (exempt.has(file) || !textFile.test(file)) {
+      continue;
+    }
     const source = readFileSync(file, "utf8");
     checkText(file, source, names);
-    if (
-      /^packages\/(?:ui|charts)\/src\/.*\.tsx?$/.test(file) &&
-      !/\.test\.tsx?$/.test(file) &&
-      !file.endsWith("media.stylex.ts")
-    ) {
-      checkHover(file, source);
-    }
   }
   checkDecisions();
 }
 
 if (problems.length > 0) {
+  // oxlint-disable-next-line eslint/no-console -- the script reports its problems on stderr by design.
   console.error(problems.join("\n"));
   process.exit(1);
 }

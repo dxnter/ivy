@@ -1,0 +1,29 @@
+import { recommended } from "@dxnter/config/oxlint";
+import { defineConfig } from "oxlint";
+
+export default defineConfig({
+  extends: [recommended],
+  env: recommended.env,
+  ignorePatterns: [...recommended.ignorePatterns, ".audit/**"],
+  rules: {
+    // Source imports name their .ts and .tsx files, and the build rewrites
+    // them to .js, so the published packages resolve without a bundler
+    // (decision 0020).
+    "import/extensions": ["error", "always", { ignorePackages: true }],
+  },
+  overrides: [
+    {
+      // The interface rules and their tests hold the patterns they look
+      // for as data, and an autofix would rewrite them.
+      files: ["packages/config/src/plugins/ivy/**"],
+      rules: {
+        "ivy/ampersand": "off",
+        "ivy/color-literal": "off",
+        "ivy/could-not": "off",
+        "ivy/ellipsis": "off",
+        "ivy/hover-behind-media": "off",
+        "ivy/transition-all": "off",
+      },
+    },
+  ],
+});
