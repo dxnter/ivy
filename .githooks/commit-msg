@@ -1,8 +1,11 @@
 #!/bin/sh
-# Rejects a commit whose subject is not a Conventional Commit. Fixups made
-# for an autosquash rebase pass here; CI rejects them if they are pushed.
+# Rejects a commit whose subject is not a Conventional Commit, or whose
+# message breaks the conventions scripts/check-conventions.ts holds. Fixups
+# made for an autosquash rebase pass here; CI rejects them if they are pushed.
+root=$(git rev-parse --show-toplevel)
 subject=$(head -n 1 "$1")
 case "$subject" in
   "fixup! "* | "squash! "* | "amend! "*) exit 0 ;;
 esac
-printf '%s\n' "$subject" | "$(git rev-parse --show-toplevel)/scripts/check-commits.sh"
+printf '%s\n' "$subject" | "$root/scripts/check-commits.sh" &&
+  node "$root/scripts/check-conventions.ts" --message "$1"

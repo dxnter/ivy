@@ -12,6 +12,10 @@ playwright-report/
 # local captures of real apps; never committed (see AGENTS.md)
 /.audit/
 
+# names that must never reach this public repository; read by
+# scripts/check-conventions.ts
+/.private-names
+
 # agent local settings
 /.claude/settings.local.json
 
