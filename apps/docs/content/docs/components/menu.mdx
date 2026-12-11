@@ -6,6 +6,7 @@ description: A list of actions behind a button.
 import {
   Button,
   IconButton,
+  Kbd,
   Menu,
   MenuCheckboxItem,
   MenuGroup,
@@ -242,6 +243,39 @@ move it, such as `align="end"` for a trigger at the end of a row; the menu
 moves to stay on screen. `openOnHover` opens it while the trigger is
 hovered, for menus in a menu bar.
 
+## Guidelines
+
+<DoDont>
+  <Do caption="Put the actions on one thing behind a single menu button.">
+    <Menu
+      align="end"
+      trigger={
+        <IconButton
+          label="Project actions"
+          variant="secondary"
+          icon={iconEllipsis}
+        />
+      }
+    >
+      <MenuItem icon={iconPencil}>Rename</MenuItem>
+      <MenuItem icon={iconCopy}>Duplicate</MenuItem>
+      <MenuItem icon={iconArchive}>Archive</MenuItem>
+      <MenuSeparator />
+      <MenuItem icon={iconTrash2} tone="danger">
+        Delete
+      </MenuItem>
+    </Menu>
+  </Do>
+  <Dont caption="Don’t line up a button for every action on one thing.">
+    <Button size="sm">Rename</Button>
+    <Button size="sm">Duplicate</Button>
+    <Button size="sm">Archive</Button>
+    <Button size="sm" variant="danger">
+      Delete
+    </Button>
+  </Dont>
+</DoDont>
+
 ## States
 
 <Example>
@@ -291,10 +325,21 @@ place:
 
 - The trigger is usually an `IconButton`; its `label` names the menu, so
   make it specific: "Project actions", not "More".
-- Arrow keys move between items, typing jumps to the item that starts with
-  those letters, Enter runs the highlighted item, and Escape closes
-  the menu.
 - Checkbox and radio items are announced as checked or not.
+
+### Keyboard
+
+| Key                                  | Action                                                                                                                          |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
+| <Kbd>Enter</Kbd> or <Kbd>Space</Kbd> | On the trigger, opens the menu at its first item. On an item, runs it; a checkbox or radio item is set and the menu stays open. |
+| <Kbd>Down Arrow</Kbd>                | On the trigger, opens the menu at its first item. In the menu, moves to the next item, from the last back to the first.         |
+| <Kbd>Up Arrow</Kbd>                  | On the trigger, opens the menu at its last item. In the menu, moves to the previous item, from the first back to the last.      |
+| <Kbd>Home</Kbd>                      | Moves to the first item.                                                                                                        |
+| <Kbd>End</Kbd>                       | Moves to the last item.                                                                                                         |
+| A letter                             | Moves to the next item whose label starts with the letters typed.                                                               |
+| <Kbd>Right Arrow</Kbd>               | On a submenu's item, opens the submenu at its first item.                                                                       |
+| <Kbd>Left Arrow</Kbd>                | In a submenu, closes it and returns to its item.                                                                                |
+| <Kbd>Escape</Kbd>                    | Closes the innermost open menu. When the menu closes, focus returns to its trigger.                                             |
 
 ## Props
 

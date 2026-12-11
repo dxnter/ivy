@@ -3,7 +3,7 @@ title: Link
 description: Text that goes somewhere.
 ---
 
-import { Callout, Link } from "@dxnter/ui";
+import { Button, Callout, Link } from "@dxnter/ui";
 import { iconArrowRight, iconBookOpen } from "@dxnter/ui/icons";
 
 export function Sentence() {
@@ -143,6 +143,32 @@ With `target="_blank"` a link shows an icon after its text, adds
 read with "(opens in new tab)" after its text. `externalIcon={false}` drops
 the icon but not the words; `newTabLabel` changes the words, for another
 language.
+
+## Guidelines
+
+<DoDont>
+  <Do caption="Name the link by where it goes.">
+    <Link href="#seedlings" variant="standalone" iconEnd={iconArrowRight}>
+      View all seedlings
+    </Link>
+  </Do>
+  <Dont caption="Don’t name a link “Click here”, which says nothing read alone.">
+    <Link href="#seedlings" variant="standalone" iconEnd={iconArrowRight}>
+      Click here
+    </Link>
+  </Dont>
+</DoDont>
+
+<DoDont>
+  <Do caption="Use a Button for an action that happens in place.">
+    <Button>Save changes</Button>
+  </Do>
+  <Dont caption="Don’t use a link for an action, even a quiet one.">
+    <Link href="#save" variant="standalone">
+      Save changes
+    </Link>
+  </Dont>
+</DoDont>
 
 ## States
 

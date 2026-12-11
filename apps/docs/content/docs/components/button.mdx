@@ -3,7 +3,7 @@ title: Button
 description: An action, or with href a link drawn as a button.
 ---
 
-import { Button, IconButton, Tooltip } from "@dxnter/ui";
+import { Button, IconButton, Kbd, Tooltip } from "@dxnter/ui";
 import {
   iconDownload,
   iconLogOut,
@@ -176,6 +176,28 @@ import { Link as RouterLink } from "react-router";
 A disabled link loses its `href`, so it cannot be followed or focused, and
 is announced as a disabled link.
 
+## Guidelines
+
+<DoDont>
+  <Do caption="Name the action the button takes.">
+    <Button variant="primary">Save changes</Button>
+  </Do>
+  <Dont caption="Don’t use a vague label such as OK.">
+    <Button variant="primary">OK</Button>
+  </Dont>
+</DoDont>
+
+<DoDont>
+  <Do caption="Give a view one primary button, for its main action.">
+    <Button>Cancel</Button>
+    <Button variant="primary">Publish</Button>
+  </Do>
+  <Dont caption="Don’t make two buttons primary, since then neither is.">
+    <Button variant="primary">Preview</Button>
+    <Button variant="primary">Publish</Button>
+  </Dont>
+</DoDont>
+
 ## States
 
 <Example>
@@ -215,6 +237,15 @@ while the button can be activated.
   not the icon, "Trash can".
 - A disabled link keeps `role="link"` with `aria-disabled`, so it is still
   announced as a link.
+
+### Keyboard
+
+| Key              | Action                                                             |
+| ---------------- | ------------------------------------------------------------------ |
+| <Kbd>Enter</Kbd> | Presses the button, or follows a button with `href`.               |
+| <Kbd>Space</Kbd> | Presses the button. A button with `href` is a link and ignores it. |
+
+A loading button keeps focus and ignores both keys.
 
 ## Props
 

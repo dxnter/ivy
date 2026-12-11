@@ -3,9 +3,23 @@ title: Combobox
 description: "Pick from a list by typing to filter it: one value, or several as chips."
 ---
 
-import { Combobox, Field, Icon, useAsyncOptions } from "@dxnter/ui";
+import {
+  Combobox,
+  Field,
+  Icon,
+  Kbd,
+  Select,
+  useAsyncOptions,
+} from "@dxnter/ui";
 import { iconSearch } from "@dxnter/ui/icons";
 import { useState } from "react";
+
+export const regions = [
+  { value: "north", label: "North" },
+  { value: "south", label: "South" },
+  { value: "east", label: "East" },
+  { value: "west", label: "West" },
+];
 
 export const people = [
   {
@@ -439,6 +453,21 @@ heights.
   />
 </Example>
 
+## Guidelines
+
+<DoDont>
+  <Do caption="Use a Select for a list short enough to read at a glance.">
+    <Field label="Region">
+      <Select items={regions} placeholder="Choose a region" />
+    </Field>
+  </Do>
+  <Dont caption="Don’t ask people to type to find one of four options.">
+    <Field label="Region">
+      <Combobox items={regions} placeholder="Find a region" />
+    </Field>
+  </Dont>
+</DoDont>
+
 ## States
 
 <Example layout="stack">
@@ -474,13 +503,24 @@ such as Auckland above, shows but cannot be picked.
 
 ## Accessibility
 
-The field is a combobox with a listbox popup. Down Arrow opens the list and
-moves through it, Enter picks the highlighted option, and Escape closes the
-list. The clear button is named "Clear" ("Clear all" with `multiple`), the
-open button "Show options", and each chip's remove button "Remove" and the
-option's label. With chips, the field tells a screen reader how many are
+The field is a combobox with a listbox popup. The clear button is named
+"Clear" ("Clear all" with `multiple`), the open button "Show options", and
+each chip's remove button "Remove" and the option's label. With chips, the field tells a screen reader how many are
 selected and how to reach them. Without a `Field`, name the combobox with
 `aria-label`.
+
+### Keyboard
+
+| Key                                       | Action                                                                                                                                                    |
+| ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| <Kbd>Down Arrow</Kbd>                     | Opens the list, or moves to the next option.                                                                                                              |
+| <Kbd>Up Arrow</Kbd>                       | Opens the list, or moves to the previous option.                                                                                                          |
+| <Kbd>Enter</Kbd>                          | Picks the highlighted option. Typing highlights the first match, so Enter picks it. With no option highlighted, closes the list and lets the form submit. |
+| <Kbd>Escape</Kbd>                         | Closes the list. With the list already closed, clears the text and the value.                                                                             |
+| <Kbd>Left Arrow</Kbd>                     | With `multiple`, at the start of the field, moves to the last chip; on a chip, moves to the one before it.                                                |
+| <Kbd>Right Arrow</Kbd>                    | On a chip, moves to the next chip.                                                                                                                        |
+| <Kbd>Backspace</Kbd> or <Kbd>Delete</Kbd> | On a chip, removes it.                                                                                                                                    |
+| <Kbd>Backspace</Kbd>                      | In an empty field with chips, removes the last chip.                                                                                                      |
 
 ## Props
 

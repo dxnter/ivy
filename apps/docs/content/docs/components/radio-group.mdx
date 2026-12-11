@@ -3,7 +3,7 @@ title: RadioGroup
 description: One choice from a short list, every option visible.
 ---
 
-import { Button, Form, Radio, RadioGroup } from "@dxnter/ui";
+import { Button, Checkbox, Form, Kbd, Radio, RadioGroup } from "@dxnter/ui";
 
 <Example layout="stack">
   <RadioGroup label="Delivery" defaultValue="standard">
@@ -71,6 +71,35 @@ const [delivery, setDelivery] = useState("standard");
   …
 </RadioGroup>;
 ```
+
+## Guidelines
+
+<DoDont>
+  <Do caption="Start with an option chosen, so nothing is left blank by accident.">
+    <RadioGroup label="Delivery" defaultValue="standard">
+      <Radio value="standard" label="Standard" />
+      <Radio value="express" label="Express" />
+    </RadioGroup>
+  </Do>
+  <Dont caption="Don’t leave the group empty unless no answer is a real answer.">
+    <RadioGroup label="Delivery">
+      <Radio value="standard" label="Standard" />
+      <Radio value="express" label="Express" />
+    </RadioGroup>
+  </Dont>
+</DoDont>
+
+<DoDont>
+  <Do caption="Use a Checkbox for an independent yes or no.">
+    <Checkbox label="Send a weekly summary" />
+  </Do>
+  <Dont caption="Don’t offer Yes and No as two radios.">
+    <RadioGroup label="Weekly summary" defaultValue="no">
+      <Radio value="yes" label="Yes" />
+      <Radio value="no" label="No" />
+    </RadioGroup>
+  </Dont>
+</DoDont>
 
 ## States
 
@@ -157,10 +186,18 @@ browser's message shows under the options.
 
 ## Accessibility
 
-The group is a fieldset named by its legend, with `role="radiogroup"`. Tab
-reaches the chosen option, or the first when none is chosen, and the arrow
-keys move the choice. Each option's description is attached to its radio
-with `aria-describedby`, so a screen reader reads it after the label.
+The group is a fieldset named by its legend, with `role="radiogroup"`. Each
+option's description is attached to its radio with `aria-describedby`, so a
+screen reader reads it after the label.
+
+### Keyboard
+
+| Key                                             | Action                                                                                         |
+| ----------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| <Kbd>Tab</Kbd>                                  | Moves into the group at the chosen option, or the first when none is chosen, and on out of it. |
+| <Kbd>Down Arrow</Kbd> or <Kbd>Right Arrow</Kbd> | Chooses the next option, from the last back to the first, skipping disabled ones.              |
+| <Kbd>Up Arrow</Kbd> or <Kbd>Left Arrow</Kbd>    | Chooses the previous option, from the first back to the last, skipping disabled ones.          |
+| <Kbd>Space</Kbd>                                | Chooses the focused option, when none is chosen yet.                                           |
 
 ## Props
 

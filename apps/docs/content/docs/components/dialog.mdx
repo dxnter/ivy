@@ -10,6 +10,7 @@ import {
   Field,
   Form,
   Input,
+  Kbd,
   Select,
   Textarea,
   useToast,
@@ -291,12 +292,32 @@ Focus starts on the first focusable element in the dialog. `initialFocus`
 moves it elsewhere, such as to the field the task is about, and
 `finalFocus` sends it somewhere other than the trigger on close.
 
+## Guidelines
+
+<DoDont>
+  <Do caption="Put Cancel first in the footer and the action last.">
+    <Button>Cancel</Button>
+    <Button variant="primary">Rename</Button>
+  </Do>
+  <Dont caption="Don’t lead the footer with the action.">
+    <Button variant="primary">Rename</Button>
+    <Button>Cancel</Button>
+  </Dont>
+</DoDont>
+
 ## Accessibility
 
 - The title names the dialog and the description describes it, both read
   when it opens.
-- Tab and Shift+Tab stay inside the dialog while it is open.
 - The close button in the corner is named "Close".
+
+### Keyboard
+
+| Key                               | Action                                                                                   |
+| --------------------------------- | ---------------------------------------------------------------------------------------- |
+| <Kbd>Tab</Kbd>                    | Moves to the next control in the dialog. Focus stays inside the dialog while it is open. |
+| <Kbd>Shift</Kbd> + <Kbd>Tab</Kbd> | Moves to the previous control in the dialog.                                             |
+| <Kbd>Escape</Kbd>                 | Closes the dialog and returns focus to where it was, even with `dismissible={false}`.    |
 
 ## Props
 

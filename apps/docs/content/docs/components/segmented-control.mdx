@@ -3,7 +3,7 @@ title: SegmentedControl
 description: A compact choice of one value from two to seven short options.
 ---
 
-import { Button, Segment, SegmentedControl } from "@dxnter/ui";
+import { Button, Kbd, Segment, SegmentedControl } from "@dxnter/ui";
 import { iconLayoutGrid, iconList, iconRows3 } from "@dxnter/ui/icons";
 import { useState } from "react";
 
@@ -186,6 +186,25 @@ so the control lines up in a toolbar or filter bar.
 <Button size="sm">Export</Button>
 ```
 
+## Guidelines
+
+<DoDont>
+  <Do caption="Keep each option to a word or two.">
+    <SegmentedControl label="Period" defaultValue="week">
+      <Segment value="week">Week</Segment>
+      <Segment value="month">Month</Segment>
+      <Segment value="year">Year</Segment>
+    </SegmentedControl>
+  </Do>
+  <Dont caption="Don’t squeeze long labels onto the track; use a Select.">
+    <SegmentedControl label="Period" defaultValue="week">
+      <Segment value="week">The last seven days</Segment>
+      <Segment value="month">The last thirty days</Segment>
+      <Segment value="year">The last twelve months</Segment>
+    </SegmentedControl>
+  </Dont>
+</DoDont>
+
 ## States
 
 <Example layout="stack">
@@ -227,10 +246,19 @@ With `name`, the chosen value is submitted under that name.
 ## Accessibility
 
 `label` names the group for assistive technology and is required, since the
-control has no visible label of its own. It is a radio group: Tab reaches the
-chosen option, the arrow keys move the choice, and each option is announced
-as a radio button. The thumb slides between options, and moves without
-animation when the reader asks for reduced motion. On a touch screen the whole 44px control answers a tap.
+control has no visible label of its own. It is a radio group, and each
+option is announced as a radio button. The thumb slides between options,
+and moves without animation when the reader asks for reduced motion. On a
+touch screen the whole 44px control answers a tap.
+
+### Keyboard
+
+| Key                                             | Action                                                                                           |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| <Kbd>Tab</Kbd>                                  | Moves into the control at the chosen option, or the first when none is chosen, and on out of it. |
+| <Kbd>Right Arrow</Kbd> or <Kbd>Down Arrow</Kbd> | Chooses the next option, from the last back to the first, skipping disabled ones.                |
+| <Kbd>Left Arrow</Kbd> or <Kbd>Up Arrow</Kbd>    | Chooses the previous option, from the first back to the last, skipping disabled ones.            |
+| <Kbd>Space</Kbd>                                | Chooses the focused option, when none is chosen yet.                                             |
 
 ## Props
 

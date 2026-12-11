@@ -3,7 +3,7 @@ title: DatePicker
 description: One date, or a range of dates, chosen from a calendar that opens below the control.
 ---
 
-import { DatePicker, DateRangePicker, Field } from "@dxnter/ui";
+import { DatePicker, DateRangePicker, Field, Kbd } from "@dxnter/ui";
 import { useState } from "react";
 
 export const booked = new Set(["2026-06-17", "2026-06-18", "2026-06-24"]);
@@ -154,6 +154,21 @@ everywhere else. `popover` and `sheet` force one. A sheet shows one month at
 the sheet's full width, and a swipe pages it. `visibleMonths={2}` shows two
 months side by side in a popover, which suits ranges on wide screens.
 
+## Guidelines
+
+<DoDont>
+  <Do caption="Say in the error why the date is wrong and what to choose.">
+    <Field label="Review date" error="Choose a date after the start date.">
+      <DatePicker defaultValue="2026-04-27" locale="en-US" />
+    </Field>
+  </Do>
+  <Dont caption="Don’t only say that the date is invalid.">
+    <Field label="Review date" error="Invalid date.">
+      <DatePicker defaultValue="2026-04-27" locale="en-US" />
+    </Field>
+  </Dont>
+</DoDont>
+
 ## States
 
 <Example layout="stack">
@@ -198,11 +213,22 @@ date input would. A `DateRangePicker` submits each end under its own name,
 ## Accessibility
 
 The control is a button named by the `Field` label, or `aria-label` when it
-stands alone, and the chosen date is read as its description. In the open
-calendar, arrow keys move by day and week, Page Up and Page Down by month,
-and with Shift by year. Escape closes it and returns focus to the control.
-Month and weekday names come from the locale; set `locale` and
-`firstDayOfWeek` to override them.
+stands alone, and the chosen date is read as its description. Month and
+weekday names come from the locale; set `locale` and `firstDayOfWeek` to
+override them.
+
+### Keyboard
+
+| Key                                                                              | Action                                                                                                                                                                                          |
+| -------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| <Kbd>Enter</Kbd> or <Kbd>Space</Kbd>                                             | On the control, opens the calendar with focus on the chosen date. On a date, chooses it; a `DateRangePicker` takes two, the start and then the end. Choosing the last date closes the calendar. |
+| <Kbd>Left Arrow</Kbd> or <Kbd>Right Arrow</Kbd>                                  | Moves to the previous or next day.                                                                                                                                                              |
+| <Kbd>Up Arrow</Kbd> or <Kbd>Down Arrow</Kbd>                                     | Moves to the same day of the previous or next week.                                                                                                                                             |
+| <Kbd>Page Up</Kbd> or <Kbd>Page Down</Kbd>                                       | Moves to the same day of the previous or next month.                                                                                                                                            |
+| <Kbd>Shift</Kbd> + <Kbd>Page Up</Kbd> or <Kbd>Shift</Kbd> + <Kbd>Page Down</Kbd> | Moves to the same day of the previous or next year.                                                                                                                                             |
+| <Kbd>Home</Kbd>                                                                  | Moves to the first day of the week.                                                                                                                                                             |
+| <Kbd>End</Kbd>                                                                   | Moves to the last day of the week.                                                                                                                                                              |
+| <Kbd>Escape</Kbd>                                                                | Closes the calendar and returns focus to the control. In a `DateRangePicker` with only the start chosen, drops the start and leaves the calendar open.                                          |
 
 ## Props
 
