@@ -10,20 +10,13 @@
   built on <a href="https://base-ui.com">Base UI</a> and <a href="https://stylexjs.com">StyleX</a>.
 </p>
 
-<p align="center">
-  <a href="https://www.npmjs.com/package/@dxnter/ui"><img alt="npm" src="https://img.shields.io/npm/v/@dxnter/ui?color=f97315&label=npm"></a>
-  <a href="https://github.com/dxnter/ivy/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/dxnter/ivy/ci.yml?branch=main&label=ci"></a>
-  <img alt="Types included" src="https://img.shields.io/npm/types/@dxnter/ui">
-  <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/github/license/dxnter/ivy?color=blue"></a>
-</p>
-
 ## Packages
 
-| Package                             | Version                                                                 | Contents                                |
-| ----------------------------------- | ----------------------------------------------------------------------- | --------------------------------------- |
-| [`@dxnter/ui`](packages/ui)         | ![npm](https://img.shields.io/npm/v/@dxnter/ui?color=f97315&label=)     | Tokens, themes, components and patterns |
-| [`@dxnter/charts`](packages/charts) | ![npm](https://img.shields.io/npm/v/@dxnter/charts?color=f97315&label=) | Charts built on the same tokens         |
-| [`@dxnter/config`](packages/config) | ![npm](https://img.shields.io/npm/v/@dxnter/config?color=f97315&label=) | Biome and TypeScript presets            |
+| Package                             | Contents                                |
+| ----------------------------------- | --------------------------------------- |
+| [`@dxnter/ui`](packages/ui)         | Tokens, themes, components and patterns |
+| [`@dxnter/charts`](packages/charts) | Charts built on the same tokens         |
+| [`@dxnter/config`](packages/config) | Biome and TypeScript presets            |
 
 ## Quick start
 
@@ -49,8 +42,9 @@ setup; each package's README covers its own.
 
 ## Versioning
 
-Ivy follows semantic versioning. Before 1.0, a minor version may include
-breaking changes; each package's changelog lists them.
+The three packages are released together and always share one version. Ivy
+follows semantic versioning: before 1.0, a minor version may include breaking
+changes, and each package's changelog lists them.
 
 ## Development
 
