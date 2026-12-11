@@ -259,6 +259,20 @@ describe("Avatar", () => {
   });
 });
 
+function DragRow({ onChoose }: { onChoose: () => void }) {
+  const row = useRef<HTMLUListElement>(null);
+  useDragScroll(row);
+  return (
+    <ul ref={row} aria-label="Services">
+      <li>
+        <button type="button" onClick={onChoose}>
+          North
+        </button>
+      </li>
+    </ul>
+  );
+}
+
 describe("Rail", () => {
   // happy-dom lays nothing out: a list 300px wide holding 900px of items,
   // scrolled to its start.
@@ -359,20 +373,7 @@ describe("Rail", () => {
     overflowing();
     vi.spyOn(Element.prototype, "scrollBy").mockImplementation(() => {});
     const chosen = vi.fn();
-    function Picker() {
-      const row = useRef<HTMLUListElement>(null);
-      useDragScroll(row);
-      return (
-        <ul ref={row} aria-label="Services">
-          <li>
-            <button type="button" onClick={chosen}>
-              North
-            </button>
-          </li>
-        </ul>
-      );
-    }
-    render(<Picker />);
+    render(<DragRow onChoose={chosen} />);
     const row = screen.getByRole("list", { name: "Services" });
     const north = screen.getByRole("button", { name: "North" });
     const pointer = { pointerId: 1, pointerType: "mouse", button: 0 };
