@@ -27,12 +27,35 @@ jobs:
       - run: pnpm check
       - run: pnpm build
 
+  # Every commit pushed or proposed is a Conventional Commit. The commit-msg
+  # hook checks the same rule locally; this catches commits made without it.
+  commits:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Check commit messages
+        env:
+          BEFORE: ${{ github.event.before }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          if [ -n "$BASE" ]; then
+            git log --format=%s "$BASE..$HEAD" | scripts/check-commits.sh
+          elif [ -n "$BEFORE" ] && ! printf '%s' "$BEFORE" | grep -Eq '^0+$'; then
+            git log --format=%s "$BEFORE..$HEAD" | scripts/check-commits.sh
+          else
+            git log -1 --format=%s "$HEAD" | scripts/check-commits.sh
+          fi
+
   # Publishes every package whose version is not on npm yet, so a push that
   # carries a `changeset version` commit releases it and any other push
   # publishes nothing. npm trusts this workflow to publish and attaches
   # provenance.
   release:
-    needs: check
+    needs: [check, commits]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15

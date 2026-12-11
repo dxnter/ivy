@@ -24,7 +24,8 @@ install and set it up.
 
 ## Development
 
-Requires Node 26.14 and pnpm 12.26.
+Requires Node 26.14 and pnpm 12.26. `pnpm install` turns on a commit-msg hook
+that holds every commit to Conventional Commits, which CI checks again.
 
 ```sh
 pnpm install

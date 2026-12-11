@@ -8,6 +8,7 @@
     "pnpm": ">=12.26.0"
   },
   "scripts": {
+    "prepare": "git config core.hooksPath .githooks",
     "site": "pnpm --filter site dev",
     "build": "pnpm -r --filter \"./packages/*\" build",
     "check": "biome check . && pnpm -r typecheck && pnpm -r test",
