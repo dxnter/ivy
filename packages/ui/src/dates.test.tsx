@@ -12,6 +12,7 @@ import { Calendar, CalendarFill, RangeCalendar } from "./calendar.tsx";
 import { DatePicker, DateRangePicker } from "./date-picker.tsx";
 import {
   addMonths,
+  dateFormatting,
   dayOf,
   isoOfDay,
   parseDay,
@@ -81,6 +82,16 @@ describe("calendar dates", () => {
     expect(weekStartOf("en-GB")).toBe(1);
     expect(weekStartOf("ar-EG")).toBe(6);
     expect(weekStartOf("not a locale")).toBe(1);
+  });
+
+  it("writes a range with plain spaces, as every runtime does", () => {
+    // ICU builds differ: Node puts thin spaces around the dash and browsers
+    // do not, so a page rendered on a server would not match in the browser.
+    const range = dateFormatting("en-US").range(
+      dayOf(2026, 12, 4),
+      dayOf(2026, 12, 10),
+    );
+    expect(range).toBe("Dec 4 – 10, 2026");
   });
 
   it("reports today in local time", () => {
