@@ -4,4 +4,13 @@ packages:
 
 engineStrict: true
 
+permissions:
+  "@cloudflare/oxlint-config":
+    skills: true
+
+  "@dxnter/config":
+    skills: true
 saveExact: true
+skills:
+  dirs:
+    - .claude/skills
