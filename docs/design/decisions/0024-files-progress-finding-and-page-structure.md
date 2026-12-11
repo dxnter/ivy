@@ -26,7 +26,7 @@ look:
 
 No chooser holds files itself. Each one hands its files to `onFiles`, and
 `FileList` lists them, one `FileRow` per file. `useFileQueue` uploads a few
-files at a time, with progress, cancelling and retrying. Removing a file stops
+files at a time, with progress, canceling and retrying. Removing a file stops
 its upload.
 
 The rules (`accept`, a maximum size and `maxFiles`) live in `files.ts`. They

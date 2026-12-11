@@ -28,7 +28,7 @@ const regions = [
 ];
 
 describe("Textarea", () => {
-  it("is a labelled textarea with the rows asked for", () => {
+  it("is a labeled textarea with the rows asked for", () => {
     render(
       <Field label="Notes">
         <Textarea rows={5} />
@@ -52,7 +52,7 @@ describe("Textarea", () => {
 });
 
 describe("Select", () => {
-  it("is labelled by its field and shows the placeholder", () => {
+  it("is labeled by its field and shows the placeholder", () => {
     render(
       <Field label="Region">
         <Select items={regions} placeholder="Choose a region" />
@@ -129,7 +129,7 @@ describe("Form", () => {
 });
 
 describe("NumberField", () => {
-  it("is labelled by its field and described by its error", () => {
+  it("is labeled by its field and described by its error", () => {
     render(
       <Field label="Guests" error="Invite at most 12.">
         <NumberField defaultValue={14} />

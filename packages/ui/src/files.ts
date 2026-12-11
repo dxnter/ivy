@@ -331,7 +331,7 @@ export interface FileDialogOptions {
    */
   capture?: "user" | "environment" | undefined;
   disabled?: boolean | undefined;
-  /** The files chosen. Not called when the dialog is cancelled. */
+  /** The files chosen. Not called when the dialog is canceled. */
   onSelect: (files: File[]) => void;
   /** The dialog closed without a choice. */
   onCancel?: (() => void) | undefined;

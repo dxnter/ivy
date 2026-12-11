@@ -69,7 +69,7 @@ export interface AutocompleteOptionState {
 }
 
 /**
- * Suggestions: plain strings, or options, flat or in labelled groups. A
+ * Suggestions: plain strings, or options, flat or in labeled groups. A
  * top-level option beside groups is a row of its own outside them, such as
  * a closing "Search for …" row.
  */
@@ -99,7 +99,7 @@ export interface AutocompleteProps<V extends OptionValue = string>
       | "children"
     > {
   /**
-   * Suggestions: plain strings, or options, flat or in labelled groups. A
+   * Suggestions: plain strings, or options, flat or in labeled groups. A
    * top-level option among groups stands outside them, before or after.
    * Options are told apart by value, so two may share a label.
    */

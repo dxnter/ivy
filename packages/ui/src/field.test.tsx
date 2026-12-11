@@ -91,7 +91,7 @@ describe("Input with slots", () => {
 });
 
 describe("SearchField", () => {
-  it("is a search input, labelled by its field, with a search key", () => {
+  it("is a search input, labeled by its field, with a search key", () => {
     render(
       <Field label="Search projects">
         <SearchField />

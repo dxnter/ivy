@@ -32,7 +32,7 @@ export interface ConfirmOptions {
 
 /**
  * Opens the confirmation and resolves once it closes: true when the action
- * ran, false when the person cancelled.
+ * ran, false when the person canceled.
  */
 export type Confirm = (options: ConfirmOptions) => Promise<boolean>;
 

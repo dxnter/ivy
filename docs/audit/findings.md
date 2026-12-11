@@ -100,7 +100,7 @@ Everything here is in design terms. Raw captures stay in the gitignored
 - **Mono used as decoration.** "Unavailable" and similar words appear in large
   mono type in app A tiles. A log in app D sets its actor column in mono.
 - **Inconsistent case.** Button labels in the Storybook matrix are lowercase
-  while the apps use sentence case. A chart's loading copy capitalises words
+  while the apps use sentence case. A chart's loading copy capitalizes words
   mid-sentence.
 - **Long text is not handled.** A raw URL wraps across several lines in a notes
   card in app D. Long names wrap in app C's list rows and push badges onto new
@@ -423,5 +423,5 @@ check per kit. Nothing was submitted, saved or moved.
   both widths.
 
 The framework's development overlay badge appears on apps C, D and E captures;
-it is a dev artefact and was ignored. All development servers were stopped after
+it is a dev artifact and was ignored. All development servers were stopped after
 capture.

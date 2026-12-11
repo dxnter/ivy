@@ -50,7 +50,7 @@ export interface QueuedFile<Result = unknown> {
 }
 
 export interface UploadContext {
-  /** Aborts when the file is removed or its upload cancelled. */
+  /** Aborts when the file is removed or its upload canceled. */
   signal: AbortSignal;
   /** Reports how far along it is, from 0 to 1, or null if unknown. */
   onProgress: (fraction: number | null) => void;
@@ -101,7 +101,7 @@ let nextId = 0;
 /**
  * A list of files and their uploads: add what a DropZone or FileInput
  * hands back, and with `upload` each one is sent, a few at a time, with
- * progress, cancelling and retrying. Removing a file stops its upload.
+ * progress, canceling and retrying. Removing a file stops its upload.
  */
 export function useFileQueue<Result = unknown>({
   upload,
@@ -218,7 +218,7 @@ export function useFileQueue<Result = unknown>({
       stop(id);
       update(id, {
         status: "error",
-        error: "Upload cancelled",
+        error: "Upload canceled",
         progress: null,
       });
     },

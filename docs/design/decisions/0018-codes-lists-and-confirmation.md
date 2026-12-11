@@ -44,7 +44,7 @@ a row's menu passes `editing` and `onEditingChange`, and the menu's
 `useConfirm()` returns a `confirm(options)` that resolves true or false and
 the one `AlertDialog` that shows it. A page renders that element once and
 awaits `confirm` before anything that cannot be undone: signing a device out,
-removing a key or a person, cancelling an invite. With `onConfirm`, the dialog
+removing a key or a person, canceling an invite. With `onConfirm`, the dialog
 stays open while the work runs and shows a failure inside itself rather than
 closing on an error the person never saw. The alert dialog stays centered on a
 phone (see [0014](0014-toast-durations-and-layering.md)).

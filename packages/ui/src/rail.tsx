@@ -83,10 +83,10 @@ export function Rail({
     const el = scroller.current;
     if (el === null) return;
     // Right to left, scrollLeft runs from 0 down to negative values.
-    const travelled = Math.abs(el.scrollLeft);
+    const traveled = Math.abs(el.scrollLeft);
     setEdges({
-      start: travelled <= 1,
-      end: travelled + el.clientWidth >= el.scrollWidth - 1,
+      start: traveled <= 1,
+      end: traveled + el.clientWidth >= el.scrollWidth - 1,
     });
   }, []);
 

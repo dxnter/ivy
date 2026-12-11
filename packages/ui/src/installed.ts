@@ -69,7 +69,7 @@ export function whenScreenReady(timeout = 500): Promise<void> {
 /**
  * Holds an installed app still under two fingers. `base.css` turns off pinch
  * and double-tap zoom there with `touch-action`, which Safari does not
- * always honor on the root; its own gesture events are cancelled too. A
+ * always honor on the root; its own gesture events are canceled too. A
  * browser tab keeps zoom, which people who need it rely on.
  */
 export function useInstalledZoomLock(enabled = true): void {

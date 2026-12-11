@@ -326,7 +326,7 @@ In Ivy: `PullStretch`.
 Installed to the home screen, the app does not pinch or double-tap zoom and
 nothing pans it sideways. It still bounces at its top and bottom, as a native
 list does. A browser tab keeps zoom, which people who need it rely on. iOS
-ignores the viewport's zoom settings, so its gesture events are cancelled as
+ignores the viewport's zoom settings, so its gesture events are canceled as
 well.
 
 Verify: **device**, pinch the installed app: nothing. Pinch in Safari: zoom.

@@ -75,7 +75,7 @@ interface ComboboxBaseProps<V extends OptionValue>
     | "highlightItemOnHover"
     | "autoComplete"
   > {
-  /** The options, flat or in labelled groups. */
+  /** The options, flat or in labeled groups. */
   items: Options<V>;
   /** Names the control when no `Field` label does. */
   "aria-label"?: string;

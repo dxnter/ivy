@@ -38,7 +38,7 @@ export function PickerSections() {
     <>
       <Section
         title="Select"
-        note="One choice, or several, from a list short enough to scroll. Options can carry an icon, a second line and a disabled state, and sit in labelled groups. Long lists show scroll arrows."
+        note="One choice, or several, from a list short enough to scroll. Options can carry an icon, a second line and a disabled state, and sit in labeled groups. Long lists show scroll arrows."
       >
         <Themes>
           <div {...stylex.props(s.stack)}>

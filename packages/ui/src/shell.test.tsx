@@ -589,7 +589,7 @@ describe("useLongPress", () => {
     expect(onLongPress).toHaveBeenCalledOnce();
   });
 
-  it("is cancelled by moving past the tolerance, lifting or a scroll", () => {
+  it("is canceled by moving past the tolerance, lifting or a scroll", () => {
     const onLongPress = vi.fn();
     render(<Card onLongPress={onLongPress} />);
     press("pointerDown");

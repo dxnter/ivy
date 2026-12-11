@@ -40,7 +40,7 @@ the pointer.
 The rules that took several fixes to get right:
 
 - Touch only by default; a mouse has a right click.
-- 500ms, cancelled past 10px of movement, a second finger or a scroll.
+- 500ms, canceled past 10px of movement, a second finger or a scroll.
 - The click the lift makes is swallowed wherever it lands, with the mouse
   events a browser makes up for it, and nothing else: a new press anywhere
   ends the swallowing. A time window alone ate the first tap on a menu item.
@@ -101,7 +101,7 @@ pages was considered and declined.
 ## Installed app
 
 Under `display-mode: standalone`, the document does not pinch or double-tap
-zoom and does not scroll sideways; iOS's gesture events are cancelled too,
+zoom and does not scroll sideways; iOS's gesture events are canceled too,
 since it ignores the viewport's zoom settings. A browser tab keeps zoom. The
 `theme-color` meta follows the shell's canvas, and `whenScreenReady` lets an
 app wait for the status bar's inset before its first frame.

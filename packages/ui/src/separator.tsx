@@ -53,7 +53,7 @@ export function Separator({
 
   if (label != null && !vertical) {
     return (
-      <div {...stylex.props(s.labelled, margins, xstyle)}>
+      <div {...stylex.props(s.labeled, margins, xstyle)}>
         <span
           aria-hidden="true"
           {...stylex.props(s.line, s.labelLine, strengths[strength])}
@@ -102,7 +102,7 @@ const s = stylex.create({
     marginBlockStart: start,
     marginBlockEnd: end,
   }),
-  labelled: {
+  labeled: {
     display: "flex",
     alignItems: "center",
     gap: 12,

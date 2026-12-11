@@ -54,7 +54,7 @@ export interface FileTriggerProps
     Omit<FileDialogOptions, "onSelect" | "accept"> {
   /**
    * The files chosen that meet the rules, and the ones that did not with
-   * a sentence each saying why. Not called when the dialog is cancelled.
+   * a sentence each saying why. Not called when the dialog is canceled.
    */
   onSelect: (accepted: File[], rejected: FileRejection[]) => void;
   /** The control that opens the dialog, such as a Button. */
