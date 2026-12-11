@@ -326,6 +326,32 @@ describe("Slider", () => {
     expect(onValueChange).toHaveBeenLastCalledWith(0);
   });
 
+  it("cuts the track at each cut inside it, leaving the thumb whole", () => {
+    const { container } = render(
+      <Slider
+        aria-label="Seek"
+        defaultValue={10}
+        max={200}
+        cuts={[0, 50, 150, 200]}
+      />,
+    );
+    const rail = container.querySelector<HTMLElement>("[data-slider-cuts]");
+    // The ends are no cuts: a gap at 25% and one at 75%.
+    expect(rail?.dataset.sliderCuts).toBe("2");
+    const mask = rail?.style.maskImage ?? "";
+    expect(mask).toContain("transparent calc(25% - 2px)");
+    expect(mask).toContain("transparent calc(75% + 2px)");
+    expect(mask).not.toContain("calc(0%");
+    expect(rail?.contains(thumb("Seek"))).toBe(false);
+  });
+
+  it("draws no cut layer without cuts", () => {
+    const { container } = render(
+      <Slider aria-label="Seek" defaultValue={10} />,
+    );
+    expect(container.querySelector("[data-slider-cuts]")).toBeNull();
+  });
+
   it("writes the value with formatValue for assistive technology", () => {
     render(
       <Slider

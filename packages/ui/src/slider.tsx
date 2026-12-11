@@ -21,6 +21,9 @@ import { useControlled } from "./use-controlled.ts";
 type SliderValue = number | readonly number[];
 type Size = "sm" | "md" | "lg";
 
+/** The width of the gap a cut leaves in the track. */
+const cutGap = 4;
+
 /** The tones a slider's fill takes: the brand's, or the text's. */
 export type SliderTone = Extract<Tone, "accent" | "neutral">;
 
@@ -84,6 +87,12 @@ interface SliderCommonProps {
   marks?: readonly (number | SliderMark)[];
   /** Stretches of the track drawn brighter, such as chapters or an intro. */
   spans?: readonly SliderSpan[];
+  /**
+   * Values where the track breaks with a small gap, such as the boundaries
+   * between a video's chapters. The gaps are cut from the track and its
+   * fills, so they show whatever lies behind the slider.
+   */
+  cuts?: readonly number[];
   /**
    * A second, quieter fill from `min` to this value, such as how much of a
    * video has loaded ahead of where it plays.
@@ -149,6 +158,7 @@ export function Slider<V extends SliderValue = number>({
   formatValue,
   marks,
   spans,
+  cuts,
   secondaryValue,
   readout = "auto",
   pointerReadout,
@@ -176,6 +186,28 @@ export function Slider<V extends SliderValue = number>({
 
   const root = useRef<HTMLDivElement>(null);
   const control = useRef<HTMLDivElement>(null);
+  // Which way a horizontal track runs, for the gaps its cuts mask out.
+  const [rtl, setRtl] = useState(false);
+  // The gaps, inside the track: a cut at either end breaks nothing.
+  const gaps = (cuts ?? [])
+    .map(percent)
+    .filter((at) => at > 0 && at < 100)
+    .sort((a, b) => a - b);
+  const cutCount = gaps.length;
+  useLayoutEffect(() => {
+    const element = control.current;
+    if (cutCount === 0 || !element) return;
+    setRtl(getComputedStyle(element).direction === "rtl");
+  }, [cutCount]);
+  const half = `${cutGap / 2}px`;
+  const cutMask = cutCount
+    ? `linear-gradient(to ${vertical ? "top" : rtl ? "left" : "right"}, black, ${gaps
+        .map(
+          (at) =>
+            `black calc(${at}% - ${half}), transparent calc(${at}% - ${half}), transparent calc(${at}% + ${half}), black calc(${at}% + ${half})`,
+        )
+        .join(", ")}, black)`
+    : undefined;
   const [hoveredThumb, setHoveredThumb] = useState<number | null>(null);
   const [focusedThumb, setFocusedThumb] = useState<number | null>(null);
   // Where a mouse or pen points along the track, as a value.
@@ -334,6 +366,55 @@ export function Slider<V extends SliderValue = number>({
   const high = values[values.length - 1] ?? min;
   const filled = (v: number) => v >= low && v <= high;
 
+  const railLayers = (
+    <>
+      {secondaryValue !== undefined && (
+        <div
+          {...stylex.props(
+            s.secondary,
+            vertical ? s.fillVertical : s.fillHorizontal,
+          )}
+          style={
+            vertical
+              ? { height: `${percent(secondaryValue)}%` }
+              : { width: `${percent(secondaryValue)}%` }
+          }
+        />
+      )}
+      <BaseSlider.Indicator
+        {...stylex.props(
+          s.indicator,
+          tone === "neutral" && s.indicatorNeutral,
+          disabled && s.indicatorDisabled,
+        )}
+      />
+      {spans?.map((span) => {
+        const start = percent(Math.min(span.start, span.end));
+        const length = percent(Math.max(span.start, span.end)) - start;
+        return (
+          <div
+            key={`${span.start}-${span.end}`}
+            {...stylex.props(s.span)}
+            style={
+              vertical
+                ? {
+                    bottom: `${start}%`,
+                    height: `${length}%`,
+                    left: 0,
+                    right: 0,
+                  }
+                : {
+                    insetInlineStart: `${start}%`,
+                    width: `${length}%`,
+                    top: 0,
+                    bottom: 0,
+                  }
+            }
+          />
+        );
+      })}
+    </>
+  );
   return (
     <BaseSlider.Root
       ref={root}
@@ -414,53 +495,21 @@ export function Slider<V extends SliderValue = number>({
           {...stylex.props(
             s.track,
             vertical ? trackVertical[size] : trackHorizontal[size],
+            cutMask !== undefined && s.trackCut,
           )}
         >
-          {secondaryValue !== undefined && (
+          {cutMask === undefined ? (
+            railLayers
+          ) : (
+            // The rail, its fills and spans, cut; the marks and thumbs whole.
             <div
-              {...stylex.props(
-                s.secondary,
-                vertical ? s.fillVertical : s.fillHorizontal,
-              )}
-              style={
-                vertical
-                  ? { height: `${percent(secondaryValue)}%` }
-                  : { width: `${percent(secondaryValue)}%` }
-              }
-            />
+              data-slider-cuts={cutCount}
+              {...stylex.props(s.cutRail)}
+              style={{ maskImage: cutMask, WebkitMaskImage: cutMask }}
+            >
+              {railLayers}
+            </div>
           )}
-          <BaseSlider.Indicator
-            {...stylex.props(
-              s.indicator,
-              tone === "neutral" && s.indicatorNeutral,
-              disabled && s.indicatorDisabled,
-            )}
-          />
-          {spans?.map((span) => {
-            const start = percent(Math.min(span.start, span.end));
-            const length = percent(Math.max(span.start, span.end)) - start;
-            return (
-              <div
-                key={`${span.start}-${span.end}`}
-                {...stylex.props(s.span)}
-                style={
-                  vertical
-                    ? {
-                        bottom: `${start}%`,
-                        height: `${length}%`,
-                        left: 0,
-                        right: 0,
-                      }
-                    : {
-                        insetInlineStart: `${start}%`,
-                        width: `${length}%`,
-                        top: 0,
-                        bottom: 0,
-                      }
-                }
-              />
-            );
-          })}
           {normalizedMarks.map((mark) => (
             <span
               key={mark.value}
@@ -708,6 +757,14 @@ const s = stylex.create({
   track: {
     position: "relative",
     flexShrink: 0,
+    borderRadius: radius.pill,
+    backgroundColor: color.strokeDefault,
+  },
+  // A cut track leaves its color to the rail inside it, which the cuts mask.
+  trackCut: { backgroundColor: "transparent" },
+  cutRail: {
+    position: "absolute",
+    inset: 0,
     borderRadius: radius.pill,
     backgroundColor: color.strokeDefault,
   },
