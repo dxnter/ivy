@@ -37,6 +37,12 @@ function snapOffsets(el: HTMLElement): number[] {
   });
 }
 
+/**
+ * Lets a mouse drag `ref`, a sideways scroller, as a finger swipes it: Rail
+ * and ChipGroup use it, and a scroller of any other shape can too. The
+ * release that ends a drag is no click on what it started on. `snap`
+ * settles a flick on the nearest item; `enabled: false` turns it off.
+ */
 export function useDragScroll(
   ref: RefObject<HTMLElement | null>,
   { enabled = true, snap = false }: { enabled?: boolean; snap?: boolean } = {},

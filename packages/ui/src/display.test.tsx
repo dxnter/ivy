@@ -7,6 +7,7 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
+import { useRef } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Avatar, initials } from "./avatar.tsx";
 import { Badge } from "./badge.tsx";
@@ -14,6 +15,7 @@ import { Button } from "./button.tsx";
 import { Callout } from "./callout.tsx";
 import { Card, CardBody, CardHeader, CardLink } from "./card.tsx";
 import { DescriptionItem, DescriptionList } from "./description-list.tsx";
+import { useDragScroll } from "./drag-scroll.ts";
 import { EmptyState } from "./empty-state.tsx";
 import { FileList, FileRow, useFileQueue } from "./file-list.tsx";
 import { iconInbox, iconLaptop } from "./icon-set.ts";
@@ -351,6 +353,35 @@ describe("Rail", () => {
       clientX: 0,
     });
     expect(list.scrollLeft).toBe(80);
+  });
+
+  it("lends its mouse drag to a scroller of another shape", () => {
+    overflowing();
+    vi.spyOn(Element.prototype, "scrollBy").mockImplementation(() => {});
+    const chosen = vi.fn();
+    function Picker() {
+      const row = useRef<HTMLUListElement>(null);
+      useDragScroll(row);
+      return (
+        <ul ref={row} aria-label="Services">
+          <li>
+            <button type="button" onClick={chosen}>
+              North
+            </button>
+          </li>
+        </ul>
+      );
+    }
+    render(<Picker />);
+    const row = screen.getByRole("list", { name: "Services" });
+    const north = screen.getByRole("button", { name: "North" });
+    const pointer = { pointerId: 1, pointerType: "mouse", button: 0 };
+    fireEvent.pointerDown(north, { ...pointer, clientX: 200 });
+    fireEvent.pointerMove(north, { ...pointer, clientX: 120 });
+    expect(row.scrollLeft).toBe(80);
+    fireEvent.pointerUp(north, { ...pointer, clientX: 120 });
+    fireEvent.click(north);
+    expect(chosen).not.toHaveBeenCalled();
   });
 
   it("pages forward when the next control is pressed", () => {

@@ -126,6 +126,7 @@ export {
   type DialogProps,
 } from "./dialog.tsx";
 export { Disclosure, type DisclosureProps } from "./disclosure.tsx";
+export { useDragScroll } from "./drag-scroll.ts";
 export {
   type DragState,
   DropZone,
