@@ -121,24 +121,6 @@ with dark ink on its solid, yellow and crimson for warning and danger, and a
 data palette that leaves the orange out. They ship as `--ivy-*` custom properties
 ([0007](decisions/0007-tokens-are-css-custom-properties.md)).
 
-- **Scales first.** 12-step scales for the neutral, the brand orange and each
-  status hue, in OKLCH, for light and dark. The neutral leans low-chroma and
-  cool; a smoothly stepped tonal ladder has worked well before, with the darkest
-  step fixed as the dark background.
-- **Semantic layers on top**, drawn from the scales:
-  - surfaces: a ladder from canvas through raised levels, plus a sunken well;
-  - text: three inks (primary, secondary, muted) plus text on accent;
-  - strokes: default, subtle, strong, and focus;
-  - accent: solid, hover, subtle surface, text;
-  - status: success, warning, danger, info, each as text, surface and stroke.
-- **Contrast is tested**: 4.5:1 for text, 3:1 for icons, strokes that carry
-  meaning, and focus rings, in both themes.
-- **Warning moves away from the accent**, toward yellow, far enough that the two
-  never read as the same.
-- **The data palette lives in `@dxnter/ui`**, not in the chart package, so a
-  legend swatch, a badge and a series share one color. The brand orange is
-  either the first series by intent or excluded from the palette; it is never an
-  accidental neighbor.
 - **Open:** whether apps differ by accent at all, or share the orange and differ
   only by mark. `createTheme` keeps per-app themes possible either way.
 
@@ -147,46 +129,22 @@ data palette that leaves the orange out. They ship as `--ivy-*` custom propertie
 Decided in [0008](decisions/0008-type-and-shape.md): Inter with Geist Mono, on the
 balanced ramp.
 
-- **One family for the interface, one mono.** Candidates to compare: Inter,
-  Geist, and the system font (SF Pro on Apple platforms), against the current
-  Space Grotesk. Mono candidates: Geist Mono, IBM Plex Mono, SF Mono.
-- **App text at 14/20**, with 15 or 16 for reading surfaces such as long
-  documents and dialogs. Weights 400 and 500, with 600 only for headings.
-- **Tabular numerals** wherever numbers are compared in columns.
 - **Open:** whether long-form reading pages (statements, reports) get a serif.
   One app uses one today; Ivy either adds a reading face as a token or that
   app gives it up.
 
-### Space, size and shape
+### Space, size, shape and focus
 
-Decided in [0008](decisions/0008-type-and-shape.md): regular density and soft
-radii, on a 4px spacing scale.
-
-- A 4px base spacing scale.
-- Control sizes: small, medium and large for fine pointers; every control
-  reaches 44px on coarse pointers.
-- A radius scale (control, card, dialog, pill), with radii nested
-  consistently: inner radius equals outer radius minus padding.
-- Elevation as a few named levels (raised, popover, modal), with dark-theme
-  shadows replaced by lighter surfaces and strokes. Decided in
-  [0010](decisions/0010-elevation.md): raised, overlay and modal, from the Soft
-  candidate, with a scrim for dialogs.
-
-### Focus and states
-
-Decided in [0009](decisions/0009-focus-ring.md): a 2px outline, 2px clear of the
-control, in place of the halo proposed below.
-
-- One focus ring everywhere, visible only for keyboard focus. Direction: a 1px
-  inner stroke in the focus color inside a 2px halo.
-- Every component specifies hover, focus, active, disabled, loading, empty and
-  error, or says why one does not apply.
+Decided in [0008](decisions/0008-type-and-shape.md) (regular density, soft
+radii, a 4px spacing scale), [0010](decisions/0010-elevation.md) (raised,
+overlay and modal, with a scrim for dialogs) and
+[0009](decisions/0009-focus-ring.md) (a 2px outline, 2px clear of the
+control). Radii nest: inner radius equals outer radius minus padding.
 
 ### Motion
 
 - A short list of durations and easings (instant, fast, enter, exit) with
   reduced motion collapsing them.
-- Animate opacity and transform only, never layout.
 
 ## Components
 
@@ -209,30 +167,8 @@ date range pickers. Dates are ISO strings and need no date library
 in a bottom sheet, cells reach 44px and a sideways swipe pages the month.
 
 Each component ships with its documentation page in the site: anatomy, states,
-usage rules and the copy conventions that apply.
-
-Chips, display and collections built so far (see
-[0013](decisions/0013-chips-empty-states-and-touch.md)): chips in four kinds on
-one pill (Chip in a ChipGroup, LinkChip, RemovableChip and MenuChip, with
-ChipList for links and removable values), and rows of them that scroll with
-edge fades, mouse drag and the chosen chip kept in view; Rail, with controls
-named after it; Progress, with a stop square or an icon inside a ring;
-Skeleton, with an aspect ratio for artwork; Avatar, with a 2:3 portrait shape;
-EmptyState, which also serves as the error state; and DescriptionList.
-
-Account patterns ([0018](decisions/0018-codes-lists-and-confirmation.md)):
-CodeField for a code read off another screen, List and ListRow for devices,
-keys and people, InlineEdit for renaming in place, useConfirm for one alert
-dialog per page, and CopyField for a link to copy or share.
-
-Files, progress, finding and page structure
-([0024](decisions/0024-files-progress-finding-and-page-structure.md)):
-FileInput, FileTrigger, DropZone and FileList with an upload queue;
-StageStepper and NextAction; Pagination; CommandPalette and FilterBar, whose
-state round-trips through the URL; Link, Separator, Section, Card and Image;
-SplitView for a list beside its detail, stacking on narrow containers; and
-Masked values behind a PrivacyProvider, replaced rather than blurred. Where an
-app may want to draw its own, a hook comes without the look.
+usage rules and the copy conventions that apply. Where an app may want to draw
+its own, a hook comes without the look.
 
 ### Overlays
 
@@ -381,26 +317,9 @@ sp, radii and spacing in dp, generated beside `tokens.css`. Its components stay
 native, designed for focus and a screen read from across the room, and it sets
 its text in Inter from its own font resources.
 
-## Planned layout
-
-```
-packages/ui           @dxnter/ui           tokens, themes, components, patterns, formatting
-packages/charts       @dxnter/charts       charts on the same tokens
-packages/config       @dxnter/config       Biome presets and TypeScript bases
-packages/foundations  @dxnter/foundations  candidates and color engine; private, generates tokens
-apps/site             documentation and workbench, built with Ivy itself
-docs/design           these notes and the decision records
-docs/audit            findings from the existing apps
-brand                 the mark, wordmark, logo and icon
-```
-
-Toolchain: pnpm, Turbo, Biome, Vitest, Playwright, TypeScript and Vite, kept
-at the versions the consuming apps use.
-
 ## Open questions
 
-1. Interface typeface and mono (compare in the site).
-2. Whether apps differ by accent or share the orange.
-3. Whether reading pages get a serif.
-4. Whether an app built as a single HTML file keeps that build once on Ivy (it
+1. Whether apps differ by accent or share the orange.
+2. Whether reading pages get a serif.
+3. Whether an app built as a single HTML file keeps that build once on Ivy (it
    should work: StyleX emits CSS that the build inlines).
