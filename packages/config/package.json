@@ -1,40 +1,80 @@
 {
   "name": "@dxnter/config",
   "version": "0.3.0",
-  "description": "Biome presets and a TypeScript base, with Ivy's interface rules for apps built on @dxnter/ui.",
+  "description": "Oxlint and Oxfmt presets and a TypeScript base, with Ivy's interface rules for apps built on @dxnter/ui.",
+  "keywords": [
+    "oxfmt",
+    "oxlint",
+    "oxlint-config"
+  ],
   "license": "MIT",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/dxnter/ivy.git",
     "directory": "packages/config"
   },
-  "type": "module",
-  "exports": {
-    ".": {
-      "biome": "./biome-manifest.json"
-    },
-    "./tsconfig": "./tsconfig.json",
-    "./package.json": "./package.json"
-  },
   "files": [
-    "biome-manifest.json",
-    "configs",
-    "rules",
+    "dist",
+    "skills",
     "tsconfig.json",
     "README.md"
   ],
+  "type": "module",
+  "exports": {
+    "./oxlint": "./src/oxlint/index.ts",
+    "./oxfmt": "./src/oxfmt.ts",
+    "./plugins/dxnter": "./src/plugins/dxnter/index.ts",
+    "./plugins/ivy": "./src/plugins/ivy/index.ts",
+    "./tsconfig": "./tsconfig.json",
+    "./package.json": "./package.json"
+  },
   "publishConfig": {
+    "exports": {
+      "./oxlint": {
+        "types": "./dist/oxlint/index.d.ts",
+        "default": "./dist/oxlint/index.js"
+      },
+      "./oxfmt": {
+        "types": "./dist/oxfmt.d.ts",
+        "default": "./dist/oxfmt.js"
+      },
+      "./plugins/dxnter": {
+        "types": "./dist/plugins/dxnter/index.d.ts",
+        "default": "./dist/plugins/dxnter/index.js"
+      },
+      "./plugins/ivy": {
+        "types": "./dist/plugins/ivy/index.d.ts",
+        "default": "./dist/plugins/ivy/index.js"
+      },
+      "./tsconfig": "./tsconfig.json",
+      "./package.json": "./package.json"
+    },
     "access": "public"
   },
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit -p tsconfig.lib.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@cloudflare/oxlint-config": "0.2.0",
+    "@oxlint/plugins": "1.97.0"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.11",
+    "oxfmt": "0.82.0",
+    "oxlint": "1.97.0",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  },
   "peerDependencies": {
-    "@biomejs/biome": "^2.6.0"
+    "oxfmt": ">=0.82.0",
+    "oxlint": ">=1.97.0",
+    "tsrs": ">=7.1.0-rc.3"
   },
   "peerDependenciesMeta": {
-    "@biomejs/biome": {
+    "oxfmt": {
       "optional": true
     }
-  },
-  "keywords": [
-    "biome-plugin"
-  ]
+  }
 }

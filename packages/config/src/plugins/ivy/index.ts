@@ -1,0 +1,22 @@
+// Ivy's interface rules, for apps built on @dxnter/ui. Each rule enforces a
+// convention of the design system that a component cannot enforce itself.
+import { definePlugin } from "@oxlint/plugins";
+
+import { ampersand } from "./rules/ampersand.ts";
+import { colorLiteral } from "./rules/color-literal.ts";
+import { couldNot } from "./rules/could-not.ts";
+import { ellipsis } from "./rules/ellipsis.ts";
+import { hoverBehindMedia } from "./rules/hover-behind-media.ts";
+import { transitionAll } from "./rules/transition-all.ts";
+
+export default definePlugin({
+  meta: { name: "ivy" },
+  rules: {
+    ampersand,
+    "color-literal": colorLiteral,
+    "could-not": couldNot,
+    ellipsis,
+    "hover-behind-media": hoverBehindMedia,
+    "transition-all": transitionAll,
+  },
+});

@@ -1,9 +1,0 @@
-// A transition names the properties it animates, so nothing else moves
-// by accident. Regexes use (?:…) only: a capturing group makes Biome
-// skip the whole file.
-language js
-
-JsPropertyObjectMember() as $member where {
-  $member <: r"(?s)[\"']?(?:transition|transitionProperty)[\"']?\s*:\s*[\"'`]all\b.*",
-  register_diagnostic(span=$member, message="transition-all: name the properties to animate, not “all”.")
-}

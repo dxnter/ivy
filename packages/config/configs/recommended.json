@@ -1,4 +1,0 @@
-{
-  "extends": ["@dxnter/config/configs/base"],
-  "plugins": ["@dxnter/config/presets/recommended"]
-}

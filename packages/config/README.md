@@ -1,8 +1,8 @@
 # @dxnter/config
 
-Biome presets and a TypeScript base: one Biome config for any TypeScript
-repository, and one that adds Ivy's interface rules for apps built on
-`@dxnter/ui`.
+Oxlint and Oxfmt presets and a TypeScript base: one lint preset for any
+TypeScript repository, and one that adds Ivy's interface rules for apps built
+on `@dxnter/ui`.
 
 > [!NOTE]
 > Ivy is the design system behind a handful of private applications I build
@@ -13,44 +13,192 @@ repository, and one that adds Ivy's interface rules for apps built on
 ## Install
 
 ```sh
-pnpm add -D @dxnter/config @biomejs/biome
+pnpm add -D @dxnter/config oxlint oxfmt tsrs
 ```
 
-## Biome
+`tsrs` is the TypeScript checker Oxlint's type-aware rules run on.
 
-An app built on `@dxnter/ui` extends `recommended`:
+## Oxlint
 
-```json
-{
-  "extends": ["@dxnter/config/configs/recommended"]
-}
-```
-
-Any other TypeScript repository extends `base`:
-
-```json
-{
-  "extends": ["@dxnter/config/configs/base"]
-}
-```
-
-`base` formats with spaces and turns on Biome's recommended rules and import
-sorting. `recommended` is `base` plus four rules for interface code:
-
-| Rule            | Flags                                                 |
-| --------------- | ----------------------------------------------------- |
-| `colorLiteral`  | A hex color or color function in a string or template |
-| `ellipsis`      | Three periods where an ellipsis character belongs     |
-| `ampersand`     | "&" in visible text, accessible names and labels      |
-| `transitionAll` | A transition of `all` instead of named properties     |
-
-Mark a deliberate exception on the line before it, with the reason:
+An app built on `@dxnter/ui` extends `recommended` in `oxlint.config.ts`:
 
 ```ts
-// biome-ignore lint/plugin: mask layers take an opaque color, not a token
+import { recommended } from "@dxnter/config/oxlint";
+import { defineConfig } from "oxlint";
+
+export default defineConfig({
+  extends: [recommended],
+  env: recommended.env,
+  ignorePatterns: recommended.ignorePatterns,
+});
 ```
 
-Requires Biome 2.6 or later.
+Any other TypeScript repository extends `base` the same way. Oxlint reads
+`env` and `ignorePatterns` only from the config it was started with, so both
+are passed on by hand; every other setting comes through `extends`.
+
+`base` is [Cloudflare's preset](https://github.com/cloudflare/oxlint-config),
+which builds on [`@nkzw/oxlint-config`](https://github.com/nkzw-tech/oxlint-config),
+with these changes:
+
+- **Every rule is an error.** Rule categories stay off, so an Oxlint upgrade
+  turns nothing on, and `denyWarnings` fails the run on a rule a repository
+  adds at `warn`.
+- **Type-aware rules run**, on `tsrs`, so the checker sees the same types
+  `tsc` does.
+- **A suppression must say why and must still suppress something.** See
+  [Exceptions](#exceptions).
+- **Accessibility:** the `jsx-a11y` rules a screen reader or keyboard user
+  would notice.
+- **Also added:** `import/no-cycle`, `react/no-array-index-key`,
+  `typescript/no-deprecated` and `vitest/no-disabled-tests`.
+- **Relaxed:** `eqeqeq` allows `== null`; `@nkzw/no-instanceof` is off, since
+  `instanceof` is how DOM nodes, errors and dates are told apart;
+  `quality/no-conditional-empty-object-spread` is off, since under
+  `exactOptionalPropertyTypes` a conditional spread is how an object leaves a
+  property out; an async function may be a JSX event handler; and tests may
+  assert types and keep helpers beside the test that uses them.
+
+`recommended` is `base` plus the [interface rules](#interface-rules), and lets
+`@stylexjs/stylex` be imported as a namespace, as StyleX documents.
+
+### An interface without Ivy
+
+A React app not on `@dxnter/ui` extends `base` and turns on the interface
+rules that hold without Ivy. `ivy/color-literal` and `ivy/hover-behind-media`
+assume Ivy's tokens and its StyleX `media.hover`, so they wait until the app
+moves to `@dxnter/ui` and `recommended`:
+
+```ts
+import { base } from "@dxnter/config/oxlint";
+import { defineConfig } from "oxlint";
+
+export default defineConfig({
+  extends: [base],
+  env: base.env,
+  ignorePatterns: base.ignorePatterns,
+  jsPlugins: [
+    {
+      name: "ivy",
+      specifier: import.meta.resolve("@dxnter/config/plugins/ivy"),
+    },
+  ],
+  rules: {
+    "ivy/ampersand": "error",
+    "ivy/could-not": "error",
+    "ivy/ellipsis": "error",
+    "ivy/transition-all": "error",
+  },
+});
+```
+
+### Interface code only
+
+Interface rules belong to interface code. In a repository that also holds a
+server, turn them off there with an override:
+
+```ts
+overrides: [
+  {
+    files: ["server/**"],
+    rules: { "ivy/could-not": "off", "ivy/color-literal": "off" },
+  },
+],
+```
+
+Requires Oxlint 1.97 or later.
+
+## Oxfmt
+
+In `oxfmt.config.ts`:
+
+```ts
+import { format } from "@dxnter/config/oxfmt";
+import { defineConfig } from "oxfmt";
+
+export default defineConfig({
+  ...format,
+  ignorePatterns: [...format.ignorePatterns, "src/generated/**"],
+});
+```
+
+Oxfmt's defaults, which match Prettier's, wrapped at 80 columns with imports
+sorted. It formats JSON, CSS, Markdown and YAML as well as code, and reads
+`.gitignore`. Requires Oxfmt 0.82 or later.
+
+A repository runs both, formatting first:
+
+```json
+{
+  "scripts": {
+    "check": "oxfmt --check && oxlint",
+    "format": "oxfmt && oxlint --fix && oxfmt"
+  }
+}
+```
+
+## Exceptions
+
+Mark a deliberate exception on the line before it, with the reason after
+`--`:
+
+```ts
+// oxlint-disable-next-line ivy/color-literal -- mask layers take an opaque color, not a token
+```
+
+In JSX children the comment goes in braces, `{/* … */}`. A whole file that is
+the exception opens with `/* oxlint-disable <rule> -- <reason> */`. Oxlint
+reports most JSX findings on the attribute, not the element, so the comment
+sits above the attribute.
+
+### `dxnter/require-suppression-reason`
+
+A suppression without a reason after `--`. The reason is what tells the next
+reader, often an agent, that the exception was meant and why it is right.
+
+## Interface rules
+
+### `ivy/color-literal`
+
+A hex color or a color function (`rgb()`, `oklch()` and the rest) in a string
+or template. Colors come from the tokens in `@dxnter/ui/tokens.stylex`, so a
+theme changes every surface at once.
+
+### `ivy/ellipsis`
+
+Three periods where the ellipsis character `…` belongs, in visible text,
+strings and templates. Fixable.
+
+### `ivy/ampersand`
+
+A standalone `&` in visible text, an accessible name or a label. Screen
+readers read it inconsistently; write "and". Fixable.
+
+### `ivy/could-not`
+
+A failure written passively or as a title: "Unable to save", "Cannot save",
+"The file could not be saved", "Export failed". Write "Could not save", which
+names the action that did not happen.
+
+### `ivy/transition-all`
+
+A `transition` or `transitionProperty` of `all`. Name the properties, so a
+layout or color change elsewhere does not animate by accident.
+
+### `ivy/hover-behind-media`
+
+A StyleX `:hover` style that is not behind `media.hover`. A phone fakes
+hover on the element last tapped, so the hover style sticks:
+
+```ts
+backgroundColor: {
+  default: color.surface,
+  ":hover": { default: null, [media.hover]: color.surfaceHover },
+},
+```
+
+A `:hover` that repeats its `default`, to cancel an inherited hover, is
+allowed.
 
 ## TypeScript
 
@@ -62,6 +210,12 @@ Requires Biome 2.6 or later.
 
 Strict, with `exactOptionalPropertyTypes` and `noUncheckedIndexedAccess`,
 for code compiled by a bundler (`moduleResolution: "Bundler"`, no emit).
+
+## Adopting
+
+`skills/adopt-dxnter-config` in this package is an agent skill that moves a
+repository onto these presets, from Biome, ESLint or Prettier, one rule at a
+time.
 
 ## Versions
 

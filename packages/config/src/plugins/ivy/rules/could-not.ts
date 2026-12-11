@@ -1,0 +1,57 @@
+import { defineRule } from "@oxlint/plugins";
+import type { ESTree } from "@oxlint/plugins";
+
+import { docsUrl } from "../../docs.ts";
+import { isModuleSpecifier } from "../text.ts";
+
+const unableOrCannot = /^\s*(?:Unable to|Cannot)\b/;
+const passive = /\bcould not be \w+ed\b/i;
+const failedTitle = /^\s*[A-Z][^.!?]*\sfailed\.?\s*$/;
+
+export const couldNot = defineRule({
+  meta: {
+    type: "suggestion",
+    docs: {
+      description:
+        "A failure starts with “Could not” and names the action: “Could not load the table”.",
+      url: docsUrl("ivy", "could-not"),
+    },
+    messages: {
+      unableOrCannot:
+        "Start a failure with “Could not”, not “Unable to” or “Cannot”.",
+      passive:
+        "Name the action: “Could not load …”, not “… could not be loaded”.",
+      failedTitle:
+        "Write a failure as “Could not …”, not a title ending in “failed”.",
+    },
+    schema: [],
+  },
+  create(context) {
+    function check(node: ESTree.Node, text: string, whole: boolean) {
+      if (unableOrCannot.test(text)) {
+        context.report({ node, messageId: "unableOrCannot" });
+      } else if (passive.test(text)) {
+        context.report({ node, messageId: "passive" });
+      } else if (whole && failedTitle.test(text)) {
+        context.report({ node, messageId: "failedTitle" });
+      }
+    }
+
+    return {
+      JSXText(node) {
+        check(node, node.value, true);
+      },
+      Literal(node) {
+        if (typeof node.value === "string" && !isModuleSpecifier(node)) {
+          check(node, node.value, true);
+        }
+      },
+      TemplateLiteral(node) {
+        const [first] = node.quasis;
+        if (first !== undefined) {
+          check(node, first.value.cooked ?? first.value.raw, false);
+        }
+      },
+    };
+  },
+});
