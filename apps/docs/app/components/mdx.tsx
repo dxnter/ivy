@@ -1,12 +1,13 @@
 import { useRenderLink } from "@dxnter/ui";
-import { color, font, space, text } from "@dxnter/ui/tokens.stylex";
+import { color, font, radius, space, text } from "@dxnter/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import type { MDXComponents } from "mdx/types";
+import { use } from "react";
 import type { ComponentProps, ReactNode } from "react";
 
 import { isSitePage } from "../lib/links.ts";
 import { Card, Cards } from "./cards.tsx";
-import { CodeBlock } from "./code-block.tsx";
+import { CodeBlock, InCodeBlock } from "./code-block.tsx";
 import { Example } from "./example.tsx";
 import { focus } from "./focus.ts";
 
@@ -20,6 +21,14 @@ function InlineLink({ children, href = "", ...props }: ComponentProps<"a">) {
     <a {...props} href={href} {...style}>
       {children}
     </a>
+  );
+}
+
+/** Code in running text, on a chip so it stands apart from a link. */
+function InlineCode(props: ComponentProps<"code">) {
+  const inBlock = use(InCodeBlock);
+  return (
+    <code {...props} {...stylex.props(s.code, !inBlock && s.inlineCode)} />
   );
 }
 
@@ -49,9 +58,7 @@ export const mdxComponents = {
     <li {...props} {...stylex.props(s.li)} />
   ),
   a: InlineLink,
-  code: (props: ComponentProps<"code">) => (
-    <code {...props} {...stylex.props(s.code)} />
-  ),
+  code: InlineCode,
   pre: CodeBlock,
   table: (props: ComponentProps<"table">) => (
     <div {...stylex.props(s.tableFrame)}>
@@ -106,6 +113,15 @@ const s = stylex.create({
   code: {
     fontFamily: font.mono,
     fontSize: "0.9em",
+  },
+  inlineCode: {
+    paddingBlock: "0.1em",
+    paddingInline: "0.35em",
+    borderRadius: radius.control,
+    color: color.accentText,
+    backgroundColor: color.surfaceSunken,
+    boxShadow: `inset 0 0 0 1px ${color.strokeSubtle}`,
+    boxDecorationBreak: "clone",
   },
   tableFrame: { marginBlock: space[4], overflowX: "auto" },
   table: {

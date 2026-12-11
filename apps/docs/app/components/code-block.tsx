@@ -3,8 +3,11 @@ import { IconButton } from "@dxnter/ui";
 import { iconCheck, iconCopy } from "@dxnter/ui/icons";
 import { color, font, radius, space, text } from "@dxnter/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
-import { useEffect, useRef, useState } from "react";
+import { createContext, useEffect, useRef, useState } from "react";
 import type { ComponentProps } from "react";
+
+/** True inside a code block, where code is not drawn as inline code. */
+export const InCodeBlock = createContext(false);
 
 type CodeBlockProps = ComponentProps<"pre"> & {
   /** The language's icon, which Fumadocs passes as markup; not drawn. */
@@ -52,7 +55,7 @@ export function CodeBlock({
         </div>
       )}
       <pre ref={ref} {...props} {...stylex.props(s.pre)}>
-        {children}
+        <InCodeBlock value>{children}</InCodeBlock>
       </pre>
       {title === undefined && copy}
     </div>

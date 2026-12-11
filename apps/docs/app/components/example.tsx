@@ -1,9 +1,18 @@
-import { Segment, SegmentedControl, ThemeScope } from "@dxnter/ui";
+import {
+  LinkProvider,
+  Segment,
+  SegmentedControl,
+  ThemeScope,
+} from "@dxnter/ui";
 import { iconMoon, iconSun } from "@dxnter/ui/icons";
 import { color, radius, space, text } from "@dxnter/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { useState } from "react";
 import type { ReactNode } from "react";
+
+// Links in an example go to the invented app's pages, such as /inbox, which
+// this site does not have; a click stays on the page instead.
+const stayOnPage = () => {};
 
 /**
  * A live example: the components themselves, rendered on the page. It takes
@@ -40,7 +49,9 @@ export function Example({
         </SegmentedControl>
       </figcaption>
       <ThemeScope {...(theme === null ? {} : { theme })} xstyle={s.stage}>
-        <div {...stylex.props(s[layout])}>{children}</div>
+        <LinkProvider navigate={stayOnPage}>
+          <div {...stylex.props(s[layout])}>{children}</div>
+        </LinkProvider>
       </ThemeScope>
     </figure>
   );

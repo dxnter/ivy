@@ -25,7 +25,8 @@ description: A compact choice of one value from two to seven short options.
 The title of a component page is the component's name as it is imported. The
 description is one sentence ending in a period, usually the first line of the
 component's doc comment in `packages/ui/src`. It shows under the title, in
-search and in `llms.txt`.
+search and in `llms.txt`. Quote a description that holds a colon and a
+space; unquoted, it breaks the YAML and every page with it.
 
 ## A component page
 
@@ -92,6 +93,19 @@ export function Controlled() {
   <Controlled />
 </Example>
 ```
+
+Follow an example with its code. In the page's Markdown for agents, an
+example with code after it is left out, since the code shows it; an example
+of components the page defines is written as their source; any other example
+is written as its JSX.
+
+The site is prerendered, so an example renders the same at build time and in
+the reader's browser or it fails to hydrate. Write dates as fixed ISO
+strings, never today's date, and pass `locale="en-US"` to a component that
+formats dates, numbers or sizes in the reader's language.
+
+Leave MDX comments (`{/* … */}`) out: Oxfmt rewrites them into text that
+does not compile.
 
 Read the component's source before writing about it. Every prop and value in
 an example or code block exists, and every claim about behavior is one the

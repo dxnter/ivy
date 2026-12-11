@@ -1,6 +1,8 @@
 import { fumadocsMdx } from "fumadocs-mdx/vite";
 
+import { remarkExamples } from "./remark-examples.ts";
 import { remarkProps } from "./remark-props.ts";
+import { remarkUnwrap } from "./remark-unwrap.ts";
 
 /**
  * Fumadocs' MDX compiler with the site's own plugins, for Vite and for the
@@ -9,6 +11,13 @@ import { remarkProps } from "./remark-props.ts";
 export const mdx = () =>
   fumadocsMdx({
     globalOptions: {
-      mdxOptions: { remarkPlugins: (defaults) => [...defaults, remarkProps] },
+      mdxOptions: {
+        remarkPlugins: (defaults) => [
+          ...defaults,
+          remarkProps,
+          remarkUnwrap,
+          remarkExamples,
+        ],
+      },
     },
   });

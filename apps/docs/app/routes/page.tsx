@@ -19,11 +19,35 @@ import type { Route } from "./+types/page.ts";
 
 const repository = "https://github.com/dxnter/ivy/blob/main";
 
-/** The package a page documents, and where its source lives, from its folder. */
+// Pages whose source file is not named for the page.
+const sourceFiles = new Map([
+  ["components/month-picker", "packages/ui/src/month-calendar.tsx"],
+  ["components/radio-group", "packages/ui/src/radio.tsx"],
+  ["charts/formatting", "packages/charts/src/format.ts"],
+  ["config/typescript", "packages/config/tsconfig.json"],
+  [
+    "config/require-suppression-reason",
+    "packages/config/src/plugins/dxnter/rules/require-suppression-reason.ts",
+  ],
+]);
+
+/** The package a page documents, and the file its subject is defined in. */
 function packageOf(slugs: ReadonlyArray<string>) {
   const [folder, name] = slugs;
+  const file =
+    name === undefined ? null : (sourceFiles.get(`${folder}/${name}`) ?? null);
   if (folder === "components" && name !== undefined) {
-    return { name: "@dxnter/ui", source: `packages/ui/src/${name}.tsx` };
+    return {
+      name: "@dxnter/ui",
+      source: file ?? `packages/ui/src/${name}.tsx`,
+    };
+  }
+  if (folder === "charts") {
+    return {
+      name: "@dxnter/charts",
+      source:
+        name === undefined ? null : (file ?? `packages/charts/src/${name}.tsx`),
+    };
   }
   if (folder === "config") {
     return {
@@ -31,7 +55,7 @@ function packageOf(slugs: ReadonlyArray<string>) {
       source:
         name === undefined
           ? null
-          : `packages/config/src/plugins/ivy/rules/${name}.ts`,
+          : (file ?? `packages/config/src/plugins/ivy/rules/${name}.ts`),
     };
   }
   return null;
