@@ -6,7 +6,8 @@
     "dev": "react-router dev --port 5191",
     "build": "react-router build",
     "typegen": "react-router typegen",
-    "typecheck": "react-router typegen && tsc --noEmit"
+    "typecheck": "react-router typegen && tsc --noEmit",
+    "sweep": "node scripts/sweep.ts"
   },
   "dependencies": {
     "@dxnter/charts": "workspace:*",
