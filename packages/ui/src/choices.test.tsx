@@ -6,8 +6,10 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
-import { type ComponentProps, useRef, useState } from "react";
+import { useRef, useState } from "react";
+import type { ComponentProps } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+
 import { Checkbox } from "./checkbox.tsx";
 import {
   Chip,
@@ -139,7 +141,7 @@ describe("ChipGroup", () => {
     screen.getByRole("button", { name }).getAttribute("aria-pressed");
 
   it("presses one chip at a time and lets it go again", () => {
-    const onValueChange = vi.fn();
+    const onValueChange = vi.fn<(value: string | null) => void>();
     render(
       <ChipGroup label="Genre" onValueChange={onValueChange}>
         {genres}
@@ -170,7 +172,7 @@ describe("ChipGroup", () => {
   });
 
   it("presses several chips in multiple mode", () => {
-    const onValueChange = vi.fn();
+    const onValueChange = vi.fn<(value: Array<string>) => void>();
     render(
       <ChipGroup
         label="Genre"
@@ -227,7 +229,7 @@ describe("SegmentedControl", () => {
   });
 
   it("chooses on click and with the arrow keys", async () => {
-    const onValueChange = vi.fn();
+    const onValueChange = vi.fn<(value: string) => void>();
     render(<Periods onValueChange={onValueChange} />);
     fireEvent.click(screen.getByRole("radio", { name: "Last year" }));
     expect(onValueChange).toHaveBeenLastCalledWith("last");
@@ -242,7 +244,7 @@ describe("SegmentedControl", () => {
   });
 
   it("skips and refuses a disabled option", () => {
-    const onValueChange = vi.fn();
+    const onValueChange = vi.fn<(value: string) => void>();
     render(<Periods onValueChange={onValueChange} />);
     const all = screen.getByRole("radio", { name: "All time" });
     expect(all.getAttribute("aria-disabled")).toBe("true");
@@ -289,7 +291,7 @@ describe("SegmentedControl", () => {
 // Fixtures for the chip tests: a list of recent searches that removes
 // them, a sort filter on a menu chip, and a router's link.
 
-function Searches({ initial }: { initial: string[] }) {
+function Searches({ initial }: { initial: Array<string> }) {
   const [searches, setSearches] = useState(initial);
   const field = useRef<HTMLInputElement>(null);
   return (
@@ -347,8 +349,16 @@ function Sort({ initial = "popular" }: { initial?: string }) {
   );
 }
 
-function RouterLink({ to, ...props }: ComponentProps<"a"> & { to: string }) {
-  return <a data-router="element" {...props} href={to} />;
+function RouterLink({
+  to,
+  children,
+  ...props
+}: ComponentProps<"a"> & { to: string }) {
+  return (
+    <a data-router="element" {...props} href={to}>
+      {children}
+    </a>
+  );
 }
 
 describe("ChipGroup, scrolling", () => {
@@ -438,7 +448,7 @@ describe("ChipGroup, scrolling", () => {
     const scrollBy = vi
       .spyOn(Element.prototype, "scrollBy")
       .mockImplementation(() => {});
-    const swapped = (list: string[]) => (
+    const swapped = (list: Array<string>) => (
       <ChipGroup label="Topic" overflow="scroll" value="Ceramics">
         {list.map((topic) => (
           <Chip key={topic} value={topic}>
@@ -650,8 +660,10 @@ describe("LinkChip", () => {
   });
 
   it("renders a router's link from AppShell's renderLink function", () => {
-    const renderLink = (props: ComponentProps<"a">) => (
-      <a data-router="function" {...props} />
+    const renderLink = ({ children, ...props }: ComponentProps<"a">) => (
+      <a data-router="function" {...props}>
+        {children}
+      </a>
     );
     render(
       <LinkChip href="/botany" render={renderLink}>

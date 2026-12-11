@@ -2,33 +2,27 @@
 
 import { Input as BaseInput } from "@base-ui/react";
 import * as stylex from "@stylexjs/stylex";
-import {
-  type ChangeEvent,
-  cloneElement,
-  type MouseEvent,
-  type ReactElement,
-  type ReactNode,
-  type Ref,
-  useEffect,
-  useRef,
+import { cloneElement, useEffect, useRef } from "react";
+import type {
+  ChangeEvent,
+  MouseEvent,
+  ReactElement,
+  ReactNode,
+  Ref,
 } from "react";
-import {
-  type ControlSize,
-  control,
-  controlButton,
-  controlSize,
-} from "./control.ts";
+
+import { control, controlButton, controlSize } from "./control.ts";
+import type { ControlSize } from "./control.ts";
 import {
   checkFiles,
-  type FileDialogOptions,
-  type FileRejection,
-  type FileRules,
   formatFileSize,
   setInputFiles,
   useFileDialog,
 } from "./files.ts";
-import { type IconSlot, renderIcon } from "./icon.tsx";
+import type { FileDialogOptions, FileRejection, FileRules } from "./files.ts";
 import { iconX } from "./icon-set.ts";
+import { renderIcon } from "./icon.tsx";
+import type { IconSlot } from "./icon.tsx";
 import { media } from "./media.stylex.ts";
 import { color, radius, size as sizes, text } from "./tokens.stylex.ts";
 import { useControlled } from "./use-controlled.ts";
@@ -50,13 +44,12 @@ function rulesOf(props: RuleProps): FileRules {
 }
 
 export interface FileTriggerProps
-  extends RuleProps,
-    Omit<FileDialogOptions, "onSelect" | "accept"> {
+  extends RuleProps, Omit<FileDialogOptions, "onSelect" | "accept"> {
   /**
    * The files chosen that meet the rules, and the ones that did not with
    * a sentence each saying why. Not called when the dialog is canceled.
    */
-  onSelect: (accepted: File[], rejected: FileRejection[]) => void;
+  onSelect: (accepted: Array<File>, rejected: Array<FileRejection>) => void;
   /** The control that opens the dialog, such as a Button. */
   children: ReactElement<{
     onClick?: ((event: MouseEvent<HTMLElement>) => void) | undefined;
@@ -101,7 +94,9 @@ export function FileTrigger({
       {cloneElement(children, {
         onClick: (event: MouseEvent<HTMLElement>) => {
           own?.(event);
-          if (!event.defaultPrevented) open();
+          if (!event.defaultPrevented) {
+            open();
+          }
         },
       })}
       {input}
@@ -111,16 +106,16 @@ export function FileTrigger({
 
 export interface FileInputProps extends RuleProps {
   /** The files chosen, to control them. */
-  value?: readonly File[];
+  value?: ReadonlyArray<File>;
   /** The files chosen at first. */
-  defaultValue?: readonly File[];
+  defaultValue?: ReadonlyArray<File>;
   /** Called with the files that meet the rules, or none once cleared. */
-  onValueChange?: (files: File[]) => void;
+  onValueChange?: (files: Array<File>) => void;
   /**
    * Called with the files turned away, each with a sentence saying why.
    * Show the first in the Field's `error`.
    */
-  onReject?: (rejected: FileRejection[]) => void;
+  onReject?: (rejected: Array<FileRejection>) => void;
   /** Lets the person choose more than one file. A new choice replaces the old. */
   multiple?: boolean;
   /** Chooses a folder and takes every file in it. */
@@ -202,7 +197,7 @@ export function FileInput({
     validate,
     messages,
   });
-  const [files, setFiles] = useControlled<readonly File[]>(
+  const [files, setFiles] = useControlled<ReadonlyArray<File>>(
     value,
     defaultValue ?? [],
   );
@@ -226,8 +221,12 @@ export function FileInput({
     const { accepted, rejected } = checkFiles(picked, rules);
     // A file that breaks the rules leaves the input before the form, or
     // its validation, sees it.
-    if (rejected.length > 0) setInputFiles(event.currentTarget, accepted);
-    if (rejected.length > 0) onReject?.(rejected);
+    if (rejected.length > 0) {
+      setInputFiles(event.currentTarget, accepted);
+    }
+    if (rejected.length > 0) {
+      onReject?.(rejected);
+    }
     if (accepted.length > 0 || rejected.length === 0) {
       setFiles(accepted);
       onValueChange?.(accepted);
@@ -237,7 +236,9 @@ export function FileInput({
 
   const clear = () => {
     const node = input.current;
-    if (node === null) return;
+    if (node === null) {
+      return;
+    }
     node.value = "";
     // Through the input's own change, so the Field validates the empty
     // input as it would one the person emptied.
@@ -353,8 +354,11 @@ export function FileInput({
 }
 
 function assignRef<T>(target: Ref<T> | undefined, node: T | null) {
-  if (typeof target === "function") target(node);
-  else if (target != null) target.current = node;
+  if (typeof target === "function") {
+    target(node);
+  } else if (target != null) {
+    target.current = node;
+  }
 }
 
 const s = stylex.create({

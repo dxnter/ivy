@@ -1,13 +1,8 @@
 import * as stylex from "@stylexjs/stylex";
 import type { ComponentProps, ReactNode } from "react";
+
 import { controlButton } from "./control.ts";
 import { focus } from "./focus.ts";
-import {
-  Icon,
-  type IconDefinition,
-  type IconSlot,
-  renderIcon,
-} from "./icon.tsx";
 import {
   iconCircleAlert,
   iconCircleCheck,
@@ -15,12 +10,17 @@ import {
   iconTriangleAlert,
   iconX,
 } from "./icon-set.ts";
+import { Icon, renderIcon } from "./icon.tsx";
+import type { IconDefinition, IconSlot } from "./icon.tsx";
 import { media } from "./media.stylex.ts";
 import { radius, text } from "./tokens.stylex.ts";
-import { outline, subtle, type Tone } from "./tone.ts";
+import { outline, subtle } from "./tone.ts";
+import type { Tone } from "./tone.ts";
 
-export interface CalloutProps
-  extends Omit<ComponentProps<"div">, "className" | "style" | "title"> {
+export interface CalloutProps extends Omit<
+  ComponentProps<"div">,
+  "className" | "style" | "title"
+> {
   /** What the message means. Statuses are also announced by name. */
   tone?: Tone;
   /** `subtle` fills the box with the tone; `outline` only draws its edge. */

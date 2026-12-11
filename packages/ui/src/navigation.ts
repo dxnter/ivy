@@ -61,11 +61,6 @@ export interface StartNavigationOptions {
 }
 
 type Transition = { finished: Promise<void>; skipTransition: () => void };
-type Starter = (
-  options:
-    | (() => Promise<void> | void)
-    | { update: () => Promise<void> | void; types?: string[] },
-) => Transition;
 
 let running: Transition | undefined;
 
@@ -104,38 +99,36 @@ export function startNavigation(
   update: () => void | Promise<void>,
   options: StartNavigationOptions = {},
 ): Promise<void> {
-  const drawn = (options.event as { hasUAVisualTransition?: boolean })
-    ?.hasUAVisualTransition;
+  const event = options.event;
+  const drawn =
+    event !== undefined &&
+    "hasUAVisualTransition" in event &&
+    event.hasUAVisualTransition === true;
   if (options.immediate) {
     running?.skipTransition();
     return Promise.resolve(flushSync(update));
   }
-  if (!canAnimateNavigation() || drawn === true) {
+  if (!canAnimateNavigation() || drawn) {
     return Promise.resolve(update());
   }
   running?.skipTransition();
   const root = document.documentElement;
-  const from = options.carry?.from as HTMLElement | null | undefined;
-  let to: HTMLElement | null | undefined;
-  const name = (element: HTMLElement | null | undefined, named: boolean) => {
-    if (element) element.style.viewTransitionName = named ? carryName : "";
-  };
-  name(from, true);
+  const from = options.carry?.from;
+  let to: Element | null | undefined;
+  nameCarried(from, true);
   const step = async () => {
-    name(from, false);
+    nameCarried(from, false);
     await flushSync(update);
     if (options.carry) {
-      to = (await drawnWithin(options.carry.to)) as HTMLElement | null;
-      name(to, true);
+      to = await drawnWithin(options.carry.to);
+      nameCarried(to, true);
     }
   };
-  const start = (
-    document as unknown as { startViewTransition: Starter }
-  ).startViewTransition.bind(document);
+  const start = document.startViewTransition.bind(document);
   // The direction is also kept on the root, for browsers that take a
   // transition's update but not its types.
   root.dataset.ivyNavigation = direction;
-  const types: string[] = [navigationTypes[direction]];
+  const types: Array<string> = [navigationTypes[direction]];
   if (from) {
     root.dataset.ivyCarry = "";
     types.push(carryType);
@@ -155,15 +148,25 @@ export function startNavigation(
         delete root.dataset.ivyNavigation;
         delete root.dataset.ivyCarry;
       }
-      name(from, false);
-      name(to, false);
+      nameCarried(from, false);
+      nameCarried(to, false);
     });
+}
+
+/** Names an element carried between pages, or clears its name. */
+function nameCarried(element: Element | null | undefined, named: boolean) {
+  if (element instanceof HTMLElement || element instanceof SVGElement) {
+    element.style.viewTransitionName = named ? carryName : "";
+  }
 }
 
 /** Waits up to six frames for `find`, as a portal can draw a frame late. */
 async function drawnWithin<T>(find: () => T): Promise<T> {
-  for (let frame = 0; frame < 6 && !find(); frame++)
-    await new Promise((resolve) => requestAnimationFrame(resolve));
+  for (let frame = 0; frame < 6 && !find(); frame++) {
+    await new Promise((resolve) => {
+      requestAnimationFrame(resolve);
+    });
+  }
   return find();
 }
 
@@ -187,8 +190,11 @@ export function useScrollMemory(key: string): void {
       const reach = (frames: number) => {
         const room =
           document.documentElement.scrollHeight - window.innerHeight >= top;
-        if (room || frames === 0) window.scrollTo({ top });
-        else frame = requestAnimationFrame(() => reach(frames - 1));
+        if (room || frames === 0) {
+          window.scrollTo({ top });
+        } else {
+          frame = requestAnimationFrame(() => reach(frames - 1));
+        }
       };
       reach(30);
     }

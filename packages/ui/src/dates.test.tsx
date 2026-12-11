@@ -7,6 +7,7 @@ import {
   within,
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
 import { Calendar, CalendarFill, RangeCalendar } from "./calendar.tsx";
 import { DatePicker, DateRangePicker } from "./date-picker.tsx";
 import {
@@ -44,10 +45,22 @@ const cellOf = (name: string) => day(name).closest("td") as HTMLElement;
 
 describe("calendar dates", () => {
   it("round-trips ISO dates and rejects days that do not exist", () => {
-    for (const iso of ["2026-12-10", "2024-02-29", "2000-02-29", "1999-12-31"])
+    for (const iso of [
+      "2026-12-10",
+      "2024-02-29",
+      "2000-02-29",
+      "1999-12-31",
+    ]) {
       expect(isoOfDay(parseDay(iso) as number)).toBe(iso);
-    for (const bad of ["2023-02-29", "1900-02-29", "2026-13-01", "2026-04-31"])
+    }
+    for (const bad of [
+      "2023-02-29",
+      "1900-02-29",
+      "2026-13-01",
+      "2026-04-31",
+    ]) {
       expect(parseDay(bad)).toBeNull();
+    }
     expect(parseDay("10/12/2026")).toBeNull();
     expect(parseDay(undefined)).toBeNull();
     expect(parseMonth("2026-12")).toBe(2026 * 12 + 11);
@@ -480,9 +493,9 @@ describe("MonthCalendar", () => {
   });
 
   it("moves through the years by keyboard and lets go with Escape", () => {
-    const outside = vi.fn();
+    const outside = vi.fn<(key: string) => void>();
     render(
-      // biome-ignore lint/a11y/noStaticElementInteractions: listens for an Escape that should not get out
+      // oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- listens for an Escape that should not get out
       <div onKeyDown={(event) => outside(event.key)}>
         <MonthCalendar
           locale={locale}
@@ -533,19 +546,20 @@ describe("MonthCalendar", () => {
   });
 
   it("annotates months in their names, with a meter drawn only", () => {
-    const counts: Record<string, number> = { "2026-03": 23, "2026-04": 0 };
+    const counts = new Map([
+      ["2026-03", 23],
+      ["2026-04", 0],
+    ]);
     render(
       <MonthCalendar
         locale={locale}
         defaultValue="2026-03"
-        describeMonth={(month) =>
-          month in counts
-            ? {
-                label: `${counts[month]} entries`,
-                meter: (counts[month] ?? 0) / 23,
-              }
-            : null
-        }
+        describeMonth={(month) => {
+          const count = counts.get(month);
+          return count === undefined
+            ? null
+            : { label: `${count} entries`, meter: count / 23 };
+        }}
       />,
     );
     const march = day("March 2026, 23 entries");

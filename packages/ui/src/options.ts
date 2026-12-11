@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+
 import type { IconDefinition } from "./icon.tsx";
 
 // The option data that Select, Combobox and Autocomplete share. Values are
@@ -18,48 +19,50 @@ export interface Option<V extends OptionValue = string> {
   icon?: IconDefinition | ReactNode;
   disabled?: boolean;
   /** Other words that should find this option when typed, such as aliases. */
-  keywords?: readonly string[];
+  keywords?: ReadonlyArray<string>;
 }
 
 // A type, not an interface, so Base UI's index-signature Group accepts it.
 export type OptionGroup<V extends OptionValue = string> = {
   /** The heading shown above the group's options. */
   label: string;
-  items: readonly Option<V>[];
+  items: ReadonlyArray<Option<V>>;
 };
 
 /** A flat list of options, or a list of groups. */
 export type Options<V extends OptionValue = string> =
-  | readonly Option<V>[]
-  | readonly OptionGroup<V>[];
+  | ReadonlyArray<Option<V>>
+  | ReadonlyArray<OptionGroup<V>>;
 
 export function isGrouped<V extends OptionValue>(
   options: Options<V>,
-): options is readonly OptionGroup<V>[] {
+): options is ReadonlyArray<OptionGroup<V>> {
   const [first] = options;
   return first !== undefined && "items" in first;
 }
 
 export function flatten<V extends OptionValue>(
   options: Options<V>,
-): readonly Option<V>[] {
+): ReadonlyArray<Option<V>> {
   return isGrouped(options) ? options.flatMap((group) => group.items) : options;
 }
 
 /** The text an option is found by: its label, then its keywords. */
-export function searchText<V extends OptionValue>(option: Option<V>): string[] {
+export function searchText<V extends OptionValue>(
+  option: Option<V>,
+): Array<string> {
   return [option.label, ...(option.keywords ?? [])];
 }
 
 // Case and accents are ignored when matching, as Base UI's filter does, so
 // "cafe" finds "Café". Each folded character keeps its index in the original.
-function fold(text: string): { folded: string; index: number[] } {
+function fold(text: string) {
   let folded = "";
-  const index: number[] = [];
+  const index: Array<number> = [];
   for (let i = 0; i < text.length; i++) {
     const base = (text[i] ?? "")
       .normalize("NFD")
-      .replace(/\p{M}/gu, "")
+      .replaceAll(/\p{M}/gu, "")
       .toLocaleLowerCase();
     for (const char of base) {
       folded += char;
@@ -75,10 +78,14 @@ export function matchRange(
   query: string,
 ): readonly [start: number, end: number] | null {
   const needle = fold(query.trim()).folded;
-  if (needle === "") return null;
+  if (needle === "") {
+    return null;
+  }
   const { folded, index } = fold(text);
   const at = folded.indexOf(needle);
-  if (at === -1) return null;
+  if (at === -1) {
+    return null;
+  }
   const start = index[at] ?? 0;
   const end = (index[at + needle.length - 1] ?? start) + 1;
   return [start, end];

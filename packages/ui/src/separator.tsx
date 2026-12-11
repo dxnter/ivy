@@ -3,6 +3,7 @@
 import { Separator as BaseSeparator } from "@base-ui/react";
 import * as stylex from "@stylexjs/stylex";
 import type { ReactNode } from "react";
+
 import { color, text } from "./tokens.stylex.ts";
 
 // A line between groups of content. Between rows of a list or a table, use

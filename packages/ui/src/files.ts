@@ -2,12 +2,13 @@
 
 import {
   createElement,
-  type ReactElement,
   useCallback,
   useEffect,
+  useEffectEvent,
   useRef,
   useState,
 } from "react";
+import type { ReactElement } from "react";
 
 // What FileTrigger, FileInput and DropZone share: the rules a file must
 // meet, the words for a file that does not, file sizes as people read them,
@@ -35,7 +36,7 @@ export interface FileRules {
    * (`image/*`) or extensions (`.pdf`), as a list or a comma-separated
    * string, as the input's `accept` attribute takes them.
    */
-  accept?: string | readonly string[] | undefined;
+  accept?: string | ReadonlyArray<string> | undefined;
   /** The largest file taken, in bytes. */
   maxSize?: number | undefined;
   /** The smallest file taken, in bytes. An empty file is never taken. */
@@ -56,31 +57,33 @@ export interface FileRules {
 }
 
 /** The accept list as separate entries, lower case. */
-export function acceptList(accept: FileRules["accept"]): string[] {
-  if (accept === undefined) return [];
+export function acceptList(accept: FileRules["accept"]): Array<string> {
+  if (accept === undefined) {
+    return [];
+  }
   const entries = typeof accept === "string" ? accept.split(",") : accept;
   return entries.map((entry) => entry.trim().toLowerCase()).filter(Boolean);
 }
 
 // Extensions for the types a drag or an old browser may leave blank.
-const extensionTypes: Readonly<Record<string, string>> = {
-  ".avif": "image/avif",
-  ".csv": "text/csv",
-  ".gif": "image/gif",
-  ".heic": "image/heic",
-  ".jpeg": "image/jpeg",
-  ".jpg": "image/jpeg",
-  ".json": "application/json",
-  ".md": "text/markdown",
-  ".mov": "video/quicktime",
-  ".mp4": "video/mp4",
-  ".pdf": "application/pdf",
-  ".png": "image/png",
-  ".svg": "image/svg+xml",
-  ".txt": "text/plain",
-  ".webp": "image/webp",
-  ".zip": "application/zip",
-};
+const extensionTypes: ReadonlyMap<string, string> = new Map([
+  [".avif", "image/avif"],
+  [".csv", "text/csv"],
+  [".gif", "image/gif"],
+  [".heic", "image/heic"],
+  [".jpeg", "image/jpeg"],
+  [".jpg", "image/jpeg"],
+  [".json", "application/json"],
+  [".md", "text/markdown"],
+  [".mov", "video/quicktime"],
+  [".mp4", "video/mp4"],
+  [".pdf", "application/pdf"],
+  [".png", "image/png"],
+  [".svg", "image/svg+xml"],
+  [".txt", "text/plain"],
+  [".webp", "image/webp"],
+  [".zip", "application/zip"],
+]);
 
 function extensionOf(name: string): string {
   const dot = name.lastIndexOf(".");
@@ -91,7 +94,7 @@ function extensionOf(name: string): string {
 export function fileType(file: { name: string; type: string }): string {
   return file.type !== ""
     ? file.type.toLowerCase()
-    : (extensionTypes[extensionOf(file.name)] ?? "");
+    : (extensionTypes.get(extensionOf(file.name)) ?? "");
 }
 
 /** Whether `accept` takes a file of this name and type. */
@@ -100,12 +103,18 @@ export function acceptsFile(
   accept: FileRules["accept"],
 ): boolean {
   const entries = acceptList(accept);
-  if (entries.length === 0) return true;
+  if (entries.length === 0) {
+    return true;
+  }
   const type = fileType(file);
   const extension = extensionOf(file.name);
   return entries.some((entry) => {
-    if (entry.startsWith(".")) return extension === entry;
-    if (entry.endsWith("/*")) return type.startsWith(entry.slice(0, -1));
+    if (entry.startsWith(".")) {
+      return extension === entry;
+    }
+    if (entry.endsWith("/*")) {
+      return type.startsWith(entry.slice(0, -1));
+    }
     return type === entry;
   });
 }
@@ -116,8 +125,12 @@ export function acceptsType(
   accept: FileRules["accept"],
 ): boolean | null {
   const entries = acceptList(accept);
-  if (entries.length === 0) return true;
-  if (type === "") return null;
+  if (entries.length === 0) {
+    return true;
+  }
+  if (type === "") {
+    return null;
+  }
   const lower = type.toLowerCase();
   const byType = entries.filter((entry) => !entry.startsWith("."));
   if (
@@ -132,44 +145,50 @@ export function acceptsType(
   // An extension-only list cannot be judged from a type alone, unless the
   // type names an extension it lists.
   const extensions = entries.filter((entry) => entry.startsWith("."));
-  if (extensions.some((ext) => extensionTypes[ext] === lower)) return true;
+  if (extensions.some((ext) => extensionTypes.get(ext) === lower)) {
+    return true;
+  }
   return extensions.length > 0 && byType.length === 0 ? null : false;
 }
 
-const typeNames: Readonly<Record<string, string>> = {
-  "image/*": "images",
-  "video/*": "videos",
-  "audio/*": "audio",
-  "text/*": "text files",
-  "application/pdf": "PDF",
-  "image/jpeg": "JPG",
-  "image/png": "PNG",
-  "image/svg+xml": "SVG",
-  "text/csv": "CSV",
-  "text/plain": "TXT",
-  "application/json": "JSON",
-  "application/zip": "ZIP",
-};
+const typeNames: ReadonlyMap<string, string> = new Map([
+  ["image/*", "images"],
+  ["video/*", "videos"],
+  ["audio/*", "audio"],
+  ["text/*", "text files"],
+  ["application/pdf", "PDF"],
+  ["image/jpeg", "JPG"],
+  ["image/png", "PNG"],
+  ["image/svg+xml", "SVG"],
+  ["text/csv", "CSV"],
+  ["text/plain", "TXT"],
+  ["application/json", "JSON"],
+  ["application/zip", "ZIP"],
+]);
 
 /** "a, b or c". */
-export function joinOr(words: readonly string[]): string {
-  if (words.length <= 1) return words[0] ?? "";
-  return `${words.slice(0, -1).join(", ")} or ${words[words.length - 1]}`;
+export function joinOr(words: ReadonlyArray<string>): string {
+  if (words.length <= 1) {
+    return words[0] ?? "";
+  }
+  return `${words.slice(0, -1).join(", ")} or ${words.at(-1)}`;
 }
 
 /**
  * The kinds a list accepts, as short names: `["PDF", "PNG"]`, or
  * `["images"]` for a wildcard. Empty when anything is accepted.
  */
-export function acceptNames(accept: FileRules["accept"]): string[] {
-  const names: string[] = [];
+export function acceptNames(accept: FileRules["accept"]): Array<string> {
+  const names: Array<string> = [];
   for (const entry of acceptList(accept)) {
     const name =
-      typeNames[entry] ??
+      typeNames.get(entry) ??
       (entry.startsWith(".")
         ? entry.slice(1).toUpperCase()
         : (entry.split("/")[1]?.toUpperCase() ?? entry));
-    if (!names.includes(name)) names.push(name);
+    if (!names.includes(name)) {
+      names.push(name);
+    }
   }
   return names;
 }
@@ -179,14 +198,16 @@ export function acceptNames(accept: FileRules["accept"]): string[] {
  * JPG", "an image". Empty when anything is accepted.
  */
 export function describeAccept(accept: FileRules["accept"]): string {
-  const singular: Readonly<Record<string, string>> = {
-    images: "image",
-    videos: "video",
-    audio: "audio file",
-    "text files": "text file",
-  };
-  const names = acceptNames(accept).map((name) => singular[name] ?? name);
-  if (names.length === 0) return "";
+  const singular: ReadonlyMap<string, string> = new Map([
+    ["images", "image"],
+    ["videos", "video"],
+    ["audio", "audio file"],
+    ["text files", "text file"],
+  ]);
+  const names = acceptNames(accept).map((name) => singular.get(name) ?? name);
+  if (names.length === 0) {
+    return "";
+  }
   const listed = joinOr(names);
   // "an MP4", "an image", "a PNG": by the sound of the first letter.
   return `${/^([AEFHILMNORSX][A-Z0-9]|[aeiou])/.test(listed) ? "an" : "a"} ${listed}`;
@@ -198,7 +219,7 @@ export function describeAccept(accept: FileRules["accept"]): string {
  */
 export function describeRules(rules: FileRules, locale?: string): string {
   const names = acceptNames(rules.accept);
-  const parts: string[] = [];
+  const parts: Array<string> = [];
   if (names.length > 0) {
     const kinds = joinOr(names);
     parts.push(kinds.charAt(0).toUpperCase() + kinds.slice(1));
@@ -258,18 +279,24 @@ function reject(
   return { file, code, message: message ?? word(file, rules) };
 }
 
+/** What `checkFiles` makes of a set of files. */
+export interface FileCheck {
+  accepted: Array<File>;
+  rejected: Array<FileRejection>;
+}
+
 /**
  * Sorts files into the ones the rules take and the ones they turn away,
  * each with a sentence saying why. `held` is how many files are already
  * held, counted against `maxFiles`.
  */
 export function checkFiles(
-  files: readonly File[],
+  files: ReadonlyArray<File>,
   rules: FileRules,
   held = 0,
-): { accepted: File[]; rejected: FileRejection[] } {
-  const accepted: File[] = [];
-  const rejected: FileRejection[] = [];
+): FileCheck {
+  const accepted: Array<File> = [];
+  const rejected: Array<FileRejection> = [];
   for (const file of files) {
     if (!acceptsFile(file, rules.accept)) {
       rejected.push(reject(file, "file-invalid-type", rules));
@@ -299,9 +326,11 @@ export function checkFiles(
 /** Sets an input's files to exactly these, where the browser allows it. */
 export function setInputFiles(
   input: HTMLInputElement | null,
-  files: readonly File[],
+  files: ReadonlyArray<File>,
 ): void {
-  if (input === null || typeof DataTransfer === "undefined") return;
+  if (input === null || typeof DataTransfer === "undefined") {
+    return;
+  }
   const current = Array.from(input.files ?? []);
   if (
     current.length === files.length &&
@@ -311,7 +340,9 @@ export function setInputFiles(
   }
   try {
     const transfer = new DataTransfer();
-    for (const file of files) transfer.items.add(file);
+    for (const file of files) {
+      transfer.items.add(file);
+    }
     input.files = transfer.files;
   } catch {
     // An old browser without a writable FileList keeps what it has.
@@ -332,9 +363,15 @@ export interface FileDialogOptions {
   capture?: "user" | "environment" | undefined;
   disabled?: boolean | undefined;
   /** The files chosen. Not called when the dialog is canceled. */
-  onSelect: (files: File[]) => void;
+  onSelect: (files: Array<File>) => void;
   /** The dialog closed without a choice. */
   onCancel?: (() => void) | undefined;
+}
+
+/** The dialog from `useFileDialog`: a press calls `open`; render `input` once. */
+export interface FileDialog {
+  open: () => void;
+  input: ReactElement;
 }
 
 /**
@@ -350,27 +387,31 @@ export function useFileDialog({
   disabled = false,
   onSelect,
   onCancel,
-}: FileDialogOptions): { open: () => void; input: ReactElement } {
+}: FileDialogOptions): FileDialog {
   const ref = useRef<HTMLInputElement | null>(null);
-  const handlers = useRef({ onSelect, onCancel });
-  handlers.current = { onSelect, onCancel };
+  const cancel = useEffectEvent(() => onCancel?.());
 
   useEffect(() => {
     const input = ref.current;
-    if (input === null) return;
-    const cancel = () => handlers.current.onCancel?.();
-    input.addEventListener("cancel", cancel);
-    return () => input.removeEventListener("cancel", cancel);
+    if (input === null) {
+      return;
+    }
+    const onInputCancel = () => cancel();
+    input.addEventListener("cancel", onInputCancel);
+    return () => input.removeEventListener("cancel", onInputCancel);
   }, []);
 
   const open = useCallback(() => {
     const input = ref.current;
-    if (input === null || disabled) return;
+    if (input === null || disabled) {
+      return;
+    }
     input.value = "";
     input.click();
   }, [disabled]);
 
   const list = acceptList(accept);
+  // oxlint-disable-next-line react/refs -- hands the ref to the input, as a JSX ref prop does; nothing reads it during render
   const input = createElement("input", {
     ref,
     type: "file",
@@ -384,7 +425,9 @@ export function useFileDialog({
     ...(directory ? { webkitdirectory: "", directory: "" } : {}),
     onChange: (event: { currentTarget: HTMLInputElement }) => {
       const files = Array.from(event.currentTarget.files ?? []);
-      if (files.length > 0) handlers.current.onSelect(files);
+      if (files.length > 0) {
+        onSelect(files);
+      }
     },
   });
   return { open, input };
@@ -398,12 +441,12 @@ export function useObjectUrl(file: Blob | null | undefined): string | null {
   const [url, setUrl] = useState<string | null>(null);
   useEffect(() => {
     if (file == null || typeof URL.createObjectURL !== "function") {
-      setUrl(null);
       return;
     }
     const next = URL.createObjectURL(file);
+    // oxlint-disable-next-line react/set-state-in-effect -- the URL is a browser resource made and released with the file
     setUrl(next);
     return () => URL.revokeObjectURL(next);
   }, [file]);
-  return url;
+  return file == null ? null : url;
 }

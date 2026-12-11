@@ -3,32 +3,33 @@
 import { NumberField as BaseNumberField } from "@base-ui/react";
 import * as stylex from "@stylexjs/stylex";
 import type { ComponentProps, KeyboardEvent, Ref } from "react";
-import { type ControlSize, control, controlSize } from "./control.ts";
-import { Icon } from "./icon.tsx";
+
+import { control, controlSize } from "./control.ts";
+import type { ControlSize } from "./control.ts";
 import { iconMinus, iconPlus } from "./icon-set.ts";
+import { Icon } from "./icon.tsx";
 import { media } from "./media.stylex.ts";
 import { color, radius, size as sizes } from "./tokens.stylex.ts";
 import { useControlled } from "./use-controlled.ts";
 
 type RootProps = ComponentProps<typeof BaseNumberField.Root>;
 
-export interface NumberFieldProps
-  extends Pick<
-    RootProps,
-    | "min"
-    | "max"
-    | "smallStep"
-    | "largeStep"
-    | "snapOnStep"
-    | "locale"
-    | "disabled"
-    | "readOnly"
-    | "required"
-    | "name"
-    | "id"
-    | "form"
-    | "allowWheelScrub"
-  > {
+export interface NumberFieldProps extends Pick<
+  RootProps,
+  | "min"
+  | "max"
+  | "smallStep"
+  | "largeStep"
+  | "snapOnStep"
+  | "locale"
+  | "disabled"
+  | "readOnly"
+  | "required"
+  | "name"
+  | "id"
+  | "form"
+  | "allowWheelScrub"
+> {
   /** The number, or null when the field is empty. */
   value?: number | null;
   defaultValue?: number | null;
@@ -110,13 +111,19 @@ export function NumberField({
   // Base UI steps with Shift and the arrows; Page Up and Page Down take the
   // same large step, as a slider's do.
   const pageStep = (event: KeyboardEvent<HTMLInputElement>) => {
-    if (event.key !== "PageUp" && event.key !== "PageDown") return;
-    if (disabled || readOnly) return;
+    if (event.key !== "PageUp" && event.key !== "PageDown") {
+      return;
+    }
+    if (disabled || readOnly) {
+      return;
+    }
     event.preventDefault();
     const from = value ?? min ?? 0;
     const moved = from + (event.key === "PageUp" ? largeStep : -largeStep);
     const next = Math.min(max ?? moved, Math.max(min ?? moved, moved));
-    if (next === value) return;
+    if (next === value) {
+      return;
+    }
     change(next);
     onValueCommitted?.(next);
   };

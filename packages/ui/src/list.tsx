@@ -1,14 +1,19 @@
 "use client";
 
 import * as stylex from "@stylexjs/stylex";
-import { type ComponentProps, type ReactNode, useState } from "react";
-import { Icon, type IconDefinition, IconTile } from "./icon.tsx";
+import { useState } from "react";
+import type { ComponentProps, ReactNode } from "react";
+
 import { iconChevronRight } from "./icon-set.ts";
+import { Icon, IconTile } from "./icon.tsx";
+import type { IconDefinition } from "./icon.tsx";
 import { media } from "./media.stylex.ts";
 import { color, text } from "./tokens.stylex.ts";
 
-export interface ListProps
-  extends Omit<ComponentProps<"ul">, "className" | "style"> {
+export interface ListProps extends Omit<
+  ComponentProps<"ul">,
+  "className" | "style"
+> {
   xstyle?: stylex.StyleXStyles;
   /** `ListRow`s. */
   children: ReactNode;

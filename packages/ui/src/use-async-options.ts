@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
+
 import type { Options, OptionValue } from "./options.ts";
 
 export interface AsyncOptionsSettings<V extends OptionValue> {
@@ -50,13 +51,16 @@ export function useAsyncOptions<V extends OptionValue = string>(
   const [error, setError] = useState<unknown>(null);
   // The latest loader and fallback, without restarting a search when the
   // caller passes new function or array identities on each render.
-  const latest = useRef({ load, initialItems });
-  latest.current = { load, initialItems };
+  const loadLatest = useEffectEvent((trimmed: string, signal: AbortSignal) =>
+    load(trimmed, signal),
+  );
+  const latestInitialItems = useEffectEvent(() => initialItems);
 
   useEffect(() => {
     const trimmed = query.trim();
     if (trimmed.length < minLength) {
-      setItems(latest.current.initialItems);
+      // oxlint-disable-next-line react/set-state-in-effect -- a query too short to search puts the list back to its fallback, ending any search
+      setItems(latestInitialItems());
       setLoading(false);
       setError(null);
       return;
@@ -64,16 +68,20 @@ export function useAsyncOptions<V extends OptionValue = string>(
     const controller = new AbortController();
     setLoading(true);
     const timer = setTimeout(() => {
-      latest.current.load(trimmed, controller.signal).then(
+      loadLatest(trimmed, controller.signal).then(
         (results) => {
-          if (controller.signal.aborted) return;
+          if (controller.signal.aborted) {
+            return;
+          }
           setItems(results);
           setError(null);
           setLoading(false);
         },
-        (thrown: unknown) => {
-          if (controller.signal.aborted) return;
-          setError(thrown);
+        (error_: unknown) => {
+          if (controller.signal.aborted) {
+            return;
+          }
+          setError(error_);
           setLoading(false);
         },
       );

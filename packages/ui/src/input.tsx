@@ -3,7 +3,9 @@
 import { Input as BaseInput } from "@base-ui/react";
 import * as stylex from "@stylexjs/stylex";
 import type { ComponentProps, PointerEvent, ReactNode } from "react";
-import { type ControlSize, control, controlSize } from "./control.ts";
+
+import { control, controlSize } from "./control.ts";
+import type { ControlSize } from "./control.ts";
 import { focus } from "./focus.ts";
 import { color } from "./tokens.stylex.ts";
 
@@ -15,11 +17,10 @@ export interface InputSlotState {
 
 type Slot = ReactNode | ((state: InputSlotState) => ReactNode);
 
-export interface InputProps
-  extends Omit<
-    ComponentProps<typeof BaseInput>,
-    "className" | "style" | "render" | "size"
-  > {
+export interface InputProps extends Omit<
+  ComponentProps<typeof BaseInput>,
+  "className" | "style" | "render" | "size"
+> {
   /** Matches Button's sizes, so controls in a row line up. */
   size?: ControlSize;
   /**
@@ -119,10 +120,17 @@ export function Input({
 // A press on the box outside the text and its buttons moves focus to the
 // text, as it would in a plain input.
 function focusFromSlot(event: PointerEvent<HTMLDivElement>) {
-  const target = event.target as Element;
-  if (target.closest("input, button, a, [tabindex]")) return;
+  const target = event.target;
+  if (
+    !(target instanceof Element) ||
+    target.closest("input, button, a, [tabindex]")
+  ) {
+    return;
+  }
   const input = event.currentTarget.querySelector("input");
-  if (!input) return;
+  if (!input) {
+    return;
+  }
   event.preventDefault();
   input.focus();
 }

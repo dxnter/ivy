@@ -3,17 +3,17 @@
 import { Checkbox as BaseCheckbox, Field as BaseField } from "@base-ui/react";
 import * as stylex from "@stylexjs/stylex";
 import type { ComponentProps, ReactNode } from "react";
+
 import { choice } from "./choice.ts";
 import { focus } from "./focus.ts";
-import { Icon } from "./icon.tsx";
 import { iconCheck, iconMinus } from "./icon-set.ts";
+import { Icon } from "./icon.tsx";
 import { color } from "./tokens.stylex.ts";
 
-export interface CheckboxProps
-  extends Omit<
-    ComponentProps<typeof BaseCheckbox.Root>,
-    "className" | "style" | "render" | "nativeButton" | "children"
-  > {
+export interface CheckboxProps extends Omit<
+  ComponentProps<typeof BaseCheckbox.Root>,
+  "className" | "style" | "render" | "nativeButton" | "children"
+> {
   label: ReactNode;
   description?: ReactNode;
   xstyle?: stylex.StyleXStyles;
@@ -59,24 +59,25 @@ type BoxProps = Omit<
   "className" | "style" | "render" | "nativeButton" | "children"
 >;
 
+const boxStyle = (state: BaseCheckbox.Root.State) =>
+  stylex.props(
+    s.box,
+    (state.checked || state.indeterminate) && s.on,
+    state.disabled && s.disabled,
+    state.disabled && (state.checked || state.indeterminate) && s.disabledOn,
+    focus.ring,
+  );
+
 /**
  * The box alone, with no label or field around it, for places that label it
  * another way: a table row's selection, named with `aria-label`.
  */
 export function CheckboxBox(props: BoxProps) {
-  const box = (state: BaseCheckbox.Root.State) =>
-    stylex.props(
-      s.box,
-      (state.checked || state.indeterminate) && s.on,
-      state.disabled && s.disabled,
-      state.disabled && (state.checked || state.indeterminate) && s.disabledOn,
-      focus.ring,
-    );
   return (
     <BaseCheckbox.Root
       {...props}
-      className={(state) => box(state).className}
-      style={(state) => box(state).style}
+      className={(state) => boxStyle(state).className}
+      style={(state) => boxStyle(state).style}
     >
       <BaseCheckbox.Indicator
         render={(indicatorProps, state) => (

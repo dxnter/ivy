@@ -4,11 +4,10 @@ import { Form as BaseForm } from "@base-ui/react";
 import * as stylex from "@stylexjs/stylex";
 import type { ComponentProps } from "react";
 
-export interface FormProps
-  extends Omit<
-    ComponentProps<typeof BaseForm>,
-    "className" | "style" | "render"
-  > {
+export interface FormProps extends Omit<
+  ComponentProps<typeof BaseForm>,
+  "className" | "style" | "render"
+> {
   xstyle?: stylex.StyleXStyles;
 }
 

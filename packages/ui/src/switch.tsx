@@ -3,20 +3,35 @@
 import { Field as BaseField, Switch as BaseSwitch } from "@base-ui/react";
 import * as stylex from "@stylexjs/stylex";
 import type { ComponentProps, ReactNode } from "react";
+
 import { choice } from "./choice.ts";
 import { focus } from "./focus.ts";
 import { media } from "./media.stylex.ts";
 import { color } from "./tokens.stylex.ts";
 
-export interface SwitchProps
-  extends Omit<
-    ComponentProps<typeof BaseSwitch.Root>,
-    "className" | "style" | "render" | "nativeButton" | "children"
-  > {
+export interface SwitchProps extends Omit<
+  ComponentProps<typeof BaseSwitch.Root>,
+  "className" | "style" | "render" | "nativeButton" | "children"
+> {
   label: ReactNode;
   description?: ReactNode;
   xstyle?: stylex.StyleXStyles;
 }
+
+const trackStyle = (state: BaseSwitch.Root.State) =>
+  stylex.props(
+    s.track,
+    state.checked && s.trackOn,
+    state.disabled && s.trackDisabled,
+    focus.ring,
+  );
+
+const thumbStyle = (state: BaseSwitch.Root.State) =>
+  stylex.props(
+    s.thumb,
+    state.checked && s.thumbOn,
+    state.disabled && s.thumbDisabled,
+  );
 
 /**
  * An on/off setting that takes effect immediately. For a choice that is only
@@ -30,19 +45,6 @@ export function Switch({
   xstyle,
   ...props
 }: SwitchProps) {
-  const track = (state: BaseSwitch.Root.State) =>
-    stylex.props(
-      s.track,
-      state.checked && s.trackOn,
-      state.disabled && s.trackDisabled,
-      focus.ring,
-    );
-  const thumb = (state: BaseSwitch.Root.State) =>
-    stylex.props(
-      s.thumb,
-      state.checked && s.thumbOn,
-      state.disabled && s.thumbDisabled,
-    );
   return (
     <BaseField.Root
       {...(name === undefined ? {} : { name })}
@@ -54,12 +56,12 @@ export function Switch({
       >
         <BaseSwitch.Root
           {...props}
-          className={(state) => track(state).className}
-          style={(state) => track(state).style}
+          className={(state) => trackStyle(state).className}
+          style={(state) => trackStyle(state).style}
         >
           <BaseSwitch.Thumb
-            className={(state) => thumb(state).className}
-            style={(state) => thumb(state).style}
+            className={(state) => thumbStyle(state).className}
+            style={(state) => thumbStyle(state).style}
           />
         </BaseSwitch.Root>
         {label}

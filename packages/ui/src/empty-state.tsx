@@ -1,19 +1,17 @@
 import * as stylex from "@stylexjs/stylex";
 import type { ComponentProps, ReactNode } from "react";
-import {
-  type IconSize,
-  type IconSlot,
-  IconTile,
-  type IconTileSize,
-  renderIcon,
-} from "./icon.tsx";
+
+import { IconTile, renderIcon } from "./icon.tsx";
+import type { IconSize, IconSlot, IconTileSize } from "./icon.tsx";
 import { color, font, text } from "./tokens.stylex.ts";
 import type { Tone } from "./tone.ts";
 
 export type EmptyStateSize = "sm" | "md" | "lg";
 
-export interface EmptyStateProps
-  extends Omit<ComponentProps<"div">, "className" | "style" | "title"> {
+export interface EmptyStateProps extends Omit<
+  ComponentProps<"div">,
+  "className" | "style" | "title"
+> {
   /**
    * An icon on a tile above the title: an icon from the set, or an element
    * such as an app's own mark. Leave it out where space is short.

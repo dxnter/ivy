@@ -1,13 +1,18 @@
 import * as stylex from "@stylexjs/stylex";
 import type { ReactNode } from "react";
-import { type IconSize, isIconDefinition, renderIcon } from "./icon.tsx";
-import { matchRange, type Option, type OptionValue } from "./options.ts";
+
+import { isIconDefinition, renderIcon } from "./icon.tsx";
+import type { IconSize } from "./icon.tsx";
+import { matchRange } from "./options.ts";
+import type { Option, OptionValue } from "./options.ts";
 import { popup } from "./popup.ts";
 
 /** A label with the part that matches the typed query in bold. */
 export function Highlight({ text, query }: { text: string; query: string }) {
   const range = query === "" ? null : matchRange(text, query);
-  if (range === null) return text;
+  if (range === null) {
+    return text;
+  }
   const [start, end] = range;
   return (
     <>
@@ -23,7 +28,7 @@ export function optionIcon(
   icon: Option<OptionValue>["icon"],
   size: IconSize = "md",
 ): ReactNode {
-  return isIconDefinition(icon) ? renderIcon(icon, size) : (icon as ReactNode);
+  return isIconDefinition(icon) ? renderIcon(icon, size) : icon;
 }
 
 /** An option's icon, label and description, as a popup row shows them. */

@@ -1,10 +1,7 @@
 import * as stylex from "@stylexjs/stylex";
-import {
-  type ComponentProps,
-  createContext,
-  type ReactNode,
-  useContext,
-} from "react";
+import { createContext, useContext } from "react";
+import type { ComponentProps, ReactNode } from "react";
+
 import { color, text } from "./tokens.stylex.ts";
 
 // Labels and their values, as a real description list: `dt` and `dd` pairs,
@@ -30,8 +27,10 @@ const LookContext = createContext<Look>({
   divided: false,
 });
 
-export interface DescriptionListProps
-  extends Omit<ComponentProps<"dl">, "className" | "style"> {
+export interface DescriptionListProps extends Omit<
+  ComponentProps<"dl">,
+  "className" | "style"
+> {
   /**
    * `horizontal` puts the labels in a column beside their values, and
    * stacks each label over its value once the list is narrower than 400px,
@@ -108,8 +107,10 @@ export function DescriptionList({
   );
 }
 
-export interface DescriptionItemProps
-  extends Omit<ComponentProps<"div">, "className" | "style"> {
+export interface DescriptionItemProps extends Omit<
+  ComponentProps<"div">,
+  "className" | "style"
+> {
   /** What the value is: "Size", "Created", "Owner". */
   label: ReactNode;
   /** The value: text, a number, a badge or a link. */

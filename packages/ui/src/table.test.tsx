@@ -7,15 +7,16 @@ import {
   within,
 } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { type Column, DataTable } from "./data-table.tsx";
+
+import { DataTable } from "./data-table.tsx";
+import type { Column } from "./data-table.tsx";
 import { FilterBar, useFilterState } from "./filter-bar.tsx";
 import {
-  type FilterField,
-  type FilterState,
   filtersFromSearchParams,
   filtersToSearchParams,
   matchesFilters,
 } from "./filters.ts";
+import type { FilterField, FilterState } from "./filters.ts";
 import { LinkProvider } from "./link.tsx";
 import { Pagination, pageRange } from "./pagination.tsx";
 
@@ -28,14 +29,14 @@ interface Job {
   paused?: boolean;
 }
 
-const jobs: Job[] = [
-  { id: "a", name: "Search index", runs: 18330 },
+const jobs: Array<Job> = [
+  { id: "a", name: "Search index", runs: 18_330 },
   { id: "b", name: "Atlas migration", runs: 1204 },
   { id: "c", name: "billing export", runs: 97 },
   { id: "d", name: "Weekly digest", runs: 52, paused: true },
 ];
 
-const columns: Column<Job>[] = [
+const columns: Array<Column<Job>> = [
   { key: "name", header: "Job", sortable: true },
   { key: "runs", header: "Runs", numeric: true, sortable: true },
 ];
@@ -351,7 +352,7 @@ describe("Pagination", () => {
   });
 });
 
-const filterFields: FilterField[] = [
+const filterFields: Array<FilterField> = [
   {
     id: "status",
     label: "Status",
@@ -370,7 +371,7 @@ interface Task {
   owner: string;
 }
 
-const tasks: Task[] = [
+const tasks: Array<Task> = [
   { name: "Resize thumbnails", status: "ready", owner: "Mara Quill" },
   { name: "Rebuild search index", status: "running", owner: "Theo Brandt" },
   { name: "Send weekly digest", status: "failed", owner: "Mara Quill" },
@@ -383,9 +384,9 @@ const readers = {
 };
 
 const names = (state: FilterState) =>
-  tasks
-    .filter((task) => matchesFilters(task, state, readers))
-    .map((task) => task.name);
+  tasks.flatMap((task) =>
+    matchesFilters(task, state, readers) ? [task.name] : [],
+  );
 
 describe("matchesFilters", () => {
   it("keeps records matching any chosen value", () => {

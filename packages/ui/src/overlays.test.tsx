@@ -10,17 +10,19 @@ import {
 } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
 import { AlertDialog } from "./alert-dialog.tsx";
 import { Button, IconButton } from "./button.tsx";
-import { type Box, clearance } from "./clearance.ts";
+import { clearance } from "./clearance.ts";
+import type { Box } from "./clearance.ts";
 import {
-  type Command,
   CommandPalette,
   CommandProvider,
   matchText,
   useCommandPalette,
   useRegisterCommands,
 } from "./command-palette.tsx";
+import type { Command } from "./command-palette.tsx";
 import { useConfirm } from "./confirm.tsx";
 import { CopyField } from "./copy-field.tsx";
 import { Dialog, DialogClose } from "./dialog.tsx";
@@ -45,7 +47,8 @@ import {
   useShortcut,
 } from "./shortcut.ts";
 import { TabBar as PhoneTabBar } from "./tab-bar.tsx";
-import { type ToastOptions, ToastProvider, useToast } from "./toast.tsx";
+import { ToastProvider, useToast } from "./toast.tsx";
+import type { ToastOptions } from "./toast.tsx";
 import { Tooltip } from "./tooltip.tsx";
 
 afterEach(cleanup);
@@ -347,15 +350,34 @@ describe("Menu", () => {
 
 /** Makes the screen match `narrow` (under 640px wide) until restored. */
 function screenWidth(narrow: boolean) {
-  return vi.spyOn(window, "matchMedia").mockImplementation(
-    (query) =>
-      ({
-        matches: narrow && query.includes("max-width: 639px"),
-        media: query,
-        addEventListener: () => {},
-        removeEventListener: () => {},
-      }) as unknown as MediaQueryList,
-  );
+  const matchMedia = window.matchMedia.bind(window);
+  return vi.spyOn(window, "matchMedia").mockImplementation((query) => {
+    const list = matchMedia(query);
+    Object.defineProperty(list, "matches", {
+      value: narrow && query.includes("max-width: 639px"),
+    });
+    return list;
+  });
+}
+
+/**
+ * Lays out the toast region as a browser would: its computed style reports
+ * `place` (such as its left, width and bottom) until restored.
+ */
+function placeRegion(place: ReadonlyMap<string, string>) {
+  const computed = window.getComputedStyle.bind(window);
+  return vi.spyOn(window, "getComputedStyle").mockImplementation((element) => {
+    const style = computed(element);
+    if (element.getAttribute("role") !== "region") {
+      return style;
+    }
+    return new Proxy(style, {
+      get: (target, key) =>
+        (typeof key === "string" ? place.get(key) : undefined) ??
+        // oxlint-disable-next-line quality/no-reflect-get -- a Proxy trap forwards every other read to the real declaration.
+        (Reflect.get(target, key, target) as unknown),
+    });
+  });
 }
 
 describe("Sheet", () => {
@@ -383,8 +405,9 @@ describe("Sheet", () => {
       element.style.getPropertyValue("--drawer-swipe-progress"),
     );
     for (const name of stylex.props(sheetDim.follows).className?.split(" ") ??
-      [])
+      []) {
       expect(scrim?.classList.contains(name)).toBe(true);
+    }
     spy.mockRestore();
   });
 
@@ -574,8 +597,9 @@ describe("Toast", () => {
     const toast = (await screen.findByText("Project archived")).closest(
       '[role="dialog"]',
     ) as HTMLElement;
-    for (const name of stylex.props(focus.ring).className?.split(" ") ?? [])
+    for (const name of stylex.props(focus.ring).className?.split(" ") ?? []) {
       expect(toast.classList).toContain(name);
+    }
   });
 
   it("takes Escape for itself, leaving the sheet behind it open", async () => {
@@ -728,35 +752,25 @@ describe("Toast placement", () => {
       y: 0,
     });
     // A centered dialog that ends above the stack.
-    const dialog: { popup: Box; footer: Box } = {
+    const dialog = {
       popup: { left: 280, right: 1000, top: 200, bottom: 600 },
       footer: { left: 280, right: 1000, top: 540, bottom: 600 },
-    };
+    } satisfies { popup: Box; footer: Box };
     expect(clearance(desktop, dialog, 1280)).toEqual({ x: 0, y: 0 });
   });
 
   it("keeps clear of an open sheet's footer, and returns when it closes", async () => {
     const root = document.documentElement;
-    const computed = window.getComputedStyle.bind(window);
     // The stack's place, 24px in from the bottom-right corner.
-    const place: Record<string, string> = {
-      left: "896px",
-      width: "360px",
-      bottom: "24px",
-    };
+    const place = new Map([
+      ["left", "896px"],
+      ["width", "360px"],
+      ["bottom", "24px"],
+    ]);
     const spies = [
       vi.spyOn(root, "clientWidth", "get").mockReturnValue(1280),
       vi.spyOn(root, "clientHeight", "get").mockReturnValue(800),
-      vi.spyOn(window, "getComputedStyle").mockImplementation((element) => {
-        const style = computed(element);
-        if (element.getAttribute("role") !== "region") return style;
-        return new Proxy(style, {
-          get: (target, key) =>
-            typeof key === "string" && key in place
-              ? place[key]
-              : Reflect.get(target, key, target),
-        });
-      }),
+      placeRegion(place),
     ];
     render(<SheetOverToast />);
     const popup = await screen.findByRole("dialog", { name: "Filters" });
@@ -784,30 +798,22 @@ describe("Toast placement", () => {
     await waitFor(() =>
       expect(stack.getAttribute("style")).toContain(" 0px 0px"),
     );
-    for (const spy of spies) spy.mockRestore();
+    for (const spy of spies) {
+      spy.mockRestore();
+    }
   });
 
   it("rises above a bar that asks toasts to keep clear of it", async () => {
     const root = document.documentElement;
-    const computed = window.getComputedStyle.bind(window);
-    const place: Record<string, string> = {
-      left: "16px",
-      width: "358px",
-      bottom: "16px",
-    };
+    const place = new Map([
+      ["left", "16px"],
+      ["width", "358px"],
+      ["bottom", "16px"],
+    ]);
     const spies = [
       vi.spyOn(root, "clientWidth", "get").mockReturnValue(390),
       vi.spyOn(root, "clientHeight", "get").mockReturnValue(844),
-      vi.spyOn(window, "getComputedStyle").mockImplementation((element) => {
-        const style = computed(element);
-        if (element.getAttribute("role") !== "region") return style;
-        return new Proxy(style, {
-          get: (target, key) =>
-            typeof key === "string" && key in place
-              ? place[key]
-              : Reflect.get(target, key, target),
-        });
-      }),
+      placeRegion(place),
       vi
         .spyOn(HTMLElement.prototype, "getBoundingClientRect")
         .mockImplementation(function (this: HTMLElement) {
@@ -826,7 +832,9 @@ describe("Toast placement", () => {
     await waitFor(() =>
       expect(stack.getAttribute("style")).toContain("0px -76px"),
     );
-    for (const spy of spies) spy.mockRestore();
+    for (const spy of spies) {
+      spy.mockRestore();
+    }
   });
 });
 
@@ -849,24 +857,14 @@ describe("Toast over a phone's bottom sheet", () => {
     narrow: boolean,
     width: number,
     height: number,
-    place: Record<string, string>,
+    place: ReadonlyMap<string, string>,
   ) {
     const root = document.documentElement;
-    const computed = window.getComputedStyle.bind(window);
     return [
       screenWidth(narrow),
       vi.spyOn(root, "clientWidth", "get").mockReturnValue(width),
       vi.spyOn(root, "clientHeight", "get").mockReturnValue(height),
-      vi.spyOn(window, "getComputedStyle").mockImplementation((element) => {
-        const style = computed(element);
-        if (element.getAttribute("role") !== "region") return style;
-        return new Proxy(style, {
-          get: (target, key) =>
-            typeof key === "string" && key in place
-              ? place[key]
-              : Reflect.get(target, key, target),
-        });
-      }),
+      placeRegion(place),
     ];
   }
 
@@ -877,12 +875,17 @@ describe("Toast over a phone's bottom sheet", () => {
 
   it("sits above the sheet, or at the top when the sheet grows tall", async () => {
     // A 390 by 844 phone with a 47px inset under the status bar.
-    placeStack(true, 390, 844, {
-      left: "16px",
-      width: "358px",
-      bottom: "16px",
-      scrollPaddingTop: "47px",
-    });
+    placeStack(
+      true,
+      390,
+      844,
+      new Map([
+        ["left", "16px"],
+        ["width", "358px"],
+        ["bottom", "16px"],
+        ["scrollPaddingTop", "47px"],
+      ]),
+    );
     render(<DownloadSheet />);
     const popup = await screen.findByRole("dialog", { name: "Download" });
     const stack = screen.getByRole("region", { name: "Notifications" });
@@ -907,12 +910,17 @@ describe("Toast over a phone's bottom sheet", () => {
   });
 
   it("keeps a dialog drawn as a bottom sheet off its body too", async () => {
-    placeStack(true, 390, 844, {
-      left: "16px",
-      width: "358px",
-      bottom: "16px",
-      scrollPaddingTop: "47px",
-    });
+    placeStack(
+      true,
+      390,
+      844,
+      new Map([
+        ["left", "16px"],
+        ["width", "358px"],
+        ["bottom", "16px"],
+        ["scrollPaddingTop", "47px"],
+      ]),
+    );
     render(
       <ToastProvider>
         <Dialog defaultOpen title="Details">
@@ -936,12 +944,17 @@ describe("Toast over a phone's bottom sheet", () => {
   });
 
   it("leaves a side sheet on a wider screen to its footer alone", async () => {
-    placeStack(false, 1280, 800, {
-      left: "896px",
-      width: "360px",
-      bottom: "24px",
-      scrollPaddingTop: "0px",
-    });
+    placeStack(
+      false,
+      1280,
+      800,
+      new Map([
+        ["left", "896px"],
+        ["width", "360px"],
+        ["bottom", "24px"],
+        ["scrollPaddingTop", "0px"],
+      ]),
+    );
     render(<DownloadSheet />);
     const popup = await screen.findByRole("dialog", { name: "Download" });
     const stack = screen.getByRole("region", { name: "Notifications" });
@@ -965,7 +978,7 @@ function TabBar() {
     <PhoneTabBar
       items={[{ href: "/", label: "Home", current: true }]}
       label="Tabs"
-      renderLink={(props) => <a {...props} />}
+      renderLink={({ children, ...props }) => <a {...props}>{children}</a>}
       fixed
       named={false}
     />
@@ -974,8 +987,9 @@ function TabBar() {
 
 /** Gives an element the layout a browser would. */
 function layOut(element: HTMLElement, box: Record<string, number>) {
-  for (const [key, value] of Object.entries(box))
+  for (const [key, value] of Object.entries(box)) {
     Object.defineProperty(element, key, { configurable: true, value });
+  }
 }
 
 function SheetOverToast() {
@@ -997,7 +1011,7 @@ function Remover({
   onConfirm,
   onResult,
 }: {
-  onConfirm: () => unknown;
+  onConfirm: () => void | Promise<void>;
   onResult: (confirmed: boolean) => void;
 }) {
   const [confirm, confirmation] = useConfirm();
@@ -1137,7 +1151,7 @@ function SlashShortcut({ handler }: { handler: () => void }) {
   return <input aria-label="Note" />;
 }
 
-function PageCommands({ commands }: { commands: readonly Command[] }) {
+function PageCommands({ commands }: { commands: ReadonlyArray<Command> }) {
   useRegisterCommands(commands);
   const palette = useCommandPalette();
   return <Button onClick={palette.toggle}>Commands</Button>;
@@ -1249,7 +1263,7 @@ const modK = () =>
     ctrlKey: !isApplePlatform(),
   });
 
-const paletteCommands = (spy: (id: string) => void): Command[] => [
+const paletteCommands = (spy: (id: string) => void): Array<Command> => [
   {
     id: "new",
     label: "New project",
@@ -1384,8 +1398,8 @@ describe("CommandPalette", () => {
 
 describe("CommandProvider", () => {
   it("gathers registered commands, opens from anywhere and binds their shortcuts", async () => {
-    const spy = vi.fn();
-    const pageCommands: Command[] = [
+    const spy = vi.fn<(command: string) => void>();
+    const pageCommands: Array<Command> = [
       {
         id: "save",
         label: "Save draft",

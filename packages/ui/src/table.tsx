@@ -1,14 +1,10 @@
 import * as stylex from "@stylexjs/stylex";
-import {
-  type ComponentProps,
-  createContext,
-  type ReactNode,
-  useContext,
-  useId,
-} from "react";
+import { createContext, useContext, useId } from "react";
+import type { ComponentProps, ReactNode } from "react";
+
 import { focus } from "./focus.ts";
-import { Icon } from "./icon.tsx";
 import { iconArrowDown, iconArrowUp, iconChevronsUpDown } from "./icon-set.ts";
+import { Icon } from "./icon.tsx";
 import { media } from "./media.stylex.ts";
 import { color, font, size, text } from "./tokens.stylex.ts";
 
@@ -37,8 +33,10 @@ const LookContext = createContext<Look>({
   section: "body",
 });
 
-export interface TableProps
-  extends Omit<ComponentProps<"table">, "className" | "style"> {
+export interface TableProps extends Omit<
+  ComponentProps<"table">,
+  "className" | "style"
+> {
   /** Row height: 28px compact, 36px regular, 44px relaxed. */
   density?: Density;
   /**
@@ -159,8 +157,10 @@ export function TableFooter(props: SectionProps<"tfoot">) {
   );
 }
 
-export interface TableRowProps
-  extends Omit<ComponentProps<"tr">, "className" | "style"> {
+export interface TableRowProps extends Omit<
+  ComponentProps<"tr">,
+  "className" | "style"
+> {
   /** Draws the row as selected and sets `aria-selected`. */
   selected?: boolean;
   xstyle?: stylex.StyleXStyles;
@@ -215,7 +215,8 @@ function useCell({ align, numeric, width }: CellLook, header: boolean) {
 }
 
 export interface TableHeadProps
-  extends CellLook,
+  extends
+    CellLook,
     Omit<ComponentProps<"th">, "className" | "style" | "align" | "width"> {
   /**
    * Makes the header a button that sorts by this column. Pass the column's
@@ -279,7 +280,8 @@ export function TableHead({
 }
 
 export interface TableCellProps
-  extends CellLook,
+  extends
+    CellLook,
     Omit<ComponentProps<"td">, "className" | "style" | "align" | "width"> {
   /** The mono face, for identifiers and codes. */
   mono?: boolean;

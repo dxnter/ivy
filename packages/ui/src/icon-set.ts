@@ -3096,9 +3096,7 @@ export const iconWrench: IconDefinition = {
  * The set grouped for browsing. Importing it brings in every icon, so it is
  * for catalogs and pickers, not for drawing a few icons.
  */
-export const iconCategories: Readonly<
-  Record<string, readonly IconDefinition[]>
-> = {
+export const iconCategories = {
   Actions: [
     iconCheck,
     iconCheckCheck,
@@ -3354,4 +3352,4 @@ export const iconCategories: Readonly<
     iconWrench,
     iconLightbulb,
   ],
-};
+} satisfies Readonly<Record<string, ReadonlyArray<IconDefinition>>>;

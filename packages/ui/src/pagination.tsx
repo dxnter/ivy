@@ -2,10 +2,12 @@
 
 import * as stylex from "@stylexjs/stylex";
 import type { MouseEvent, ReactNode } from "react";
+
 import { focus } from "./focus.ts";
-import { Icon } from "./icon.tsx";
 import { iconChevronLeft, iconChevronRight } from "./icon-set.ts";
-import { type RenderLink, useRenderLink } from "./link.tsx";
+import { Icon } from "./icon.tsx";
+import { useRenderLink } from "./link.tsx";
+import type { RenderLink } from "./link.tsx";
 import { media } from "./media.stylex.ts";
 import { Select } from "./select.tsx";
 import { color, radius, size as sizes, text } from "./tokens.stylex.ts";
@@ -29,7 +31,7 @@ export function pageRange(
     siblings = 1,
     boundaries = 1,
   }: { siblings?: number; boundaries?: number } = {},
-): PaginationItem[] {
+): Array<PaginationItem> {
   const slots = 2 * boundaries + 2 * siblings + 3;
   const make = (p: number): PaginationItem => ({
     type: "page",
@@ -49,18 +51,27 @@ export function pageRange(
     Math.max(page + siblings, boundaries + 2 * siblings + 2),
     pageCount - boundaries - 1,
   );
-  const items: PaginationItem[] = [];
-  for (let p = 1; p <= boundaries; p += 1) items.push(make(p));
-  // A gap of one page shows the page, not an ellipsis.
-  if (start > boundaries + 2) items.push({ type: "ellipsis", key: "start" });
-  else if (boundaries + 1 < start) items.push(make(boundaries + 1));
-  for (let p = start; p <= end; p += 1) items.push(make(p));
-  if (end < pageCount - boundaries - 1)
-    items.push({ type: "ellipsis", key: "end" });
-  else if (end < pageCount - boundaries)
-    items.push(make(pageCount - boundaries));
-  for (let p = pageCount - boundaries + 1; p <= pageCount; p += 1)
+  const items: Array<PaginationItem> = [];
+  for (let p = 1; p <= boundaries; p += 1) {
     items.push(make(p));
+  }
+  // A gap of one page shows the page, not an ellipsis.
+  if (start > boundaries + 2) {
+    items.push({ type: "ellipsis", key: "start" });
+  } else if (boundaries + 1 < start) {
+    items.push(make(boundaries + 1));
+  }
+  for (let p = start; p <= end; p += 1) {
+    items.push(make(p));
+  }
+  if (end < pageCount - boundaries - 1) {
+    items.push({ type: "ellipsis", key: "end" });
+  } else if (end < pageCount - boundaries) {
+    items.push(make(pageCount - boundaries));
+  }
+  for (let p = pageCount - boundaries + 1; p <= pageCount; p += 1) {
+    items.push(make(p));
+  }
   return items;
 }
 
@@ -83,7 +94,7 @@ export interface PaginationState {
   page: number;
   pageCount: number;
   pageSize: number;
-  items: PaginationItem[];
+  items: Array<PaginationItem>;
   hasPrevious: boolean;
   hasNext: boolean;
   /** The first and last item on the page, from 1; zeros with no items. */
@@ -92,7 +103,7 @@ export interface PaginationState {
   previous: () => void;
   next: () => void;
   /** The items of an array that belong on the current page. */
-  slice: <T>(all: readonly T[]) => T[];
+  slice: <T>(all: ReadonlyArray<T>) => Array<T>;
 }
 
 /**
@@ -116,7 +127,9 @@ export function usePagination({
   const page = Math.min(Math.max(1, rawPage), pageCount);
   const setPage = (next: number) => {
     const clamped = Math.min(Math.max(1, next), pageCount);
-    if (clamped === page) return;
+    if (clamped === page) {
+      return;
+    }
     setOwnPage(clamped);
     onPageChange?.(clamped);
   };
@@ -181,7 +194,7 @@ export interface PaginationProps extends Omit<PaginationOptions, "count"> {
   /** Shows "21–40 of 312" at the start. */
   showSummary?: boolean;
   /** Offers these page sizes in a select at the start. */
-  pageSizeOptions?: readonly number[];
+  pageSizeOptions?: ReadonlyArray<number>;
   /** Called with the new size; the page goes back to 1. */
   onPageSizeChange?: (pageSize: number) => void;
   size?: "sm" | "md";
@@ -329,7 +342,9 @@ export function Pagination({
             href: getPageHref(item.page),
             ...common,
             onClick: (event: MouseEvent<HTMLAnchorElement>) => {
-              if (!event.defaultPrevented) state.setPage(item.page);
+              if (!event.defaultPrevented) {
+                state.setPage(item.page);
+              }
             },
             ...look,
             children: label,
@@ -374,7 +389,9 @@ export function Pagination({
           }))}
           value={String(state.pageSize)}
           onValueChange={(value) => {
-            if (value === null) return;
+            if (value === null) {
+              return;
+            }
             onPageSizeChange?.(Number(value));
             // A new size starts over at the first page.
             state.setPage(1);

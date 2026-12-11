@@ -6,11 +6,13 @@ import {
   waitFor,
 } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+
 import { Button } from "./button.tsx";
 import { CodeField } from "./code-field.tsx";
 import { DropZone } from "./drop-zone.tsx";
 import { Field } from "./field.tsx";
 import { FileInput, FileTrigger } from "./file-input.tsx";
+import type { FileRejection } from "./files.ts";
 import { Form } from "./form.tsx";
 import { InlineEdit } from "./inline-edit.tsx";
 import { Input } from "./input.tsx";
@@ -135,7 +137,7 @@ describe("NumberField", () => {
         <NumberField defaultValue={14} />
       </Field>,
     );
-    const input = screen.getByLabelText("Guests") as HTMLInputElement;
+    const input = screen.getByLabelText<HTMLInputElement>("Guests");
     expect(input.value).toBe("14");
     expect(input.getAttribute("aria-invalid")).toBe("true");
   });
@@ -156,8 +158,7 @@ describe("NumberField", () => {
     fireEvent.pointerUp(more, { pointerType: "mouse", button: 0 });
     expect(onValueChange).toHaveBeenLastCalledWith(3);
     expect(
-      (screen.getByRole("textbox", { name: "Guests" }) as HTMLInputElement)
-        .value,
+      screen.getByRole<HTMLInputElement>("textbox", { name: "Guests" }).value,
     ).toBe("3");
     expect(more.hasAttribute("disabled")).toBe(true);
   });
@@ -225,8 +226,7 @@ describe("NumberField", () => {
       />,
     );
     expect(
-      (screen.getByRole("textbox", { name: "Offset" }) as HTMLInputElement)
-        .value,
+      screen.getByRole<HTMLInputElement>("textbox", { name: "Offset" }).value,
     ).toBe("+0.5");
   });
 
@@ -243,9 +243,9 @@ describe("NumberField", () => {
         onValueChange={onValueChange}
       />,
     );
-    const input = screen.getByRole("spinbutton", {
+    const input = screen.getByRole<HTMLInputElement>("spinbutton", {
       name: "Speed",
-    }) as HTMLInputElement;
+    });
     expect(input.value).toBe("1×");
     expect(input.readOnly).toBe(true);
     expect(input.getAttribute("aria-valuetext")).toBe("1×");
@@ -260,9 +260,9 @@ describe("NumberField", () => {
     const { rerender } = render(
       <NumberField aria-label="Guests" value={4} onValueChange={() => {}} />,
     );
-    const input = screen.getByRole("textbox", {
+    const input = screen.getByRole<HTMLInputElement>("textbox", {
       name: "Guests",
-    }) as HTMLInputElement;
+    });
     expect(input.value).toBe("4");
     rerender(
       <NumberField aria-label="Guests" value={9} onValueChange={() => {}} />,
@@ -285,7 +285,7 @@ describe("NumberField", () => {
 
 describe("Slider", () => {
   const thumb = (name: string) =>
-    screen.getByRole("slider", { name }) as HTMLInputElement;
+    screen.getByRole<HTMLInputElement>("slider", { name });
 
   it("is a slider named by its field, with its value", () => {
     render(
@@ -474,7 +474,7 @@ describe("Slider", () => {
 });
 
 describe("CodeField", () => {
-  const slots = () => screen.getAllByRole("textbox") as HTMLInputElement[];
+  const slots = () => screen.getAllByRole<HTMLInputElement>("textbox");
 
   it("takes its field's label, names each slot and asks for digits", () => {
     render(
@@ -605,8 +605,7 @@ describe("InlineEdit", () => {
     const field = screen.getByRole("textbox", { name: "Device name" });
     fireEvent.change(field, { target: { value: "   " } });
     expect(
-      (screen.getByRole("button", { name: "Save" }) as HTMLButtonElement)
-        .disabled,
+      screen.getByRole<HTMLButtonElement>("button", { name: "Save" }).disabled,
     ).toBe(true);
     fireEvent.change(field, { target: { value: "Den screen" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
@@ -683,7 +682,7 @@ describe("FileInput", () => {
         <FileInput accept=".pdf" required />
       </Field>,
     );
-    const input = screen.getByLabelText("Site plan") as HTMLInputElement;
+    const input = screen.getByLabelText<HTMLInputElement>("Site plan");
     expect(input.type).toBe("file");
     expect(input.required).toBe(true);
     expect(input.accept).toBe(".pdf");
@@ -755,7 +754,7 @@ describe("FileInput", () => {
         <FileInput defaultValue={[photo("plot.png")]} />
       </Field>,
     );
-    expect((screen.getByLabelText("Photo") as HTMLInputElement).disabled).toBe(
+    expect(screen.getByLabelText<HTMLInputElement>("Photo").disabled).toBe(
       true,
     );
     expect(screen.queryByRole("button", { name: "Remove file" })).toBeNull();
@@ -764,7 +763,8 @@ describe("FileInput", () => {
 
 describe("FileTrigger", () => {
   it("opens the dialog from its control and checks what comes back", () => {
-    const onSelect = vi.fn();
+    const onSelect =
+      vi.fn<(accepted: Array<File>, rejected: Array<FileRejection>) => void>();
     const { container } = render(
       <FileTrigger accept="image/*" onSelect={onSelect}>
         <Button>Add photos</Button>
@@ -781,14 +781,14 @@ describe("FileTrigger", () => {
         files: [photo("bed.png"), photo("notes.txt", 10, "text/plain")],
       },
     });
-    const [accepted, rejected] = onSelect.mock.calls[0] ?? [];
-    expect(accepted.map((f: File) => f.name)).toEqual(["bed.png"]);
-    expect(rejected[0].message).toBe("notes.txt must be an image");
+    const [accepted, rejected] = onSelect.mock.calls[0] ?? [[], []];
+    expect(accepted.map((f) => f.name)).toEqual(["bed.png"]);
+    expect(rejected[0]?.message).toBe("notes.txt must be an image");
   });
 });
 
 describe("DropZone", () => {
-  function drop(target: Element, files: File[]) {
+  function drop(target: Element, files: Array<File>) {
     fireEvent.drop(target, {
       dataTransfer: {
         files,
@@ -865,11 +865,9 @@ describe("DropZone", () => {
     drop(container.firstElementChild as Element, [photo("a.png")]);
     expect(onFiles).not.toHaveBeenCalled();
     expect(
-      (
-        screen.getByRole("button", {
-          name: "Choose files",
-        }) as HTMLButtonElement
-      ).disabled,
+      screen.getByRole<HTMLButtonElement>("button", {
+        name: "Choose files",
+      }).disabled,
     ).toBe(true);
   });
 });

@@ -1,4 +1,5 @@
-import { type RefObject, useEffect } from "react";
+import { useEffect } from "react";
+import type { RefObject } from "react";
 
 // A mouse drags a sideways scroller as a finger swipes it. Touch and pens
 // keep the browser's own scrolling, with its momentum, and nothing here
@@ -23,7 +24,7 @@ const reducedMotion = () =>
   window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /** The scroll distance that brings each child's start to the row's start. */
-function snapOffsets(el: HTMLElement): number[] {
+function snapOffsets(el: HTMLElement): Array<number> {
   const box = el.getBoundingClientRect();
   const style = getComputedStyle(el);
   const rtl = style.direction === "rtl";
@@ -49,7 +50,9 @@ export function useDragScroll(
 ) {
   useEffect(() => {
     const el = ref.current;
-    if (!enabled || el === null) return;
+    if (!enabled || el === null) {
+      return;
+    }
     let pointer: number | null = null;
     let dragging = false;
     let swallowClick = false;
@@ -66,8 +69,11 @@ export function useDragScroll(
         ["user-select", "none"],
         ["-webkit-user-select", "none"],
       ] as const) {
-        if (held) el.style.setProperty(property, value);
-        else el.style.removeProperty(property);
+        if (held) {
+          el.style.setProperty(property, value);
+        } else {
+          el.style.removeProperty(property);
+        }
       }
     };
     // Snapping fights a scroll set by hand, so it is off from the first
@@ -79,8 +85,12 @@ export function useDragScroll(
     };
 
     const down = (event: PointerEvent) => {
-      if (event.pointerType !== "mouse" || event.button !== 0) return;
-      if (el.scrollWidth <= el.clientWidth) return;
+      if (event.pointerType !== "mouse" || event.button !== 0) {
+        return;
+      }
+      if (el.scrollWidth <= el.clientWidth) {
+        return;
+      }
       cancelAnimationFrame(frame);
       pointer = event.pointerId;
       dragging = false;
@@ -92,10 +102,14 @@ export function useDragScroll(
     };
 
     const move = (event: PointerEvent) => {
-      if (pointer !== event.pointerId) return;
+      if (pointer !== event.pointerId) {
+        return;
+      }
       const distance = event.clientX - originX;
       if (!dragging) {
-        if (Math.abs(distance) < threshold) return;
+        if (Math.abs(distance) < threshold) {
+          return;
+        }
         dragging = true;
         swallowClick = true;
         el.setPointerCapture?.(event.pointerId);
@@ -127,7 +141,9 @@ export function useDragScroll(
         el.scrollLeft += velocity * elapsed;
         velocity *= friction ** (elapsed / 16);
         const stuck = el.scrollLeft === before && elapsed > 0;
-        if (Math.abs(velocity) < 0.05 || stuck) return;
+        if (Math.abs(velocity) < 0.05 || stuck) {
+          return;
+        }
         frame = requestAnimationFrame(step);
       };
       frame = requestAnimationFrame(step);
@@ -149,21 +165,32 @@ export function useDragScroll(
       if (typeof el.scrollBy === "function") {
         el.scrollBy({ left: target, behavior: still ? "auto" : "smooth" });
       }
-      if (still) return releaseSnap();
+      if (still) {
+        return releaseSnap();
+      }
       el.addEventListener("scrollend", releaseSnap, { once: true });
       unsnap = window.setTimeout(releaseSnap, 700);
     };
 
     const up = (event: PointerEvent) => {
-      if (pointer !== event.pointerId) return;
+      if (pointer !== event.pointerId) {
+        return;
+      }
       pointer = null;
-      if (!dragging) return;
+      if (!dragging) {
+        return;
+      }
       dragging = false;
       hold(false);
       // A pause before letting go is a stop, not a flick.
-      if (event.timeStamp - last > 80 || reducedMotion()) velocity = 0;
-      if (snap) settle();
-      else if (Math.abs(velocity) >= 0.1) glide();
+      if (event.timeStamp - last > 80 || reducedMotion()) {
+        velocity = 0;
+      }
+      if (snap) {
+        settle();
+      } else if (Math.abs(velocity) >= 0.1) {
+        glide();
+      }
       // The click after this release, if any, arrives in the same task.
       window.setTimeout(() => {
         swallowClick = false;
@@ -171,7 +198,9 @@ export function useDragScroll(
     };
 
     const click = (event: MouseEvent) => {
-      if (!swallowClick) return;
+      if (!swallowClick) {
+        return;
+      }
       swallowClick = false;
       event.preventDefault();
       event.stopPropagation();

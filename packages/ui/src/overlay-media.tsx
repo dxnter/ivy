@@ -1,12 +1,9 @@
 "use client";
 
 import * as stylex from "@stylexjs/stylex";
-import {
-  cloneElement,
-  isValidElement,
-  type ReactElement,
-  type ReactNode,
-} from "react";
+import { cloneElement, isValidElement } from "react";
+import type { ReactElement, ReactNode } from "react";
+
 import { color, radius } from "./tokens.stylex.ts";
 
 // The full-bleed image or video at the top of a dialog or sheet, above its
@@ -39,8 +36,9 @@ function fill(media: ReactNode) {
   if (
     !isValidElement<{ className?: string }>(media) ||
     (media.type !== "img" && media.type !== "video")
-  )
+  ) {
     return media;
+  }
   const own = media.props.className;
   const fills = stylex.props(s.fill).className ?? "";
   return cloneElement(media as ReactElement<{ className?: string }>, {

@@ -3,9 +3,11 @@
 import { Avatar as BaseAvatar } from "@base-ui/react";
 import * as stylex from "@stylexjs/stylex";
 import { useState } from "react";
+
 import { media } from "./media.stylex.ts";
 import { radius } from "./tokens.stylex.ts";
-import { subtle, type Tone } from "./tone.ts";
+import { subtle } from "./tone.ts";
+import type { Tone } from "./tone.ts";
 
 // A person, or an account, at a glance: their photo, or their initials on a
 // quiet tile while the photo loads, when it fails, or when there is none.
@@ -51,10 +53,15 @@ const sizes: Readonly<Record<AvatarSize, number>> = {
 export function initials(name: string): string {
   const words = name.trim().split(/\s+/).filter(Boolean);
   const first = words[0];
-  if (first === undefined) return "";
-  const last = words.length > 1 ? words[words.length - 1] : undefined;
-  const letter = (word: string) => Array.from(word)[0]?.toUpperCase() ?? "";
-  return letter(first) + (last === undefined ? "" : letter(last));
+  if (first === undefined) {
+    return "";
+  }
+  const last = words.length > 1 ? words.at(-1) : undefined;
+  return firstLetter(first) + (last === undefined ? "" : firstLetter(last));
+}
+
+function firstLetter(word: string): string {
+  return Array.from(word)[0]?.toUpperCase() ?? "";
 }
 
 export function Avatar({
@@ -91,7 +98,9 @@ export function Avatar({
           src={src}
           alt=""
           onLoadingStatusChange={(status) => {
-            if (status === "loading") setLoading(src);
+            if (status === "loading") {
+              setLoading(src);
+            }
           }}
           className={(state) => look(fade, state.transitionStatus).className}
           style={(state) => look(fade, state.transitionStatus).style}

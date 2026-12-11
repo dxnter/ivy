@@ -3,13 +3,14 @@
 import * as stylex from "@stylexjs/stylex";
 import {
   createContext,
-  type ReactNode,
   useContext,
   useLayoutEffect,
   useRef,
   useState,
 } from "react";
+import type { ReactNode } from "react";
 import { createPortal } from "react-dom";
+
 import { usePortalContainer } from "./theme-scope.tsx";
 import { color, text } from "./tokens.stylex.ts";
 
@@ -46,12 +47,16 @@ export function createLayerStack(
   base: () => HTMLElement | null,
   onDepth: (depth: number) => void = () => {},
 ): LayerStack {
-  const layers: Layer[] = [];
+  const layers: Array<Layer> = [];
   const settle = () => {
     layers.forEach((layer, index) => {
-      if (layer.beneath) return;
+      if (layer.beneath) {
+        return;
+      }
       const beneath = index > 0 ? (layers[index - 1]?.element ?? null) : base();
-      if (!beneath) return;
+      if (!beneath) {
+        return;
+      }
       pin(beneath, layer.top);
       layer.beneath = beneath;
     });
@@ -65,18 +70,27 @@ export function createLayerStack(
       onDepth(layers.length);
       return () => {
         const index = layers.findIndex((layer) => layer.element === element);
-        if (index === -1) return;
+        if (index === -1) {
+          return;
+        }
         const [removed] = layers.splice(index, 1);
-        if (!removed) return;
+        if (!removed) {
+          return;
+        }
         const above = layers[index];
         if (above) {
           // Taken from the middle: the layer that covered it now covers
           // what it covered, and returns to where that was scrolled.
           above.top = removed.top;
-          if (removed.beneath) above.beneath = removed.beneath;
-          else delete above.beneath;
+          if (removed.beneath) {
+            above.beneath = removed.beneath;
+          } else {
+            delete above.beneath;
+          }
         } else {
-          if (removed.beneath) unpin(removed.beneath);
+          if (removed.beneath) {
+            unpin(removed.beneath);
+          }
           window.scrollTo(0, removed.top);
         }
         onDepth(layers.length);
@@ -105,8 +119,9 @@ function pin(element: HTMLElement, top: number) {
     pointerEvents: "none",
   });
   element.inert = true;
-  if (!ariaHiddenBefore.has(element))
+  if (!ariaHiddenBefore.has(element)) {
     ariaHiddenBefore.set(element, element.getAttribute("aria-hidden"));
+  }
   element.setAttribute("aria-hidden", "true");
 }
 
@@ -117,14 +132,20 @@ function unpin(element: HTMLElement) {
     "top",
     "opacity",
     "pointer-events",
-  ])
+  ]) {
     element.style.removeProperty(property);
+  }
   element.inert = false;
-  if (!ariaHiddenBefore.has(element)) return;
+  if (!ariaHiddenBefore.has(element)) {
+    return;
+  }
   const before = ariaHiddenBefore.get(element);
   ariaHiddenBefore.delete(element);
-  if (before == null) element.removeAttribute("aria-hidden");
-  else element.setAttribute("aria-hidden", before);
+  if (before == null) {
+    element.removeAttribute("aria-hidden");
+  } else {
+    element.setAttribute("aria-hidden", before);
+  }
 }
 
 export interface StackPageProps {
@@ -175,6 +196,7 @@ export function StackPage({ label, xstyle, children }: StackPageProps) {
   // passed, the page waits rather than render into the body and move, which
   // would mount it twice; the second render comes before the first paint.
   const [settled, setSettled] = useState(container !== null);
+  // oxlint-disable-next-line react/set-state-in-effect -- marks the first commit, as the comment above says; it renders once more before paint
   useLayoutEffect(() => setSettled(true), []);
   const target =
     !settled || typeof document === "undefined"
@@ -182,20 +204,26 @@ export function StackPage({ label, xstyle, children }: StackPageProps) {
       : (container ?? document.body);
   useLayoutEffect(() => {
     const element = page.current;
-    if (!element || !target) return;
+    if (!element || !target) {
+      return;
+    }
     const { top, opener } = beneath;
     const pop = stack?.push(element, top);
     // Content that took focus as it mounted, such as a field or a player,
     // keeps it; its layout effects run before the page's own.
-    if (!element.contains(document.activeElement))
+    if (!element.contains(document.activeElement)) {
       element.focus({ preventScroll: true });
+    }
     return () => {
       pop?.();
-      if (opener?.isConnected && !opener.closest("[inert]"))
+      if (opener?.isConnected && !opener.closest("[inert]")) {
         opener.focus({ preventScroll: true });
+      }
     };
   }, [stack, target, beneath]);
-  if (target === null) return null;
+  if (target === null) {
+    return null;
+  }
   return createPortal(
     <main
       ref={page}

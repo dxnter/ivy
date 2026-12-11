@@ -1,16 +1,13 @@
 "use client";
 
 import * as stylex from "@stylexjs/stylex";
-import {
-  type ReactNode,
-  useEffect,
-  useRef,
-  useState,
-  useSyncExternalStore,
-} from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import type { ReactNode } from "react";
+
 import { Button } from "./button.tsx";
 import { iconCheck, iconCopy, iconShare } from "./icon-set.ts";
-import { type ToastOptions, useToast } from "./toast.tsx";
+import { useToast } from "./toast.tsx";
+import type { ToastOptions } from "./toast.tsx";
 import { color, font, radius, text } from "./tokens.stylex.ts";
 
 export interface CopyFieldProps {
@@ -56,9 +53,12 @@ async function writeClipboard(value: string) {
   area.style.opacity = "0";
   document.body.append(area);
   area.select();
+  // oxlint-disable-next-line typescript/no-deprecated -- the fallback for browsers without the Clipboard API, which have nothing newer
   const copied = document.execCommand("copy");
   area.remove();
-  if (!copied) throw new Error("Copy was refused");
+  if (!copied) {
+    throw new Error("Copy was refused");
+  }
 }
 
 const subscribeNothing = () => () => {};
@@ -101,12 +101,13 @@ export function CopyField({
     setCopied(true);
     clearTimeout(timer.current);
     timer.current = setTimeout(() => setCopied(false), 2000);
-    if (toastOptions !== false)
+    if (toastOptions !== false) {
       toast.add(
         typeof toastOptions === "string"
           ? { title: toastOptions, tone: "success" }
           : { tone: "success", ...toastOptions },
       );
+    }
     onCopy?.();
   };
 

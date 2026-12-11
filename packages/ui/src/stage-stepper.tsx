@@ -2,10 +2,12 @@
 
 import * as stylex from "@stylexjs/stylex";
 import type { ReactNode } from "react";
+
 import { focus } from "./focus.ts";
-import { Icon } from "./icon.tsx";
 import { iconCheck, iconMinus, iconX } from "./icon-set.ts";
-import { type RenderLink, useRenderLink } from "./link.tsx";
+import { Icon } from "./icon.tsx";
+import { useRenderLink } from "./link.tsx";
+import type { RenderLink } from "./link.tsx";
 import { media } from "./media.stylex.ts";
 import { color, radius, text } from "./tokens.stylex.ts";
 import { visuallyHidden } from "./visually-hidden.ts";
@@ -41,7 +43,7 @@ export interface Stage {
 }
 
 export interface StageStepperProps {
-  stages: readonly Stage[];
+  stages: ReadonlyArray<Stage>;
   /**
    * The id of the stage under way. Stages before it are complete and
    * stages after it upcoming, unless a stage sets its own `status`.
@@ -85,14 +87,20 @@ const defaultStatusLabels: Record<StageStatus, string> = {
 
 /** Each stage's status, from `current` and any the stages set themselves. */
 export function stageStatuses(
-  stages: readonly Stage[],
+  stages: ReadonlyArray<Stage>,
   current: string | undefined,
-): StageStatus[] {
+): Array<StageStatus> {
   const at = stages.findIndex((stage) => stage.id === current);
   return stages.map((stage, index) => {
-    if (stage.status !== undefined) return stage.status;
-    if (at === -1) return "upcoming";
-    if (index < at) return "complete";
+    if (stage.status !== undefined) {
+      return stage.status;
+    }
+    if (at === -1) {
+      return "upcoming";
+    }
+    if (index < at) {
+      return "complete";
+    }
     return index === at ? "current" : "upcoming";
   });
 }

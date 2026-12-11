@@ -2,17 +2,17 @@
 
 import * as stylex from "@stylexjs/stylex";
 import {
-  type ComponentProps,
   createContext,
-  type HTMLAttributes,
-  type ReactNode,
   useContext,
   useEffect,
   useId,
   useMemo,
   useState,
 } from "react";
-import { type RenderLink, useRenderLink } from "./link.tsx";
+import type { ComponentProps, HTMLAttributes, ReactNode } from "react";
+
+import { useRenderLink } from "./link.tsx";
+import type { RenderLink } from "./link.tsx";
 import { media } from "./media.stylex.ts";
 import { color, font, radius, shadow, text } from "./tokens.stylex.ts";
 
@@ -46,12 +46,16 @@ const CardContext = createContext<CardContextValue | null>(null);
 
 function useCard(part: string): CardContextValue {
   const card = useContext(CardContext);
-  if (card === null) throw new Error(`${part} must be inside a Card`);
+  if (card === null) {
+    throw new Error(`${part} must be inside a Card`);
+  }
   return card;
 }
 
-export interface CardProps
-  extends Omit<HTMLAttributes<HTMLElement>, "className" | "style"> {
+export interface CardProps extends Omit<
+  HTMLAttributes<HTMLElement>,
+  "className" | "style"
+> {
   /**
    * The element: `article` for a record that stands on its own, `li` in a
    * list of cards, `section` for a part of a page. Defaults to `div`. An
@@ -156,8 +160,10 @@ export function Card({
   );
 }
 
-export interface CardHeaderProps
-  extends Omit<ComponentProps<"div">, "className" | "style" | "title"> {
+export interface CardHeaderProps extends Omit<
+  ComponentProps<"div">,
+  "className" | "style" | "title"
+> {
   /** The card's name. Put a CardLink here when the card opens something. */
   title: ReactNode;
   /** The title's heading level. Defaults to 3. Keep it the same across a set of cards. */
@@ -205,8 +211,10 @@ export function CardHeader({
   );
 }
 
-export interface CardLinkProps
-  extends Omit<ComponentProps<"a">, "className" | "style" | "href"> {
+export interface CardLinkProps extends Omit<
+  ComponentProps<"a">,
+  "className" | "style" | "href"
+> {
   href: string;
   /** Draws this link in place of the LinkProvider's. */
   renderLink?: RenderLink;
@@ -286,7 +294,9 @@ export function CardMedia({
   const { horizontal, setMedia } = card;
   // The card leaves room at its start and draws the media there.
   useEffect(() => {
-    if (!horizontal) return;
+    if (!horizontal) {
+      return;
+    }
     setMedia({ width, inset });
     return () => setMedia(null);
   }, [horizontal, setMedia, width, inset]);
@@ -316,8 +326,10 @@ export function CardMedia({
   );
 }
 
-export interface CardBodyProps
-  extends Omit<ComponentProps<"div">, "className" | "style"> {
+export interface CardBodyProps extends Omit<
+  ComponentProps<"div">,
+  "className" | "style"
+> {
   xstyle?: stylex.StyleXStyles;
   children: ReactNode;
 }
@@ -332,8 +344,10 @@ export function CardBody({ xstyle, children, ...props }: CardBodyProps) {
   );
 }
 
-export interface CardFooterProps
-  extends Omit<ComponentProps<"div">, "className" | "style"> {
+export interface CardFooterProps extends Omit<
+  ComponentProps<"div">,
+  "className" | "style"
+> {
   /** A line above the footer. */
   divider?: boolean;
   /** Where the footer's items sit. Defaults to `end`, as a dialog's buttons do. */

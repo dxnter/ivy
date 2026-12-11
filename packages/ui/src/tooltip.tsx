@@ -3,6 +3,7 @@
 import { Tooltip as BaseTooltip } from "@base-ui/react";
 import * as stylex from "@stylexjs/stylex";
 import type { ComponentProps, ReactElement, ReactNode } from "react";
+
 import { Kbd } from "./kbd.tsx";
 import { tip } from "./popover.tsx";
 import { offstage, popup } from "./popup.ts";
@@ -14,7 +15,7 @@ export interface TooltipProps {
   /** The hint. Keep it to a few words; it is not read on touch screens. */
   content: ReactNode;
   /** Keys that do the same thing, shown after the hint: `["⌘", "K"]`. */
-  shortcut?: readonly string[];
+  shortcut?: ReadonlyArray<string>;
   /** The element the tooltip describes. It must take a ref and props. */
   children: ReactElement;
   side?: PositionerProps["side"];
@@ -26,6 +27,9 @@ export interface TooltipProps {
   onOpenChange?: (open: boolean) => void;
   disabled?: boolean;
 }
+
+const look = (state: BaseTooltip.Popup.State) =>
+  stylex.props(tip.surface, offstage(state.transitionStatus) && popup.hidden);
 
 /**
  * A hint shown on hover and keyboard focus, such as the name of an icon
@@ -44,8 +48,6 @@ export function Tooltip({
   disabled,
 }: TooltipProps) {
   const container = usePortalContainer();
-  const look = (state: BaseTooltip.Popup.State) =>
-    stylex.props(tip.surface, offstage(state.transitionStatus) && popup.hidden);
   return (
     <BaseTooltip.Root
       {...(open === undefined ? {} : { open })}

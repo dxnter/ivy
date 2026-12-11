@@ -7,6 +7,7 @@ import {
 } from "@testing-library/react";
 import { createRef } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+
 import { Field } from "./field.tsx";
 import { Input } from "./input.tsx";
 import { SearchField } from "./search-field.tsx";
@@ -129,7 +130,7 @@ describe("SearchField", () => {
     const onKeyDown = vi.fn();
     document.addEventListener("keydown", onKeyDown);
     render(<SearchField aria-label="Search" defaultValue="north" />);
-    const input = screen.getByRole("searchbox") as HTMLInputElement;
+    const input = screen.getByRole<HTMLInputElement>("searchbox");
     expect(fireEvent.keyDown(input, { key: "Escape" })).toBe(false);
     expect(input.value).toBe("");
     expect(onKeyDown).not.toHaveBeenCalled();
@@ -142,7 +143,7 @@ describe("SearchField", () => {
     const { rerender } = render(
       <SearchField aria-label="Search" value="north" />,
     );
-    const input = screen.getByRole("searchbox") as HTMLInputElement;
+    const input = screen.getByRole<HTMLInputElement>("searchbox");
     expect(input.value).toBe("north");
     rerender(<SearchField aria-label="Search" value="south" />);
     expect(input.value).toBe("south");

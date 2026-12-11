@@ -2,16 +2,12 @@
 
 import { Toast as BaseToast } from "@base-ui/react";
 import * as stylex from "@stylexjs/stylex";
-import {
-  type ReactNode,
-  useEffect,
-  useState,
-  useSyncExternalStore,
-} from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import type { ReactNode } from "react";
+
 import { Button, IconButton } from "./button.tsx";
 import { clearance, useTopObstacle } from "./clearance.ts";
 import { focus } from "./focus.ts";
-import { Icon } from "./icon.tsx";
 import {
   iconCircleAlert,
   iconCircleCheck,
@@ -19,6 +15,7 @@ import {
   iconTriangleAlert,
   iconX,
 } from "./icon-set.ts";
+import { Icon } from "./icon.tsx";
 import { media } from "./media.stylex.ts";
 import { Spinner } from "./spinner.tsx";
 import { usePortalContainer } from "./theme-scope.tsx";
@@ -186,7 +183,7 @@ export function ToastProvider({
   );
 }
 
-const icons: Record<string, ReactNode> = {
+const icons: Partial<Record<keyof typeof tones, ReactNode>> = {
   info: <Icon icon={iconInfo} />,
   success: <Icon icon={iconCircleCheck} />,
   warning: <Icon icon={iconTriangleAlert} />,
@@ -216,6 +213,7 @@ function useClearance(viewport: HTMLElement | null, frontHeight: number) {
     // scroll padding (see `s.viewport`).
     const safeTop = (at && Number.parseFloat(at.scrollPaddingTop)) || 0;
     if (!obstacle || [left, width, bottom].some(Number.isNaN)) {
+      // oxlint-disable-next-line react/set-state-in-effect -- the offset comes from measuring the page, which only an effect can do
       setOffset((now) => (now.x === 0 && now.y === 0 ? now : { x: 0, y: 0 }));
       return;
     }
@@ -277,7 +275,9 @@ function ToastStack() {
         // Escape inside the stack closes a toast and nothing else: a dialog
         // open behind it listens on the document and would close too.
         onKeyDown={(event) => {
-          if (event.key === "Escape") event.stopPropagation();
+          if (event.key === "Escape") {
+            event.stopPropagation();
+          }
         }}
       >
         {toasts.map((toast) => {
@@ -299,7 +299,7 @@ function ToastStack() {
               state.limited && s.limited,
               state.swiping && s.swiping,
             );
-          const icon = toast.type === undefined ? undefined : icons[toast.type];
+          const icon = isTone(toast.type) ? icons[toast.type] : undefined;
           return (
             <BaseToast.Root
               key={toast.id}
@@ -323,7 +323,7 @@ function ToastStack() {
                     aria-hidden="true"
                     {...stylex.props(
                       s.icon,
-                      tones[toast.type as keyof typeof tones],
+                      isTone(toast.type) && tones[toast.type],
                     )}
                   >
                     {icon}
@@ -499,6 +499,10 @@ const s = stylex.create({
   },
   close: { flexShrink: 0 },
 });
+
+function isTone(type: string | undefined): type is keyof typeof tones {
+  return type !== undefined && Object.hasOwn(tones, type);
+}
 
 const tones = stylex.create({
   neutral: { color: color.textSecondary },

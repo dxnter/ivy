@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { ComponentProps } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+
 import { Button, IconButton } from "./button.tsx";
 import { iconCheck, iconPlay } from "./icon-set.ts";
 import { Link, LinkProvider } from "./link.tsx";
@@ -75,7 +76,11 @@ describe("Button as a link", () => {
         href="/reports"
         target="_blank"
         onClick={onClick}
-        renderLink={(props) => <a data-router="" {...props} />}
+        renderLink={({ children, ...props }) => (
+          <a data-router="" {...props}>
+            {children}
+          </a>
+        )}
       >
         Open reports
       </Button>,
@@ -187,8 +192,10 @@ describe("Link", () => {
 
 describe("LinkProvider", () => {
   it("draws every link below it with the router's link", () => {
-    const routerLink = vi.fn((props: ComponentProps<"a">) => (
-      <a data-router="" {...props} />
+    const routerLink = vi.fn(({ children, ...props }: ComponentProps<"a">) => (
+      <a data-router="" {...props}>
+        {children}
+      </a>
     ));
     render(
       <LinkProvider renderLink={routerLink}>
@@ -206,8 +213,21 @@ describe("LinkProvider", () => {
 
   it("lets a component's own renderLink win", () => {
     render(
-      <LinkProvider renderLink={(props) => <a data-router="" {...props} />}>
-        <Link href="/a" renderLink={(props) => <a data-own="" {...props} />}>
+      <LinkProvider
+        renderLink={({ children, ...props }) => (
+          <a data-router="" {...props}>
+            {children}
+          </a>
+        )}
+      >
+        <Link
+          href="/a"
+          renderLink={({ children, ...props }) => (
+            <a data-own="" {...props}>
+              {children}
+            </a>
+          )}
+        >
           A
         </Link>
       </LinkProvider>,

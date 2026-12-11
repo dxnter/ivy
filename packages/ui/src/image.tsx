@@ -2,17 +2,18 @@
 
 import * as stylex from "@stylexjs/stylex";
 import {
-  type ComponentProps,
-  type ReactNode,
-  type SyntheticEvent,
   useCallback,
   useEffect,
+  useEffectEvent,
   useLayoutEffect,
   useRef,
   useState,
 } from "react";
-import { type IconSlot, isIconDefinition, renderIcon } from "./icon.tsx";
+import type { ComponentProps, ReactNode, SyntheticEvent } from "react";
+
 import { iconImage } from "./icon-set.ts";
+import { isIconDefinition, renderIcon } from "./icon.tsx";
+import type { IconSlot } from "./icon.tsx";
 import { media } from "./media.stylex.ts";
 import { color, radius as radii } from "./tokens.stylex.ts";
 
@@ -40,18 +41,17 @@ export interface ImageSource {
   sizes?: string;
 }
 
-export interface ImageProps
-  extends Omit<
-    ComponentProps<"img">,
-    | "className"
-    | "style"
-    | "src"
-    | "alt"
-    | "width"
-    | "height"
-    | "children"
-    | "placeholder"
-  > {
+export interface ImageProps extends Omit<
+  ComponentProps<"img">,
+  | "className"
+  | "style"
+  | "src"
+  | "alt"
+  | "width"
+  | "height"
+  | "children"
+  | "placeholder"
+> {
   /** The picture. Empty or null shows the fallback at once. */
   src?: string | null;
   /**
@@ -63,7 +63,7 @@ export interface ImageProps
    * Alternative files, the first the browser supports winning, such as
    * `[{ srcSet: "/a.avif", type: "image/avif" }]` before `src` as a JPEG.
    */
-  sources?: readonly ImageSource[];
+  sources?: ReadonlyArray<ImageSource>;
   /** The frame's width: a number of pixels or any length. Defaults to 100%. */
   width?: number | string;
   /** The frame's height. Leave it out and give `aspectRatio` instead. */
@@ -119,15 +119,20 @@ function useImageElementStatus(
           status: has ? ("loading" as const) : ("error" as const),
           fade: false,
         };
-  if (current !== state) setState(current);
+  if (current !== state) {
+    setState(current);
+  }
 
-  const report = useRef(onStatusChange);
-  report.current = onStatusChange;
+  const report = useEffectEvent((status: ImageStatus) =>
+    onStatusChange?.(status),
+  );
   const last = useRef<ImageStatus | null>(null);
   useEffect(() => {
-    if (last.current === current.status) return;
+    if (last.current === current.status) {
+      return;
+    }
     last.current = current.status;
-    report.current?.(current.status);
+    report(current.status);
   }, [current.status]);
 
   const ref = useRef<HTMLImageElement | null>(null);
@@ -135,7 +140,9 @@ function useImageElementStatus(
   // one or one loaded before hydration does, never fires `load` for us.
   useLayoutEffect(() => {
     const img = ref.current;
-    if (!has) return;
+    if (!has) {
+      return;
+    }
     // Drawn later by a renderImage of its own: it will arrive after mount.
     if (img === null) {
       setState((s) => (s.src === src ? { ...s, fade: true } : s));
@@ -182,8 +189,8 @@ export function useImageStatus(src: string | null | undefined): ImageStatus {
     status: has ? "loading" : "error",
   });
   useEffect(() => {
+    // Without a source the status is "error" at once (below).
     if (!has) {
-      setState({ src, status: "error" });
       return;
     }
     let live = true;
@@ -191,18 +198,22 @@ export function useImageStatus(src: string | null | undefined): ImageStatus {
     img.onload = () => live && setState({ src, status: "loaded" });
     img.onerror = () => live && setState({ src, status: "error" });
     img.src = src;
-    if (img.complete && img.naturalWidth > 0)
+    if (img.complete && img.naturalWidth > 0) {
+      // oxlint-disable-next-line react/set-state-in-effect -- a cached picture is complete at once and never fires load
       setState({ src, status: "loaded" });
+    }
     return () => {
       live = false;
     };
   }, [src, has]);
-  if (state.src !== src) return has ? "loading" : "error";
+  if (state.src !== src) {
+    return has ? "loading" : "error";
+  }
   return state.status;
 }
 
 const plainImage: RenderImage = (props) => (
-  // biome-ignore lint/a11y/useAltText: alt arrives in props
+  // oxlint-disable-next-line jsx-a11y/alt-text -- alt arrives in props
   <img {...props} />
 );
 

@@ -2,30 +2,34 @@
 
 import * as stylex from "@stylexjs/stylex";
 import {
-  type DragEvent,
-  type MouseEvent,
-  type ReactElement,
-  type ReactNode,
-  type RefCallback,
   useCallback,
   useEffect,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
 } from "react";
+import type {
+  DragEvent,
+  MouseEvent,
+  ReactElement,
+  ReactNode,
+  RefCallback,
+} from "react";
+
 import { Button } from "./button.tsx";
 import {
   acceptNames,
   acceptsType,
   checkFiles,
   describeRules,
-  type FileRejection,
-  type FileRules,
   joinOr,
   useFileDialog,
 } from "./files.ts";
-import { type IconSlot, renderIcon } from "./icon.tsx";
+import type { FileRejection, FileRules } from "./files.ts";
 import { iconCamera, iconCircleAlert, iconUpload } from "./icon-set.ts";
+import { renderIcon } from "./icon.tsx";
+import type { IconSlot } from "./icon.tsx";
 import { media } from "./media.stylex.ts";
 import { color, radius, text } from "./tokens.stylex.ts";
 import { visuallyHidden } from "./visually-hidden.ts";
@@ -56,7 +60,7 @@ export interface DropZoneOptions extends FileRules {
    * Called with the files that meet the rules, and the ones that did not
    * with a sentence each saying why, after a drop, a paste or a choice.
    */
-  onFiles: (accepted: File[], rejected: FileRejection[]) => void;
+  onFiles: (accepted: Array<File>, rejected: Array<FileRejection>) => void;
 }
 
 export interface DropZoneState {
@@ -70,31 +74,35 @@ export interface DropZoneState {
 // A drop outside every zone would open the file in place of the page.
 // One guard for the document, held while any zone is mounted.
 let guards = 0;
+const refuseFileDrop = (event: globalThis.DragEvent) => {
+  if (!event.dataTransfer?.types.includes("Files")) {
+    return;
+  }
+  if (event.defaultPrevented) {
+    return;
+  }
+  event.preventDefault();
+  if (event.type === "dragover") {
+    event.dataTransfer.dropEffect = "none";
+  }
+};
+
 function guardDocument(): () => void {
-  const stop = (event: globalThis.DragEvent) => {
-    if (!event.dataTransfer?.types.includes("Files")) return;
-    if (event.defaultPrevented) return;
-    event.preventDefault();
-    if (event.type === "dragover") event.dataTransfer.dropEffect = "none";
-  };
   guards += 1;
   if (guards === 1) {
-    document.addEventListener("dragover", stop);
-    document.addEventListener("drop", stop);
+    document.addEventListener("dragover", refuseFileDrop);
+    document.addEventListener("drop", refuseFileDrop);
   }
   return () => {
     guards -= 1;
     if (guards === 0) {
-      document.removeEventListener("dragover", stop);
-      document.removeEventListener("drop", stop);
+      document.removeEventListener("dragover", refuseFileDrop);
+      document.removeEventListener("drop", refuseFileDrop);
     }
   };
 }
 
-function draggedFiles(event: DragEvent<HTMLElement>): {
-  isFiles: boolean;
-  types: string[];
-} {
+function draggedFiles(event: DragEvent<HTMLElement>) {
   const transfer = event.dataTransfer;
   const isFiles = transfer?.types.includes("Files") ?? false;
   const types = Array.from(transfer?.items ?? [])
@@ -104,7 +112,9 @@ function draggedFiles(event: DragEvent<HTMLElement>): {
 }
 
 function editable(target: EventTarget | null): boolean {
-  if (!(target instanceof HTMLElement)) return false;
+  if (!(target instanceof HTMLElement)) {
+    return false;
+  }
   return (
     target.isContentEditable ||
     target.closest("input, textarea, select, [contenteditable]") !== null
@@ -142,7 +152,7 @@ export function useDropZone({
   /** The hidden input the dialog belongs to; render it once. */
   input: ReactElement;
   /** Hands files to the zone as if they were dropped. */
-  take: (files: readonly File[]) => void;
+  take: (files: ReadonlyArray<File>) => void;
 } {
   const [state, setState] = useState<DropZoneState>({
     drag: "idle",
@@ -152,11 +162,15 @@ export function useDropZone({
   const targets = useRef(new Set<EventTarget>());
   const root = useRef<HTMLElement | null>(null);
   const latest = useRef({ onFiles, rules, multiple, held, disabled });
-  latest.current = { onFiles, rules, multiple, held, disabled };
+  useLayoutEffect(() => {
+    latest.current = { onFiles, rules, multiple, held, disabled };
+  });
 
-  const take = useCallback((files: readonly File[]) => {
+  const take = useCallback((files: ReadonlyArray<File>) => {
     const now = latest.current;
-    if (now.disabled || files.length === 0) return;
+    if (now.disabled || files.length === 0) {
+      return;
+    }
     const list = now.multiple ? [...files] : files.slice(0, 1);
     const extra = now.multiple ? [] : files.slice(1);
     const { accepted, rejected } = checkFiles(list, now.rules, now.held);
@@ -175,7 +189,9 @@ export function useDropZone({
   // Files over the page, by a dragover that repeats while a drag lasts:
   // a pause in it means the drag left the window or ended elsewhere.
   useEffect(() => {
-    if (disabled) return;
+    if (disabled) {
+      return;
+    }
     const release = guardDocument();
     let timer: ReturnType<typeof setTimeout> | undefined;
     const settle = () => {
@@ -187,7 +203,9 @@ export function useDropZone({
       );
     };
     const over = (event: globalThis.DragEvent) => {
-      if (!event.dataTransfer?.types.includes("Files")) return;
+      if (!event.dataTransfer?.types.includes("Files")) {
+        return;
+      }
       clearTimeout(timer);
       timer = setTimeout(settle, 250);
       if (targets.current.size === 0) {
@@ -215,11 +233,17 @@ export function useDropZone({
   }, [disabled]);
 
   useEffect(() => {
-    if (!paste || disabled) return;
+    if (!paste || disabled) {
+      return;
+    }
     const onPaste = (event: ClipboardEvent) => {
-      if (editable(event.target)) return;
+      if (editable(event.target)) {
+        return;
+      }
       const files = Array.from(event.clipboardData?.files ?? []);
-      if (files.length === 0) return;
+      if (files.length === 0) {
+        return;
+      }
       event.preventDefault();
       take(files);
     };
@@ -227,7 +251,7 @@ export function useDropZone({
     return () => document.removeEventListener("paste", onPaste);
   }, [paste, disabled, take]);
 
-  const judge = (types: readonly string[]): DropZoneState => {
+  const judge = (types: ReadonlyArray<string>): DropZoneState => {
     const count = types.length;
     const remaining =
       rules.maxFiles === undefined ? Infinity : rules.maxFiles - held;
@@ -250,8 +274,10 @@ export function useDropZone({
               : `${remaining} ${remaining === 1 ? "file" : "files"} at most`,
       };
     }
-    const verdicts = types.map((type) => acceptsType(type, rules.accept));
-    if (verdicts.includes(false)) {
+    const verdicts = new Set(
+      types.map((type) => acceptsType(type, rules.accept)),
+    );
+    if (verdicts.has(false)) {
       const kinds = joinOr(acceptNames(rules.accept));
       return {
         drag: "reject",
@@ -259,7 +285,7 @@ export function useDropZone({
         dragProblem: `${kinds.charAt(0).toUpperCase()}${kinds.slice(1)} only`,
       };
     }
-    if (count === 0 || verdicts.includes(null)) {
+    if (count === 0 || verdicts.has(null)) {
       return { drag: "unknown", dragCount: count, dragProblem: null };
     }
     return { drag: "accept", dragCount: count, dragProblem: null };
@@ -271,20 +297,26 @@ export function useDropZone({
     },
     onDragEnter: (event: DragEvent<HTMLElement>) => {
       const { isFiles, types } = draggedFiles(event);
-      if (!isFiles || disabled) return;
+      if (!isFiles || disabled) {
+        return;
+      }
       event.preventDefault();
       targets.current.add(event.target);
       setState(judge(types));
     },
     onDragOver: (event: DragEvent<HTMLElement>) => {
       const { isFiles } = draggedFiles(event);
-      if (!isFiles) return;
+      if (!isFiles) {
+        return;
+      }
       event.preventDefault();
       event.dataTransfer.dropEffect =
         disabled || state.drag === "reject" ? "none" : "copy";
     },
     onDragLeave: (event: DragEvent<HTMLElement>) => {
-      if (disabled) return;
+      if (disabled) {
+        return;
+      }
       targets.current.delete(event.target);
       // Leaving a child for another child keeps the drag over the zone.
       for (const target of targets.current) {
@@ -301,17 +333,28 @@ export function useDropZone({
     },
     onDrop: (event: DragEvent<HTMLElement>) => {
       const { isFiles } = draggedFiles(event);
-      if (!isFiles) return;
+      if (!isFiles) {
+        return;
+      }
       event.preventDefault();
       targets.current.clear();
       setState({ drag: "idle", dragCount: 0, dragProblem: null });
-      if (disabled) return;
+      if (disabled) {
+        return;
+      }
       take(Array.from(event.dataTransfer.files));
     },
     onClick: (event: MouseEvent<HTMLElement>) => {
-      if (noClick || disabled || event.defaultPrevented) return;
-      const target = event.target as Element;
-      if (target.closest("button, a, input, label, [role=button]")) return;
+      if (noClick || disabled || event.defaultPrevented) {
+        return;
+      }
+      const target = event.target;
+      if (
+        target instanceof Element &&
+        target.closest("button, a, input, label, [role=button]")
+      ) {
+        return;
+      }
       open();
     },
     "data-drag": state.drag,
@@ -362,13 +405,16 @@ export interface DropZoneProps extends Omit<DropZoneOptions, "noClick"> {
    * What is announced after files arrive. Defaults to "Added 2 files" and
    * the reason each one turned away was.
    */
-  announce?: (accepted: File[], rejected: FileRejection[]) => string;
+  announce?: (accepted: Array<File>, rejected: Array<FileRejection>) => string;
   /** Replaces the zone's content, given the drag's state. */
   children?: (state: DropZoneState & { open: () => void }) => ReactNode;
   xstyle?: stylex.StyleXStyles;
 }
 
-function defaultAnnouncement(accepted: File[], rejected: FileRejection[]) {
+function defaultAnnouncement(
+  accepted: Array<File>,
+  rejected: Array<FileRejection>,
+) {
   const added =
     accepted.length === 0
       ? ""
@@ -404,7 +450,7 @@ export function DropZone({
   onFiles,
   ...options
 }: DropZoneProps) {
-  const [rejections, setRejections] = useState<FileRejection[]>([]);
+  const [rejections, setRejections] = useState<Array<FileRejection>>([]);
   const [message, setMessage] = useState("");
   const zone = useDropZone({
     ...options,
@@ -530,7 +576,7 @@ export function DropZone({
                 rejections.map((rejection, index) => (
                   <span
                     // A file's name may repeat; its place in the list does not.
-                    // biome-ignore lint/suspicious/noArrayIndexKey: see above
+                    // oxlint-disable-next-line react/no-array-index-key -- see above
                     key={index}
                     {...stylex.props(s.error)}
                   >

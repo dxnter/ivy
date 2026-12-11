@@ -3,6 +3,7 @@
 import { Field as BaseField } from "@base-ui/react";
 import * as stylex from "@stylexjs/stylex";
 import type { ReactNode } from "react";
+
 import { color, text } from "./tokens.stylex.ts";
 
 /** A native constraint a control can fail, as named by `ValidityState`. */
@@ -17,7 +18,7 @@ export type Constraint =
   | "stepMismatch"
   | "badInput";
 
-const constraints: readonly Constraint[] = [
+const constraints: ReadonlyArray<Constraint> = [
   "valueMissing",
   "badInput",
   "typeMismatch",

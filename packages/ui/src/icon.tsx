@@ -1,14 +1,11 @@
 import * as stylex from "@stylexjs/stylex";
-import {
-  isValidElement,
-  type ReactElement,
-  type ReactNode,
-  type Ref,
-  type SVGProps,
-} from "react";
+import { isValidElement } from "react";
+import type { ReactElement, ReactNode, Ref, SVGProps } from "react";
+
 import { media } from "./media.stylex.ts";
 import { color, radius } from "./tokens.stylex.ts";
-import { outline, solid, subtle, type Tone } from "./tone.ts";
+import { outline, solid, subtle } from "./tone.ts";
+import type { Tone } from "./tone.ts";
 
 // One icon component for Ivy's set and an app's own glyphs. Each icon in the
 // set is its own export (iconTrash2), so an app's bundle carries only the
@@ -29,10 +26,9 @@ type Tag =
   | "g";
 
 /** A glyph's shapes: each an SVG element name and its attributes. */
-export type IconNode = readonly (readonly [
-  tag: Tag,
-  attrs: Readonly<Record<string, string | number>>,
-])[];
+export type IconNode = ReadonlyArray<
+  readonly [tag: Tag, attrs: Readonly<Record<string, string | number>>]
+>;
 
 /** A glyph Icon can draw: one of the set's, or an app's own from defineIcon. */
 export interface IconDefinition {
@@ -101,25 +97,24 @@ export function strokeFor(px: number, weight: IconWeight = "regular") {
   return regular * weights[weight];
 }
 
-export interface IconProps
-  extends Omit<
-    SVGProps<SVGSVGElement>,
-    | "children"
-    | "className"
-    | "style"
-    | "color"
-    | "fill"
-    | "stroke"
-    | "strokeWidth"
-    | "width"
-    | "height"
-    | "viewBox"
-    | "role"
-    | "rotate"
-    | "aria-hidden"
-    | "aria-label"
-    | "ref"
-  > {
+export interface IconProps extends Omit<
+  SVGProps<SVGSVGElement>,
+  | "children"
+  | "className"
+  | "style"
+  | "color"
+  | "fill"
+  | "stroke"
+  | "strokeWidth"
+  | "width"
+  | "height"
+  | "viewBox"
+  | "role"
+  | "rotate"
+  | "aria-hidden"
+  | "aria-label"
+  | "ref"
+> {
   /** An icon from the set (`iconTrash2` from `@dxnter/ui/icons`), or one from defineIcon. */
   icon: IconDefinition;
   /** xs 12, sm 14, md 16, lg 20, xl 24, or any size in pixels. Defaults to md. */
@@ -202,7 +197,7 @@ export function Icon({
     >
       {glyph.nodes.map(([Tag, attrs], index) => (
         // A glyph's shapes never reorder, so their position is their key.
-        // biome-ignore lint/suspicious/noArrayIndexKey: fixed list
+        // oxlint-disable-next-line react/no-array-index-key -- fixed list
         <Tag key={index} {...attrs} />
       ))}
     </svg>
@@ -234,7 +229,9 @@ export function renderIcon(
   size: IconSize | number,
   props?: Omit<IconProps, "icon" | "size">,
 ): ReactNode {
-  if (slot == null) return null;
+  if (slot == null) {
+    return null;
+  }
   return isDefinition(slot) ? (
     <Icon icon={slot} size={size} {...props} />
   ) : (

@@ -1,17 +1,13 @@
 "use client";
 
 import * as stylex from "@stylexjs/stylex";
-import {
-  type ComponentProps,
-  createContext,
-  type MouseEvent,
-  type ReactNode,
-  useContext,
-  useMemo,
-} from "react";
+import { createContext, useContext, useMemo } from "react";
+import type { ComponentProps, MouseEvent, ReactNode } from "react";
+
 import { focus } from "./focus.ts";
-import { type IconSlot, renderIcon } from "./icon.tsx";
 import { iconExternalLink } from "./icon-set.ts";
+import { renderIcon } from "./icon.tsx";
+import type { IconSlot } from "./icon.tsx";
 import { media } from "./media.stylex.ts";
 import { color, text } from "./tokens.stylex.ts";
 import { visuallyHidden } from "./visually-hidden.ts";
@@ -49,7 +45,9 @@ export interface LinkProviderProps {
   children: ReactNode;
 }
 
-const plainLink: RenderLink = (props) => <a {...props} />;
+const plainLink: RenderLink = ({ children, ...props }) => (
+  <a {...props}>{children}</a>
+);
 
 const LinkContext = createContext<RenderLink>(plainLink);
 
@@ -61,16 +59,24 @@ const LinkContext = createContext<RenderLink>(plainLink);
 export function shouldClientNavigate(
   event: MouseEvent<HTMLAnchorElement>,
 ): boolean {
-  if (event.defaultPrevented || event.button !== 0) return false;
+  if (event.defaultPrevented || event.button !== 0) {
+    return false;
+  }
   if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) {
     return false;
   }
   const anchor = event.currentTarget;
   const target = anchor.getAttribute("target");
-  if (target !== null && target !== "" && target !== "_self") return false;
-  if (anchor.hasAttribute("download")) return false;
+  if (target !== null && target !== "" && target !== "_self") {
+    return false;
+  }
+  if (anchor.hasAttribute("download")) {
+    return false;
+  }
   const href = anchor.getAttribute("href");
-  if (href === null || href === "" || href.startsWith("#")) return false;
+  if (href === null || href === "" || href.startsWith("#")) {
+    return false;
+  }
   try {
     return new URL(anchor.href).origin === window.location.origin;
   } catch {
@@ -84,7 +90,9 @@ function navigatingLink(navigate: Navigate): RenderLink {
       ...props,
       onClick: (event) => {
         onClick?.(event);
-        if (!shouldClientNavigate(event)) return;
+        if (!shouldClientNavigate(event)) {
+          return;
+        }
         event.preventDefault();
         navigate(event.currentTarget.getAttribute("href") ?? "", event);
       },
@@ -115,8 +123,10 @@ export function useRenderLink(own?: RenderLink): RenderLink {
   return own ?? provided;
 }
 
-export interface LinkProps
-  extends Omit<ComponentProps<"a">, "className" | "style" | "href"> {
+export interface LinkProps extends Omit<
+  ComponentProps<"a">,
+  "className" | "style" | "href"
+> {
   href: string;
   /**
    * `inline` sits in a sentence and is always underlined, since a link in

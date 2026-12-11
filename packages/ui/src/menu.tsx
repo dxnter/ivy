@@ -3,8 +3,10 @@
 import { Menu as BaseMenu } from "@base-ui/react";
 import * as stylex from "@stylexjs/stylex";
 import type { ComponentProps, ReactElement, ReactNode } from "react";
-import { Icon, type IconSlot, renderIcon } from "./icon.tsx";
+
 import { iconCheck, iconChevronRight } from "./icon-set.ts";
+import { Icon, renderIcon } from "./icon.tsx";
+import type { IconSlot } from "./icon.tsx";
 import { offstage, popup } from "./popup.ts";
 import { usePortalContainer } from "./theme-scope.tsx";
 import { color, text } from "./tokens.stylex.ts";
@@ -18,11 +20,10 @@ type RootProps = ComponentProps<typeof BaseMenu.Root>;
 type PositionerProps = ComponentProps<typeof BaseMenu.Positioner>;
 type PopupProps = ComponentProps<typeof BaseMenu.Popup>;
 
-export interface MenuProps
-  extends Pick<
-    RootProps,
-    "open" | "defaultOpen" | "onOpenChange" | "modal" | "disabled"
-  > {
+export interface MenuProps extends Pick<
+  RootProps,
+  "open" | "defaultOpen" | "onOpenChange" | "modal" | "disabled"
+> {
   /** The element that opens the menu: a Button or IconButton. */
   trigger: ReactElement;
   side?: PositionerProps["side"];
@@ -171,7 +172,8 @@ function ItemBody({
 }
 
 export interface MenuItemProps
-  extends ItemLook,
+  extends
+    ItemLook,
     Omit<
       ComponentProps<typeof BaseMenu.Item>,
       "className" | "style" | "render" | "children"
@@ -203,7 +205,8 @@ export function MenuItem({
 }
 
 export interface MenuLinkItemProps
-  extends Omit<ItemLook, "tone">,
+  extends
+    Omit<ItemLook, "tone">,
     Omit<
       ComponentProps<typeof BaseMenu.LinkItem>,
       "className" | "style" | "children"
@@ -234,7 +237,8 @@ export function MenuLinkItem({
 }
 
 export interface MenuCheckboxItemProps
-  extends Omit<ItemLook, "icon" | "tone">,
+  extends
+    Omit<ItemLook, "icon" | "tone">,
     Omit<
       ComponentProps<typeof BaseMenu.CheckboxItem>,
       "className" | "style" | "render" | "children"
@@ -269,11 +273,10 @@ export function MenuCheckboxItem({
   );
 }
 
-export interface MenuRadioGroupProps
-  extends Omit<
-    ComponentProps<typeof BaseMenu.RadioGroup>,
-    "className" | "style" | "render"
-  > {
+export interface MenuRadioGroupProps extends Omit<
+  ComponentProps<typeof BaseMenu.RadioGroup>,
+  "className" | "style" | "render"
+> {
   /** A heading above the options, such as "Sort by". */
   label?: ReactNode;
 }
@@ -297,7 +300,8 @@ export function MenuRadioGroup({
 }
 
 export interface MenuRadioItemProps
-  extends Omit<ItemLook, "icon" | "tone">,
+  extends
+    Omit<ItemLook, "icon" | "tone">,
     Omit<
       ComponentProps<typeof BaseMenu.RadioItem>,
       "className" | "style" | "render" | "children"

@@ -3,13 +3,15 @@
 import * as stylex from "@stylexjs/stylex";
 import {
   createContext,
-  type ReactNode,
   useCallback,
   useContext,
   useMemo,
   useState,
 } from "react";
-import { IconButton, type IconButtonProps } from "./button.tsx";
+import type { ReactNode } from "react";
+
+import { IconButton } from "./button.tsx";
+import type { IconButtonProps } from "./button.tsx";
 import { iconEye, iconEyeOff } from "./icon-set.ts";
 import { formatShortcut, useShortcut } from "./shortcut.ts";
 import { color } from "./tokens.stylex.ts";
@@ -48,7 +50,9 @@ export interface PrivacyProviderProps {
 }
 
 function readStored(key: string | undefined): boolean | undefined {
-  if (!key || typeof window === "undefined") return undefined;
+  if (!key || typeof window === "undefined") {
+    return undefined;
+  }
   try {
     const stored = window.localStorage.getItem(key);
     return stored === null ? undefined : stored === "hidden";
@@ -94,15 +98,18 @@ export function PrivacyProvider({
   );
 }
 
+/** Whether values are hidden, from `usePrivacy`. */
+export interface PrivacyControls {
+  hidden: boolean;
+  setHidden: (hidden: boolean) => void;
+  toggle: () => void;
+}
+
 /**
  * Whether values are hidden, and how to change it. Outside a provider,
  * values are shown and the setters do nothing.
  */
-export function usePrivacy(): {
-  hidden: boolean;
-  setHidden: (hidden: boolean) => void;
-  toggle: () => void;
-} {
+export function usePrivacy(): PrivacyControls {
   const context = useContext(PrivacyContext);
   const hidden = context?.hidden ?? false;
   const setHidden = context?.setHidden ?? (() => {});
@@ -145,9 +152,12 @@ export function Masked({
   xstyle,
 }: MaskedProps) {
   const { hidden: everywhere } = usePrivacy();
-  if (!(own ?? everywhere)) return <>{children}</>;
+  if (!(own ?? everywhere)) {
+    return <>{children}</>;
+  }
   return (
     <span
+      // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- the mask stands in for a value as one image named by its label; an img cannot hold the dots
       role="img"
       aria-label={label}
       data-masked=""

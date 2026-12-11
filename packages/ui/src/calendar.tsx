@@ -3,36 +3,38 @@
 import * as stylex from "@stylexjs/stylex";
 import {
   createContext,
-  type KeyboardEvent,
-  type PointerEvent,
-  type ReactNode,
   useContext,
   useEffect,
   useId,
   useRef,
   useState,
 } from "react";
+import type { KeyboardEvent, PointerEvent, ReactNode } from "react";
+
 import { IconButton } from "./button.tsx";
 import {
   addMonths,
   clamp,
-  type DateFormatting,
-  type DateRange,
-  type Day,
   dateFormatting,
   firstDayOf,
-  type IsoDate,
-  type IsoMonth,
   isoOfDay,
   isoOfMonth,
   lastDayOf,
-  type Month,
   monthOf,
   parseDay,
   parseMonth,
   today,
-  type Weekday,
+  toWeekday,
   weekdayOf,
+} from "./dates.ts";
+import type {
+  DateFormatting,
+  DateRange,
+  Day,
+  IsoDate,
+  IsoMonth,
+  Month,
+  Weekday,
 } from "./dates.ts";
 import { focus } from "./focus.ts";
 import { iconChevronLeft, iconChevronRight } from "./icon-set.ts";
@@ -147,6 +149,14 @@ export function Calendar({
   );
 }
 
+const toDays = (range: DateRange | null) => {
+  const start = parseDay(range?.start);
+  const end = parseDay(range?.end);
+  return start === null || end === null
+    ? null
+    : { start: Math.min(start, end), end: Math.max(start, end) };
+};
+
 /**
  * A month grid for choosing a range: the first date pressed starts it, the
  * second ends it, and the range follows the pointer or the focused date in
@@ -158,13 +168,6 @@ export function RangeCalendar({
   onValueChange,
   ...props
 }: RangeCalendarProps) {
-  const toDays = (range: DateRange | null) => {
-    const start = parseDay(range?.start);
-    const end = parseDay(range?.end);
-    return start === null || end === null
-      ? null
-      : { start: Math.min(start, end), end: Math.max(start, end) };
-  };
   const [value, setValue] = useControlled(
     valueProp === undefined ? undefined : toDays(valueProp),
     toDays(defaultValue),
@@ -193,7 +196,9 @@ export function RangeCalendar({
         });
       }}
       onCancel={() => {
-        if (anchor === null) return false;
+        if (anchor === null) {
+          return false;
+        }
         setAnchor(null);
         return true;
       }}
@@ -253,7 +258,9 @@ function CalendarView({
     parseMonth(defaultMonth) ?? monthOf(focused),
   );
   const setStart = (next: Month) => {
-    if (next === start) return;
+    if (next === start) {
+      return;
+    }
     setOwnStart(next);
     onMonthChange?.(isoOfMonth(next));
   };
@@ -272,8 +279,11 @@ function CalendarView({
   const moved = useRef(autoFocus);
   const titleId = useId();
 
+  // oxlint-disable-next-line @nkzw/require-use-effect-arguments -- after every render, focus follows a keyboard move once the grid has drawn its target
   useEffect(() => {
-    if (!moved.current) return;
+    if (!moved.current) {
+      return;
+    }
     moved.current = false;
     root.current
       ?.querySelector<HTMLElement>(`[data-day="${isoOfDay(active)}"]`)
@@ -321,8 +331,11 @@ function CalendarView({
     setFocused(next);
     setHovered(null);
     const month = monthOf(next);
-    if (month < start) setStart(month);
-    else if (month > start + count - 1) setStart(month - count + 1);
+    if (month < start) {
+      setStart(month);
+    } else if (month > start + count - 1) {
+      setStart(month - count + 1);
+    }
     moved.current = true;
   };
 
@@ -371,10 +384,12 @@ function CalendarView({
 
   const page = (direction: -1 | 1) => {
     let next = start + direction * count;
-    if (direction < 0 && Number.isFinite(minDay))
+    if (direction < 0 && Number.isFinite(minDay)) {
       next = Math.max(next, monthOf(minDay));
-    if (direction > 0 && Number.isFinite(maxDay))
+    }
+    if (direction > 0 && Number.isFinite(maxDay)) {
       next = Math.min(next, monthOf(maxDay) - count + 1);
+    }
     setStart(next);
     setFocused(bound(addMonths(active, next - start)));
     // A step button that this page disables would drop focus to the page, so
@@ -383,8 +398,9 @@ function CalendarView({
       direction < 0
         ? lastDayOf(next - 1) < minDay
         : firstDayOf(next + count) > maxDay
-    )
+    ) {
       moved.current = true;
+    }
     setAnnouncement(
       count === 1
         ? format.monthYear(next)
@@ -395,7 +411,9 @@ function CalendarView({
   const canGoOn = !disabled && firstDayOf(start + count) <= maxDay;
   const pointer = useGridPointer(
     (direction) => {
-      if (direction < 0 ? canGoBack : canGoOn) page(direction);
+      if (direction < 0 ? canGoBack : canGoOn) {
+        page(direction);
+      }
     },
     () => setHovered(null),
   );
@@ -452,12 +470,18 @@ function CalendarView({
                 isMarked={(day) => isDateMarked?.(isoOfDay(day)) ?? false}
                 markLabel={markLabel}
                 onPress={(day) => {
-                  if (pointer.swallowClick()) return;
+                  if (pointer.swallowClick()) {
+                    return;
+                  }
                   setFocused(day);
-                  if (selectable(day)) onSelect(day);
+                  if (selectable(day)) {
+                    onSelect(day);
+                  }
                 }}
                 onFocusDay={(day) => {
-                  if (day !== focused) setFocused(day);
+                  if (day !== focused) {
+                    setFocused(day);
+                  }
                 }}
                 onHover={anchor === null ? undefined : setHovered}
                 gridEvents={{ ...pointer.handlers, onKeyDown }}
@@ -528,7 +552,7 @@ function MonthGrid({
   const spans = shown !== null && shown.start !== shown.end;
   return (
     <table
-      // biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: the WAI-ARIA date grid is a table exposed as a grid
+      // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-to-interactive-role -- the WAI-ARIA date grid is a table exposed as a grid
       role="grid"
       aria-labelledby={titleId}
       aria-multiselectable={range || undefined}
@@ -538,7 +562,7 @@ function MonthGrid({
       <thead>
         <tr>
           {columns.map((column) => {
-            const weekday = ((weekStart + column) % 7) as Weekday;
+            const weekday = toWeekday(weekStart + column);
             return (
               <th
                 key={column}
@@ -557,8 +581,9 @@ function MonthGrid({
           <tr key={week}>
             {columns.map((column) => {
               const day = gridStart + week * 7 + column;
-              if (day < first || day > last)
+              if (day < first || day > last) {
                 return <td key={column} {...stylex.props(s.cell)} />;
+              }
               const outOfBounds = isOutOfBounds(day);
               const unavailable = !outOfBounds && isUnavailable(day);
               const beyond = !outOfBounds && !unavailable && isBeyondRange(day);
@@ -573,10 +598,9 @@ function MonthGrid({
                 .filter(Boolean)
                 .join(", ");
               return (
-                // biome-ignore lint/a11y/useFocusableInteractive: a grid's cell; the date button inside it takes focus
                 <td
                   key={column}
-                  // biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: a cell of the grid above
+                  // oxlint-disable-next-line jsx-a11y/no-redundant-roles -- a td is a gridcell only inside a grid; saying so keeps every browser and test query in step
                   role="gridcell"
                   aria-selected={inShown || undefined}
                   aria-disabled={!isSelectable(day) || undefined}
@@ -689,19 +713,28 @@ export function useGridPointer(
     },
     onPointerMove: (event) => {
       const start = from.current;
-      if (start === null || pressed === null) return;
-      if (Math.hypot(event.clientX - start.x, event.clientY - start.y) > 10)
+      if (start === null || pressed === null) {
+        return;
+      }
+      if (Math.hypot(event.clientX - start.x, event.clientY - start.y) > 10) {
         setPressed(null);
+      }
     },
     onPointerUp: (event) => {
       setPressed(null);
       const start = from.current;
       from.current = null;
-      if (event.pointerType === "mouse") return;
-      if (start === null || start.id !== event.pointerId) return;
+      if (event.pointerType === "mouse") {
+        return;
+      }
+      if (start === null || start.id !== event.pointerId) {
+        return;
+      }
       const dx = event.clientX - start.x;
       const dy = event.clientY - start.y;
-      if (Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+      if (Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(dy) * 1.5) {
+        return;
+      }
       swiped.current = true;
       const rtl = getComputedStyle(event.currentTarget).direction === "rtl";
       onSwipe(dx < 0 !== rtl ? 1 : -1);

@@ -2,15 +2,13 @@
 
 import { Tabs as BaseTabs } from "@base-ui/react";
 import * as stylex from "@stylexjs/stylex";
-import {
-  type ComponentProps,
-  createContext,
-  type ReactNode,
-  useContext,
-} from "react";
+import { createContext, useContext } from "react";
+import type { ComponentProps, ReactNode } from "react";
+
 import { Badge } from "./badge.tsx";
 import { focus } from "./focus.ts";
-import { type IconSlot, renderIcon } from "./icon.tsx";
+import { renderIcon } from "./icon.tsx";
+import type { IconSlot } from "./icon.tsx";
 import { media } from "./media.stylex.ts";
 import { segmented, segmentedSize } from "./segmented.ts";
 import { color, radius, text } from "./tokens.stylex.ts";
@@ -32,11 +30,10 @@ const LookContext = createContext<Look>({
   vertical: false,
 });
 
-export interface TabsProps
-  extends Omit<
-    ComponentProps<typeof BaseTabs.Root>,
-    "className" | "style" | "render"
-  > {
+export interface TabsProps extends Omit<
+  ComponentProps<typeof BaseTabs.Root>,
+  "className" | "style" | "render"
+> {
   /**
    * `underline` switches between views of a page or card. `segmented` is a
    * compact switch between a few views, such as list and grid, each with its
@@ -74,11 +71,10 @@ export function Tabs({
   );
 }
 
-export interface TabListProps
-  extends Omit<
-    ComponentProps<typeof BaseTabs.List>,
-    "className" | "style" | "render"
-  > {
+export interface TabListProps extends Omit<
+  ComponentProps<typeof BaseTabs.List>,
+  "className" | "style" | "render"
+> {
   xstyle?: stylex.StyleXStyles;
 }
 
@@ -119,11 +115,10 @@ export function TabList({ children, xstyle, ...props }: TabListProps) {
   );
 }
 
-export interface TabProps
-  extends Omit<
-    ComponentProps<typeof BaseTabs.Tab>,
-    "className" | "style" | "render" | "nativeButton"
-  > {
+export interface TabProps extends Omit<
+  ComponentProps<typeof BaseTabs.Tab>,
+  "className" | "style" | "render" | "nativeButton"
+> {
   /** A 16px icon before the label: an icon from the set, or an element. */
   icon?: IconSlot | undefined;
   /** A number after the label, such as how many items the view holds. */
@@ -163,11 +158,10 @@ export function Tab({ icon, count, children, xstyle, ...props }: TabProps) {
   );
 }
 
-export interface TabPanelProps
-  extends Omit<
-    ComponentProps<typeof BaseTabs.Panel>,
-    "className" | "style" | "render"
-  > {
+export interface TabPanelProps extends Omit<
+  ComponentProps<typeof BaseTabs.Panel>,
+  "className" | "style" | "render"
+> {
   xstyle?: stylex.StyleXStyles;
 }
 

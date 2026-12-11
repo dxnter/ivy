@@ -1,5 +1,6 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
 import type { Option } from "./options.ts";
 import { useAsyncOptions } from "./use-async-options.ts";
 
@@ -29,10 +30,10 @@ describe("useAsyncOptions", () => {
   });
 
   it("drops an answer that arrives after a newer query", async () => {
-    let finishFirst: (value: Option[]) => void = () => {};
+    let finishFirst: (value: Array<Option>) => void = () => {};
     const load = vi.fn((q: string) =>
       q === "slow"
-        ? new Promise<Option[]>((resolve) => {
+        ? new Promise<Array<Option>>((resolve) => {
             finishFirst = resolve;
           })
         : Promise.resolve([option(q)]),

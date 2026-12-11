@@ -9,6 +9,7 @@ import {
 } from "@testing-library/react";
 import { createRef } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+
 import { Autocomplete } from "./autocomplete.tsx";
 import { Combobox } from "./combobox.tsx";
 import { Field } from "./field.tsx";
@@ -295,7 +296,7 @@ describe("Autocomplete fixes", () => {
         onSelect={onSelect}
       />,
     );
-    const input = screen.getByRole("combobox") as HTMLInputElement;
+    const input = screen.getByRole<HTMLInputElement>("combobox");
     await type(input, "mara");
     fireEvent.click(screen.getByRole("option", { name: "Mara Quill" }));
     await waitFor(() => expect(onSelect).toHaveBeenCalledOnce());
@@ -305,7 +306,7 @@ describe("Autocomplete fixes", () => {
 
   it("still fills the field by default", async () => {
     render(<Autocomplete aria-label="Person" items={people} />);
-    const input = screen.getByRole("combobox") as HTMLInputElement;
+    const input = screen.getByRole<HTMLInputElement>("combobox");
     await type(input, "mara");
     fireEvent.click(screen.getByRole("option", { name: "Mara Quill" }));
     await waitFor(() => expect(input.value).toBe("Mara Quill"));
@@ -468,7 +469,9 @@ describe("Autocomplete, type search on a touch screen", () => {
       act(() => input.focus());
       fireEvent.keyDown(input, { key: "Enter" });
       expect(onSubmit).toHaveBeenCalledOnce();
-      act(() => vi.runAllTimers());
+      act(() => {
+        vi.runAllTimers();
+      });
       expect(document.activeElement).not.toBe(input);
     } finally {
       vi.useRealTimers();
@@ -495,7 +498,9 @@ describe("Autocomplete, type search on a touch screen", () => {
     );
     fireEvent.keyDown(input, { key: "Enter" });
     expect(onSelect).toHaveBeenCalledOnce();
-    await new Promise((resolve) => setTimeout(resolve, 10));
+    await new Promise((resolve) => {
+      setTimeout(resolve, 10);
+    });
     expect(document.activeElement).toBe(input);
   });
 });

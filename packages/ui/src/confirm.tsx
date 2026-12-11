@@ -1,12 +1,8 @@
 "use client";
 
-import {
-  type ReactElement,
-  type ReactNode,
-  useCallback,
-  useRef,
-  useState,
-} from "react";
+import { useCallback, useRef, useState } from "react";
+import type { ReactElement, ReactNode } from "react";
+
 import { AlertDialog } from "./alert-dialog.tsx";
 import { Callout } from "./callout.tsx";
 
@@ -25,7 +21,7 @@ export interface ConfirmOptions {
    * until it settles; a rejection keeps it open and shows why under the
    * description, so the person can try again or cancel.
    */
-  onConfirm?: () => unknown;
+  onConfirm?: () => void | Promise<void>;
   /** Words for a rejection. Defaults to an Error's message. */
   errorMessage?: (error: unknown) => ReactNode;
 }
@@ -76,9 +72,9 @@ export function useConfirm(): [Confirm, ReactElement] {
     setError(null);
     try {
       await options?.onConfirm?.();
-    } catch (failure) {
-      setError((options?.errorMessage ?? defaultMessage)(failure));
-      throw failure;
+    } catch (error_) {
+      setError((options?.errorMessage ?? defaultMessage)(error_));
+      throw error_;
     }
     confirmed.current = true;
   };
@@ -88,7 +84,9 @@ export function useConfirm(): [Confirm, ReactElement] {
       open={open}
       onOpenChange={(next) => {
         setOpen(next);
-        if (next) return;
+        if (next) {
+          return;
+        }
         settle.current?.(confirmed.current);
         settle.current = null;
       }}

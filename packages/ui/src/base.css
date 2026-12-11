@@ -110,58 +110,58 @@
   }
 
   :root:is(
-    [data-ivy-navigation],
-    :active-view-transition-type(ivy-push, ivy-pop)
-  )::view-transition-group(*),
+      [data-ivy-navigation],
+      :active-view-transition-type(ivy-push, ivy-pop)
+    )::view-transition-group(*),
   :root:is(
-    [data-ivy-navigation],
-    :active-view-transition-type(ivy-push, ivy-pop)
-  )::view-transition-old(*),
+      [data-ivy-navigation],
+      :active-view-transition-type(ivy-push, ivy-pop)
+    )::view-transition-old(*),
   :root:is(
-    [data-ivy-navigation],
-    :active-view-transition-type(ivy-push, ivy-pop)
-  )::view-transition-new(*) {
+      [data-ivy-navigation],
+      :active-view-transition-type(ivy-push, ivy-pop)
+    )::view-transition-new(*) {
     animation-duration: var(--ivy-navigation-duration);
     animation-timing-function: var(--ivy-navigation-easing);
   }
 
   :root:is(
-    [data-ivy-navigation],
-    :active-view-transition-type(ivy-push, ivy-pop)
-  )::view-transition-old(root),
+      [data-ivy-navigation],
+      :active-view-transition-type(ivy-push, ivy-pop)
+    )::view-transition-old(root),
   :root:is(
-    [data-ivy-navigation],
-    :active-view-transition-type(ivy-push, ivy-pop)
-  )::view-transition-new(root) {
+      [data-ivy-navigation],
+      :active-view-transition-type(ivy-push, ivy-pop)
+    )::view-transition-new(root) {
     mix-blend-mode: normal;
   }
 
   :root:is(
-    [data-ivy-navigation="push"],
-    :active-view-transition-type(ivy-push)
-  )::view-transition-old(root) {
+      [data-ivy-navigation="push"],
+      :active-view-transition-type(ivy-push)
+    )::view-transition-old(root) {
     animation-name: ivy-navigation-beneath;
   }
 
   :root:is(
-    [data-ivy-navigation="push"],
-    :active-view-transition-type(ivy-push)
-  )::view-transition-new(root) {
+      [data-ivy-navigation="push"],
+      :active-view-transition-type(ivy-push)
+    )::view-transition-new(root) {
     animation-name: ivy-navigation-in;
   }
 
   :root:is(
-    [data-ivy-navigation="pop"],
-    :active-view-transition-type(ivy-pop)
-  )::view-transition-old(root) {
+      [data-ivy-navigation="pop"],
+      :active-view-transition-type(ivy-pop)
+    )::view-transition-old(root) {
     z-index: 1;
     animation-name: ivy-navigation-out;
   }
 
   :root:is(
-    [data-ivy-navigation="pop"],
-    :active-view-transition-type(ivy-pop)
-  )::view-transition-new(root) {
+      [data-ivy-navigation="pop"],
+      :active-view-transition-type(ivy-pop)
+    )::view-transition-new(root) {
     animation-name: ivy-navigation-return;
   }
 
@@ -170,16 +170,16 @@
      drifts back and dims under the page pushed over it, and returns with
      the page it belongs to. */
   :root:is(
-    [data-ivy-navigation="push"],
-    :active-view-transition-type(ivy-push)
-  )::view-transition-old(*.ivy-tab-bar):only-child {
+      [data-ivy-navigation="push"],
+      :active-view-transition-type(ivy-push)
+    )::view-transition-old(*.ivy-tab-bar):only-child {
     animation-name: ivy-navigation-beneath, ivy-navigation-fade-out;
   }
 
   :root:is(
-    [data-ivy-navigation="pop"],
-    :active-view-transition-type(ivy-pop)
-  )::view-transition-new(*.ivy-tab-bar):only-child {
+      [data-ivy-navigation="pop"],
+      :active-view-transition-type(ivy-pop)
+    )::view-transition-new(*.ivy-tab-bar):only-child {
     animation-name: ivy-navigation-return, ivy-navigation-fade-in;
   }
 
@@ -187,25 +187,25 @@
      rather than sliding them under it, and a tab bar on one side fades
      where it stands. */
   :root:is(
-    [data-ivy-carry],
-    :active-view-transition-type(ivy-carry)
-  )::view-transition-old(root),
+      [data-ivy-carry],
+      :active-view-transition-type(ivy-carry)
+    )::view-transition-old(root),
   :root:is(
-    [data-ivy-carry],
-    :active-view-transition-type(ivy-carry)
-  )::view-transition-old(*.ivy-tab-bar):only-child {
+      [data-ivy-carry],
+      :active-view-transition-type(ivy-carry)
+    )::view-transition-old(*.ivy-tab-bar):only-child {
     z-index: auto;
     animation-name: ivy-navigation-fade-out;
   }
 
   :root:is(
-    [data-ivy-carry],
-    :active-view-transition-type(ivy-carry)
-  )::view-transition-new(root),
+      [data-ivy-carry],
+      :active-view-transition-type(ivy-carry)
+    )::view-transition-new(root),
   :root:is(
-    [data-ivy-carry],
-    :active-view-transition-type(ivy-carry)
-  )::view-transition-new(*.ivy-tab-bar):only-child {
+      [data-ivy-carry],
+      :active-view-transition-type(ivy-carry)
+    )::view-transition-new(*.ivy-tab-bar):only-child {
     animation-name: ivy-navigation-fade-in;
   }
 
@@ -220,17 +220,17 @@
 
   @media (prefers-reduced-motion: reduce) {
     :root:is(
-      [data-ivy-navigation],
-      :active-view-transition-type(ivy-push, ivy-pop)
-    )::view-transition-group(*),
+        [data-ivy-navigation],
+        :active-view-transition-type(ivy-push, ivy-pop)
+      )::view-transition-group(*),
     :root:is(
-      [data-ivy-navigation],
-      :active-view-transition-type(ivy-push, ivy-pop)
-    )::view-transition-old(*),
+        [data-ivy-navigation],
+        :active-view-transition-type(ivy-push, ivy-pop)
+      )::view-transition-old(*),
     :root:is(
-      [data-ivy-navigation],
-      :active-view-transition-type(ivy-push, ivy-pop)
-    )::view-transition-new(*) {
+        [data-ivy-navigation],
+        :active-view-transition-type(ivy-push, ivy-pop)
+      )::view-transition-new(*) {
       animation: none;
     }
   }

@@ -2,19 +2,20 @@
 
 import * as stylex from "@stylexjs/stylex";
 import { useRef } from "react";
+
 import { controlButton } from "./control.ts";
-import { Icon } from "./icon.tsx";
 import { iconSearch, iconX } from "./icon-set.ts";
-import { Input, type InputProps } from "./input.tsx";
+import { Icon } from "./icon.tsx";
+import { Input } from "./input.tsx";
+import type { InputProps } from "./input.tsx";
 import { Spinner } from "./spinner.tsx";
 import { useControlled } from "./use-controlled.ts";
 import { useDismissKeyboard } from "./use-dismiss-keyboard.ts";
 
-export interface SearchFieldProps
-  extends Omit<
-    InputProps,
-    "type" | "leading" | "trailing" | "value" | "defaultValue" | "onValueChange"
-  > {
+export interface SearchFieldProps extends Omit<
+  InputProps,
+  "type" | "leading" | "trailing" | "value" | "defaultValue" | "onValueChange"
+> {
   /** The text in the field. */
   value?: string;
   defaultValue?: string;
@@ -85,9 +86,13 @@ export function SearchField({
     <Input
       {...props}
       ref={(node: HTMLElement | null) => {
-        input.current = node as HTMLInputElement | null;
-        if (typeof ref === "function") return ref(node);
-        if (ref) ref.current = node;
+        input.current = node instanceof HTMLInputElement ? node : null;
+        if (typeof ref === "function") {
+          return ref(node);
+        }
+        if (ref) {
+          ref.current = node;
+        }
       }}
       type="search"
       enterKeyHint={enterKeyHint}
@@ -107,7 +112,9 @@ export function SearchField({
       }}
       onKeyDown={(event) => {
         onKeyDown?.(event);
-        if (keyboard.onEnter(event)) return;
+        if (keyboard.onEnter(event)) {
+          return;
+        }
         // Escape empties the field first; with nothing left to clear it
         // passes on, so it can still close a dialog around the field.
         if (
@@ -115,8 +122,9 @@ export function SearchField({
           event.defaultPrevented ||
           text === "" ||
           !editable
-        )
+        ) {
           return;
+        }
         event.preventDefault();
         event.stopPropagation();
         clear();
@@ -124,7 +132,9 @@ export function SearchField({
       leading={<Icon icon={iconSearch} size={size === "sm" ? "sm" : "md"} />}
       trailing={(state) => {
         const clearable = text !== "" && !state.disabled && !state.readOnly;
-        if (!loading && !clearable) return null;
+        if (!loading && !clearable) {
+          return null;
+        }
         return (
           <span {...stylex.props(s.end, pull[size])}>
             {loading && (

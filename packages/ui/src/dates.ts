@@ -22,6 +22,15 @@ export interface DateRange {
 /** A day of the week, as `Date.prototype.getDay` counts: 0 is Sunday. */
 export type Weekday = 0 | 1 | 2 | 3 | 4 | 5 | 6;
 
+const weekdays = [
+  0, 1, 2, 3, 4, 5, 6,
+] as const satisfies ReadonlyArray<Weekday>;
+
+/** A count of days from a Sunday, as the weekday it lands on. */
+export function toWeekday(days: number): Weekday {
+  return weekdays[((days % 7) + 7) % 7] ?? 0;
+}
+
 /** Today in the person's own time zone, as an ISO date. */
 export function today(): IsoDate {
   const now = new Date();
@@ -46,7 +55,9 @@ export const isLeapYear = (year: number) =>
   (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
 
 export function daysInMonth(year: number, month: number): number {
-  if (month === 2) return isLeapYear(year) ? 29 : 28;
+  if (month === 2) {
+    return isLeapYear(year) ? 29 : 28;
+  }
   return month === 4 || month === 6 || month === 9 || month === 11 ? 30 : 31;
 }
 
@@ -59,18 +70,18 @@ export function dayOf(year: number, month: number, day: number): Day {
   const doy =
     Math.floor((153 * (month + (month > 2 ? -3 : 9)) + 2) / 5) + day - 1;
   const doe = yoe * 365 + Math.floor(yoe / 4) - Math.floor(yoe / 100) + doy;
-  return era * 146097 + doe - 719468;
+  return era * 146_097 + doe - 719_468;
 }
 
 export function partsOf(day: Day): Parts {
-  const z = day + 719468;
-  const era = Math.floor(z / 146097);
-  const doe = z - era * 146097;
+  const z = day + 719_468;
+  const era = Math.floor(z / 146_097);
+  const doe = z - era * 146_097;
   const yoe = Math.floor(
     (doe -
       Math.floor(doe / 1460) +
-      Math.floor(doe / 36524) -
-      Math.floor(doe / 146096)) /
+      Math.floor(doe / 36_524) -
+      Math.floor(doe / 146_096)) /
       365,
   );
   const doy = doe - (365 * yoe + Math.floor(yoe / 4) - Math.floor(yoe / 100));
@@ -81,8 +92,7 @@ export function partsOf(day: Day): Parts {
 }
 
 /** 1970-01-01 was a Thursday. */
-export const weekdayOf = (day: Day): Weekday =>
-  ((((day + 4) % 7) + 7) % 7) as Weekday;
+export const weekdayOf = (day: Day): Weekday => toWeekday(day + 4);
 
 export const monthOf = (day: Day): Month => {
   const { year, month } = partsOf(day);
@@ -127,21 +137,25 @@ const monthFormat = /^(\d{4})-(\d{2})(?:-\d{2})?$/;
 /** The day an ISO date names, or null for anything that is not one. */
 export function parseDay(text: string | null | undefined): Day | null {
   const match = text == null ? null : dateFormat.exec(text);
-  if (!match) return null;
-  const [year, month, day] = match.slice(1).map(Number) as [
-    number,
-    number,
-    number,
-  ];
-  if (month < 1 || month > 12 || day < 1 || day > daysInMonth(year, month))
+  if (!match) {
     return null;
+  }
+  const [year, month, day] = match.slice(1).map(Number);
+  if (year === undefined || month === undefined || day === undefined) {
+    return null;
+  }
+  if (month < 1 || month > 12 || day < 1 || day > daysInMonth(year, month)) {
+    return null;
+  }
   return dayOf(year, month, day);
 }
 
 /** The month an ISO month names, or null. A full date names its month. */
 export function parseMonth(text: string | null | undefined): Month | null {
   const match = text == null ? null : monthFormat.exec(text);
-  if (!match) return null;
+  if (!match) {
+    return null;
+  }
   const year = Number(match[1]);
   const month = Number(match[2]);
   return month < 1 || month > 12 ? null : year * 12 + month - 1;
@@ -182,10 +196,16 @@ export function weekStartOf(locale: string): Weekday {
   try {
     const info = new Intl.Locale(locale) as LocaleWithWeek;
     const week = info.getWeekInfo?.() ?? info.weekInfo;
-    if (week) return (week.firstDay % 7) as Weekday;
+    if (week) {
+      return toWeekday(week.firstDay);
+    }
     const region = info.maximize().region ?? "";
-    if (sundayRegions.has(region)) return 0;
-    if (saturdayRegions.has(region)) return 6;
+    if (sundayRegions.has(region)) {
+      return 0;
+    }
+    if (saturdayRegions.has(region)) {
+      return 6;
+    }
   } catch {
     // An invalid tag falls back to Monday, the most common start.
   }
@@ -224,7 +244,9 @@ const cache = new Map<string, DateFormatting>();
 export function dateFormatting(locale?: string): DateFormatting {
   const resolved = locale ?? new Intl.DateTimeFormat().resolvedOptions().locale;
   const cached = cache.get(resolved);
-  if (cached) return cached;
+  if (cached) {
+    return cached;
+  }
   const format = (options: Intl.DateTimeFormatOptions) =>
     new Intl.DateTimeFormat(resolved, { ...options, timeZone: "UTC" });
   const monthYear = format({ month: "long", year: "numeric" });

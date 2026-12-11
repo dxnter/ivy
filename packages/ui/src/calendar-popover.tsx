@@ -2,12 +2,9 @@
 
 import { Popover as BasePopover } from "@base-ui/react";
 import * as stylex from "@stylexjs/stylex";
-import {
-  type ReactElement,
-  type ReactNode,
-  useRef,
-  useSyncExternalStore,
-} from "react";
+import { useRef, useSyncExternalStore } from "react";
+import type { ReactElement, ReactNode } from "react";
+
 import { CalendarFill } from "./calendar.tsx";
 import { offstage, popup } from "./popup.ts";
 import { Sheet } from "./sheet.tsx";
@@ -43,6 +40,13 @@ function usePhone(): boolean {
   );
 }
 
+const look = (state: BasePopover.Popup.State) =>
+  stylex.props(
+    popup.surface,
+    s.surface,
+    offstage(state.transitionStatus) && popup.hidden,
+  );
+
 export function CalendarPopover({
   open,
   onOpenChange,
@@ -76,12 +80,6 @@ export function CalendarPopover({
       </Sheet>
     );
   }
-  const look = (state: BasePopover.Popup.State) =>
-    stylex.props(
-      popup.surface,
-      s.surface,
-      offstage(state.transitionStatus) && popup.hidden,
-    );
   return (
     <BasePopover.Root open={open} onOpenChange={onOpenChange}>
       <BasePopover.Trigger render={trigger} />

@@ -4,14 +4,8 @@ import { Toggle, ToggleGroup, useRender } from "@base-ui/react";
 import * as stylex from "@stylexjs/stylex";
 import {
   Children,
-  type ComponentProps,
   createContext,
-  type FocusEvent,
   isValidElement,
-  type KeyboardEvent,
-  type ReactElement,
-  type ReactNode,
-  type RefObject,
   useCallback,
   useContext,
   useEffect,
@@ -19,12 +13,23 @@ import {
   useRef,
   useState,
 } from "react";
+import type {
+  ComponentProps,
+  FocusEvent,
+  KeyboardEvent,
+  ReactElement,
+  ReactNode,
+  RefObject,
+} from "react";
+
 import { removeMark } from "./chips.stylex.ts";
 import { useDragScroll } from "./drag-scroll.ts";
 import { focus } from "./focus.ts";
-import { Icon, type IconSlot, renderIcon } from "./icon.tsx";
 import { iconChevronDown, iconX } from "./icon-set.ts";
-import { type RenderLink, useRenderLink } from "./link.tsx";
+import { Icon, renderIcon } from "./icon.tsx";
+import type { IconSlot } from "./icon.tsx";
+import { useRenderLink } from "./link.tsx";
+import type { RenderLink } from "./link.tsx";
 import { media } from "./media.stylex.ts";
 import { color, radius, text } from "./tokens.stylex.ts";
 import { useControlled } from "./use-controlled.ts";
@@ -60,7 +65,9 @@ interface Hidden {
 /** Which physical sides of a scroller have content out of view. */
 function hiddenSides(el: HTMLElement): Hidden {
   const range = el.scrollWidth - el.clientWidth;
-  if (range <= 1) return { left: false, right: false };
+  if (range <= 1) {
+    return { left: false, right: false };
+  }
   // Right to left, scrollLeft runs from 0 down to -range.
   const rtl = getComputedStyle(el).direction === "rtl";
   const fromLeft = rtl ? el.scrollLeft + range : el.scrollLeft;
@@ -81,9 +88,13 @@ function reveal(el: HTMLElement, item: HTMLElement, smooth: boolean) {
   const hidden = hiddenSides(el);
   const from = box.left + (hidden.left ? fadeWidth : 0);
   const to = box.right - (hidden.right ? fadeWidth : 0);
-  if (rect.left >= from && rect.right <= to) return;
+  if (rect.left >= from && rect.right <= to) {
+    return;
+  }
   const offset = rect.left + rect.width / 2 - (box.left + box.width / 2);
-  if (typeof el.scrollBy !== "function") return;
+  if (typeof el.scrollBy !== "function") {
+    return;
+  }
   el.scrollBy({
     left: offset,
     behavior: smooth && !reducedMotion() ? "smooth" : "auto",
@@ -105,7 +116,9 @@ const chosenSelector = '[aria-pressed="true"], [aria-current="page"]';
 function chosenAt(el: HTMLElement): number | null {
   const target = el.querySelector<HTMLElement>(chosenSelector);
   const item = target === null ? null : itemOf(el, target);
-  if (item === null) return null;
+  if (item === null) {
+    return null;
+  }
   return (
     item.getBoundingClientRect().left -
     el.getBoundingClientRect().left +
@@ -129,7 +142,9 @@ function useScrollRow<T extends HTMLElement>(enabled: boolean, chosen: string) {
 
   const measure = useCallback(() => {
     const el = ref.current;
-    if (el === null) return;
+    if (el === null) {
+      return;
+    }
     const next = hiddenSides(el);
     setHidden((prev) =>
       prev.left === next.left && prev.right === next.right ? prev : next,
@@ -143,18 +158,26 @@ function useScrollRow<T extends HTMLElement>(enabled: boolean, chosen: string) {
   const handled = useRef(false);
   const revealChosen = useCallback((smooth: boolean) => {
     const el = ref.current;
-    if (el === null) return;
+    if (el === null) {
+      return;
+    }
     const target = el.querySelector<HTMLElement>(chosenSelector);
     const item = target === null ? null : itemOf(el, target);
-    if (item !== null) reveal(el, item, smooth);
+    if (item !== null) {
+      reveal(el, item, smooth);
+    }
   }, []);
 
   useEffect(() => {
     const el = ref.current;
-    if (!enabled || el === null) return;
+    if (!enabled || el === null) {
+      return;
+    }
     measure();
     const resized = () => {
-      if (!handled.current) revealChosen(false);
+      if (!handled.current) {
+        revealChosen(false);
+      }
       measure();
     };
     const handle = () => {
@@ -169,10 +192,14 @@ function useScrollRow<T extends HTMLElement>(enabled: boolean, chosen: string) {
         ? undefined
         : new ResizeObserver(resized);
     const observe = () => {
-      if (resize === undefined) return;
+      if (resize === undefined) {
+        return;
+      }
       resize.disconnect();
       resize.observe(el);
-      for (const child of el.children) resize.observe(child);
+      for (const child of el.children) {
+        resize.observe(child);
+      }
     };
     observe();
     // Chips added or removed change how far the row reaches.
@@ -195,9 +222,10 @@ function useScrollRow<T extends HTMLElement>(enabled: boolean, chosen: string) {
   }, [enabled, measure, revealChosen]);
 
   const settled = useRef(false);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: reruns when the choice changes; the chosen chip is found in the DOM.
   useLayoutEffect(() => {
-    if (!enabled || ref.current === null) return;
+    if (!enabled || ref.current === null) {
+      return;
+    }
     revealChosen(settled.current);
     settled.current = true;
     measure();
@@ -210,16 +238,20 @@ function useScrollRow<T extends HTMLElement>(enabled: boolean, chosen: string) {
   const place = useRef<{
     chosen: string;
     at: number | null;
-    items: Element[];
+    items: Array<Element>;
   } | null>(null);
   useLayoutEffect(() => {
     const el = ref.current;
-    if (!enabled || el === null) return;
+    if (!enabled || el === null) {
+      return;
+    }
     const items = Array.from(el.children);
     const at = chosenAt(el);
     const last = place.current;
     place.current = { chosen, at, items };
-    if (last === null || last.chosen !== chosen || at === null) return;
+    if (last === null || last.chosen !== chosen || at === null) {
+      return;
+    }
     const changed =
       items.length !== last.items.length ||
       items.some((item, index) => item !== last.items[index]);
@@ -233,10 +265,16 @@ function useScrollRow<T extends HTMLElement>(enabled: boolean, chosen: string) {
     ? {
         onFocus: (event: FocusEvent<T>) => {
           const el = ref.current;
-          if (el === null || event.target === el) return;
-          if (!matchesFocusVisible(event.target)) return;
+          if (el === null || event.target === el) {
+            return;
+          }
+          if (!matchesFocusVisible(event.target)) {
+            return;
+          }
           const item = itemOf(el, event.target);
-          if (item !== null) reveal(el, item, true);
+          if (item !== null) {
+            reveal(el, item, true);
+          }
         },
       }
     : {};
@@ -294,9 +332,9 @@ export interface SingleChipGroupProps extends CommonProps {
 
 export interface MultipleChipGroupProps extends CommonProps {
   multiple: true;
-  value?: readonly string[];
-  defaultValue?: readonly string[];
-  onValueChange?: (value: string[]) => void;
+  value?: ReadonlyArray<string>;
+  defaultValue?: ReadonlyArray<string>;
+  onValueChange?: (value: Array<string>) => void;
 }
 
 export type ChipGroupProps = SingleChipGroupProps | MultipleChipGroupProps;
@@ -314,12 +352,12 @@ export function ChipGroup(props: ChipGroupProps) {
     xstyle,
     children,
   } = props;
-  const initial: string[] = props.multiple
+  const initial: Array<string> = props.multiple
     ? [...(props.defaultValue ?? [])]
     : props.defaultValue == null
       ? []
       : [props.defaultValue];
-  const controlled: string[] | undefined = props.multiple
+  const controlled: Array<string> | undefined = props.multiple
     ? props.value === undefined
       ? undefined
       : [...props.value]
@@ -336,13 +374,15 @@ export function ChipGroup(props: ChipGroupProps) {
     props.multiple ? "" : (value[0] ?? ""),
   );
 
-  const change = (next: string[]) => {
+  const change = (next: Array<string>) => {
     if (props.multiple) {
       setValue(next);
       props.onValueChange?.(next);
       return;
     }
-    if (next.length === 0 && props.required) return;
+    if (next.length === 0 && props.required) {
+      return;
+    }
     setValue(next);
     props.onValueChange?.(next[0] ?? null);
   };
@@ -400,7 +440,9 @@ export function Chip({ value, icon, disabled, children }: ChipProps) {
 }
 
 function ChipIcon({ icon }: { icon: IconSlot | undefined }) {
-  if (icon == null) return null;
+  if (icon == null) {
+    return null;
+  }
   return (
     <span aria-hidden="true" {...stylex.props(s.icon)}>
       {renderIcon(icon, "sm")}
@@ -460,10 +502,15 @@ export function ChipList({
   } | null>(null);
   const current = Children.toArray(children)
     .filter(isValidElement)
-    .findIndex(
-      (child) =>
-        (child.props as { current?: boolean } | null)?.current === true,
-    );
+    .findIndex((child) => {
+      const props: unknown = child.props;
+      return (
+        typeof props === "object" &&
+        props !== null &&
+        "current" in props &&
+        props.current === true
+      );
+    });
   const row = useScrollRow<HTMLUListElement>(
     overflow === "scroll",
     String(current),
@@ -472,9 +519,13 @@ export function ChipList({
   const context: ListContextValue = {
     removing: (chip, from) => {
       const list = row.ref.current;
-      if (list === null) return;
+      if (list === null) {
+        return;
+      }
       const item = itemOf(list, chip);
-      if (item === null) return;
+      if (item === null) {
+        return;
+      }
       pending.current = {
         item,
         index: Array.prototype.indexOf.call(list.children, item),
@@ -490,7 +541,9 @@ export function ChipList({
   useLayoutEffect(() => {
     const move = pending.current;
     const list = row.ref.current;
-    if (move === null || list === null || move.item.isConnected) return;
+    if (move === null || list === null || move.item.isConnected) {
+      return;
+    }
     pending.current = null;
     const active = document.activeElement;
     const lost =
@@ -498,7 +551,9 @@ export function ChipList({
       active === document.body ||
       !active.isConnected ||
       list.contains(active);
-    if (!lost) return;
+    if (!lost) {
+      return;
+    }
     const items = Array.from(list.children);
     const next = items[move.index] ?? items[move.index - 1];
     const controls = next === undefined ? [] : focusablesIn(next);
@@ -508,7 +563,7 @@ export function ChipList({
     } else if (finalFocus?.current) {
       finalFocus.current.focus();
     } else {
-      list.tabIndex = -1;
+      list.setAttribute("tabindex", "-1");
       list.focus();
     }
   });
@@ -516,7 +571,9 @@ export function ChipList({
   // The list may leave with its last chip; focus then goes to finalFocus.
   useLayoutEffect(
     () => () => {
-      if (pending.current !== null) finalFocus?.current?.focus();
+      if (pending.current !== null) {
+        finalFocus?.current?.focus();
+      }
     },
     [finalFocus],
   );
@@ -548,8 +605,10 @@ export function ChipList({
 
 // --- LinkChip --------------------------------------------------------------
 
-export interface LinkChipProps
-  extends Omit<ComponentProps<"a">, "className" | "style" | "children"> {
+export interface LinkChipProps extends Omit<
+  ComponentProps<"a">,
+  "className" | "style" | "children"
+> {
   href: string;
   /** A 14px icon before the label: an icon from the set, or an element. */
   icon?: IconSlot | undefined;
@@ -669,12 +728,18 @@ export function RemovableChip({
     textValue ?? (typeof children === "string" ? children : undefined) ?? "";
 
   const remove = (from: HTMLElement) => {
-    if (disabled) return;
-    if (root.current !== null) list?.removing(root.current, from);
+    if (disabled) {
+      return;
+    }
+    if (root.current !== null) {
+      list?.removing(root.current, from);
+    }
     onRemove();
   };
   const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
-    if (event.key !== "Delete" && event.key !== "Backspace") return;
+    if (event.key !== "Delete" && event.key !== "Backspace") {
+      return;
+    }
     event.preventDefault();
     remove(event.currentTarget);
   };
@@ -733,11 +798,10 @@ export function RemovableChip({
 
 // --- MenuChip --------------------------------------------------------------
 
-export interface MenuChipProps
-  extends Omit<
-    ComponentProps<"button">,
-    "className" | "style" | "children" | "value"
-  > {
+export interface MenuChipProps extends Omit<
+  ComponentProps<"button">,
+  "className" | "style" | "children" | "value"
+> {
   /**
    * What the menu sets, such as "Sort" or "Year". It is read before the
    * value, and shown in its place while there is none.
@@ -787,6 +851,7 @@ export function MenuChip({
     props["aria-expanded"] === true || props["aria-expanded"] === "true";
   return (
     <button
+      // oxlint-disable-next-line react/button-has-type -- the type prop defaults to button and takes only button types
       type={type}
       disabled={disabled}
       {...props}

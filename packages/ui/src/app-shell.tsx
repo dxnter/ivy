@@ -3,20 +3,23 @@
 import * as stylex from "@stylexjs/stylex";
 import {
   isValidElement,
-  type ReactNode,
   useEffect,
   useLayoutEffect,
   useMemo,
   useRef,
   useState,
 } from "react";
+import type { ReactNode } from "react";
+
 import { Badge } from "./badge.tsx";
 import { IconButton } from "./button.tsx";
 import { focus } from "./focus.ts";
-import { type IconSlot, renderIcon } from "./icon.tsx";
 import { iconMenu } from "./icon-set.ts";
+import { renderIcon } from "./icon.tsx";
+import type { IconSlot } from "./icon.tsx";
 import { useInstalledZoomLock, useThemeColor } from "./installed.ts";
-import { type RenderLink, useRenderLink } from "./link.tsx";
+import { useRenderLink } from "./link.tsx";
+import type { RenderLink } from "./link.tsx";
 import { media } from "./media.stylex.ts";
 import { Sheet } from "./sheet.tsx";
 import { createLayerStack, LayerStackContext } from "./stack-page.tsx";
@@ -53,16 +56,18 @@ export interface NavItem {
 export interface NavSection {
   /** A heading above the section, in the sidebar only. */
   label?: string;
-  items: readonly NavItem[];
+  items: ReadonlyArray<NavItem>;
 }
 
-export type Navigation = readonly NavItem[] | readonly NavSection[];
+export type Navigation = ReadonlyArray<NavItem> | ReadonlyArray<NavSection>;
 
-const isSectioned = (nav: Navigation): nav is readonly NavSection[] =>
-  nav.length > 0 && "items" in (nav[0] as object);
+const isSectioned = (nav: Navigation): nav is ReadonlyArray<NavSection> => {
+  const first = nav[0];
+  return first !== undefined && "items" in first;
+};
 
-const sectionsOf = (nav: Navigation): readonly NavSection[] =>
-  isSectioned(nav) ? nav : [{ items: nav as readonly NavItem[] }];
+const sectionsOf = (nav: Navigation): ReadonlyArray<NavSection> =>
+  isSectioned(nav) ? nav : [{ items: nav }];
 
 /**
  * An app's own mark and name, which the shell draws as one link home: the
@@ -183,7 +188,9 @@ export function AppShell({
   // How many pages are pushed over the shell. While one is, the shell is
   // pinned beneath it and its tab bar leaves with it.
   const [depth, setDepth] = useState(0);
+  // oxlint-disable-next-line react/preserve-manual-memoization -- the stack is made once, and only its getter touches the ref
   const stack = useMemo(
+    // oxlint-disable-next-line react/refs -- the getter reads the frame when a page is pushed, after commit, never during render
     () => createLayerStack(() => frame.current, setDepth),
     [],
   );
@@ -311,7 +318,9 @@ function useFreshStatusBar(enabled: boolean) {
   const strip = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const element = strip.current;
-    if (!enabled || !element) return;
+    if (!enabled || !element) {
+      return;
+    }
     let frame = 0;
     let later: ReturnType<typeof setTimeout> | undefined;
     const redraw = () => {
@@ -364,7 +373,7 @@ function NavList({
     <div {...stylex.props(vertical ? s.sections : s.row)}>
       {sections.map((section, i) => (
         <div
-          // biome-ignore lint/suspicious/noArrayIndexKey: sections are static
+          // oxlint-disable-next-line react/no-array-index-key -- sections are static
           key={i}
           {...stylex.props(vertical ? s.section : s.row)}
         >

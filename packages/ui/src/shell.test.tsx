@@ -8,14 +8,17 @@ import {
   within,
 } from "@testing-library/react";
 import {
-  type ReactNode,
   StrictMode,
+  createRef,
+  useImperativeHandle,
   useLayoutEffect,
   useRef,
   useState,
 } from "react";
+import type { ReactNode, RefObject } from "react";
 import { createPortal } from "react-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
 import { AppShell } from "./app-shell.tsx";
 import { IconButton } from "./button.tsx";
 import { ContextMenu } from "./context-menu.tsx";
@@ -30,7 +33,8 @@ import {
   useScrollMemory,
 } from "./navigation.ts";
 import { PageHeader } from "./page-header.tsx";
-import { haptic, type PointerKind, useLongPress } from "./press.ts";
+import { haptic, useLongPress } from "./press.ts";
+import type { PointerKind } from "./press.ts";
 import { PullStretch } from "./pull-stretch.tsx";
 import { Rail } from "./rail.tsx";
 import { SplitView } from "./split-view.tsx";
@@ -53,7 +57,7 @@ function Card({
 }: {
   onLongPress: () => void;
   onOpen?: () => void;
-  pointerTypes?: readonly PointerKind[];
+  pointerTypes?: ReadonlyArray<PointerKind>;
   portal?: ReactNode;
 }) {
   const press = useLongPress<HTMLDivElement>({
@@ -146,10 +150,14 @@ function ScrolledApp({ open }: { open: boolean }) {
   );
 }
 
-/** A page with a field, opened by `handle.open`. */
-function SearchPage({ handle }: { handle: { open: () => void } }) {
+/** A page with a field, opened by `handle.current.open`. */
+function SearchPage({
+  handle,
+}: {
+  handle: RefObject<{ open: () => void } | null>;
+}) {
   const [shown, setShown] = useState(false);
-  handle.open = () => setShown(true);
+  useImperativeHandle(handle, () => ({ open: () => setShown(true) }), []);
   return shown ? <input aria-label="Search runs" /> : null;
 }
 
@@ -160,7 +168,7 @@ function ScrollsToTop() {
 }
 
 /** Records, each time it mounts, whether it mounted inside the theme scope. */
-function MountProbe({ mounts }: { mounts: boolean[] }) {
+function MountProbe({ mounts }: { mounts: Array<boolean> }) {
   const probe = useRef<HTMLSpanElement>(null);
   useLayoutEffect(() => {
     mounts.push(probe.current?.closest("[data-theme]") != null);
@@ -176,7 +184,7 @@ function MemoryTab({ name }: { name: string }) {
 function ThemedCanvas() {
   const frame = useRef<HTMLDivElement>(null);
   useThemeColor(frame);
-  // biome-ignore lint/plugin: the test compares the computed color the browser reports
+  // oxlint-disable-next-line ivy/color-literal -- the test compares the computed color the browser reports
   return <div ref={frame} style={{ backgroundColor: "rgb(14, 17, 22)" }} />;
 }
 
@@ -209,7 +217,11 @@ describe("AppShell", () => {
       <AppShell
         brand="Northwind"
         nav={nav}
-        renderLink={(props) => <a data-router="" {...props} />}
+        renderLink={({ children, ...props }) => (
+          <a data-router="" {...props}>
+            {children}
+          </a>
+        )}
       >
         Page
       </AppShell>,
@@ -229,7 +241,11 @@ describe("AppShell", () => {
           name: "Northwind",
         }}
         nav={nav}
-        renderLink={(props) => <a data-router="" {...props} />}
+        renderLink={({ children, ...props }) => (
+          <a data-router="" {...props}>
+            {children}
+          </a>
+        )}
       >
         Page
       </AppShell>,
@@ -398,8 +414,9 @@ describe("AppShell tab bar", () => {
         .querySelector('a[href="#overview"]')
         ?.getAttribute("aria-current"),
     ).toBe("page");
-    for (const link of bar().querySelectorAll("a"))
+    for (const link of bar().querySelectorAll("a")) {
       expect(link.getAttribute("draggable")).toBe("false");
+    }
   });
 
   it("returns the current tab's page to its top instead of loading it again", () => {
@@ -454,10 +471,12 @@ describe("AppShell tab bar", () => {
           clientY: 30,
         }),
       );
-    const opened: string[] = [];
+    const opened: Array<string> = [];
     const record = (event: MouseEvent) => {
       const link = (event.target as Element).closest("a");
-      if (!link) return;
+      if (!link) {
+        return;
+      }
       event.preventDefault();
       opened.push(link.getAttribute("href") ?? "");
     };
@@ -489,8 +508,12 @@ describe("AppShell tab bar", () => {
       renderBar();
       const capsule = layOut();
       finger(capsule, "pointerdown", 50);
-      act(() => vi.advanceTimersByTime(160));
-      act(() => vi.advanceTimersByTime(200));
+      act(() => {
+        vi.advanceTimersByTime(160);
+      });
+      act(() => {
+        vi.advanceTimersByTime(200);
+      });
       const lens = capsule.querySelector<HTMLElement>(
         ':scope > [aria-hidden="true"]',
       );
@@ -523,7 +546,9 @@ describe("AppShell tab bar", () => {
       const capsule = layOut();
       finger(capsule, "pointerdown", 50);
       finger(capsule, "pointermove", 70);
-      act(() => vi.advanceTimersByTime(160));
+      act(() => {
+        vi.advanceTimersByTime(160);
+      });
       finger(capsule, "pointerup", 60);
       expect(opened).toEqual([]);
     });
@@ -535,7 +560,9 @@ describe("AppShell tab bar", () => {
       finger(capsule, "pointerup", 150);
       finger(capsule, "pointerdown", 50, "mouse");
       finger(capsule, "pointermove", 250, "mouse");
-      act(() => vi.advanceTimersByTime(400));
+      act(() => {
+        vi.advanceTimersByTime(400);
+      });
       finger(capsule, "pointerup", 250, "mouse");
       expect(opened).toEqual([]);
     });
@@ -722,7 +749,9 @@ describe("ContextMenu", () => {
     const card = screen.getByRole("button", { name: "Harbor Lights" });
     const init = { pointerId: 1, isPrimary: true, pointerType: "touch" };
     fireEvent.pointerDown(card, init);
-    act(() => vi.advanceTimersByTime(ms));
+    act(() => {
+      vi.advanceTimersByTime(ms);
+    });
     fireEvent.pointerUp(card, init);
     return card;
   };
@@ -857,12 +886,11 @@ describe("StackPage", () => {
     const scrollY_ = vi
       .spyOn(window, "scrollY", "get")
       .mockImplementation(() => scrollY);
-    const scrollTo = vi.spyOn(window, "scrollTo").mockImplementation(((
-      _x: number,
-      y: number,
-    ) => {
-      scrollY = y;
-    }) as typeof window.scrollTo);
+    const scrollTo = vi
+      .spyOn(window, "scrollTo")
+      .mockImplementation((_x: number, y: number) => {
+        scrollY = y;
+      });
     const { rerender, container } = render(<ScrolledApp open={false} />);
     const shell = container.firstElementChild as HTMLElement;
     rerender(<ScrolledApp open />);
@@ -876,7 +904,7 @@ describe("StackPage", () => {
   it("renders inside its theme scope from its first render", () => {
     // Opened straight onto the page: the scope's element is not yet set on
     // the first render. The page never mounts in the body and moves.
-    const mounts: boolean[] = [];
+    const mounts: Array<boolean> = [];
     render(
       <ThemeScope theme="dark">
         <StackPage label="Harbor Lights">
@@ -892,7 +920,7 @@ describe("StackPage", () => {
 });
 
 describe("startNavigation", () => {
-  const document_ = document as unknown as { startViewTransition?: unknown };
+  const document_: { startViewTransition?: unknown } = document;
   afterEach(() => {
     delete document_.startViewTransition;
   });
@@ -905,7 +933,7 @@ describe("startNavigation", () => {
 
   it("slides with the direction's type, and not after a swipe the browser drew", async () => {
     const start = vi.fn(
-      (options: { update: () => Promise<void>; types: string[] }) => {
+      (options: { update: () => Promise<void>; types: Array<string> }) => {
         const finished = options.update();
         return { finished, skipTransition: () => {} };
       },
@@ -927,7 +955,7 @@ describe("startNavigation", () => {
     const root = document.documentElement;
     let carrying: string | undefined;
     const start = vi.fn(
-      (options: { update: () => Promise<void>; types: string[] }) => {
+      (options: { update: () => Promise<void>; types: Array<string> }) => {
         carrying = root.dataset.ivyCarry;
         const finished = options.update();
         return { finished, skipTransition: () => {} };
@@ -956,11 +984,13 @@ describe("startNavigation", () => {
   it("commits inside the call when asked to, for a page that needs the tap", () => {
     const start = vi.fn();
     document_.startViewTransition = start;
-    const handle = { open: () => {} };
+    const handle = createRef<{ open: () => void }>();
     render(<SearchPage handle={handle} />);
     let field: HTMLElement | null = null;
     act(() => {
-      void startNavigation("push", handle.open, { immediate: true });
+      void startNavigation("push", () => handle.current?.open(), {
+        immediate: true,
+      });
       // Still inside the tap: the field is there to focus.
       field = screen.queryByRole("textbox", { name: "Search runs" });
     });
@@ -1033,7 +1063,7 @@ describe("installed app", () => {
         document.head
           .querySelector('meta[name="theme-color"]')
           ?.getAttribute("content"),
-        // biome-ignore lint/plugin: the test compares the computed color the browser reports
+        // oxlint-disable-next-line ivy/color-literal -- the test compares the computed color the browser reports
       ).toBe("rgb(14, 17, 22)"),
     );
   });
@@ -1076,7 +1106,7 @@ function containerWidth(width: number) {
       x: 0,
       y: 0,
       toJSON: () => ({}),
-    } as DOMRect);
+    });
 }
 
 function Inbox({ stacked = false }: { stacked?: boolean }) {

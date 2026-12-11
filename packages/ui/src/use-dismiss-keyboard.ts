@@ -1,11 +1,7 @@
 "use client";
 
-import {
-  type FocusEvent,
-  type KeyboardEvent,
-  useEffect,
-  useState,
-} from "react";
+import { useEffect, useState } from "react";
+import type { FocusEvent, KeyboardEvent } from "react";
 
 const coarse = () =>
   typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;
@@ -22,9 +18,13 @@ export function useDismissKeyboard(enabled: boolean) {
 
   // While the field has focus, a drag elsewhere puts the keyboard away.
   useEffect(() => {
-    if (field === null || !enabled) return;
+    if (field === null || !enabled) {
+      return;
+    }
     const away = (event: TouchEvent) => {
-      if (event.target !== field) field.blur();
+      if (event.target !== field) {
+        field.blur();
+      }
     };
     document.addEventListener("touchmove", away, { passive: true });
     return () => document.removeEventListener("touchmove", away);
@@ -45,8 +45,9 @@ export function useDismissKeyboard(enabled: boolean) {
         event.nativeEvent.isComposing ||
         !enabled ||
         !coarse()
-      )
+      ) {
         return false;
+      }
       const input = event.currentTarget;
       setTimeout(() => input.blur(), 0);
       return true;

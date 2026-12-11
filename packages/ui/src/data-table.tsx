@@ -1,21 +1,21 @@
 "use client";
 
 import * as stylex from "@stylexjs/stylex";
-import { type ReactNode, useMemo, useRef } from "react";
+import { useMemo, useRef } from "react";
+import type { ReactNode } from "react";
+
 import { CheckboxBox } from "./checkbox.tsx";
 import { Skeleton } from "./skeleton.tsx";
 import {
-  type Align,
-  type SortDirection,
   Table,
   TableBody,
   TableCell,
   TableFooter,
   TableHead,
   TableHeader,
-  type TableProps,
   TableRow,
 } from "./table.tsx";
+import type { Align, SortDirection, TableProps } from "./table.tsx";
 import { color, text } from "./tokens.stylex.ts";
 import { useControlled } from "./use-controlled.ts";
 
@@ -51,20 +51,19 @@ export interface Sort {
   direction: SortDirection;
 }
 
-export interface DataTableProps<T>
-  extends Pick<
-    TableProps,
-    | "density"
-    | "surface"
-    | "stickyHeader"
-    | "stickyFirstColumn"
-    | "maxHeight"
-    | "caption"
-    | "aria-label"
-    | "xstyle"
-  > {
-  columns: readonly Column<T>[];
-  rows: readonly T[];
+export interface DataTableProps<T> extends Pick<
+  TableProps,
+  | "density"
+  | "surface"
+  | "stickyHeader"
+  | "stickyFirstColumn"
+  | "maxHeight"
+  | "caption"
+  | "aria-label"
+  | "xstyle"
+> {
+  columns: ReadonlyArray<Column<T>>;
+  rows: ReadonlyArray<T>;
   /** A stable, unique id for each row, used for keys and selection. */
   getRowId: (row: T) => string;
 
@@ -78,9 +77,9 @@ export interface DataTableProps<T>
   /** Adds a checkbox to each row and one to select every row. */
   selectable?: boolean;
   /** The selected row ids, when controlled. */
-  selected?: readonly string[];
-  defaultSelected?: readonly string[];
-  onSelectedChange?: (ids: string[]) => void;
+  selected?: ReadonlyArray<string>;
+  defaultSelected?: ReadonlyArray<string>;
+  onSelectedChange?: (ids: Array<string>) => void;
   /** Rows that cannot be selected. */
   isRowDisabled?: (row: T) => boolean;
   /** Names a row for its checkbox: "Select {label}". Defaults to its id. */
@@ -103,17 +102,23 @@ const collator = new Intl.Collator(undefined, {
 });
 
 function compareValues(a: Sortable, b: Sortable): number {
-  if (a == null || b == null) return a == null ? (b == null ? 0 : 1) : -1;
-  if (a instanceof Date && b instanceof Date) return a.getTime() - b.getTime();
-  if (typeof a === "string" && typeof b === "string")
+  if (a == null || b == null) {
+    return a == null ? (b == null ? 0 : 1) : -1;
+  }
+  if (a instanceof Date && b instanceof Date) {
+    return a.getTime() - b.getTime();
+  }
+  if (typeof a === "string" && typeof b === "string") {
     return collator.compare(a, b);
+  }
   return a < b ? -1 : a > b ? 1 : 0;
 }
 
 function readValue<T>(column: Column<T>, row: T): Sortable {
   return column.value
     ? column.value(row)
-    : ((row as Record<string, unknown>)[column.key] as Sortable);
+    : // oxlint-disable-next-line typescript/no-unsafe-type-assertion, quality/no-unsafe-dictionary-type -- a column without `value` reads the row field its key names, as Column documents
+      ((row as Record<string, unknown>)[column.key] as Sortable);
 }
 
 // Varied widths, so a skeleton reads as text rather than as a grid of bars.
@@ -144,16 +149,20 @@ export function DataTable<T>({
   ...tableProps
 }: DataTableProps<T>) {
   const [sort, setSort] = useControlled(sortProp, defaultSort);
-  const [selected, setSelected] = useControlled<readonly string[]>(
+  const [selected, setSelected] = useControlled<ReadonlyArray<string>>(
     selectedProp,
     defaultSelected,
   );
   const anchor = useRef<number | null>(null);
 
   const sorted = useMemo(() => {
-    if (manualSort || sort === null) return rows;
+    if (manualSort || sort === null) {
+      return rows;
+    }
     const column = columns.find((c) => c.key === sort.key);
-    if (!column) return rows;
+    if (!column) {
+      return rows;
+    }
     const order = sort.direction === "ascending" ? 1 : -1;
     const compare =
       column.compare ??
@@ -165,13 +174,16 @@ export function DataTable<T>({
   const changeSort = (column: Column<T>) => {
     const first: SortDirection = column.numeric ? "descending" : "ascending";
     let next: Sort | null;
-    if (sort?.key !== column.key) next = { key: column.key, direction: first };
-    else if (sort.direction === first)
+    if (sort?.key !== column.key) {
+      next = { key: column.key, direction: first };
+    } else if (sort.direction === first) {
       next = {
         key: column.key,
         direction: first === "ascending" ? "descending" : "ascending",
       };
-    else next = null;
+    } else {
+      next = null;
+    }
     setSort(next);
     onSortChange?.(next);
   };
@@ -192,8 +204,11 @@ export function DataTable<T>({
   const toggleAll = () => {
     const next = new Set(chosen);
     for (const id of enabledIds) {
-      if (all) next.delete(id);
-      else next.add(id);
+      if (all) {
+        next.delete(id);
+      } else {
+        next.add(id);
+      }
     }
     anchor.current = null;
     commit(next);
@@ -205,9 +220,14 @@ export function DataTable<T>({
     const [lo, hi] = from < index ? [from, index] : [index, from];
     for (let i = lo; i <= hi; i++) {
       const row = sorted[i];
-      if (row === undefined || isRowDisabled?.(row)) continue;
-      if (checked) next.add(getRowId(row));
-      else next.delete(getRowId(row));
+      if (row === undefined || isRowDisabled?.(row)) {
+        continue;
+      }
+      if (checked) {
+        next.add(getRowId(row));
+      } else {
+        next.delete(getRowId(row));
+      }
     }
     anchor.current = index;
     commit(next);
@@ -253,7 +273,6 @@ export function DataTable<T>({
       <TableBody>
         {showSkeleton ? (
           Array.from({ length: loadingRows }, (_, r) => (
-            // biome-ignore lint/suspicious/noArrayIndexKey: placeholders have no identity
             <TableRow key={r}>
               {selectable && <TableCell xstyle={s.selectCell} />}
               {columns.map((column, c) => (
@@ -303,8 +322,8 @@ export function DataTable<T>({
                           toggleRow(
                             index,
                             checked,
-                            (details.event as MouseEvent | KeyboardEvent)
-                              .shiftKey === true,
+                            "shiftKey" in details.event &&
+                              details.event.shiftKey === true,
                           )
                         }
                       />

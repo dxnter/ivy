@@ -1,17 +1,22 @@
 "use client";
 
 import * as stylex from "@stylexjs/stylex";
-import { type ComponentProps, type ReactNode, useId } from "react";
+import { useId } from "react";
+import type { ComponentProps, ReactNode } from "react";
+
 import { controlButton } from "./control.ts";
 import { focus } from "./focus.ts";
-import { Icon, type IconSlot, renderIcon } from "./icon.tsx";
 import { iconArrowRight, iconX } from "./icon-set.ts";
+import { Icon, renderIcon } from "./icon.tsx";
+import type { IconSlot } from "./icon.tsx";
 import { media } from "./media.stylex.ts";
 import { color, radius, shadow, text } from "./tokens.stylex.ts";
 import type { Tone } from "./tone.ts";
 
-export interface NextActionProps
-  extends Omit<ComponentProps<"section">, "className" | "style" | "title"> {
+export interface NextActionProps extends Omit<
+  ComponentProps<"section">,
+  "className" | "style" | "title"
+> {
   /** What to do next, as a short imperative: "Confirm your delivery address". */
   title: ReactNode;
   /** Why it matters or what happens once it is done. */

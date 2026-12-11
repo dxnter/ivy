@@ -1,10 +1,12 @@
 "use client";
 
 import * as stylex from "@stylexjs/stylex";
-import { type ReactNode, useState } from "react";
+import { useState } from "react";
+import type { ReactNode } from "react";
+
 import { focus } from "./focus.ts";
-import { Icon } from "./icon.tsx";
 import { iconChevronRight } from "./icon-set.ts";
+import { Icon } from "./icon.tsx";
 import { media } from "./media.stylex.ts";
 import { color, radius, text } from "./tokens.stylex.ts";
 
@@ -55,8 +57,12 @@ export function Disclosure({
       open={open}
       onToggle={(event) => {
         const next = event.currentTarget.open;
-        if (next === open) return;
-        if (controlled === undefined) setUncontrolled(next);
+        if (next === open) {
+          return;
+        }
+        if (controlled === undefined) {
+          setUncontrolled(next);
+        }
         onOpenChange?.(next);
       }}
       {...stylex.props(s.details, framed && s.framed, xstyle)}

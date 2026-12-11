@@ -3,7 +3,9 @@
 import { Progress as BaseProgress } from "@base-ui/react";
 import * as stylex from "@stylexjs/stylex";
 import type { ReactNode } from "react";
-import { type IconSlot, renderIcon } from "./icon.tsx";
+
+import { renderIcon } from "./icon.tsx";
+import type { IconSlot } from "./icon.tsx";
 import { media } from "./media.stylex.ts";
 import { color, radius, text } from "./tokens.stylex.ts";
 import type { Tone } from "./tone.ts";
@@ -174,7 +176,9 @@ function Ring({
       />
     </svg>
   );
-  if (inner == null) return ring;
+  if (inner == null) {
+    return ring;
+  }
   // The mark stays still while an unknown amount spins the ring around it.
   return (
     <span {...stylex.props(s.ringBox)}>

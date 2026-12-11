@@ -1,5 +1,6 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
+
 import { EventTimeline } from "./event-timeline.tsx";
 import { iconPackage } from "./icon-set.ts";
 
@@ -26,7 +27,7 @@ const groups = [
       { key: "a", title: "Van left the depot", time: "9:05 AM" },
       {
         key: "b",
-        title: "Delivery failed",
+        title: "Could not deliver",
         description: "Nobody home",
         tone: "danger" as const,
         icon: <img alt="" src="data:," />,
@@ -47,7 +48,7 @@ describe("EventTimeline", () => {
     ]);
     const today = screen.getByRole("list", { name: "Today" });
     expect(within(today).getAllByRole("listitem")).toHaveLength(2);
-    expect(today.textContent).toContain("Delivery failedNobody home8:10 AM");
+    expect(today.textContent).toContain("Could not deliverNobody home8:10 AM");
   });
 
   it("puts a control in place of the time", () => {

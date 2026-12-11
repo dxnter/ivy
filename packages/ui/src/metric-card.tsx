@@ -1,7 +1,10 @@
 import * as stylex from "@stylexjs/stylex";
-import { type ComponentProps, type ReactNode, useId } from "react";
-import { Icon, type IconSlot, renderIcon } from "./icon.tsx";
+import { useId } from "react";
+import type { ComponentProps, ReactNode } from "react";
+
 import { iconArrowDown, iconArrowUp, iconMinus } from "./icon-set.ts";
+import { Icon, renderIcon } from "./icon.tsx";
+import type { IconSlot } from "./icon.tsx";
 import { media } from "./media.stylex.ts";
 import { Skeleton } from "./skeleton.tsx";
 import { color, font, radius, text } from "./tokens.stylex.ts";
@@ -17,8 +20,10 @@ export interface MetricChange {
   sentiment?: "positive" | "negative" | "neutral";
 }
 
-export interface MetricCardProps
-  extends Omit<ComponentProps<"div">, "className" | "style" | "children"> {
+export interface MetricCardProps extends Omit<
+  ComponentProps<"div">,
+  "className" | "style" | "children"
+> {
   label: ReactNode;
   /** The number, already formatted: "1,904", "61%". */
   value: ReactNode;

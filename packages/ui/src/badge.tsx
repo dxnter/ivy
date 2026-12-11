@@ -1,11 +1,16 @@
 import * as stylex from "@stylexjs/stylex";
 import type { ComponentProps, ReactNode } from "react";
-import { type IconSlot, renderIcon } from "./icon.tsx";
-import { radius, text } from "./tokens.stylex.ts";
-import { mark, outline, solid, subtle, type Tone } from "./tone.ts";
 
-export interface BadgeProps
-  extends Omit<ComponentProps<"span">, "className" | "style"> {
+import { renderIcon } from "./icon.tsx";
+import type { IconSlot } from "./icon.tsx";
+import { radius, text } from "./tokens.stylex.ts";
+import { mark, outline, solid, subtle } from "./tone.ts";
+import type { Tone } from "./tone.ts";
+
+export interface BadgeProps extends Omit<
+  ComponentProps<"span">,
+  "className" | "style"
+> {
   /** What the badge means. `neutral` means nothing in particular. */
   tone?: Tone;
   /**

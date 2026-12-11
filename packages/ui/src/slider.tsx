@@ -2,23 +2,20 @@
 
 import { Slider as BaseSlider } from "@base-ui/react";
 import * as stylex from "@stylexjs/stylex";
-import {
-  type FocusEvent,
-  type ReactNode,
-  type PointerEvent as ReactPointerEvent,
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import type {
+  FocusEvent,
+  ReactNode,
+  PointerEvent as ReactPointerEvent,
 } from "react";
+
 import { media } from "./media.stylex.ts";
 import { tip } from "./popover.tsx";
 import { color, radius, text } from "./tokens.stylex.ts";
 import type { Tone } from "./tone.ts";
 import { useControlled } from "./use-controlled.ts";
 
-type SliderValue = number | readonly number[];
+type SliderValue = number | ReadonlyArray<number>;
 type Size = "sm" | "md" | "lg";
 
 /** The width of the gap a cut leaves in the track. */
@@ -84,15 +81,15 @@ interface SliderCommonProps {
    */
   formatValue?: (value: number) => string;
   /** Dots on the track, such as each step of a scale; labeled ones are named under it. */
-  marks?: readonly (number | SliderMark)[];
+  marks?: ReadonlyArray<number | SliderMark>;
   /** Stretches of the track drawn brighter, such as chapters or an intro. */
-  spans?: readonly SliderSpan[];
+  spans?: ReadonlyArray<SliderSpan>;
   /**
    * Values where the track breaks with a small gap, such as the boundaries
    * between a video's chapters. The gaps are cut from the track and its
    * fills, so they show whatever lies behind the slider.
    */
-  cuts?: readonly number[];
+  cuts?: ReadonlyArray<number>;
   /**
    * A second, quieter fill from `min` to this value, such as how much of a
    * video has loaded ahead of where it plays.
@@ -113,12 +110,13 @@ interface SliderCommonProps {
   /** Names the slider when no `Field` label does. */
   "aria-label"?: string;
   /** Names each thumb of a range: `["Lowest price", "Highest price"]`. */
-  thumbLabels?: readonly string[];
+  thumbLabels?: ReadonlyArray<string>;
   xstyle?: stylex.StyleXStyles;
 }
 
-export interface SliderProps<V extends SliderValue = number>
-  extends SliderCommonProps {
+export interface SliderProps<
+  V extends SliderValue = number,
+> extends SliderCommonProps {
   /** One number, or an array of two for a range with two thumbs. */
   value?: V;
   defaultValue?: V;
@@ -171,9 +169,8 @@ export function Slider<V extends SliderValue = number>({
     valueProp,
     defaultValue ?? min,
   );
-  const values: readonly number[] = Array.isArray(value)
-    ? value
-    : [value as number];
+  const values: ReadonlyArray<number> =
+    typeof value === "number" ? [value] : value;
   const range = values.length > 1;
 
   const numberFormat = useMemo(
@@ -196,7 +193,9 @@ export function Slider<V extends SliderValue = number>({
   const cutCount = gaps.length;
   useLayoutEffect(() => {
     const element = control.current;
-    if (cutCount === 0 || !element) return;
+    if (cutCount === 0 || !element) {
+      return;
+    }
     setRtl(getComputedStyle(element).direction === "rtl");
   }, [cutCount]);
   const half = `${cutGap / 2}px`;
@@ -218,23 +217,32 @@ export function Slider<V extends SliderValue = number>({
   const [touching, setTouching] = useState(false);
 
   const change = (next: SliderValue) => {
-    if (disabled) return;
+    if (disabled) {
+      return;
+    }
     setValue(next);
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Base UI hands back the shape it was given: one number or a range, as V says
     onValueChange?.(next as V);
   };
-  const commit = (next: SliderValue) => onValueCommitted?.(next as V);
+  const commit = (next: SliderValue) =>
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- as above, the value keeps the shape V gave it
+    onValueCommitted?.(next as V);
 
   // The value under a point on the control, snapped to a step.
   const valueAt = (clientX: number, clientY: number) => {
     const element = control.current;
-    if (!element) return min;
+    if (!element) {
+      return min;
+    }
     const box = element.getBoundingClientRect();
     let fraction: number;
-    if (vertical) fraction = (box.bottom - clientY) / box.height;
-    else {
+    if (vertical) {
+      fraction = (box.bottom - clientY) / box.height;
+    } else {
       fraction = (clientX - box.left) / box.width;
-      if (getComputedStyle(element).direction === "rtl")
+      if (getComputedStyle(element).direction === "rtl") {
         fraction = 1 - fraction;
+      }
     }
     const raw = min + Math.min(1, Math.max(0, fraction)) * (max - min);
     const snapped = min + Math.round((raw - min) / step) * step;
@@ -248,10 +256,14 @@ export function Slider<V extends SliderValue = number>({
   // lands on release, and if the page scrolls (the browser cancels the
   // pointer) nothing changes. A touch on a thumb goes to Base UI at once.
   const latest = useRef({ values, change, commit, valueAt, disabled });
-  latest.current = { values, change, commit, valueAt, disabled };
+  useLayoutEffect(() => {
+    latest.current = { values, change, commit, valueAt, disabled };
+  });
   useEffect(() => {
     const element = root.current;
-    if (!element || vertical) return;
+    if (!element || vertical) {
+      return;
+    }
     let gesture: {
       id: number;
       x: number;
@@ -267,7 +279,9 @@ export function Slider<V extends SliderValue = number>({
       target.closest("[data-slider-thumb]") === null;
 
     const place = (event: PointerEvent) => {
-      if (!gesture) return;
+      if (!gesture) {
+        return;
+      }
       const now = latest.current;
       const at = now.valueAt(event.clientX, event.clientY);
       const next = [...now.values];
@@ -281,15 +295,21 @@ export function Slider<V extends SliderValue = number>({
     };
 
     const down = (event: PointerEvent) => {
-      if (event.pointerType !== "touch" || latest.current.disabled) return;
-      if (!onTrack(event.target)) return;
+      if (event.pointerType !== "touch" || latest.current.disabled) {
+        return;
+      }
+      if (!onTrack(event.target)) {
+        return;
+      }
       event.stopPropagation();
       const at = latest.current.valueAt(event.clientX, event.clientY);
       const current = latest.current.values;
       // In a range, the thumb nearest the finger follows it.
       let thumb = 0;
       current.forEach((v, i) => {
-        if (Math.abs(v - at) < Math.abs((current[thumb] ?? v) - at)) thumb = i;
+        if (Math.abs(v - at) < Math.abs((current[thumb] ?? v) - at)) {
+          thumb = i;
+        }
       });
       gesture = {
         id: event.pointerId,
@@ -302,30 +322,46 @@ export function Slider<V extends SliderValue = number>({
     };
     // Base UI listens for the same touch on its own; it waits too.
     const touchStart = (event: TouchEvent) => {
-      if (gesture && onTrack(event.target)) event.stopPropagation();
+      if (gesture && onTrack(event.target)) {
+        event.stopPropagation();
+      }
     };
     const move = (event: PointerEvent) => {
-      if (!gesture || event.pointerId !== gesture.id) return;
+      if (!gesture || event.pointerId !== gesture.id) {
+        return;
+      }
       if (!gesture.scrubbing) {
         const dx = Math.abs(event.clientX - gesture.x);
         const dy = Math.abs(event.clientY - gesture.y);
-        if (dx < 6 || dx < dy) return;
+        if (dx < 6 || dx < dy) {
+          return;
+        }
         gesture.scrubbing = true;
         setTouching(true);
       }
       place(event);
     };
     const up = (event: PointerEvent) => {
-      if (!gesture || event.pointerId !== gesture.id) return;
-      if (!gesture.scrubbing) place(event);
-      if (gesture.moved !== null) latest.current.commit(gesture.moved);
+      if (!gesture || event.pointerId !== gesture.id) {
+        return;
+      }
+      if (!gesture.scrubbing) {
+        place(event);
+      }
+      if (gesture.moved !== null) {
+        latest.current.commit(gesture.moved);
+      }
       gesture = null;
       setTouchScrub(null);
       setTouching(false);
     };
     const cancel = (event: PointerEvent) => {
-      if (!gesture || event.pointerId !== gesture.id) return;
-      if (gesture.moved !== null) latest.current.commit(gesture.moved);
+      if (!gesture || event.pointerId !== gesture.id) {
+        return;
+      }
+      if (gesture.moved !== null) {
+        latest.current.commit(gesture.moved);
+      }
       gesture = null;
       setTouchScrub(null);
       setTouching(false);
@@ -351,19 +387,21 @@ export function Slider<V extends SliderValue = number>({
   const thumbCount = values.length;
   const labelOf = (index: number): string | undefined => {
     const own = thumbLabels?.[index];
-    if (own !== undefined || !range) return own ?? ariaLabel;
+    if (own !== undefined || !range) {
+      return own ?? ariaLabel;
+    }
     const end = index === 0 ? "minimum" : "maximum";
     return ariaLabel === undefined
       ? `${end[0]?.toUpperCase()}${end.slice(1)}`
       : `${ariaLabel}, ${end}`;
   };
 
-  const normalizedMarks: readonly SliderMark[] = (marks ?? []).map((mark) =>
+  const normalizedMarks: ReadonlyArray<SliderMark> = (marks ?? []).map((mark) =>
     typeof mark === "number" ? { value: mark } : mark,
   );
   const labeled = normalizedMarks.filter((mark) => mark.label != null);
   const low = range ? (values[0] ?? min) : min;
-  const high = values[values.length - 1] ?? min;
+  const high = values.at(-1) ?? min;
   const filled = (v: number) => v >= low && v <= high;
 
   const railLayers = (
@@ -419,9 +457,9 @@ export function Slider<V extends SliderValue = number>({
     <BaseSlider.Root
       ref={root}
       value={value}
-      onValueChange={(next) => change(next as SliderValue)}
+      onValueChange={(next) => change(next)}
       onValueCommitted={(next) => {
-        commit(next as SliderValue);
+        commit(next);
         setTouching(false);
       }}
       min={min}
@@ -451,12 +489,16 @@ export function Slider<V extends SliderValue = number>({
       <BaseSlider.Control
         ref={control}
         onPointerMove={(event: ReactPointerEvent<HTMLDivElement>) => {
-          if (event.pointerType === "touch") return;
+          if (event.pointerType === "touch") {
+            return;
+          }
           setPointed(valueAt(event.clientX, event.clientY));
         }}
         onPointerLeave={() => setPointed(null)}
         onPointerDown={(event: ReactPointerEvent<HTMLDivElement>) => {
-          if (event.pointerType === "touch") setTouching(true);
+          if (event.pointerType === "touch") {
+            setTouching(true);
+          }
         }}
         onPointerUp={() => setTouching(false)}
         onPointerCancel={() => setTouching(false)}
@@ -536,7 +578,6 @@ export function Slider<V extends SliderValue = number>({
             const label = labelOf(index);
             return (
               <BaseSlider.Thumb
-                // biome-ignore lint/suspicious/noArrayIndexKey: thumbs are positions in the value
                 key={index}
                 index={index}
                 data-slider-thumb=""
@@ -548,12 +589,18 @@ export function Slider<V extends SliderValue = number>({
                   let visible = true;
                   try {
                     visible = event.currentTarget.matches(":focus-visible");
-                  } catch {}
-                  if (visible) setFocusedThumb(index);
+                  } catch {
+                    // No :focus-visible here: show the focus every time.
+                  }
+                  if (visible) {
+                    setFocusedThumb(index);
+                  }
                 }}
                 onBlur={() => setFocusedThumb(null)}
                 onPointerEnter={(event: ReactPointerEvent<HTMLDivElement>) => {
-                  if (event.pointerType !== "touch") setHoveredThumb(index);
+                  if (event.pointerType !== "touch") {
+                    setHoveredThumb(index);
+                  }
                 }}
                 onPointerLeave={() => setHoveredThumb(null)}
                 render={(props, state) => {
@@ -621,7 +668,7 @@ function MarkLabels({
   percent,
   vertical,
 }: {
-  marks: readonly SliderMark[];
+  marks: ReadonlyArray<SliderMark>;
   percent: (value: number) => number;
   vertical: boolean;
 }) {
@@ -683,7 +730,9 @@ function PointerReadout({
   useLayoutEffect(() => {
     const element = own.current;
     const parent = element?.parentElement;
-    if (!element || !parent) return;
+    if (!element || !parent) {
+      return;
+    }
     if (vertical) {
       const length = parent.clientHeight;
       const extent = element.offsetHeight;

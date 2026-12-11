@@ -2,17 +2,16 @@
 
 import * as stylex from "@stylexjs/stylex";
 import {
-  type ComponentProps,
-  type ReactNode,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
 } from "react";
+import type { ComponentProps, ReactNode } from "react";
+
 import { IconButton } from "./button.tsx";
 import { fileType, formatFileSize, useObjectUrl } from "./files.ts";
-import type { IconDefinition } from "./icon.tsx";
-import { Icon } from "./icon.tsx";
 import {
   iconCircleAlert,
   iconCircleCheck,
@@ -23,8 +22,11 @@ import {
   iconRotateCw,
   iconX,
 } from "./icon-set.ts";
+import type { IconDefinition } from "./icon.tsx";
+import { Icon } from "./icon.tsx";
 import { Image } from "./image.tsx";
-import { type RenderLink, useRenderLink } from "./link.tsx";
+import { useRenderLink } from "./link.tsx";
+import type { RenderLink } from "./link.tsx";
 import { media } from "./media.stylex.ts";
 import { Progress } from "./progress.tsx";
 import { color, radius, text } from "./tokens.stylex.ts";
@@ -66,7 +68,7 @@ export interface FileQueueOptions<Result> {
   /** How many files go at once. Defaults to 3. */
   concurrency?: number;
   /** Files held from the start. */
-  initial?: readonly File[];
+  initial?: ReadonlyArray<File>;
   /** Called as each file arrives. */
   onDone?: (item: QueuedFile<Result>) => void;
   /** Called as each file fails. */
@@ -74,9 +76,9 @@ export interface FileQueueOptions<Result> {
 }
 
 export interface FileQueue<Result> {
-  items: QueuedFile<Result>[];
+  items: Array<QueuedFile<Result>>;
   /** Adds files to the end, and starts them if there is an `upload`. */
-  add: (files: readonly File[]) => QueuedFile<Result>[];
+  add: (files: ReadonlyArray<File>) => Array<QueuedFile<Result>>;
   /** Takes a file out, stopping its upload. */
   remove: (id: string) => void;
   /** Stops a file's upload and marks it failed, so it can be retried. */
@@ -121,13 +123,15 @@ export function useFileQueue<Result = unknown>({
       result: undefined,
     };
   };
-  const [items, setItems] = useState<QueuedFile<Result>[]>(() =>
+  const [items, setItems] = useState<Array<QueuedFile<Result>>>(() =>
     (initial ?? []).map(make),
   );
   const [announcement, setAnnouncement] = useState("");
   const controllers = useRef(new Map<string, AbortController>());
   const latest = useRef({ upload, onDone, onError });
-  latest.current = { upload, onDone, onError };
+  useLayoutEffect(() => {
+    latest.current = { upload, onDone, onError };
+  });
 
   const update = useCallback(
     (id: string, patch: Partial<Omit<QueuedFile<Result>, "id">>) =>
@@ -140,7 +144,9 @@ export function useFileQueue<Result = unknown>({
   // Starts waiting files while fewer than `concurrency` are on their way.
   useEffect(() => {
     const send = latest.current.upload;
-    if (!send) return;
+    if (!send) {
+      return;
+    }
     const going = items.filter((item) => item.status === "uploading").length;
     const next = items
       .filter(
@@ -154,12 +160,15 @@ export function useFileQueue<Result = unknown>({
       send(item.file, {
         signal: controller.signal,
         onProgress: (fraction) => {
-          if (!controller.signal.aborted)
+          if (!controller.signal.aborted) {
             update(item.id, { progress: fraction });
+          }
         },
       }).then(
         (result) => {
-          if (controller.signal.aborted) return;
+          if (controller.signal.aborted) {
+            return;
+          }
           controllers.current.delete(item.id);
           const done = {
             ...item,
@@ -172,13 +181,15 @@ export function useFileQueue<Result = unknown>({
           setAnnouncement(`${item.file.name} uploaded`);
           latest.current.onDone?.(done);
         },
-        (reason: unknown) => {
-          if (controller.signal.aborted) return;
+        (error_: unknown) => {
+          if (controller.signal.aborted) {
+            return;
+          }
           controllers.current.delete(item.id);
           const error =
-            reason instanceof Error && reason.message !== ""
-              ? reason.message
-              : "Upload failed";
+            error_ instanceof Error && error_.message !== ""
+              ? error_.message
+              : "Could not upload";
           update(item.id, { status: "error", error });
           setAnnouncement(`${item.file.name} failed to upload. ${error}`);
           latest.current.onError?.({ ...item, status: "error", error });
@@ -191,7 +202,9 @@ export function useFileQueue<Result = unknown>({
   useEffect(() => {
     const all = controllers.current;
     return () => {
-      for (const controller of all.values()) controller.abort();
+      for (const controller of all.values()) {
+        controller.abort();
+      }
       all.clear();
     };
   }, []);
@@ -201,7 +214,7 @@ export function useFileQueue<Result = unknown>({
     controllers.current.delete(id);
   };
 
-  const add = (files: readonly File[]) => {
+  const add = (files: ReadonlyArray<File>) => {
     const added = files.map(make);
     setItems((list) => [...list, ...added]);
     return added;
@@ -227,7 +240,9 @@ export function useFileQueue<Result = unknown>({
       update(id, { status: "queued", error: null, progress: null });
     },
     clear: () => {
-      for (const id of controllers.current.keys()) stop(id);
+      for (const id of controllers.current.keys()) {
+        stop(id);
+      }
       setItems([]);
     },
     update,
@@ -238,8 +253,10 @@ export function useFileQueue<Result = unknown>({
   };
 }
 
-export interface FileListProps
-  extends Omit<ComponentProps<"ul">, "className" | "style"> {
+export interface FileListProps extends Omit<
+  ComponentProps<"ul">,
+  "className" | "style"
+> {
   /**
    * Read out politely as it changes, such as `useFileQueue`'s
    * `announcement`, so an upload that ends out of sight is still heard.
@@ -313,8 +330,12 @@ export interface FileRowProps {
 }
 
 function kindIcon(type: string): IconDefinition {
-  if (type.startsWith("image/")) return iconImage;
-  if (type.startsWith("video/")) return iconFilm;
+  if (type.startsWith("image/")) {
+    return iconImage;
+  }
+  if (type.startsWith("video/")) {
+    return iconFilm;
+  }
   if (
     type.startsWith("text/") ||
     type === "application/pdf" ||
@@ -364,9 +385,13 @@ export function FileRow({
       ? null
       : new Intl.NumberFormat(locale, { style: "percent" }).format(progress);
 
-  const meta: ReactNode[] = [];
-  if (bytes !== undefined) meta.push(formatFileSize(bytes, locale));
-  if (status === "queued") meta.push("Waiting");
+  const meta: Array<ReactNode> = [];
+  if (bytes !== undefined) {
+    meta.push(formatFileSize(bytes, locale));
+  }
+  if (status === "queued") {
+    meta.push("Waiting");
+  }
   if (status === "uploading") {
     meta.push(percent === null ? "Uploading" : `Uploading, ${percent}`);
   }
@@ -378,7 +403,9 @@ export function FileRow({
       </span>,
     );
   }
-  if (description != null) meta.push(description);
+  if (description != null) {
+    meta.push(description);
+  }
 
   return (
     <li {...stylex.props(s.row, failed && s.rowFailed, xstyle)}>
@@ -408,7 +435,7 @@ export function FileRow({
         <span {...stylex.props(s.meta)}>
           {meta.map((part, index) => (
             // Parts are fixed in order: size, status, description.
-            // biome-ignore lint/suspicious/noArrayIndexKey: see above
+            // oxlint-disable-next-line react/no-array-index-key -- see above
             <span key={index} {...stylex.props(s.part, index > 0 && s.dotted)}>
               {part}
             </span>
@@ -417,7 +444,7 @@ export function FileRow({
         {failed && (
           <span {...stylex.props(s.error)}>
             <Icon icon={iconCircleAlert} size="xs" xstyle={s.errorIcon} />
-            <span>{error ?? "Upload failed"}</span>
+            <span>{error ?? "Could not upload"}</span>
           </span>
         )}
       </span>

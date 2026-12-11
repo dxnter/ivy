@@ -2,28 +2,16 @@
 
 import { Autocomplete as BaseAutocomplete } from "@base-ui/react";
 import * as stylex from "@stylexjs/stylex";
-import {
-  type ComponentProps,
-  type KeyboardEvent,
-  type ReactNode,
-  type Ref,
-  useMemo,
-} from "react";
-import {
-  type ControlSize,
-  control,
-  controlButton,
-  controlSize,
-} from "./control.ts";
-import { Icon } from "./icon.tsx";
+import { useMemo } from "react";
+import type { ComponentProps, KeyboardEvent, ReactNode, Ref } from "react";
+
+import { control, controlButton, controlSize } from "./control.ts";
+import type { ControlSize } from "./control.ts";
 import { iconX } from "./icon-set.ts";
+import { Icon } from "./icon.tsx";
 import { OptionContent } from "./option-content.tsx";
-import {
-  type Option,
-  type OptionGroup,
-  type OptionValue,
-  searchText,
-} from "./options.ts";
+import { searchText } from "./options.ts";
+import type { Option, OptionGroup, OptionValue } from "./options.ts";
 import { offstage, popup } from "./popup.ts";
 import { Spinner } from "./spinner.tsx";
 import { usePortalContainer } from "./theme-scope.tsx";
@@ -56,7 +44,7 @@ const rootKeys = [
   "keepHighlight",
   "submitOnItemClick",
   "mode",
-] as const satisfies readonly (keyof RootProps)[];
+] as const satisfies ReadonlyArray<keyof RootProps>;
 
 type RootKey = (typeof rootKeys)[number];
 
@@ -74,8 +62,8 @@ export interface AutocompleteOptionState {
  * a closing "Search for …" row.
  */
 export type AutocompleteItems<V extends OptionValue = string> =
-  | readonly string[]
-  | readonly (Option<V> | OptionGroup<V>)[];
+  | ReadonlyArray<string>
+  | ReadonlyArray<Option<V> | OptionGroup<V>>;
 
 /**
  * Besides its own props it takes the input's attributes, such as
@@ -83,7 +71,8 @@ export type AutocompleteItems<V extends OptionValue = string> =
  * them to the text input.
  */
 export interface AutocompleteProps<V extends OptionValue = string>
-  extends Pick<RootProps, RootKey>,
+  extends
+    Pick<RootProps, RootKey>,
     Omit<
       InputProps,
       | RootKey
@@ -185,6 +174,17 @@ export interface AutocompleteProps<V extends OptionValue = string>
 // group that happens to have an empty label.
 const unlabeled = new WeakSet<object>();
 
+const itemStyle = (state: BaseAutocomplete.Item.State) =>
+  stylex.props(
+    popup.item,
+    popup.itemPlain,
+    state.highlighted && popup.highlighted,
+    state.disabled && popup.disabled,
+  );
+
+const listStyle = (state: BaseAutocomplete.List.State) =>
+  stylex.props(popup.list, state.empty && popup.listEmpty);
+
 export function Autocomplete<V extends OptionValue = string>({
   items,
   value,
@@ -222,27 +222,33 @@ export function Autocomplete<V extends OptionValue = string>({
 
   // Groups as Base UI takes them: a run of top-level options among groups
   // becomes a group without a heading.
-  const entries = useMemo((): readonly (Option<V> | OptionGroup<V>)[] => {
-    if (items.length === 0) return [];
-    if (typeof items[0] === "string") {
-      return (items as readonly string[]).map(
+  const entries = useMemo((): ReadonlyArray<Option<V> | OptionGroup<V>> => {
+    if (items.length === 0) {
+      return [];
+    }
+    if (isLabels(items)) {
+      return items.map(
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- items given as plain labels make string values, so V is string here
         (label) => ({ value: label, label }) as Option<V>,
       );
     }
-    const list = items as readonly (Option<V> | OptionGroup<V>)[];
-    if (!list.some((entry) => "items" in entry)) return list;
-    const grouped: OptionGroup<V>[] = [];
-    for (const entry of list) {
-      if ("items" in entry) grouped.push(entry);
-      else {
-        const last = grouped.at(-1);
-        if (last && last.label === "" && unlabeled.has(last))
-          (last.items as Option<V>[]).push(entry);
-        else {
-          const group: OptionGroup<V> = { label: "", items: [entry] };
-          unlabeled.add(group);
-          grouped.push(group);
-        }
+    if (!items.some((entry) => "items" in entry)) {
+      return items;
+    }
+    const grouped: Array<OptionGroup<V>> = [];
+    // The options of the heading-less group now being filled, if any.
+    let run: Array<Option<V>> | null = null;
+    for (const entry of items) {
+      if ("items" in entry) {
+        grouped.push(entry);
+        run = null;
+      } else if (run) {
+        run.push(entry);
+      } else {
+        run = [entry];
+        const group: OptionGroup<V> = { label: "", items: run };
+        unlabeled.add(group);
+        grouped.push(group);
       }
     }
     return grouped;
@@ -253,7 +259,9 @@ export function Autocomplete<V extends OptionValue = string>({
 
   const matches = (option: Option<V>, typed: string) => {
     const q = typed.trim();
-    if (q === "") return true;
+    if (q === "") {
+      return true;
+    }
     return filter
       ? filter(option, q)
       : searchText(option).some((t) => contains(t, q));
@@ -275,15 +283,6 @@ export function Autocomplete<V extends OptionValue = string>({
       popup.surface,
       offstage(state.transitionStatus) && popup.hidden,
       state.empty && !hasMessage && s.gone,
-    );
-  const list = (state: BaseAutocomplete.List.State) =>
-    stylex.props(popup.list, state.empty && popup.listEmpty);
-  const itemStyle = (state: BaseAutocomplete.Item.State) =>
-    stylex.props(
-      popup.item,
-      popup.itemPlain,
-      state.highlighted && popup.highlighted,
-      state.disabled && popup.disabled,
     );
 
   const renderItem = (option: Option<V>) => (
@@ -317,12 +316,15 @@ export function Autocomplete<V extends OptionValue = string>({
   return (
     <BaseAutocomplete.Root
       {...root}
-      items={entries as Option<V>[]}
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- entries are all options or all groups, and Base UI takes either; its type wants one or the other
+      items={entries as Array<Option<V>>}
       itemToStringValue={(option: Option<V>) => option.label}
       filter={filter === null ? null : matches}
       value={text}
       onValueChange={(next: string, details) => {
-        if (!fillOnSelect && details.reason === "item-press") return;
+        if (!fillOnSelect && details.reason === "item-press") {
+          return;
+        }
         setText(next);
         onValueChange?.(next);
       }}
@@ -349,14 +351,18 @@ export function Autocomplete<V extends OptionValue = string>({
           }}
           onKeyDown={(event) => {
             onKeyDown?.(event);
-            if (event.defaultPrevented) return;
+            if (event.defaultPrevented) {
+              return;
+            }
             // Enter on a highlighted suggestion picks it, which is not a
             // search, so the keyboard stays up for it.
             const picking = Boolean(
               event.currentTarget.getAttribute("aria-activedescendant"),
             );
             submitWithoutHighlight(event);
-            if (!picking) keyboard.onEnter(event);
+            if (!picking) {
+              keyboard.onEnter(event);
+            }
           }}
           {...stylex.props(control.bareInput, s.input)}
         />
@@ -404,14 +410,14 @@ export function Autocomplete<V extends OptionValue = string>({
             )}
             <BaseAutocomplete.List
               aria-label={listLabel}
-              className={(state) => list(state).className}
-              style={(state) => list(state).style}
+              className={(state) => listStyle(state).className}
+              style={(state) => listStyle(state).style}
             >
               {(entry: Option<V> | OptionGroup<V>, index: number) =>
                 "items" in entry ? (
                   <BaseAutocomplete.Group
                     key={unlabeled.has(entry) ? `#${index}` : entry.label}
-                    items={entry.items as Option<V>[]}
+                    items={entry.items}
                     {...stylex.props(popup.group)}
                   >
                     {unlabeled.has(entry) ? (
@@ -443,16 +449,28 @@ export function Autocomplete<V extends OptionValue = string>({
   );
 }
 
+function isLabels<V extends OptionValue>(
+  items: AutocompleteItems<V>,
+): items is ReadonlyArray<string> {
+  return typeof items[0] === "string";
+}
+
 /** Splits the root's props from the attributes meant for the input. */
 function splitProps<T extends object>(
   props: T,
 ): [Partial<Pick<RootProps, RootKey>>, Omit<T, RootKey>] {
+  // oxlint-disable-next-line quality/no-unsafe-dictionary-type -- copies props by name; the return type says which half each key lands in
   const root: Record<string, unknown> = {};
+  // oxlint-disable-next-line quality/no-unsafe-dictionary-type -- copies props by name; the return type says which half each key lands in
   const input: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(props)) {
-    if ((rootKeys as readonly string[]).includes(key)) root[key] = value;
-    else input[key] = value;
+    if ((rootKeys as ReadonlyArray<string>).includes(key)) {
+      root[key] = value;
+    } else {
+      input[key] = value;
+    }
   }
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- every root key went to the other half, so what is left is T without them
   return [root, input as Omit<T, RootKey>];
 }
 
@@ -461,16 +479,24 @@ function splitProps<T extends object>(
 // with two and no submit button has no implicit submission, so the form is
 // submitted here, as the browser would with one field.
 function submitWithoutHighlight(event: KeyboardEvent<HTMLInputElement>) {
-  if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
+  if (event.key !== "Enter" || event.nativeEvent.isComposing) {
+    return;
+  }
   const input = event.currentTarget;
-  if (input.getAttribute("aria-activedescendant")) return;
+  if (input.getAttribute("aria-activedescendant")) {
+    return;
+  }
   const form = input.form;
-  if (!form) return;
+  if (!form) {
+    return;
+  }
   event.preventDefault();
   const submitter = form.querySelector<HTMLButtonElement | HTMLInputElement>(
     'button:not([type]), button[type="submit"], input[type="submit"]',
   );
-  if (submitter?.disabled) return;
+  if (submitter?.disabled) {
+    return;
+  }
   form.requestSubmit(submitter ?? undefined);
 }
 

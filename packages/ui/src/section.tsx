@@ -1,5 +1,7 @@
 import * as stylex from "@stylexjs/stylex";
-import { type ComponentProps, type ReactNode, useId } from "react";
+import { useId } from "react";
+import type { ComponentProps, ReactNode } from "react";
+
 import { color, font, text } from "./tokens.stylex.ts";
 import { visuallyHidden } from "./visually-hidden.ts";
 
@@ -7,8 +9,10 @@ import { visuallyHidden } from "./visually-hidden.ts";
 // own actions, over its content. PageHeader is the top of a page; Section is
 // each part below it, a step down in size, so a page reads as one outline.
 
-export interface SectionProps
-  extends Omit<ComponentProps<"section">, "className" | "style" | "title"> {
+export interface SectionProps extends Omit<
+  ComponentProps<"section">,
+  "className" | "style" | "title"
+> {
   /** The section's name. */
   title: ReactNode;
   /** The heading's level. Defaults to 2, under a page's 1. */

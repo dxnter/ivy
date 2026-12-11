@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+
 import { Accordion, AccordionItem } from "./accordion.tsx";
 import { Disclosure } from "./disclosure.tsx";
 
@@ -7,7 +8,7 @@ afterEach(cleanup);
 
 function Example(props: {
   multiple?: boolean;
-  onValueChange?: (value: unknown[]) => void;
+  onValueChange?: (value: Array<unknown>) => void;
 }) {
   return (
     <Accordion {...props}>

@@ -7,19 +7,21 @@ import {
 import * as stylex from "@stylexjs/stylex";
 import {
   createContext,
-  type ReactElement,
-  type ReactNode,
   useCallback,
   useContext,
   useEffect,
+  useEffectEvent,
   useId,
   useMemo,
   useRef,
   useState,
 } from "react";
+import type { ReactElement, ReactNode } from "react";
+
 import { focus } from "./focus.ts";
-import { Icon, type IconSlot, renderIcon } from "./icon.tsx";
 import { iconChevronLeft, iconChevronRight, iconSearch } from "./icon-set.ts";
+import { Icon, renderIcon } from "./icon.tsx";
+import type { IconSlot } from "./icon.tsx";
 import { Kbd } from "./kbd.tsx";
 import { useRenderLink } from "./link.tsx";
 import { media } from "./media.stylex.ts";
@@ -48,7 +50,7 @@ export interface Command {
   /** Shown beside it, and with CommandProvider bound to it on the page. */
   shortcut?: string;
   /** Other words that should find it: synonyms, old names. */
-  keywords?: readonly string[];
+  keywords?: ReadonlyArray<string>;
   /** Goes here when chosen, through the nearest LinkProvider's router. */
   href?: string;
   /** Runs when chosen. */
@@ -74,15 +76,20 @@ export type MatchRange = readonly [start: number, end: number];
 export function matchText(
   query: string,
   text: string,
-): { score: number; ranges: MatchRange[] } | null {
+): { score: number; ranges: Array<MatchRange> } | null {
   const q = query.trim().toLowerCase();
   const t = text.toLowerCase();
-  if (q === "") return { score: 0, ranges: [] };
-  if (t === q) return { score: 1000, ranges: [[0, t.length]] };
-  if (t.startsWith(q))
+  if (q === "") {
+    return { score: 0, ranges: [] };
+  }
+  if (t === q) {
+    return { score: 1000, ranges: [[0, t.length]] };
+  }
+  if (t.startsWith(q)) {
     return { score: 900 - (t.length - q.length), ranges: [[0, q.length]] };
+  }
   const wordStart = new RegExp(
-    `(^|[\\s\\-_/.])${q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`,
+    `(^|[\\s\\-_/.])${q.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`)}`,
   ).exec(t);
   if (wordStart) {
     const start = wordStart.index + (wordStart[1]?.length ?? 0);
@@ -103,20 +110,28 @@ export function matchText(
     }
   }
   const inside = t.indexOf(q);
-  if (inside !== -1)
+  if (inside !== -1) {
     return { score: 600 - inside, ranges: [[inside, inside + q.length]] };
+  }
   // The letters in order, closer together scoring higher.
-  const ranges: [number, number][] = [];
+  const ranges: Array<[number, number]> = [];
   let from = 0;
   let gaps = 0;
   for (const char of q) {
-    if (char === " ") continue;
+    if (char === " ") {
+      continue;
+    }
     const at = t.indexOf(char, from);
-    if (at === -1) return null;
+    if (at === -1) {
+      return null;
+    }
     gaps += at - from;
     const last = ranges.at(-1);
-    if (last && last[1] === at) last[1] = at + 1;
-    else ranges.push([at, at + 1]);
+    if (last && last[1] === at) {
+      last[1] = at + 1;
+    } else {
+      ranges.push([at, at + 1]);
+    }
     from = at + 1;
   }
   return { score: Math.max(1, 400 - gaps * 10 - ranges.length * 20), ranges };
@@ -126,7 +141,7 @@ export function matchText(
 export function matchCommand(
   command: Command,
   query: string,
-): { score: number; ranges: MatchRange[] } | null {
+): { score: number; ranges: Array<MatchRange> } | null {
   const label = matchText(query, command.label);
   let best = label;
   for (const keyword of command.keywords ?? []) {
@@ -145,14 +160,17 @@ export function matchCommand(
 }
 
 interface CommandContextValue {
-  commands: readonly Command[];
-  register: (key: string, commands: readonly Command[]) => void;
+  commands: ReadonlyArray<Command>;
+  register: (key: string, commands: ReadonlyArray<Command>) => void;
   unregister: (key: string) => void;
   open: boolean;
   setOpen: (open: boolean) => void;
 }
 
 const CommandContext = createContext<CommandContextValue | null>(null);
+
+// One empty list, so a palette with no commands keeps the same one each render.
+const noCommands: ReadonlyArray<Command> = [];
 
 export interface CommandProviderProps {
   /** Opens and closes the palette. Defaults to $mod+K; false for none. */
@@ -172,11 +190,11 @@ export function CommandProvider({
   bindShortcuts = true,
   children,
 }: CommandProviderProps) {
-  const [sets, setSets] = useState<ReadonlyMap<string, readonly Command[]>>(
+  const [sets, setSets] = useState<ReadonlyMap<string, ReadonlyArray<Command>>>(
     new Map(),
   );
   const [open, setOpen] = useState(false);
-  const register = useCallback((key: string, list: readonly Command[]) => {
+  const register = useCallback((key: string, list: ReadonlyArray<Command>) => {
     setSets((current) => new Map(current).set(key, list));
   }, []);
   const unregister = useCallback((key: string) => {
@@ -189,19 +207,29 @@ export function CommandProvider({
   const commands = useMemo(() => [...sets.values()].flat(), [sets]);
   useShortcut(shortcut || null, () => setOpen((now) => !now));
 
-  const latest = useRef(commands);
-  latest.current = commands;
+  const latestCommands = useEffectEvent(() => commands);
   useEffect(() => {
-    if (!bindShortcuts) return;
+    if (!bindShortcuts) {
+      return;
+    }
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || event.isComposing) return;
-      const target = event.target as HTMLElement | null;
+      if (event.defaultPrevented || event.isComposing) {
+        return;
+      }
       const typing =
-        target?.closest?.("input, textarea, select, [contenteditable]") != null;
-      for (const command of latest.current) {
-        if (!command.shortcut || command.disabled || !command.perform) continue;
-        if (!matchShortcut(event, command.shortcut)) continue;
-        if (typing && !/\$mod|ctrl|meta|alt/i.test(command.shortcut)) continue;
+        event.target instanceof Element &&
+        event.target.closest("input, textarea, select, [contenteditable]") !==
+          null;
+      for (const command of latestCommands()) {
+        if (!command.shortcut || command.disabled || !command.perform) {
+          continue;
+        }
+        if (!matchShortcut(event, command.shortcut)) {
+          continue;
+        }
+        if (typing && !/\$mod|ctrl|meta|alt/i.test(command.shortcut)) {
+          continue;
+        }
         event.preventDefault();
         command.perform();
         return;
@@ -225,34 +253,40 @@ export function CommandProvider({
  * actions, and takes them away when it goes. Pass a list that keeps its
  * identity between renders, from useMemo or outside the component.
  */
-export function useRegisterCommands(commands: readonly Command[]): void {
+export function useRegisterCommands(commands: ReadonlyArray<Command>): void {
   const context = useContext(CommandContext);
   const key = useId();
   const register = context?.register;
   const unregister = context?.unregister;
   useEffect(() => {
-    if (!register || !unregister) return;
+    if (!register || !unregister) {
+      return;
+    }
     register(key, commands);
     return () => unregister(key);
   }, [register, unregister, key, commands]);
 }
 
-/** Opens and closes the palette from anywhere inside CommandProvider. */
-export function useCommandPalette(): {
+/** The palette's state, from `useCommandPalette`. */
+export interface CommandPaletteControls {
   open: boolean;
   setOpen: (open: boolean) => void;
   toggle: () => void;
-} {
+}
+
+/** Opens and closes the palette from anywhere inside CommandProvider. */
+export function useCommandPalette(): CommandPaletteControls {
   const context = useContext(CommandContext);
-  if (!context)
+  if (!context) {
     throw new Error("useCommandPalette must be inside a CommandProvider");
+  }
   const { open, setOpen } = context;
   return { open, setOpen, toggle: () => setOpen(!open) };
 }
 
 export interface CommandPaletteProps {
   /** The commands. Defaults to the ones registered with CommandProvider. */
-  commands?: readonly Command[];
+  commands?: ReadonlyArray<Command>;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
   /**
@@ -279,14 +313,14 @@ export interface CommandPaletteProps {
 
 interface Section {
   label: string;
-  items: Row[];
+  items: Array<Row>;
 }
 
 interface Row {
   command: Command;
-  ranges: readonly MatchRange[];
+  ranges: ReadonlyArray<MatchRange>;
   /** The labels of the pages above it, when found from the top. */
-  path: string[];
+  path: Array<string>;
   hasChildren: boolean;
 }
 
@@ -295,13 +329,17 @@ function Highlighted({
   ranges,
 }: {
   text: string;
-  ranges: readonly MatchRange[];
+  ranges: ReadonlyArray<MatchRange>;
 }) {
-  if (ranges.length === 0) return <>{label}</>;
-  const parts: ReactNode[] = [];
+  if (ranges.length === 0) {
+    return <>{label}</>;
+  }
+  const parts: Array<ReactNode> = [];
   let at = 0;
   for (const [start, end] of ranges) {
-    if (start > at) parts.push(label.slice(at, start));
+    if (start > at) {
+      parts.push(label.slice(at, start));
+    }
     parts.push(
       <mark key={start} {...stylex.props(popup.match)}>
         {label.slice(start, end)}
@@ -342,8 +380,11 @@ export function CommandPalette({
   const open = ownOpen ?? context?.open ?? selfOpen;
   const setOpen = (next: boolean) => {
     if (ownOpen === undefined) {
-      if (context) context.setOpen(next);
-      else setSelfOpen(next);
+      if (context) {
+        context.setOpen(next);
+      } else {
+        setSelfOpen(next);
+      }
     }
     onOpenChange?.(next);
   };
@@ -358,11 +399,11 @@ export function CommandPalette({
     setSelfQuery(next);
     onQueryChange?.(next);
   };
-  const [stack, setStack] = useState<string[]>([]);
+  const [stack, setStack] = useState<Array<string>>([]);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const hintId = useId();
 
-  const all = own ?? context?.commands ?? [];
+  const all = own ?? context?.commands ?? noCommands;
   const byId = useMemo(() => new Map(all.map((c) => [c.id, c])), [all]);
   const page = stack.at(-1);
   const parentCommand = page === undefined ? undefined : byId.get(page);
@@ -374,8 +415,8 @@ export function CommandPalette({
   }, [all]);
 
   const pathOf = useCallback(
-    (command: Command): string[] => {
-      const path: string[] = [];
+    (command: Command): Array<string> => {
+      const path: Array<string> = [];
       let up =
         command.parent === undefined ? undefined : byId.get(command.parent);
       while (up && up.id !== page) {
@@ -387,30 +428,38 @@ export function CommandPalette({
     [byId, page],
   );
 
-  const sections = useMemo((): Section[] => {
+  const sections = useMemo((): Array<Section> => {
     const q = query.trim();
     // Below the current page: its children, or with a search from the top,
     // every command at any depth.
     const isUnder = (command: Command): boolean => {
-      if (q !== "" && page === undefined) return true;
+      if (q !== "" && page === undefined) {
+        return true;
+      }
       if (q !== "") {
         let up = command.parent;
         while (up !== undefined) {
-          if (up === page) return true;
+          if (up === page) {
+            return true;
+          }
           up = byId.get(up)?.parent;
         }
         return false;
       }
       return command.parent === page;
     };
-    const rows: (Row & { score: number })[] = [];
+    const rows: Array<Row & { score: number }> = [];
     for (const command of all) {
-      if (!isUnder(command)) continue;
+      if (!isUnder(command)) {
+        continue;
+      }
       const hit =
         q === ""
           ? { score: command.priority ?? 0, ranges: [] }
           : matchCommand(command, q);
-      if (!hit) continue;
+      if (!hit) {
+        continue;
+      }
       rows.push({
         command,
         ranges: hit.ranges,
@@ -422,12 +471,17 @@ export function CommandPalette({
             : hit.score + (command.priority ?? 0),
       });
     }
-    const groups = new Map<string, (Row & { score: number })[]>();
+    const groups = new Map<string, Array<Row & { score: number }>>();
     for (const row of rows) {
       // A command on a page sits in the section of the page above it.
       let owner: Command | undefined = row.command;
-      while (owner && owner.section === undefined && owner.parent !== undefined)
+      while (
+        owner &&
+        owner.section === undefined &&
+        owner.parent !== undefined
+      ) {
         owner = byId.get(owner.parent);
+      }
       const key = owner?.section ?? "";
       const list = groups.get(key) ?? [];
       list.push(row);
@@ -440,7 +494,9 @@ export function CommandPalette({
     }));
     // Before typing, sections keep the order they were declared in; while
     // searching, the section with the best match comes first.
-    if (q !== "") ordered.sort((a, b) => b.best - a.best);
+    if (q !== "") {
+      ordered.sort((a, b) => b.best - a.best);
+    }
     return ordered;
   }, [all, query, page, byId, pathOf, hasChildren]);
 
@@ -453,7 +509,9 @@ export function CommandPalette({
 
   const choose = (row: Row) => {
     const { command } = row;
-    if (command.disabled) return;
+    if (command.disabled) {
+      return;
+    }
     if (row.hasChildren) {
       setStack((s) => [...s, command.id]);
       setQuery("");
@@ -462,7 +520,9 @@ export function CommandPalette({
     }
     command.perform?.();
     onSelect?.(command);
-    if (!command.keepOpen) setOpen(false);
+    if (!command.keepOpen) {
+      setOpen(false);
+    }
   };
 
   const back = () => {
@@ -525,6 +585,7 @@ export function CommandPalette({
           command.href !== undefined &&
           !row.hasChildren &&
           !command.disabled ? (
+            // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a RenderLink returns the one anchor it was given props for
             (renderLink({
               ...(itemProps as object),
               href: command.href,
@@ -568,7 +629,9 @@ export function CommandPalette({
         setOpen(next);
       }}
       onOpenChangeComplete={(isOpen) => {
-        if (!isOpen) reset();
+        if (!isOpen) {
+          reset();
+        }
       }}
     >
       <BaseDialog.Portal {...(container ? { container } : {})}>
@@ -602,7 +665,9 @@ export function CommandPalette({
             value={query}
             onValueChange={(next, details) => {
               // Choosing a command runs it; it does not fill the search.
-              if (details.reason === "item-press") return;
+              if (details.reason === "item-press") {
+                return;
+              }
               setQuery(next);
             }}
           >

@@ -4,12 +4,13 @@ import * as stylex from "@stylexjs/stylex";
 import {
   Children,
   isValidElement,
-  type ReactNode,
   useCallback,
   useEffect,
   useRef,
   useState,
 } from "react";
+import type { ReactNode } from "react";
+
 import { IconButton } from "./button.tsx";
 import { useDragScroll } from "./drag-scroll.ts";
 import { iconChevronLeft, iconChevronRight } from "./icon-set.ts";
@@ -81,7 +82,9 @@ export function Rail({
 
   const measure = useCallback(() => {
     const el = scroller.current;
-    if (el === null) return;
+    if (el === null) {
+      return;
+    }
     // Right to left, scrollLeft runs from 0 down to negative values.
     const traveled = Math.abs(el.scrollLeft);
     setEdges({
@@ -92,7 +95,9 @@ export function Rail({
 
   useEffect(() => {
     const el = scroller.current;
-    if (el === null) return;
+    if (el === null) {
+      return;
+    }
     measure();
     el.addEventListener("scroll", measure, { passive: true });
     const observer =
@@ -100,7 +105,9 @@ export function Rail({
         ? undefined
         : new ResizeObserver(measure);
     observer?.observe(el);
-    for (const item of el.children) observer?.observe(item);
+    for (const item of el.children) {
+      observer?.observe(item);
+    }
     return () => {
       el.removeEventListener("scroll", measure);
       observer?.disconnect();
@@ -113,7 +120,9 @@ export function Rail({
   // it turns most of the row's width.
   const page = (direction: 1 | -1) => {
     const el = scroller.current;
-    if (el === null) return;
+    if (el === null) {
+      return;
+    }
     const style = getComputedStyle(el);
     const rtl = style.direction === "rtl";
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;

@@ -3,19 +3,19 @@
 import { Accordion as BaseAccordion } from "@base-ui/react";
 import * as stylex from "@stylexjs/stylex";
 import type { ComponentProps, ReactNode } from "react";
+
 import { focus } from "./focus.ts";
-import { Icon } from "./icon.tsx";
 import { iconChevronDown } from "./icon-set.ts";
+import { Icon } from "./icon.tsx";
 import { media } from "./media.stylex.ts";
 import { color, radius } from "./tokens.stylex.ts";
 
 type RootProps = ComponentProps<typeof BaseAccordion.Root>;
 
-export interface AccordionProps
-  extends Pick<
-    RootProps,
-    "value" | "defaultValue" | "onValueChange" | "multiple" | "disabled"
-  > {
+export interface AccordionProps extends Pick<
+  RootProps,
+  "value" | "defaultValue" | "onValueChange" | "multiple" | "disabled"
+> {
   /** The items, each an `AccordionItem`. */
   children: ReactNode;
   xstyle?: stylex.StyleXStyles;

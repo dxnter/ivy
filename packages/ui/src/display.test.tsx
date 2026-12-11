@@ -9,6 +9,7 @@ import {
 } from "@testing-library/react";
 import { useRef } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+
 import { Avatar, initials } from "./avatar.tsx";
 import { Badge } from "./badge.tsx";
 import { Button } from "./button.tsx";
@@ -20,6 +21,7 @@ import { EmptyState } from "./empty-state.tsx";
 import { FileList, FileRow, useFileQueue } from "./file-list.tsx";
 import { iconInbox, iconLaptop } from "./icon-set.ts";
 import { Image } from "./image.tsx";
+import type { ImageStatus } from "./image.tsx";
 import { LinkProvider } from "./link.tsx";
 import { List, ListRow } from "./list.tsx";
 import { NextAction } from "./next-action.tsx";
@@ -84,8 +86,10 @@ describe("Callout", () => {
   });
 
   it("takes a role when it announces something", () => {
-    render(<Callout role="alert" tone="danger" title="Export failed." />);
-    expect(screen.getByRole("alert").textContent).toContain("Export failed.");
+    render(<Callout role="alert" tone="danger" title="Could not export." />);
+    expect(screen.getByRole("alert").textContent).toContain(
+      "Could not export.",
+    );
   });
 
   it("renders an action and can drop its icon", () => {
@@ -204,7 +208,7 @@ describe("Avatar", () => {
 
   it("fades a photo in once it loads, and shows a cached one at once", async () => {
     // An image the test loads by hand, or one already in the cache.
-    const images: FakeImage[] = [];
+    const images: Array<FakeImage> = [];
     let cached = false;
     class FakeImage {
       onload: (() => void) | null = null;
@@ -482,7 +486,9 @@ describe("EmptyState", () => {
     expect(flush.some((name) => root()?.classList.contains(name))).toBe(false);
     for (const size of ["sm", "md", "lg"] as const) {
       rerender(<EmptyState align="start" size={size} title="Could not load" />);
-      for (const name of flush) expect(root()?.classList).toContain(name);
+      for (const name of flush) {
+        expect(root()?.classList).toContain(name);
+      }
     }
   });
 
@@ -689,7 +695,13 @@ describe("Card", () => {
 
   it("goes through the LinkProvider's link", () => {
     render(
-      <LinkProvider renderLink={(props) => <a data-router="" {...props} />}>
+      <LinkProvider
+        renderLink={({ children, ...props }) => (
+          <a data-router="" {...props}>
+            {children}
+          </a>
+        )}
+      >
         <Card>
           <CardHeader title={<CardLink href="/beds">Beds</CardLink>} />
         </Card>
@@ -762,7 +774,7 @@ describe("Separator", () => {
 
 describe("Image", () => {
   it("holds the picture hidden until it loads, then shows it by name", () => {
-    const onStatusChange = vi.fn();
+    const onStatusChange = vi.fn<(status: ImageStatus) => void>();
     const { container } = render(
       <Image
         src="/plot.jpg"
@@ -886,7 +898,7 @@ describe("FileRow", () => {
   });
 });
 
-function Queue({ upload }: { upload: (file: File) => Promise<unknown> }) {
+function Queue({ upload }: { upload: (file: File) => Promise<void> }) {
   const queue = useFileQueue({ upload, concurrency: 1 });
   return (
     <>
@@ -920,9 +932,12 @@ function Queue({ upload }: { upload: (file: File) => Promise<unknown> }) {
 }
 describe("useFileQueue", () => {
   it("sends files one at a time and announces each result", async () => {
-    const pending: (() => void)[] = [];
+    const pending: Array<() => void> = [];
     const upload = vi.fn(
-      () => new Promise<void>((resolve) => pending.push(resolve)),
+      () =>
+        new Promise<void>((resolve) => {
+          pending.push(resolve);
+        }),
     );
     const { container } = render(<Queue upload={upload} />);
     fireEvent.click(screen.getByRole("button", { name: "Add" }));

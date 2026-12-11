@@ -1,13 +1,7 @@
 "use client";
 
-import {
-  type DragEvent,
-  type MouseEvent,
-  type PointerEvent,
-  useEffect,
-  useMemo,
-  useRef,
-} from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import type { DragEvent, MouseEvent, PointerEvent } from "react";
 
 // A long press: a finger held still on an element for a moment. On a phone
 // it stands in for a right click, opening a menu of what can be done with
@@ -38,7 +32,7 @@ export interface LongPressOptions {
    * a right click, and a held mouse button is the start of a selection or a
    * drag.
    */
-  pointerTypes?: readonly PointerKind[];
+  pointerTypes?: ReadonlyArray<PointerKind>;
   /** A short vibration when the press lands, where the device has one. */
   haptic?: boolean;
   disabled?: boolean;
@@ -68,6 +62,26 @@ const clickWindow = 600;
 const ownEvent = (event: { currentTarget: Element; target: EventTarget }) =>
   event.target instanceof Node && event.currentTarget.contains(event.target);
 
+/** Where a long press stands, kept across renders. */
+interface PressState {
+  timer: ReturnType<typeof setTimeout> | undefined;
+  pointer: number | undefined;
+  kind: PointerKind;
+  x: number;
+  y: number;
+  /** The long press has fired and its click has not arrived yet. */
+  fired: boolean;
+  released: ReturnType<typeof setTimeout> | undefined;
+  /** Stops waiting for that click. */
+  disarm: (() => void) | undefined;
+}
+
+/** Keeps an event from its default action and from every other listener. */
+function swallowEvent(event: Event) {
+  event.preventDefault();
+  event.stopPropagation();
+}
+
 /**
  * Makes an element answer a long press. Spread the result on it.
  *
@@ -88,18 +102,18 @@ export function useLongPress<T extends Element = HTMLElement>(
   options: LongPressOptions,
 ): LongPressHandlers<T> {
   const latest = useRef(options);
-  latest.current = options;
-  const state = useRef({
-    timer: undefined as ReturnType<typeof setTimeout> | undefined,
-    pointer: undefined as number | undefined,
-    kind: "touch" as PointerKind,
+  useLayoutEffect(() => {
+    latest.current = options;
+  });
+  const state = useRef<PressState>({
+    timer: undefined,
+    pointer: undefined,
+    kind: "touch",
     x: 0,
     y: 0,
-    // The long press has fired and its click has not arrived yet.
     fired: false,
-    released: undefined as ReturnType<typeof setTimeout> | undefined,
-    // Stops waiting for that click.
-    disarm: undefined as (() => void) | undefined,
+    released: undefined,
+    disarm: undefined,
   });
 
   useEffect(() => {
@@ -127,18 +141,16 @@ export function useLongPress<T extends Element = HTMLElement>(
       press.disarm?.();
       const mimicked =
         press.kind === "mouse" ? [] : ["mousemove", "mousedown", "mouseup"];
-      const drop = (event: Event) => {
-        event.preventDefault();
-        event.stopPropagation();
-      };
       const swallow = (event: Event) => {
-        drop(event);
+        swallowEvent(event);
         disarm();
       };
       const disarm = () => {
         removeEventListener("click", swallow, true);
         removeEventListener("pointerdown", disarm, true);
-        for (const type of mimicked) removeEventListener(type, drop, true);
+        for (const type of mimicked) {
+          removeEventListener(type, swallowEvent, true);
+        }
         clearTimeout(press.released);
         press.released = undefined;
         press.fired = false;
@@ -147,25 +159,32 @@ export function useLongPress<T extends Element = HTMLElement>(
       addEventListener("click", swallow, true);
       // A new press anywhere: whatever this one left behind is spent.
       addEventListener("pointerdown", disarm, true);
-      for (const type of mimicked) addEventListener(type, drop, true);
+      for (const type of mimicked) {
+        addEventListener(type, swallowEvent, true);
+      }
       press.fired = true;
       press.disarm = disarm;
     };
     const settle = () => {
       cancel();
-      if (press.fired && press.released === undefined)
+      if (press.fired && press.released === undefined) {
         press.released = setTimeout(() => press.disarm?.(), clickWindow);
+      }
     };
     const fire = () => {
       press.timer = undefined;
       arm();
       const { onLongPress, haptic: buzz = true } = latest.current;
-      if (buzz) haptic();
+      if (buzz) {
+        haptic();
+      }
       onLongPress({ x: press.x, y: press.y, pointerType: press.kind });
     };
     return {
       onPointerDown: (event) => {
-        if (!ownEvent(event)) return;
+        if (!ownEvent(event)) {
+          return;
+        }
         press.disarm?.();
         cancel();
         const {
@@ -173,10 +192,13 @@ export function useLongPress<T extends Element = HTMLElement>(
           delay = 500,
           pointerTypes = ["touch"],
         } = latest.current;
-        const kind = event.pointerType as PointerKind;
-        if (disabled || !event.isPrimary || !pointerTypes.includes(kind))
+        const kind = event.pointerType;
+        if (disabled || !event.isPrimary || !pointerTypes.includes(kind)) {
           return;
-        if (kind === "mouse" && event.button !== 0) return;
+        }
+        if (kind === "mouse" && event.button !== 0) {
+          return;
+        }
         press.pointer = event.pointerId;
         press.kind = kind;
         press.x = event.clientX;
@@ -184,34 +206,47 @@ export function useLongPress<T extends Element = HTMLElement>(
         press.timer = setTimeout(fire, delay);
       },
       onPointerMove: (event) => {
-        if (event.pointerId !== press.pointer || press.timer === undefined)
+        if (event.pointerId !== press.pointer || press.timer === undefined) {
           return;
+        }
         const { tolerance = 10 } = latest.current;
         const moved = Math.hypot(
           event.clientX - press.x,
           event.clientY - press.y,
         );
-        if (moved > tolerance) cancel();
+        if (moved > tolerance) {
+          cancel();
+        }
       },
       onPointerUp: (event) => {
-        if (event.pointerId === press.pointer || press.fired) settle();
+        if (event.pointerId === press.pointer || press.fired) {
+          settle();
+        }
       },
       onPointerCancel: (event) => {
-        if (event.pointerId === press.pointer || press.fired) settle();
+        if (event.pointerId === press.pointer || press.fired) {
+          settle();
+        }
       },
       onContextMenu: (event) => {
         // Android raises its own menu on a long press, and some browsers do
         // so before the delay is up: the press answers it instead.
-        if (!ownEvent(event)) return;
+        if (!ownEvent(event)) {
+          return;
+        }
         if (press.timer !== undefined) {
           event.preventDefault();
           clearTimeout(press.timer);
           fire();
-        } else if (press.fired) event.preventDefault();
+        } else if (press.fired) {
+          event.preventDefault();
+        }
       },
       onDragStart: (event) => {
         // iOS lifts a held link out to drag elsewhere, which ends the press.
-        if (press.timer !== undefined || press.fired) event.preventDefault();
+        if (press.timer !== undefined || press.fired) {
+          event.preventDefault();
+        }
       },
     };
   }, []);
@@ -221,11 +256,15 @@ export function useLongPress<T extends Element = HTMLElement>(
  * A short vibration, as a press lands. Returns whether the device took it.
  * Phones without `navigator.vibrate`, iPhones among them, stay silent.
  */
-export function haptic(pattern: number | readonly number[] = 10): boolean {
-  if (typeof navigator === "undefined") return false;
+export function haptic(pattern: number | ReadonlyArray<number> = 10): boolean {
+  if (typeof navigator === "undefined") {
+    return false;
+  }
   // Typed as optional: the DOM's types promise it, iOS's Safari lacks it.
   const device = navigator as { vibrate?: Navigator["vibrate"] };
-  if (typeof device.vibrate !== "function") return false;
+  if (typeof device.vibrate !== "function") {
+    return false;
+  }
   try {
     return device.vibrate(typeof pattern === "number" ? pattern : [...pattern]);
   } catch {

@@ -2,22 +2,12 @@
 
 import { Combobox as BaseCombobox } from "@base-ui/react";
 import * as stylex from "@stylexjs/stylex";
-import {
-  type ComponentProps,
-  type ReactNode,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
-import {
-  type ControlSize,
-  control,
-  controlButton,
-  controlSize,
-} from "./control.ts";
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { ComponentProps, ReactNode } from "react";
+
+import { control, controlButton, controlSize } from "./control.ts";
+import type { ControlSize } from "./control.ts";
 import { focus } from "./focus.ts";
-import { Icon } from "./icon.tsx";
 import {
   iconCheck,
   iconChevronsUpDown,
@@ -25,17 +15,11 @@ import {
   iconSearch,
   iconX,
 } from "./icon-set.ts";
+import { Icon } from "./icon.tsx";
 import { media } from "./media.stylex.ts";
 import { OptionContent, optionIcon } from "./option-content.tsx";
-import {
-  flatten,
-  isGrouped,
-  type Option,
-  type OptionGroup,
-  type Options,
-  type OptionValue,
-  searchText,
-} from "./options.ts";
+import { flatten, isGrouped, searchText } from "./options.ts";
+import type { Option, OptionGroup, Options, OptionValue } from "./options.ts";
 import { offstage, popup } from "./popup.ts";
 import { Spinner } from "./spinner.tsx";
 import { usePortalContainer } from "./theme-scope.tsx";
@@ -53,28 +37,27 @@ export interface ComboboxOptionState {
   query: string;
 }
 
-interface ComboboxBaseProps<V extends OptionValue>
-  extends Pick<
-    RootProps,
-    | "open"
-    | "defaultOpen"
-    | "onOpenChange"
-    | "onOpenChangeComplete"
-    | "disabled"
-    | "readOnly"
-    | "required"
-    | "name"
-    | "id"
-    | "form"
-    | "inputRef"
-    | "limit"
-    | "locale"
-    | "modal"
-    | "loopFocus"
-    | "openOnInputClick"
-    | "highlightItemOnHover"
-    | "autoComplete"
-  > {
+interface ComboboxBaseProps<V extends OptionValue> extends Pick<
+  RootProps,
+  | "open"
+  | "defaultOpen"
+  | "onOpenChange"
+  | "onOpenChangeComplete"
+  | "disabled"
+  | "readOnly"
+  | "required"
+  | "name"
+  | "id"
+  | "form"
+  | "inputRef"
+  | "limit"
+  | "locale"
+  | "modal"
+  | "loopFocus"
+  | "openOnInputClick"
+  | "highlightItemOnHover"
+  | "autoComplete"
+> {
   /** The options, flat or in labeled groups. */
   items: Options<V>;
   /** Names the control when no `Field` label does. */
@@ -131,21 +114,23 @@ interface ComboboxBaseProps<V extends OptionValue>
   xstyle?: stylex.StyleXStyles;
 }
 
-export interface SingleComboboxProps<V extends OptionValue>
-  extends ComboboxBaseProps<V> {
+export interface SingleComboboxProps<
+  V extends OptionValue,
+> extends ComboboxBaseProps<V> {
   multiple?: false;
   value?: V | null;
   defaultValue?: V | null;
   onValueChange?: (value: V | null) => void;
 }
 
-export interface MultipleComboboxProps<V extends OptionValue>
-  extends ComboboxBaseProps<V> {
+export interface MultipleComboboxProps<
+  V extends OptionValue,
+> extends ComboboxBaseProps<V> {
   /** Choose any number of options, shown as removable chips. */
   multiple: true;
-  value?: readonly V[];
-  defaultValue?: readonly V[];
-  onValueChange?: (value: V[]) => void;
+  value?: ReadonlyArray<V>;
+  defaultValue?: ReadonlyArray<V>;
+  onValueChange?: (value: Array<V>) => void;
 }
 
 export type ComboboxProps<V extends OptionValue = string> =
@@ -158,6 +143,19 @@ const CREATE = "\u0000ivy:create";
 const isCreate = (option: Option<OptionValue>) => option.value === CREATE;
 
 const defaultCreateLabel = (query: string) => `Add "${query}"`;
+
+const surfaceStyle = (state: BaseCombobox.Popup.State) =>
+  stylex.props(popup.surface, offstage(state.transitionStatus) && popup.hidden);
+
+const listStyle = (state: BaseCombobox.List.State) =>
+  stylex.props(popup.list, state.empty && popup.listEmpty);
+
+const itemStyle = (state: BaseCombobox.Item.State) =>
+  stylex.props(
+    popup.item,
+    state.highlighted && popup.highlighted,
+    state.disabled && popup.disabled,
+  );
 
 /**
  * Pick from a list by typing to filter it: one value, or several as chips.
@@ -198,12 +196,12 @@ export function Combobox<V extends OptionValue = string>(
   const container = usePortalContainer();
   const { contains } = BaseCombobox.useFilter();
 
-  const [value, setValue] = useControlled<V | null | readonly V[]>(
+  const [value, setValue] = useControlled<V | null | ReadonlyArray<V>>(
     valueProp,
     defaultValue ?? (multiple ? [] : null),
   );
   // A single value starts with its label in the field.
-  const labelOf = (v: V | null | readonly V[] | undefined) =>
+  const labelOf = (v: V | null | ReadonlyArray<V> | undefined) =>
     v == null || Array.isArray(v)
       ? ""
       : (flatten(items).find((option) => option.value === v)?.label ?? "");
@@ -213,22 +211,26 @@ export function Combobox<V extends OptionValue = string>(
   );
   // When the app changes a controlled single value, the field follows.
   const shown = useRef(valueProp);
+  // oxlint-disable-next-line @nkzw/require-use-effect-arguments -- checks after every render, and acts only when the controlled value has changed
   useEffect(() => {
-    if (multiple || valueProp === undefined || valueProp === shown.current)
+    if (multiple || valueProp === undefined || valueProp === shown.current) {
       return;
+    }
     shown.current = valueProp;
     setQuery(labelOf(valueProp));
   });
-  const [created, setCreated] = useState<Option<V>[]>([]);
+  const [created, setCreated] = useState<Array<Option<V>>>([]);
 
   // Every option ever shown, so chips and the field keep their labels after
   // a server search replaces the list.
   const known = useRef(new Map<V, Option<V>>());
   for (const option of [...flatten(items), ...created]) {
+    // oxlint-disable-next-line react/refs -- a cache that only grows: writing the same entries again changes nothing a render reads
     known.current.set(option.value, option);
   }
 
   const selected = (Array.isArray(value) ? value : value == null ? [] : [value])
+    // oxlint-disable-next-line react/refs -- reads the label cache above, which holds every option already passed in as a prop
     .map((v: V) => known.current.get(v))
     .filter((option): option is Option<V> => option !== undefined);
   const selectedLabel = multiple ? undefined : selected[0]?.label;
@@ -245,26 +247,30 @@ export function Combobox<V extends OptionValue = string>(
           option.label.toLocaleLowerCase() === trimmed.toLocaleLowerCase(),
       );
 
+  // oxlint-disable-next-line react/preserve-manual-memoization -- its inputs come from the label cache above; the memo keeps the list's identity for Base UI
   const view = useMemo((): Options<V> => {
     const extra = created.filter(
       (option) => !flatten(items).some((o) => o.value === option.value),
     );
-    const createRow: Option<V>[] = canCreate
-      ? [{ value: CREATE as V, label: trimmed }]
+    const createRow: Array<Option<V>> = canCreate
+      ? // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the create row's sentinel value is caught before any value leaves the component
+        [{ value: CREATE as V, label: trimmed }]
       : [];
     if (isGrouped(items)) {
-      const tail: OptionGroup<V>[] =
+      const tail: Array<OptionGroup<V>> =
         extra.length + createRow.length > 0
           ? [{ label: "", items: [...extra, ...createRow] }]
           : [];
       return [...items, ...tail];
     }
     return [...items, ...extra, ...createRow];
+    // oxlint-disable-next-line react/preserve-manual-memoization -- see the memo's opening line
   }, [items, created, canCreate, trimmed]);
 
   const collection = useMemo(
     () =>
-      BaseCombobox.createItems(view as readonly Option<V>[], {
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- createItems takes groups too; its type names only a flat list
+      BaseCombobox.createItems(view as ReadonlyArray<Option<V>>, {
         getValue: (option: Option<V>) => option.value,
         getLabel: (option: Option<V>) => option.label,
       }),
@@ -272,10 +278,14 @@ export function Combobox<V extends OptionValue = string>(
   );
 
   const matches = (option: Option<V>, typed: string) => {
-    if (isCreate(option)) return true;
+    if (isCreate(option)) {
+      return true;
+    }
     const q = typed.trim();
     // A chosen value shows its label in the field; reopening shows them all.
-    if (q === "" || q === selectedLabel) return true;
+    if (q === "" || q === selectedLabel) {
+      return true;
+    }
     return filter
       ? filter(option, q)
       : searchText(option).some((t) => contains(t, q));
@@ -283,33 +293,37 @@ export function Combobox<V extends OptionValue = string>(
 
   const highlightQuery = trimmed === selectedLabel ? "" : trimmed;
 
-  const commit = (next: V | null | V[]) => {
+  const commit = (next: V | null | Array<V>) => {
     setValue(next);
-    (onValueChange as ((v: V | null | V[]) => void) | undefined)?.(next);
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the props pair onValueChange with `multiple`, and next has the shape `multiple` gives
+    (onValueChange as ((v: V | null | Array<V>) => void) | undefined)?.(next);
   };
 
-  const create = async (label: string, rest: V[]) => {
+  const create = async (label: string, rest: Array<V>) => {
     const option = await onCreate?.(label);
-    if (option === undefined) return;
+    if (option === undefined) {
+      return;
+    }
     known.current.set(option.value, option);
     setCreated((list) =>
       list.some((o) => o.value === option.value) ? list : [...list, option],
     );
     commit(multiple ? [...rest, option.value] : option.value);
-    if (multiple) setQuery("");
+    if (multiple) {
+      setQuery("");
+    }
   };
 
-  const handleValueChange = (next: unknown) => {
+  const handleValueChange = (next: V | null | Array<V>) => {
     if (Array.isArray(next)) {
-      const values = next as V[];
-      if (values.includes(CREATE as V)) {
+      if (next.some((v) => v === CREATE)) {
         void create(
           trimmed,
-          values.filter((v) => v !== CREATE),
+          next.filter((v) => v !== CREATE),
         );
         return;
       }
-      commit(values);
+      commit(next);
       setQuery("");
       onInputValueChange?.("");
       return;
@@ -318,7 +332,7 @@ export function Combobox<V extends OptionValue = string>(
       void create(trimmed, []);
       return;
     }
-    commit((next as V | null) ?? null);
+    commit(next);
   };
 
   const group = (state: BaseCombobox.InputGroup.State) =>
@@ -344,19 +358,6 @@ export function Combobox<V extends OptionValue = string>(
       state.disabled && [control.disabled, s.triggerDisabled],
       focus.ring,
       xstyle,
-    );
-  const surface = (state: BaseCombobox.Popup.State) =>
-    stylex.props(
-      popup.surface,
-      offstage(state.transitionStatus) && popup.hidden,
-    );
-  const list = (state: BaseCombobox.List.State) =>
-    stylex.props(popup.list, state.empty && popup.listEmpty);
-  const itemStyle = (state: BaseCombobox.Item.State) =>
-    stylex.props(
-      popup.item,
-      state.highlighted && popup.highlighted,
-      state.disabled && popup.disabled,
     );
 
   const renderItem = (option: Option<V>) => (
@@ -417,6 +418,7 @@ export function Combobox<V extends OptionValue = string>(
 
   // Base UI types value and callbacks by `multiple`; this component's own
   // props already keep the two shapes apart.
+  // oxlint-disable-next-line quality/no-known-value-widening -- object drops Base UI's multiple-keyed types, which this component's props already enforce
   const valueProps: object = {
     multiple,
     value,
@@ -533,8 +535,8 @@ export function Combobox<V extends OptionValue = string>(
             {...(searchInPopup
               ? { "aria-label": ariaLabel ?? searchPlaceholder ?? "Options" }
               : {})}
-            className={(state) => surface(state).className}
-            style={(state) => surface(state).style}
+            className={(state) => surfaceStyle(state).className}
+            style={(state) => surfaceStyle(state).style}
           >
             {searchInPopup && (
               <div {...stylex.props(s.search)}>
@@ -562,14 +564,14 @@ export function Combobox<V extends OptionValue = string>(
               {loading ? null : emptyMessage}
             </BaseCombobox.Empty>
             <BaseCombobox.List
-              className={(state) => list(state).className}
-              style={(state) => list(state).style}
+              className={(state) => listStyle(state).className}
+              style={(state) => listStyle(state).style}
             >
               {(entry: Option<V> | OptionGroup<V>) =>
                 "items" in entry ? (
                   <BaseCombobox.Group
                     key={entry.label}
-                    items={entry.items as Option<V>[]}
+                    items={entry.items}
                     {...stylex.props(popup.group)}
                   >
                     {entry.label === "" ? (

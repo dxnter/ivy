@@ -3,9 +3,6 @@
 import * as stylex from "@stylexjs/stylex";
 import {
   createContext,
-  type KeyboardEvent,
-  type PointerEvent,
-  type ReactNode,
   useContext,
   useEffect,
   useId,
@@ -13,6 +10,8 @@ import {
   useRef,
   useState,
 } from "react";
+import type { KeyboardEvent, PointerEvent, ReactNode } from "react";
+
 import { Button } from "./button.tsx";
 import { iconChevronLeft } from "./icon-set.ts";
 import { media } from "./media.stylex.ts";
@@ -49,7 +48,9 @@ const SplitViewContext = createContext<SplitViewState | null>(null);
  */
 export function useSplitView(): SplitViewState {
   const context = useContext(SplitViewContext);
-  if (!context) throw new Error("useSplitView must be inside a SplitView");
+  if (!context) {
+    throw new Error("useSplitView must be inside a SplitView");
+  }
   return context;
 }
 
@@ -114,15 +115,27 @@ const keyStep = 16;
 const bigStep = 64;
 
 function stored(key: string | undefined) {
-  if (!key || typeof window === "undefined") return null;
+  if (!key || typeof window === "undefined") {
+    return null;
+  }
   try {
     const raw = window.localStorage.getItem(key);
-    if (!raw) return null;
-    const value = JSON.parse(raw) as { size?: unknown; collapsed?: unknown };
+    if (!raw) {
+      return null;
+    }
+    const value: unknown = JSON.parse(raw);
+    if (typeof value !== "object" || value === null) {
+      return null;
+    }
     return {
-      size: typeof value.size === "number" ? value.size : undefined,
+      size:
+        "size" in value && typeof value.size === "number"
+          ? value.size
+          : undefined,
       collapsed:
-        typeof value.collapsed === "boolean" ? value.collapsed : undefined,
+        "collapsed" in value && typeof value.collapsed === "boolean"
+          ? value.collapsed
+          : undefined,
     };
   } catch {
     return null;
@@ -187,7 +200,9 @@ export function SplitView({
   // for a frame.
   useIsomorphicLayoutEffect(() => {
     const element = root.current;
-    if (!element) return;
+    if (!element) {
+      return;
+    }
     const measure = () => {
       setWidth(element.getBoundingClientRect().width);
       setRtl(getComputedStyle(element).direction === "rtl");
@@ -208,7 +223,9 @@ export function SplitView({
   const shown = clamp(size);
 
   const save = (next: { size?: number; collapsed?: boolean }) => {
-    if (!storageKey) return;
+    if (!storageKey) {
+      return;
+    }
     try {
       window.localStorage.setItem(
         storageKey,
@@ -225,7 +242,9 @@ export function SplitView({
     save({ size: value });
   };
   const setCollapsed = (next: boolean) => {
-    if (next === collapsed) return;
+    if (next === collapsed) {
+      return;
+    }
     setOwnCollapsed(next);
     onCollapsedChange?.(next);
     save({ collapsed: next });
@@ -239,12 +258,16 @@ export function SplitView({
   useIsomorphicLayoutEffect(() => {
     const was = wasOpen.current;
     wasOpen.current = detailOpen;
-    if (!stacked || was === detailOpen) return;
+    if (!stacked || was === detailOpen) {
+      return;
+    }
     if (detailOpen) {
       detailPane.current?.focus({ preventScroll: true });
     } else {
       const pane = listPane.current;
-      if (pane) pane.scrollTop = listScroll.current;
+      if (pane) {
+        pane.scrollTop = listScroll.current;
+      }
       if (opener.current?.isConnected) {
         opener.current.focus({ preventScroll: true });
       } else {
@@ -268,34 +291,50 @@ export function SplitView({
     let handled = true;
     switch (event.key) {
       case "ArrowRight":
-        if (collapsed) setCollapsed(false);
-        else setSize(shown + step * grows);
+        if (collapsed) {
+          setCollapsed(false);
+        } else {
+          setSize(shown + step * grows);
+        }
         break;
       case "ArrowLeft":
-        if (collapsed) setCollapsed(false);
-        else setSize(shown - step * grows);
+        if (collapsed) {
+          setCollapsed(false);
+        } else {
+          setSize(shown - step * grows);
+        }
         break;
       case "Home":
-        if (collapsible) setCollapsed(true);
-        else setSize(minSize);
+        if (collapsible) {
+          setCollapsed(true);
+        } else {
+          setSize(minSize);
+        }
         break;
       case "End":
         setCollapsed(false);
         setSize(upper);
         break;
       case "Enter":
-        if (collapsible) setCollapsed(!collapsed);
-        else handled = false;
+        if (collapsible) {
+          setCollapsed(!collapsed);
+        } else {
+          handled = false;
+        }
         break;
       default:
         handled = false;
     }
-    if (handled) event.preventDefault();
+    if (handled) {
+      event.preventDefault();
+    }
   };
 
   const drag = useRef<{ x: number; size: number } | null>(null);
   const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
-    if (event.button !== 0) return;
+    if (event.button !== 0) {
+      return;
+    }
     event.preventDefault();
     event.currentTarget.setPointerCapture(event.pointerId);
     event.currentTarget.focus({ preventScroll: true });
@@ -304,7 +343,9 @@ export function SplitView({
   };
   const onPointerMove = (event: PointerEvent<HTMLDivElement>) => {
     const start = drag.current;
-    if (!start) return;
+    if (!start) {
+      return;
+    }
     const next = start.size + (event.clientX - start.x) * grows;
     if (collapsible && next < minSize / 2) {
       setCollapsed(true);
@@ -343,11 +384,15 @@ export function SplitView({
         listScroll.current = event.currentTarget.scrollTop;
       }}
       onFocusCapture={() => {
-        if (!detailOpen) opener.current = null;
+        if (!detailOpen) {
+          opener.current = null;
+        }
       }}
       onClickCapture={rememberOpener}
       onKeyDownCapture={(event) => {
-        if (event.key === "Enter" || event.key === " ") rememberOpener();
+        if (event.key === "Enter" || event.key === " ") {
+          rememberOpener();
+        }
       }}
       {...stylex.props(s.pane, s.list, stacked ? s.fill : s.listWidth(shown))}
     >
@@ -357,9 +402,9 @@ export function SplitView({
 
   const splitter = !stacked && resizable && (
     // A window splitter is a focusable separator, per the ARIA pattern.
-    // biome-ignore lint/a11y/useSemanticElements: an hr cannot take focus or a drag
     <div
       key="splitter"
+      // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- an hr cannot take focus or a drag
       role="separator"
       tabIndex={0}
       aria-orientation="vertical"

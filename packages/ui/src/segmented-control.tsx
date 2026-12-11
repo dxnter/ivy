@@ -4,15 +4,17 @@ import { Radio, RadioGroup } from "@base-ui/react";
 import * as stylex from "@stylexjs/stylex";
 import {
   createContext,
-  type ReactNode,
   useContext,
   useLayoutEffect,
   useRef,
   useState,
 } from "react";
+import type { ReactNode } from "react";
+
 import type { ControlSize } from "./control.ts";
 import { focus } from "./focus.ts";
-import { type IconSlot, renderIcon } from "./icon.tsx";
+import { renderIcon } from "./icon.tsx";
+import type { IconSlot } from "./icon.tsx";
 import { media } from "./media.stylex.ts";
 import { segmented, segmentedSize } from "./segmented.ts";
 import { color } from "./tokens.stylex.ts";
@@ -87,12 +89,17 @@ export function SegmentedControl({
   // The thumb slides to the chosen option: measured after every render, as
   // the choice or the options may have changed, and whenever the control
   // resizes, such as when stretched or as fonts load.
+  // oxlint-disable-next-line react-hooks/exhaustive-deps -- measures after every render on purpose; setPlaced only turns true, so it settles
   useLayoutEffect(() => {
-    if (placeThumb(root.current)) setPlaced(true);
+    if (placeThumb(root.current)) {
+      setPlaced(true);
+    }
   });
   useLayoutEffect(() => {
     const element = root.current;
-    if (!element || typeof ResizeObserver === "undefined") return;
+    if (!element || typeof ResizeObserver === "undefined") {
+      return;
+    }
     const observer = new ResizeObserver(() => placeThumb(element));
     observer.observe(element);
     return () => observer.disconnect();
@@ -105,8 +112,11 @@ export function SegmentedControl({
         aria-label={label}
         value={value ?? null}
         onValueChange={(next) => {
-          setValue(next as string);
-          onValueChange?.(next as string);
+          if (typeof next !== "string") {
+            return;
+          }
+          setValue(next);
+          onValueChange?.(next);
         }}
         disabled={disabled}
         {...(name === undefined ? {} : { name })}
@@ -135,7 +145,9 @@ export function SegmentedControl({
 
 /** Moves the thumb under the chosen option; false when none is chosen. */
 function placeThumb(element: HTMLElement | null): boolean {
-  if (!element) return false;
+  if (!element) {
+    return false;
+  }
   const chosen = element.querySelector<HTMLElement>(
     '[role="radio"][aria-checked="true"]',
   );

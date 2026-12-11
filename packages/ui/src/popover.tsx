@@ -3,6 +3,7 @@
 import { Popover as BasePopover } from "@base-ui/react";
 import * as stylex from "@stylexjs/stylex";
 import type { ComponentProps, ReactElement, ReactNode } from "react";
+
 import { IconButton } from "./button.tsx";
 import { iconX } from "./icon-set.ts";
 import { media } from "./media.stylex.ts";
@@ -14,11 +15,10 @@ type RootProps = ComponentProps<typeof BasePopover.Root>;
 type PositionerProps = ComponentProps<typeof BasePopover.Positioner>;
 type PopupProps = ComponentProps<typeof BasePopover.Popup>;
 
-export interface PopoverProps
-  extends Pick<
-    RootProps,
-    "open" | "defaultOpen" | "onOpenChange" | "onOpenChangeComplete" | "modal"
-  > {
+export interface PopoverProps extends Pick<
+  RootProps,
+  "open" | "defaultOpen" | "onOpenChange" | "onOpenChangeComplete" | "modal"
+> {
   /** The element that opens the popover, usually a Button. */
   trigger: ReactElement;
   /** A heading that names the popover for assistive tech. */

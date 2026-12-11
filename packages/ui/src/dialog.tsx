@@ -4,11 +4,12 @@ import type { Drawer as BaseDrawer } from "@base-ui/react";
 import { Dialog as BaseDialog } from "@base-ui/react";
 import * as stylex from "@stylexjs/stylex";
 import type { ComponentProps, ReactElement, ReactNode } from "react";
+
 import { IconButton } from "./button.tsx";
 import { useKeepClear } from "./clearance.ts";
 import { iconX } from "./icon-set.ts";
-import { dialogWidth, overlay } from "./overlay.ts";
 import { CloseOverMedia, mediaClose, OverlayMedia } from "./overlay-media.tsx";
+import { dialogWidth, overlay } from "./overlay.ts";
 import { offstage } from "./popup.ts";
 import { Sheet, useNarrow } from "./sheet.tsx";
 import { PortalContainer, usePortalContainer } from "./theme-scope.tsx";
@@ -24,11 +25,10 @@ export type DialogChangeDetails =
   | BaseDialog.Root.ChangeEventDetails
   | BaseDrawer.Root.ChangeEventDetails;
 
-export interface DialogProps
-  extends Pick<
-    RootProps,
-    "open" | "defaultOpen" | "onOpenChangeComplete" | "modal" | "actionsRef"
-  > {
+export interface DialogProps extends Pick<
+  RootProps,
+  "open" | "defaultOpen" | "onOpenChangeComplete" | "modal" | "actionsRef"
+> {
   /** Called when the dialog opens or closes, with why. */
   onOpenChange?: (open: boolean, details: DialogChangeDetails) => void;
   /** The element that opens the dialog, usually a Button. */
@@ -103,7 +103,7 @@ export function Dialog({
   const inherited = usePortalContainer();
   const container = contained ? own : inherited;
   const { popupRef, footerRef } = useKeepClear("centered");
-  if (narrow)
+  if (narrow) {
     return (
       <Sheet
         {...root}
@@ -125,6 +125,7 @@ export function Dialog({
         {children}
       </Sheet>
     );
+  }
   const look = (state: BaseDialog.Popup.State) =>
     stylex.props(
       overlay.dialog,

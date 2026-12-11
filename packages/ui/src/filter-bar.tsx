@@ -1,22 +1,22 @@
 "use client";
 
 import * as stylex from "@stylexjs/stylex";
-import { type ReactNode, useId, useRef, useState } from "react";
+import { useId, useLayoutEffect, useRef, useState } from "react";
+import type { ReactNode } from "react";
+
 import { Button } from "./button.tsx";
 import { Combobox } from "./combobox.tsx";
 import { Field } from "./field.tsx";
-import {
-  emptyFilterState,
-  type Filter,
-  type FilterField,
-  type FilterSort,
-  type FilterState,
-  isActive,
-  operatorsOf,
+import { emptyFilterState, isActive, operatorsOf } from "./filters.ts";
+import type {
+  Filter,
+  FilterField,
+  FilterSort,
+  FilterState,
 } from "./filters.ts";
 import { focus } from "./focus.ts";
-import { Icon, renderIcon } from "./icon.tsx";
 import { iconArrowUpDown, iconListFilter, iconX } from "./icon-set.ts";
+import { Icon, renderIcon } from "./icon.tsx";
 import { Input } from "./input.tsx";
 import { media } from "./media.stylex.ts";
 import {
@@ -45,7 +45,10 @@ export interface FilterStateControls {
   setState: (next: FilterState) => void;
   setQuery: (query: string) => void;
   /** Adds a filter on a field, with a value if given; returns its id. */
-  addFilter: (field: FilterField, value?: readonly string[] | string) => string;
+  addFilter: (
+    field: FilterField,
+    value?: ReadonlyArray<string> | string,
+  ) => string;
   updateFilter: (id: string, patch: Partial<Omit<Filter, "id">>) => void;
   removeFilter: (id: string) => void;
   setSort: (sort: FilterSort | undefined) => void;
@@ -71,7 +74,9 @@ export function useFilterState({
   const [state, setOwn] = useControlled(value, defaultValue);
   // Moves made in one event build on each other, not on a stale render.
   const latest = useRef(state);
-  latest.current = state;
+  useLayoutEffect(() => {
+    latest.current = state;
+  });
   const setState = (next: FilterState) => {
     latest.current = next;
     setOwn(next);
@@ -110,7 +115,7 @@ export function useFilterState({
 }
 
 export interface FilterBarProps {
-  fields: readonly FilterField[];
+  fields: ReadonlyArray<FilterField>;
   value?: FilterState;
   defaultValue?: FilterState;
   onValueChange?: (state: FilterState) => void;
@@ -120,7 +125,7 @@ export interface FilterBarProps {
   searchLabel?: string;
   searchPlaceholder?: string;
   /** Fields to sort by, offered in a Sort menu. */
-  sortOptions?: readonly Option[];
+  sortOptions?: ReadonlyArray<Option>;
   /**
    * How many records the filters leave, said in a status line that
    * screen readers hear as it changes.
@@ -186,13 +191,18 @@ export function FilterBar({
       (f) => f.field === field.id && typeof f.value !== "string",
     );
     if (!existing) {
-      if (on) controls.addFilter(field, [option]);
+      if (on) {
+        controls.addFilter(field, [option]);
+      }
       return;
     }
-    const values = existing.value as readonly string[];
+    const values = typeof existing.value === "string" ? [] : existing.value;
     const next = on ? [...values, option] : values.filter((v) => v !== option);
-    if (next.length === 0) controls.removeFilter(existing.id);
-    else controls.updateFilter(existing.id, { value: next });
+    if (next.length === 0) {
+      controls.removeFilter(existing.id);
+    } else {
+      controls.updateFilter(existing.id, { value: next });
+    }
   };
 
   const addMenu = (
@@ -290,22 +300,30 @@ export function FilterBar({
 
   const token = (filter: Filter) => {
     const field = fieldOf(filter.field);
-    if (!field) return null;
+    if (!field) {
+      return null;
+    }
     const operators = operatorsOf(field);
     const several = typeof filter.value !== "string" && filter.value.length > 1;
     const operatorLabel = (() => {
       const label =
         operators.find((op) => op.value === filter.operator)?.label ??
         filter.operator;
-      if (!several) return label;
-      if (filter.operator === "is") return "is any of";
-      if (filter.operator === "is-not") return "is none of";
+      if (!several) {
+        return label;
+      }
+      if (filter.operator === "is") {
+        return "is any of";
+      }
+      if (filter.operator === "is-not") {
+        return "is none of";
+      }
       return label;
     })();
     return (
-      // biome-ignore lint/a11y/useSemanticElements: a group of controls, not a form fieldset
       <span
         key={filter.id}
+        // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a group of controls, not a form fieldset
         role="group"
         aria-label={`${field.label} filter`}
         {...stylex.props(s.token, !isActive(filter) && s.tokenEmpty)}
@@ -364,7 +382,7 @@ export function FilterBar({
             searchPlaceholder={`Search ${field.label.toLowerCase()}`}
             items={field.options ?? []}
             value={filter.value}
-            onValueChange={(next: string[]) =>
+            onValueChange={(next: Array<string>) =>
               controls.updateFilter(filter.id, { value: next })
             }
             xstyle={s.tokenValue}
@@ -383,6 +401,7 @@ export function FilterBar({
   };
 
   const status = resultCount !== undefined && (
+    // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a live region for the result count; output belongs to a form's calculations
     <span id={statusId} role="status" {...stylex.props(s.status)}>
       {resultLabel(resultCount, totalCount)}
     </span>
@@ -401,9 +420,11 @@ export function FilterBar({
             <Input
               value={typeof existing?.value === "string" ? existing.value : ""}
               onValueChange={(text: string) => {
-                if (existing)
+                if (existing) {
                   controls.updateFilter(existing.id, { value: text });
-                else controls.addFilter(field, text);
+                } else {
+                  controls.addFilter(field, text);
+                }
               }}
             />
           </Field>
@@ -418,10 +439,12 @@ export function FilterBar({
                   ? existing.value
                   : []
               }
-              onValueChange={(next: string[]) => {
-                if (existing)
+              onValueChange={(next: Array<string>) => {
+                if (existing) {
                   controls.updateFilter(existing.id, { value: next });
-                else controls.addFilter(field, next);
+                } else {
+                  controls.addFilter(field, next);
+                }
               }}
             />
           </Field>

@@ -1,9 +1,12 @@
 import * as stylex from "@stylexjs/stylex";
 import type { ComponentProps, ReactNode } from "react";
+
 import { color, font, text } from "./tokens.stylex.ts";
 
-export interface PageHeaderProps
-  extends Omit<ComponentProps<"header">, "className" | "style" | "title"> {
+export interface PageHeaderProps extends Omit<
+  ComponentProps<"header">,
+  "className" | "style" | "title"
+> {
   /** The page's name. */
   title: ReactNode;
   /** The title's heading level: 1 for a page, lower inside one. */

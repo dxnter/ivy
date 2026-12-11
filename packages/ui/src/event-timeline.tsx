@@ -1,9 +1,13 @@
 import * as stylex from "@stylexjs/stylex";
-import { isValidElement, type ReactNode, useId } from "react";
-import { type IconSlot, renderIcon } from "./icon.tsx";
+import { isValidElement, useId } from "react";
+import type { ReactNode } from "react";
+
+import { renderIcon } from "./icon.tsx";
+import type { IconSlot } from "./icon.tsx";
 import { Skeleton } from "./skeleton.tsx";
 import { color, text } from "./tokens.stylex.ts";
-import { outline, subtle, type Tone } from "./tone.ts";
+import { outline, subtle } from "./tone.ts";
+import type { Tone } from "./tone.ts";
 
 /** One thing that happened, or that waits, on an EventTimeline. */
 export interface TimelineEvent {
@@ -33,12 +37,12 @@ export interface TimelineGroup {
   key?: string;
   /** The group's heading: "Today", "Yesterday", "Waiting". */
   label: ReactNode;
-  events: readonly TimelineEvent[];
+  events: ReadonlyArray<TimelineEvent>;
 }
 
 export interface EventTimelineProps {
   /** The groups in order, newest first; each one's events in order too. */
-  groups: readonly TimelineGroup[];
+  groups: ReadonlyArray<TimelineGroup>;
   /** The list's accessible name, such as "Activity". */
   label?: string;
   /** The level of each group's heading. Defaults to 3, under a card's title. */
@@ -78,7 +82,6 @@ export function EventTimeline({
         {...stylex.props(s.events, xstyle)}
       >
         {Array.from({ length: rows }, (_, index) => (
-          // biome-ignore lint/suspicious/noArrayIndexKey: placeholders have no identity but their place.
           <li key={index} aria-hidden="true" {...stylex.props(s.event)}>
             <Skeleton shape="circle" width={28} height={28} />
             <span {...stylex.props(s.text)}>
@@ -92,7 +95,9 @@ export function EventTimeline({
     );
   }
   const shown = groups.filter((group) => group.events.length > 0);
-  if (shown.length === 0) return <>{empty ?? null}</>;
+  if (shown.length === 0) {
+    return <>{empty ?? null}</>;
+  }
   return (
     <ol aria-label={label} {...stylex.props(s.groups, xstyle)}>
       {shown.map((group, index) => {

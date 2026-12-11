@@ -2,34 +2,30 @@
 
 import { Drawer as BaseDrawer } from "@base-ui/react";
 import * as stylex from "@stylexjs/stylex";
-import {
-  type ComponentProps,
-  type ReactElement,
-  type ReactNode,
-  useSyncExternalStore,
-} from "react";
+import { useSyncExternalStore } from "react";
+import type { ComponentProps, ReactElement, ReactNode } from "react";
+
 import { IconButton } from "./button.tsx";
 import { useKeepClear } from "./clearance.ts";
 import { iconX } from "./icon-set.ts";
 import { media } from "./media.stylex.ts";
-import { overlay } from "./overlay.ts";
 import { CloseOverMedia, mediaClose, OverlayMedia } from "./overlay-media.tsx";
+import { overlay } from "./overlay.ts";
 import { PortalContainer, usePortalContainer } from "./theme-scope.tsx";
 import { color, radius, shadow, text } from "./tokens.stylex.ts";
 
 type RootProps = ComponentProps<typeof BaseDrawer.Root>;
 type PopupProps = ComponentProps<typeof BaseDrawer.Popup>;
 
-export interface SheetProps
-  extends Pick<
-    RootProps,
-    | "open"
-    | "defaultOpen"
-    | "onOpenChange"
-    | "onOpenChangeComplete"
-    | "modal"
-    | "actionsRef"
-  > {
+export interface SheetProps extends Pick<
+  RootProps,
+  | "open"
+  | "defaultOpen"
+  | "onOpenChange"
+  | "onOpenChangeComplete"
+  | "modal"
+  | "actionsRef"
+> {
   /** The element that opens the sheet. */
   trigger?: ReactElement;
   /**

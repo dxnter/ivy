@@ -1,14 +1,9 @@
 "use client";
 
 import * as stylex from "@stylexjs/stylex";
-import {
-  type KeyboardEvent,
-  type ReactNode,
-  useEffect,
-  useId,
-  useRef,
-  useState,
-} from "react";
+import { useEffect, useId, useRef, useState } from "react";
+import type { KeyboardEvent, ReactNode } from "react";
+
 import { IconButton } from "./button.tsx";
 import type { ControlSize } from "./control.ts";
 import { iconCheck, iconPencil, iconX } from "./icon-set.ts";
@@ -24,7 +19,7 @@ export interface InlineEditProps {
    * until it settles; a rejection keeps it open, showing the error's message.
    * Not called when the text is unchanged.
    */
-  onSave: (value: string) => unknown;
+  onSave: (value: string) => void | Promise<void>;
   /** Names the field while editing: "Device name". */
   label: string;
   /** Names the button that starts editing. Defaults to `Rename`. */
@@ -105,7 +100,9 @@ export function InlineEdit({
       input.current?.focus();
       input.current?.select();
     }
-    if (!editing && wasEditing.current) pencil.current?.focus();
+    if (!editing && wasEditing.current) {
+      pencil.current?.focus();
+    }
     wasEditing.current = editing;
   }, [editing, value]);
 
@@ -118,16 +115,20 @@ export function InlineEdit({
   const blocked = !allowEmpty && trimmed === "";
 
   const save = async () => {
-    if (busy || blocked) return;
-    if (trimmed === value) return change(false);
+    if (busy || blocked) {
+      return;
+    }
+    if (trimmed === value) {
+      return change(false);
+    }
     const result = onSave(trimmed);
     if (result instanceof Promise) {
       setBusy(true);
       try {
         await result;
-      } catch (failure) {
+      } catch (error_) {
         setBusy(false);
-        setError(errorMessage(failure));
+        setError(errorMessage(error_));
         input.current?.focus();
         return;
       }
@@ -149,7 +150,7 @@ export function InlineEdit({
     }
   };
 
-  if (!editing)
+  if (!editing) {
     return (
       <span {...stylex.props(s.view, xstyle)}>
         <span {...stylex.props(s.text)}>{children ?? value}</span>
@@ -165,6 +166,7 @@ export function InlineEdit({
         )}
       </span>
     );
+  }
 
   return (
     <span {...stylex.props(s.edit, xstyle)}>

@@ -1,7 +1,8 @@
 "use client";
 
 import * as stylex from "@stylexjs/stylex";
-import { type ReactNode, useEffect, useRef } from "react";
+import { useEffect, useRef } from "react";
+import type { ReactNode } from "react";
 
 // A page's header artwork that grows into the space a pull past the page's
 // top opens, as the headers of Apple's own apps do, rather than showing a
@@ -26,13 +27,17 @@ export function PullStretch({ children, xstyle }: PullStretchProps) {
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const element = box.current;
-    if (!element) return;
+    if (!element) {
+      return;
+    }
     let stretched = false;
     const follow = () => {
       const pull = Math.max(0, -window.scrollY);
       const height = element.offsetHeight;
       if (pull === 0 || height === 0) {
-        if (stretched) element.style.transform = "";
+        if (stretched) {
+          element.style.transform = "";
+        }
         stretched = false;
         return;
       }

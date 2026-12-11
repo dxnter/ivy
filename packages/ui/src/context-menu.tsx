@@ -2,15 +2,14 @@
 
 import { Menu as BaseMenu } from "@base-ui/react";
 import * as stylex from "@stylexjs/stylex";
-import {
-  type ComponentProps,
-  type MouseEvent,
-  type ReactElement,
-  type ReactNode,
-  useEffect,
-  useRef,
-  useState,
+import { useEffect, useRef, useState } from "react";
+import type {
+  ComponentProps,
+  MouseEvent,
+  ReactElement,
+  ReactNode,
 } from "react";
+
 import { MenuPopup } from "./menu.tsx";
 import { useLongPress } from "./press.ts";
 import { useControlled } from "./use-controlled.ts";
@@ -112,7 +111,9 @@ export function ContextMenu({
   });
 
   useEffect(() => {
-    if (!held) return;
+    if (!held) {
+      return;
+    }
     const lift = () => setHeld(false);
     addEventListener("pointerup", lift, true);
     addEventListener("pointercancel", lift, true);
@@ -124,30 +125,39 @@ export function ContextMenu({
 
   const onContextMenu = (event: MouseEvent<HTMLDivElement>) => {
     longPress.onContextMenu(event);
-    if (event.defaultPrevented || disabled) return;
-    if (!(event.target instanceof Node)) return;
-    if (!event.currentTarget.contains(event.target)) return;
+    if (event.defaultPrevented || disabled) {
+      return;
+    }
+    if (!(event.target instanceof Node)) {
+      return;
+    }
+    if (!event.currentTarget.contains(event.target)) {
+      return;
+    }
     event.preventDefault();
     // A right click opens at the pointer, hanging from it as a desktop's
     // context menu does; the keyboard's menu key opens beside the trigger
     // or the content.
     const { clientX: x, clientY: y } = event;
-    if (event.button === 2 && (x !== 0 || y !== 0))
+    if (event.button === 2 && (x !== 0 || y !== 0)) {
       openBeside(
         { getBoundingClientRect: () => DOMRect.fromRect({ x, y }) },
         true,
       );
-    else
+    } else {
       openBeside(
         trigger === undefined ? (region.current ?? undefined) : undefined,
       );
+    }
   };
 
   return (
     <BaseMenu.Root
       open={open}
       onOpenChange={(next, details) => {
-        if (!next) setHeld(false);
+        if (!next) {
+          setHeld(false);
+        }
         // The trigger's own press opens beside the trigger.
         if (next && details.reason === "trigger-press") {
           setAnchor(undefined);
@@ -156,7 +166,6 @@ export function ContextMenu({
         setOpen(next);
       }}
     >
-      {/* biome-ignore lint/a11y/noStaticElementInteractions: a long press and a right click are shortcuts; the trigger and the menu key are the keyboard's way in. */}
       <div
         ref={region}
         {...longPress}

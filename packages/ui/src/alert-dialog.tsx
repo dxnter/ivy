@@ -2,12 +2,9 @@
 
 import { AlertDialog as BaseAlertDialog } from "@base-ui/react";
 import * as stylex from "@stylexjs/stylex";
-import {
-  type ComponentProps,
-  type ReactElement,
-  type ReactNode,
-  useState,
-} from "react";
+import { useState } from "react";
+import type { ComponentProps, ReactElement, ReactNode } from "react";
+
 import { Button } from "./button.tsx";
 import { useKeepClear } from "./clearance.ts";
 import { overlay } from "./overlay.ts";
@@ -17,8 +14,10 @@ import { useControlled } from "./use-controlled.ts";
 
 type RootProps = ComponentProps<typeof BaseAlertDialog.Root>;
 
-export interface AlertDialogProps
-  extends Pick<RootProps, "onOpenChangeComplete" | "actionsRef"> {
+export interface AlertDialogProps extends Pick<
+  RootProps,
+  "onOpenChangeComplete" | "actionsRef"
+> {
   open?: boolean;
   defaultOpen?: boolean;
   onOpenChange?: (open: boolean) => void;
@@ -37,9 +36,17 @@ export interface AlertDialogProps
    * Runs the action. Return a promise to keep the dialog open with the
    * confirm button loading until it settles; a rejection keeps it open.
    */
-  onConfirm?: () => unknown;
+  onConfirm?: () => void | Promise<void>;
   children?: ReactNode;
 }
+
+const look = (state: BaseAlertDialog.Popup.State) =>
+  stylex.props(
+    overlay.dialog,
+    s.width,
+    state.nestedDialogOpen && overlay.dialogBehind,
+    offstage(state.transitionStatus) && overlay.dialogHidden,
+  );
 
 /**
  * Asks before an action the user may regret. It does not close on a click
@@ -65,7 +72,9 @@ export function AlertDialog({
   const [busy, setBusy] = useState(false);
 
   const change = (next: boolean) => {
-    if (busy && !next) return;
+    if (busy && !next) {
+      return;
+    }
     setOpen(next);
     onOpenChange?.(next);
   };
@@ -84,14 +93,6 @@ export function AlertDialog({
     }
     change(false);
   };
-
-  const look = (state: BaseAlertDialog.Popup.State) =>
-    stylex.props(
-      overlay.dialog,
-      s.width,
-      state.nestedDialogOpen && overlay.dialogBehind,
-      offstage(state.transitionStatus) && overlay.dialogHidden,
-    );
 
   return (
     <BaseAlertDialog.Root {...root} open={open} onOpenChange={change}>

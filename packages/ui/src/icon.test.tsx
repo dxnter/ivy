@@ -1,7 +1,8 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
+
 import { Button, IconButton } from "./button.tsx";
-import { defineIcon, Icon, IconTile, renderIcon, strokeFor } from "./icon.tsx";
+// oxlint-disable-next-line import-x/no-namespace -- the test checks every export of the generated set.
 import * as set from "./icon-set.ts";
 import {
   iconCategories,
@@ -15,13 +16,16 @@ import {
   iconWallet,
   iconX,
 } from "./icon-set.ts";
+import { defineIcon, Icon, IconTile, renderIcon, strokeFor } from "./icon.tsx";
 import { Spinner } from "./spinner.tsx";
 
 afterEach(cleanup);
 
 const svg = (container: HTMLElement) => {
   const found = container.querySelector("svg");
-  if (found === null) throw new Error("no svg");
+  if (found === null) {
+    throw new Error("no svg");
+  }
   return found;
 };
 
@@ -74,7 +78,7 @@ describe("Icon", () => {
     for (const [key, icon] of exported) {
       const name = key
         .slice(4)
-        .replace(/(?<=[a-z0-9])([A-Z0-9])/g, "-$1")
+        .replaceAll(/(?<=[a-z0-9])([A-Z0-9])/g, "-$1")
         .toLowerCase();
       expect(icon).toMatchObject({ name, grid: 24 });
     }

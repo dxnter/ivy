@@ -29,21 +29,25 @@ export interface Obstacle {
   whole?: boolean;
 }
 
-let open: ReadonlyArray<{ id: object; obstacle: Obstacle }> = [];
+let open: ReadonlyArray<{ id: symbol; obstacle: Obstacle }> = [];
 const listeners = new Set<() => void>();
 
 // Keeps the order overlays opened in, so the last is the one on top.
-function publish(id: object, obstacle: Obstacle | null) {
+function publish(id: symbol, obstacle: Obstacle | null) {
   const index = open.findIndex((entry) => entry.id === id);
   if (obstacle === null) {
-    if (index === -1) return;
+    if (index === -1) {
+      return;
+    }
     open = open.filter((entry) => entry.id !== id);
   } else if (index === -1) {
     open = [...open, { id, obstacle }];
   } else {
     open = open.map((entry) => (entry.id === id ? { id, obstacle } : entry));
   }
-  for (const listener of listeners) listener();
+  for (const listener of listeners) {
+    listener();
+  }
 }
 
 function subscribe(listener: () => void) {
@@ -68,7 +72,9 @@ type Layout = "centered" | "edge" | "box";
 function measureBox(element: HTMLElement): Obstacle | null {
   const { left, top, right, bottom, width, height } =
     element.getBoundingClientRect();
-  if (width === 0 && height === 0) return null;
+  if (width === 0 && height === 0) {
+    return null;
+  }
   const box = { left, top, right, bottom };
   return { popup: box, footer: box };
 }
@@ -104,7 +110,9 @@ function measure(
       ? frame.top + (frame.height - height) / 2
       : frame.top + popup.offsetTop;
   const box = { left, top, right: left + width, bottom: top + height };
-  if (footer === null) return { popup: box, footer: box };
+  if (footer === null) {
+    return { popup: box, footer: box };
+  }
   const footerTop = top + footer.offsetTop;
   return {
     popup: box,
@@ -127,8 +135,10 @@ export function useKeepClear(layout: Layout, whole = false) {
   const [popup, setPopup] = useState<HTMLElement | null>(null);
   const [footer, setFooter] = useState<HTMLElement | null>(null);
   useEffect(() => {
-    if (popup === null || (footer === null && !whole)) return;
-    const id = {};
+    if (popup === null || (footer === null && !whole)) {
+      return;
+    }
+    const id = Symbol("overlay");
     // A closing overlay stops counting as it starts to leave, so toasts
     // return alongside it.
     const update = () => {
@@ -145,7 +155,9 @@ export function useKeepClear(layout: Layout, whole = false) {
         ? undefined
         : new ResizeObserver(update);
     resized?.observe(popup);
-    if (footer) resized?.observe(footer);
+    if (footer) {
+      resized?.observe(footer);
+    }
     const closed = new MutationObserver(update);
     closed.observe(popup, {
       attributes: true,
@@ -196,14 +208,16 @@ export function clearance(
   { popup, footer, whole = false }: Obstacle,
   screenWidth: number,
   safeTop = 0,
-): { x: number; y: number } {
+) {
   const clear = whole ? popup : footer;
   const covers =
     stack.left < clear.right &&
     stack.right > clear.left &&
     stack.top < clear.bottom &&
     stack.bottom > clear.top;
-  if (!covers) return { x: 0, y: 0 };
+  if (!covers) {
+    return { x: 0, y: 0 };
+  }
   const margin = Math.min(stack.left, screenWidth - stack.right);
   if (whole) {
     const height = stack.bottom - stack.top;
@@ -219,6 +233,8 @@ export function clearance(
     .filter(fits)
     .sort((a, b) => Math.abs(a) - Math.abs(b));
   const x = sideways[0];
-  if (x !== undefined) return { x, y: 0 };
+  if (x !== undefined) {
+    return { x, y: 0 };
+  }
   return { x: 0, y: footer.top - margin - stack.bottom };
 }

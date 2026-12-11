@@ -86,6 +86,7 @@ export {
   type MatchRange,
   matchCommand,
   matchText,
+  type CommandPaletteControls,
   useCommandPalette,
   useRegisterCommands,
 } from "./command-palette.tsx";
@@ -171,6 +172,8 @@ export {
   checkFiles,
   describeAccept,
   describeRules,
+  type FileCheck,
+  type FileDialog,
   type FileDialogOptions,
   type FileRejection,
   type FileRejectionCode,
@@ -290,12 +293,7 @@ export {
 export { NextAction, type NextActionProps } from "./next-action.tsx";
 export { NumberField, type NumberFieldProps } from "./number-field.tsx";
 export { optionIcon } from "./option-content.tsx";
-export type {
-  Option,
-  OptionGroup,
-  Options,
-  OptionValue,
-} from "./options.ts";
+export type { Option, OptionGroup, Options, OptionValue } from "./options.ts";
 export { PageHeader, type PageHeaderProps } from "./page-header.tsx";
 export {
   Pagination,
@@ -325,6 +323,7 @@ export {
   PrivacyToggle,
   type PrivacyToggleProps,
   useMasked,
+  type PrivacyControls,
   usePrivacy,
 } from "./privacy.tsx";
 export {

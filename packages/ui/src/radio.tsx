@@ -8,15 +8,15 @@ import {
 } from "@base-ui/react";
 import * as stylex from "@stylexjs/stylex";
 import type { ComponentProps, ReactNode } from "react";
+
 import { choice } from "./choice.ts";
 import { focus } from "./focus.ts";
 import { color, text } from "./tokens.stylex.ts";
 
-export interface RadioGroupProps
-  extends Omit<
-    ComponentProps<typeof BaseRadioGroup>,
-    "className" | "style" | "render" | "children"
-  > {
+export interface RadioGroupProps extends Omit<
+  ComponentProps<typeof BaseRadioGroup>,
+  "className" | "style" | "render" | "children"
+> {
   /** Names the group, as a fieldset legend. */
   label: ReactNode;
   description?: ReactNode;
@@ -73,45 +73,47 @@ export function RadioGroup({
   );
 }
 
-export interface RadioProps
-  extends Omit<
-    ComponentProps<typeof BaseRadio.Root>,
-    "className" | "style" | "render" | "nativeButton" | "children"
-  > {
+export interface RadioProps extends Omit<
+  ComponentProps<typeof BaseRadio.Root>,
+  "className" | "style" | "render" | "nativeButton" | "children"
+> {
   label: ReactNode;
   description?: ReactNode;
 }
 
+const rowStyle = (state: BaseField.Label.State) =>
+  stylex.props(choice.label, state.disabled && choice.labelDisabled);
+
+const dotStyle = (state: BaseRadio.Indicator.State) =>
+  stylex.props(s.dot, state.disabled && s.dotDisabled);
+
+const circleStyle = (state: BaseRadio.Root.State) =>
+  stylex.props(
+    s.circle,
+    state.checked && s.on,
+    state.disabled && s.disabled,
+    focus.ring,
+  );
+
 /** One option in a `RadioGroup`. */
 export function Radio({ label, description, ...props }: RadioProps) {
-  const row = (state: BaseField.Label.State) =>
-    stylex.props(choice.label, state.disabled && choice.labelDisabled);
-  const dot = (state: BaseRadio.Indicator.State) =>
-    stylex.props(s.dot, state.disabled && s.dotDisabled);
-  const circle = (state: BaseRadio.Root.State) =>
-    stylex.props(
-      s.circle,
-      state.checked && s.on,
-      state.disabled && s.disabled,
-      focus.ring,
-    );
   return (
     <BaseField.Item
       {...(props.disabled === undefined ? {} : { disabled: props.disabled })}
       {...stylex.props(choice.root)}
     >
       <BaseField.Label
-        className={(state) => row(state).className}
-        style={(state) => row(state).style}
+        className={(state) => rowStyle(state).className}
+        style={(state) => rowStyle(state).style}
       >
         <BaseRadio.Root
           {...props}
-          className={(state) => circle(state).className}
-          style={(state) => circle(state).style}
+          className={(state) => circleStyle(state).className}
+          style={(state) => circleStyle(state).style}
         >
           <BaseRadio.Indicator
-            className={(state) => dot(state).className}
-            style={(state) => dot(state).style}
+            className={(state) => dotStyle(state).className}
+            style={(state) => dotStyle(state).style}
           />
         </BaseRadio.Root>
         {label}

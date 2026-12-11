@@ -1,13 +1,8 @@
 "use client";
 
 import * as stylex from "@stylexjs/stylex";
-import {
-  type ComponentProps,
-  createContext,
-  type ReactNode,
-  useContext,
-  useState,
-} from "react";
+import { createContext, useContext, useState } from "react";
+import type { ComponentProps, ReactNode } from "react";
 
 const PortalContainerContext = createContext<HTMLElement | null>(null);
 
@@ -44,8 +39,10 @@ export function PortalContainer({ container, children }: PortalContainerProps) {
   );
 }
 
-export interface ThemeScopeProps
-  extends Omit<ComponentProps<"div">, "className" | "style"> {
+export interface ThemeScopeProps extends Omit<
+  ComponentProps<"div">,
+  "className" | "style"
+> {
   /**
    * The theme for everything inside. Leave it out to keep the theme, or the
    * tokens, set on an ancestor.

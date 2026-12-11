@@ -20,12 +20,12 @@ export interface FilterField {
   /** Defaults to options. */
   type?: FilterFieldType;
   /** The values to choose from, for an options field. */
-  options?: readonly Option[];
+  options?: ReadonlyArray<Option>;
   /**
    * The ways the value can apply. Defaults to is and is not for options,
    * contains and does not contain for text.
    */
-  operators?: readonly FilterOperator[];
+  operators?: ReadonlyArray<FilterOperator>;
 }
 
 /** One condition: a field, how it applies, and its value. */
@@ -35,7 +35,7 @@ export interface Filter {
   field: string;
   operator: string;
   /** The chosen options, or the typed text. */
-  value: readonly string[] | string;
+  value: ReadonlyArray<string> | string;
 }
 
 export interface FilterSort {
@@ -45,23 +45,23 @@ export interface FilterSort {
 
 export interface FilterState {
   query: string;
-  filters: readonly Filter[];
+  filters: ReadonlyArray<Filter>;
   sort?: FilterSort | undefined;
 }
 
 export const emptyFilterState: FilterState = { query: "", filters: [] };
 
-export const optionOperators: readonly FilterOperator[] = [
+export const optionOperators: ReadonlyArray<FilterOperator> = [
   { value: "is", label: "is" },
   { value: "is-not", label: "is not" },
 ];
 
-export const textOperators: readonly FilterOperator[] = [
+export const textOperators: ReadonlyArray<FilterOperator> = [
   { value: "contains", label: "contains" },
   { value: "not-contains", label: "does not contain" },
 ];
 
-export function operatorsOf(field: FilterField): readonly FilterOperator[] {
+export function operatorsOf(field: FilterField): ReadonlyArray<FilterOperator> {
   return (
     field.operators ?? (field.type === "text" ? textOperators : optionOperators)
   );
@@ -77,7 +77,7 @@ export function isActive(filter: Filter): boolean {
 /** How a record's value for a field is read, for `matchesFilters`. */
 export type FieldReader<T> = (
   record: T,
-) => string | readonly string[] | null | undefined;
+) => string | ReadonlyArray<string> | null | undefined;
 
 /**
  * Whether a record passes every filter with a value, and the search: a
@@ -93,12 +93,18 @@ export function matchesFilters<T>(
 ): boolean {
   const query = state.query.trim().toLowerCase();
   if (query !== "" && readers.search) {
-    if (!readers.search(record).toLowerCase().includes(query)) return false;
+    if (!readers.search(record).toLowerCase().includes(query)) {
+      return false;
+    }
   }
   for (const filter of state.filters) {
-    if (!isActive(filter)) continue;
-    const read = readers[filter.field] as FieldReader<T> | undefined;
-    if (!read) continue;
+    if (!isActive(filter)) {
+      continue;
+    }
+    const read = readers[filter.field];
+    if (!read) {
+      continue;
+    }
     const raw = read(record);
     const values = raw == null ? [] : typeof raw === "string" ? [raw] : raw;
     const negative =
@@ -112,7 +118,9 @@ export function matchesFilters<T>(
       const wanted = filter.value;
       hit = values.some((v) => wanted.includes(v));
     }
-    if (hit === negative) return false;
+    if (hit === negative) {
+      return false;
+    }
   }
   return true;
 }
@@ -130,17 +138,22 @@ export function filtersToSearchParams(
   params.delete("q");
   params.delete("f");
   params.delete("sort");
-  if (state.query.trim() !== "") params.set("q", state.query.trim());
+  if (state.query.trim() !== "") {
+    params.set("q", state.query.trim());
+  }
   for (const filter of state.filters) {
-    if (!isActive(filter)) continue;
+    if (!isActive(filter)) {
+      continue;
+    }
     const value =
       typeof filter.value === "string"
         ? `~${filter.value}`
         : filter.value.map((v) => v.replaceAll(",", "%2C")).join(",");
     params.append("f", `${filter.field}.${filter.operator}:${value}`);
   }
-  if (state.sort)
+  if (state.sort) {
     params.set("sort", `${state.sort.field}.${state.sort.direction}`);
+  }
   return params;
 }
 
@@ -150,19 +163,23 @@ export function filtersToSearchParams(
  */
 export function filtersFromSearchParams(
   params: URLSearchParams | string,
-  fields: readonly FilterField[],
+  fields: ReadonlyArray<FilterField>,
 ): FilterState {
   const read = new URLSearchParams(params);
-  const filters: Filter[] = [];
+  const filters: Array<Filter> = [];
   read.getAll("f").forEach((entry, index) => {
     const colon = entry.indexOf(":");
-    if (colon === -1) return;
+    if (colon === -1) {
+      return;
+    }
     const head = entry.slice(0, colon);
     const body = entry.slice(colon + 1);
     const dot = head.indexOf(".");
     const fieldId = dot === -1 ? head : head.slice(0, dot);
     const field = fields.find((f) => f.id === fieldId);
-    if (!field) return;
+    if (!field) {
+      return;
+    }
     const operators = operatorsOf(field);
     const operator =
       operators.find((op) => op.value === head.slice(dot + 1))?.value ??

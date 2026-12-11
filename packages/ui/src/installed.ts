@@ -1,6 +1,7 @@
 "use client";
 
-import { type RefObject, useEffect, useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
+import type { RefObject } from "react";
 
 // What an app installed to a phone's home screen needs from the page: to
 // know it is installed, to hold still while it is, and to tint the system's
@@ -8,16 +9,20 @@ import { type RefObject, useEffect, useSyncExternalStore } from "react";
 
 const standalone = "(display-mode: standalone)";
 
+/** iOS's own flag for a page opened from the home screen. */
+function homeScreenOnIos(): boolean {
+  return "standalone" in navigator && navigator.standalone === true;
+}
+
 /**
  * Whether the page runs as an installed app, opened from the home screen
  * rather than in a browser tab.
  */
 export function isInstalledApp(): boolean {
-  if (typeof window === "undefined") return false;
-  return (
-    matchMedia(standalone).matches ||
-    (navigator as { standalone?: boolean }).standalone === true
-  );
+  if (typeof window === "undefined") {
+    return false;
+  }
+  return matchMedia(standalone).matches || homeScreenOnIos();
 }
 
 const subscribeInstalled = (notify: () => void) => {
@@ -39,11 +44,9 @@ export function useInstalledApp(): boolean {
  * in a browser tab and on any other device, and after `timeout` at most.
  */
 export function whenScreenReady(timeout = 500): Promise<void> {
-  if (
-    typeof document === "undefined" ||
-    (navigator as { standalone?: boolean }).standalone !== true
-  )
+  if (typeof document === "undefined" || !homeScreenOnIos()) {
     return Promise.resolve();
+  }
   return new Promise((resolve) => {
     const probe = document.createElement("div");
     probe.style.cssText =
@@ -58,8 +61,9 @@ export function whenScreenReady(timeout = 500): Promise<void> {
     };
     // Upright, the inset is the status bar's; on its side the top has none,
     // and the viewport's resize says the screen arrived.
-    if (probe.offsetHeight > 0) done();
-    else {
+    if (probe.offsetHeight > 0) {
+      done();
+    } else {
       addEventListener("resize", done, { once: true });
       timer = setTimeout(done, timeout);
     }
@@ -74,13 +78,18 @@ export function whenScreenReady(timeout = 500): Promise<void> {
  */
 export function useInstalledZoomLock(enabled = true): void {
   useEffect(() => {
-    if (!enabled || !isInstalledApp()) return;
+    if (!enabled || !isInstalledApp()) {
+      return;
+    }
     const cancel = (event: Event) => event.preventDefault();
     const names = ["gesturestart", "gesturechange"];
-    for (const name of names)
+    for (const name of names) {
       document.addEventListener(name, cancel, { passive: false });
+    }
     return () => {
-      for (const name of names) document.removeEventListener(name, cancel);
+      for (const name of names) {
+        document.removeEventListener(name, cancel);
+      }
     };
   }, [enabled]);
 }
@@ -98,7 +107,9 @@ export function useThemeColor(
   enabled = true,
 ): void {
   useEffect(() => {
-    if (!enabled) return;
+    if (!enabled) {
+      return;
+    }
     let frame = 0;
     const meta = () => {
       let tag = document.head.querySelector<HTMLMetaElement>(
@@ -116,13 +127,18 @@ export function useThemeColor(
       // A frame later, once the theme's styles apply.
       frame = requestAnimationFrame(() => {
         const node = element.current;
-        if (!node) return;
-        const color = getComputedStyle(node).backgroundColor;
-        // biome-ignore lint/plugin: compares the computed color the browser reports
-        if (!color || color === "rgba(0, 0, 0, 0)" || color === "transparent")
+        if (!node) {
           return;
+        }
+        const color = getComputedStyle(node).backgroundColor;
+        // oxlint-disable-next-line ivy/color-literal -- compares the computed color the browser reports
+        if (!color || color === "rgba(0, 0, 0, 0)" || color === "transparent") {
+          return;
+        }
         const tag = meta();
-        if (tag.content !== color) tag.content = color;
+        if (tag.content !== color) {
+          tag.content = color;
+        }
       });
     };
     paint();

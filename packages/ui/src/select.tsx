@@ -2,49 +2,46 @@
 
 import { Select as BaseSelect } from "@base-ui/react";
 import * as stylex from "@stylexjs/stylex";
-import { type ComponentProps, type ReactNode, useMemo } from "react";
-import { type ControlSize, control, controlSize } from "./control.ts";
+import { useMemo } from "react";
+import type { ComponentProps, ReactNode } from "react";
+
+import { control, controlSize } from "./control.ts";
+import type { ControlSize } from "./control.ts";
 import { focus } from "./focus.ts";
-import { Icon } from "./icon.tsx";
 import {
   iconCheck,
   iconChevronDown,
   iconChevronsUpDown,
   iconChevronUp,
 } from "./icon-set.ts";
+import { Icon } from "./icon.tsx";
 import { media } from "./media.stylex.ts";
 import { OptionContent, optionIcon } from "./option-content.tsx";
-import {
-  flatten,
-  isGrouped,
-  type Option,
-  type Options,
-  type OptionValue,
-} from "./options.ts";
+import { flatten, isGrouped } from "./options.ts";
+import type { Option, Options, OptionValue } from "./options.ts";
 import { offstage, popup } from "./popup.ts";
 import { usePortalContainer } from "./theme-scope.tsx";
 import { color } from "./tokens.stylex.ts";
 
 type RootProps = ComponentProps<typeof BaseSelect.Root>;
 
-interface SelectBaseProps<V extends OptionValue>
-  extends Pick<
-    RootProps,
-    | "open"
-    | "defaultOpen"
-    | "onOpenChange"
-    | "onOpenChangeComplete"
-    | "disabled"
-    | "readOnly"
-    | "required"
-    | "name"
-    | "id"
-    | "form"
-    | "autoComplete"
-    | "inputRef"
-    | "modal"
-    | "highlightItemOnHover"
-  > {
+interface SelectBaseProps<V extends OptionValue> extends Pick<
+  RootProps,
+  | "open"
+  | "defaultOpen"
+  | "onOpenChange"
+  | "onOpenChangeComplete"
+  | "disabled"
+  | "readOnly"
+  | "required"
+  | "name"
+  | "id"
+  | "form"
+  | "autoComplete"
+  | "inputRef"
+  | "modal"
+  | "highlightItemOnHover"
+> {
   /** The options, flat or in labeled groups. */
   items: Options<V>;
   /** Names the control when no `Field` label does. */
@@ -54,30 +51,39 @@ interface SelectBaseProps<V extends OptionValue>
   /** Matches Button's sizes, so controls in a row line up. */
   size?: ControlSize;
   /** Replaces what the trigger shows for the chosen options. */
-  renderValue?: (selected: readonly Option<V>[]) => ReactNode;
+  renderValue?: (selected: ReadonlyArray<Option<V>>) => ReactNode;
   xstyle?: stylex.StyleXStyles;
 }
 
-export interface SingleSelectProps<V extends OptionValue>
-  extends SelectBaseProps<V> {
+export interface SingleSelectProps<
+  V extends OptionValue,
+> extends SelectBaseProps<V> {
   multiple?: false;
   value?: V | null;
   defaultValue?: V | null;
   onValueChange?: (value: V | null) => void;
 }
 
-export interface MultipleSelectProps<V extends OptionValue>
-  extends SelectBaseProps<V> {
+export interface MultipleSelectProps<
+  V extends OptionValue,
+> extends SelectBaseProps<V> {
   /** Choose any number of options. The list stays open while choosing. */
   multiple: true;
-  value?: readonly V[];
-  defaultValue?: readonly V[];
-  onValueChange?: (value: V[]) => void;
+  value?: ReadonlyArray<V>;
+  defaultValue?: ReadonlyArray<V>;
+  onValueChange?: (value: Array<V>) => void;
 }
 
 export type SelectProps<V extends OptionValue = string> =
   | SingleSelectProps<V>
   | MultipleSelectProps<V>;
+
+const itemStyle = (state: BaseSelect.Item.State) =>
+  stylex.props(
+    popup.item,
+    state.highlighted && popup.highlighted,
+    state.disabled && popup.disabled,
+  );
 
 /**
  * One choice, or several, from a list short enough to scroll. Put it inside a
@@ -103,7 +109,7 @@ export function Select<V extends OptionValue = string>(props: SelectProps<V>) {
     () => new Map(flatten(items).map((option) => [option.value, option])),
     [items],
   );
-  const chosen = (selected: unknown): Option<V>[] =>
+  const chosen = (selected: unknown): Array<Option<V>> =>
     (Array.isArray(selected) ? selected : selected == null ? [] : [selected])
       .map((v: V) => byValue.get(v))
       .filter((option): option is Option<V> => option !== undefined);
@@ -126,20 +132,14 @@ export function Select<V extends OptionValue = string>(props: SelectProps<V>) {
       s.surface,
       offstage(state.transitionStatus) && popup.hidden,
     );
-  const item = (state: BaseSelect.Item.State) =>
-    stylex.props(
-      popup.item,
-      state.highlighted && popup.highlighted,
-      state.disabled && popup.disabled,
-    );
   const renderItem = (option: Option<V>) => (
     <BaseSelect.Item
       key={option.value}
       value={option.value}
       label={option.label}
       {...(option.disabled ? { disabled: true } : {})}
-      className={(state) => item(state).className}
-      style={(state) => item(state).style}
+      className={(state) => itemStyle(state).className}
+      style={(state) => itemStyle(state).style}
     >
       <BaseSelect.ItemIndicator {...stylex.props(popup.check)}>
         <Icon icon={iconCheck} />
@@ -153,6 +153,7 @@ export function Select<V extends OptionValue = string>(props: SelectProps<V>) {
 
   // Base UI types value and callbacks by `multiple`; this component's own
   // props already keep the two shapes apart.
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Base UI keys its value types by `multiple`; this component's props keep the two shapes apart
   const valueProps = {
     multiple: multiple === true,
     ...(value === undefined ? {} : { value }),
@@ -175,8 +176,12 @@ export function Select<V extends OptionValue = string>(props: SelectProps<V>) {
         >
           {(selected: unknown) => {
             const options = chosen(selected);
-            if (options.length === 0) return placeholder ?? "";
-            if (renderValue) return renderValue(options);
+            if (options.length === 0) {
+              return placeholder ?? "";
+            }
+            if (renderValue) {
+              return renderValue(options);
+            }
             const [first, ...others] = options;
             return (
               <span {...stylex.props(s.chosen)}>

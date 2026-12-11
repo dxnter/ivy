@@ -1,16 +1,12 @@
 "use client";
 
 import * as stylex from "@stylexjs/stylex";
-import {
-  type KeyboardEvent,
-  type ReactElement,
-  useContext,
-  useEffect,
-  useId,
-  useRef,
-  useState,
-} from "react";
+import { useContext, useEffect, useId, useRef, useState } from "react";
+import type { KeyboardEvent, ReactElement } from "react";
+
 import { Button } from "./button.tsx";
+import { CalendarPopover } from "./calendar-popover.tsx";
+import type { PickerPresentation } from "./calendar-popover.tsx";
 import {
   CalendarFill,
   CalendarHeader,
@@ -18,24 +14,19 @@ import {
   useGridPointer,
 } from "./calendar.tsx";
 import {
-  CalendarPopover,
-  type PickerPresentation,
-} from "./calendar-popover.tsx";
-import {
   clamp,
   dateFormatting,
-  type IsoMonth,
   isoOfMonth,
-  type Month,
   monthOf,
   parseDay,
   parseMonth,
   today,
   yearOf,
 } from "./dates.ts";
+import type { IsoMonth, Month } from "./dates.ts";
 import { focus } from "./focus.ts";
-import { Icon } from "./icon.tsx";
 import { iconChevronDown, iconChevronUp } from "./icon-set.ts";
+import { Icon } from "./icon.tsx";
 import { media } from "./media.stylex.ts";
 import { color, radius, size, text } from "./tokens.stylex.ts";
 import { useControlled } from "./use-controlled.ts";
@@ -145,7 +136,9 @@ export function MonthCalendar({
     defaultYear ?? yearOf(focused),
   );
   const setYear = (next: number) => {
-    if (next === year) return;
+    if (next === year) {
+      return;
+    }
     setOwnYear(next);
     onYearChange?.(next);
   };
@@ -173,8 +166,11 @@ export function MonthCalendar({
   const yearsId = useId();
   const yearHintId = useId();
 
+  // oxlint-disable-next-line @nkzw/require-use-effect-arguments -- after every render, focus follows a keyboard move once the grid has drawn its target
   useEffect(() => {
-    if (!moved.current) return;
+    if (!moved.current) {
+      return;
+    }
     moved.current = false;
     root.current
       ?.querySelector<HTMLElement>(
@@ -240,13 +236,16 @@ export function MonthCalendar({
     setYear(next);
     setFocused(bound(active + direction * 12));
     setAnnouncement(format.year(next));
-    if (direction < 0 ? next * 12 - 1 < minMonth : next * 12 + 12 > maxMonth)
+    if (direction < 0 ? next * 12 - 1 < minMonth : next * 12 + 12 > maxMonth) {
       moved.current = true;
+    }
   };
   const canGoBack = !disabled && year * 12 - 1 >= minMonth;
   const canGoOn = !disabled && year * 12 + 12 <= maxMonth;
   const pointer = useGridPointer((direction) => {
-    if (direction < 0 ? canGoBack : canGoOn) page(direction);
+    if (direction < 0 ? canGoBack : canGoOn) {
+      page(direction);
+    }
   });
   const inSheet = useContext(CalendarFill);
   const fill = fillProp ?? inSheet;
@@ -306,11 +305,12 @@ export function MonthCalendar({
     moved.current = true;
   };
 
-  const yearRows: number[][] = [];
-  for (let first = firstYear; first <= lastYear; first += 3)
+  const yearRows: Array<Array<number>> = [];
+  for (let first = firstYear; first <= lastYear; first += 3) {
     yearRows.push(
       [first, first + 1, first + 2].filter((value) => value <= lastYear),
     );
+  }
 
   return (
     <fieldset
@@ -364,7 +364,7 @@ export function MonthCalendar({
         <div {...stylex.props(s.years, annotated && s.yearsTall)}>
           <table
             id={yearsId}
-            // biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: the WAI-ARIA grid pattern on a table
+            // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-to-interactive-role -- the WAI-ARIA grid pattern on a table
             role="grid"
             aria-label="Years"
             onKeyDown={onYearKeyDown}
@@ -376,10 +376,9 @@ export function MonthCalendar({
                   {row.map((value) => {
                     const shown = value === year;
                     return (
-                      // biome-ignore lint/a11y/useFocusableInteractive: a grid's cell; the year button inside it takes focus
                       <td
                         key={value}
-                        // biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: a cell of the grid above
+                        // oxlint-disable-next-line jsx-a11y/no-redundant-roles -- a td is a gridcell only inside a grid; saying so keeps every browser and test query in step
                         role="gridcell"
                         aria-selected={shown || undefined}
                         {...stylex.props(s.cell)}
@@ -391,7 +390,9 @@ export function MonthCalendar({
                           aria-current={value === thisYear ? "date" : undefined}
                           onClick={() => chooseYear(value)}
                           onFocus={() => {
-                            if (value !== yearFocus) setYearFocus(value);
+                            if (value !== yearFocus) {
+                              setYearFocus(value);
+                            }
                           }}
                           {...stylex.props(
                             s.month,
@@ -413,7 +414,7 @@ export function MonthCalendar({
         </div>
       ) : (
         <table
-          // biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: the WAI-ARIA grid pattern on a table
+          // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-to-interactive-role -- the WAI-ARIA grid pattern on a table
           role="grid"
           aria-labelledby={titleId}
           onKeyDown={onKeyDown}
@@ -431,10 +432,9 @@ export function MonthCalendar({
                   const description = describeMonth?.(isoOfMonth(month));
                   const meter = description?.meter;
                   return (
-                    // biome-ignore lint/a11y/useFocusableInteractive: a grid's cell; the month button inside it takes focus
                     <td
                       key={column}
-                      // biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: a cell of the grid above
+                      // oxlint-disable-next-line jsx-a11y/no-redundant-roles -- a td is a gridcell only inside a grid; saying so keeps every browser and test query in step
                       role="gridcell"
                       aria-selected={chosen || undefined}
                       aria-disabled={!selectable(month) || undefined}
@@ -453,14 +453,20 @@ export function MonthCalendar({
                         aria-current={month === current ? "date" : undefined}
                         aria-disabled={muted || undefined}
                         onClick={() => {
-                          if (pointer.swallowClick()) return;
+                          if (pointer.swallowClick()) {
+                            return;
+                          }
                           setFocused(month);
-                          if (!selectable(month)) return;
+                          if (!selectable(month)) {
+                            return;
+                          }
                           setValue(month);
                           onValueChange?.(isoOfMonth(month));
                         }}
                         onFocus={() => {
-                          if (month !== focused) setFocused(month);
+                          if (month !== focused) {
+                            setFocused(month);
+                          }
                         }}
                         onPointerDown={() => pointer.press(month)}
                         {...stylex.props(
@@ -524,8 +530,10 @@ export function MonthCalendar({
   );
 }
 
-export interface MonthPickerProps
-  extends Omit<MonthCalendarProps, "autoFocus" | "fill" | "xstyle"> {
+export interface MonthPickerProps extends Omit<
+  MonthCalendarProps,
+  "autoFocus" | "fill" | "xstyle"
+> {
   /**
    * The button that opens the grid. Defaults to a quiet button that shows
    * the chosen month with a chevron, such as "December 2026".

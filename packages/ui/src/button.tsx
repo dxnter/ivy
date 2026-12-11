@@ -3,9 +3,12 @@
 import { Button as BaseButton } from "@base-ui/react";
 import * as stylex from "@stylexjs/stylex";
 import type { ComponentProps, MouseEvent, ReactNode } from "react";
+
 import { focus } from "./focus.ts";
-import { type IconSize, type IconSlot, renderIcon } from "./icon.tsx";
-import { type RenderLink, useRenderLink } from "./link.tsx";
+import { renderIcon } from "./icon.tsx";
+import type { IconSize, IconSlot } from "./icon.tsx";
+import { useRenderLink } from "./link.tsx";
+import type { RenderLink } from "./link.tsx";
 import { media } from "./media.stylex.ts";
 import { Spinner } from "./spinner.tsx";
 import { color, radius, size, text } from "./tokens.stylex.ts";

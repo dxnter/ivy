@@ -1,9 +1,12 @@
 import * as stylex from "@stylexjs/stylex";
 import type { ComponentProps } from "react";
+
 import { color, font, radius, text } from "./tokens.stylex.ts";
 
-export interface KbdProps
-  extends Omit<ComponentProps<"kbd">, "className" | "style"> {
+export interface KbdProps extends Omit<
+  ComponentProps<"kbd">,
+  "className" | "style"
+> {
   xstyle?: stylex.StyleXStyles;
 }
 

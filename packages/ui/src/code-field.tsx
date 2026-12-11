@@ -2,30 +2,31 @@
 
 import { OTPField } from "@base-ui/react";
 import * as stylex from "@stylexjs/stylex";
-import { type ComponentProps, useId } from "react";
+import { useId } from "react";
+import type { ComponentProps } from "react";
+
 import { media } from "./media.stylex.ts";
 import { color, font, radius } from "./tokens.stylex.ts";
 
 type RootProps = ComponentProps<typeof OTPField.Root>;
 
-export interface CodeFieldProps
-  extends Pick<
-    RootProps,
-    | "value"
-    | "defaultValue"
-    | "disabled"
-    | "readOnly"
-    | "required"
-    | "name"
-    | "id"
-    | "form"
-    | "autoSubmit"
-    | "validationType"
-    | "inputMode"
-    | "autoComplete"
-    | "mask"
-    | "aria-describedby"
-  > {
+export interface CodeFieldProps extends Pick<
+  RootProps,
+  | "value"
+  | "defaultValue"
+  | "disabled"
+  | "readOnly"
+  | "required"
+  | "name"
+  | "id"
+  | "form"
+  | "autoSubmit"
+  | "validationType"
+  | "inputMode"
+  | "autoComplete"
+  | "mask"
+  | "aria-describedby"
+> {
   /** How many characters the code has. */
   length: number;
   /**
@@ -33,7 +34,7 @@ export interface CodeFieldProps
    * `[3, 3, 3]` for "418 207 935". The groups add up to `length`. One group
    * by default.
    */
-  groups?: readonly number[];
+  groups?: ReadonlyArray<number>;
   /** Called with the code as it changes: each keystroke, paste and autofill. */
   onValueChange?: (value: string) => void;
   /** Called once every slot is filled, by typing, a paste or autofill. */
@@ -84,7 +85,7 @@ export function CodeField({
   // Grouped, a group's slots join into one box, the way the code is printed:
   // a phone has room for nine joined slots where nine apart are too narrow.
   const joined = groups.length > 1;
-  const spans: { start: number; size: number }[] = [];
+  const spans: Array<{ start: number; size: number }> = [];
   let at = 0;
   for (const group of groups) {
     spans.push({ start: at, size: group });
@@ -112,7 +113,7 @@ export function CodeField({
         length={length}
         validationType={validationType}
         // Spaces and dashes are how a code is printed, not part of it.
-        normalizeValue={(value) => value.replace(/[\s-]/g, "")}
+        normalizeValue={(value) => value.replaceAll(/[\s-]/g, "")}
         {...(onValueChange ? { onValueChange: (v) => onValueChange(v) } : {})}
         {...(onValueComplete
           ? { onValueComplete: (v) => onValueComplete(v) }
@@ -122,7 +123,7 @@ export function CodeField({
       >
         {spans.map(({ start, size: count }, group) => (
           <span
-            // biome-ignore lint/suspicious/noArrayIndexKey: a group is its place.
+            // oxlint-disable-next-line react/no-array-index-key -- a group is its place.
             key={group}
             {...stylex.props(
               joined ? s.group : s.loose,
