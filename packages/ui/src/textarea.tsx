@@ -46,6 +46,7 @@ export function Textarea({ rows = 3, xstyle, ...props }: TextareaProps) {
 const s = stylex.create({
   textarea: {
     display: "block",
+    boxSizing: "border-box",
     width: "100%",
     minWidth: 0,
     paddingBlock: 6,
