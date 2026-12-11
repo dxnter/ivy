@@ -2,7 +2,7 @@
 
 import { ScrollArea as BaseScrollArea } from "@base-ui/react";
 import * as stylex from "@stylexjs/stylex";
-import type { ReactNode } from "react";
+import type { ReactNode, Ref } from "react";
 
 import { focus } from "./focus.ts";
 import { media } from "./media.stylex.ts";
@@ -19,6 +19,8 @@ export interface ScrollAreaProps {
   xstyle?: stylex.StyleXStyles;
   /** Styles the box that scrolls, such as its padding. */
   viewportXstyle?: stylex.StyleXStyles;
+  /** The box that scrolls, to read or set its scroll position. */
+  viewportRef?: Ref<HTMLDivElement>;
 }
 
 /**
@@ -32,6 +34,7 @@ export function ScrollArea({
   orientation = "vertical",
   xstyle,
   viewportXstyle,
+  viewportRef,
 }: ScrollAreaProps) {
   const bars =
     orientation === "both"
@@ -40,6 +43,7 @@ export function ScrollArea({
   return (
     <BaseScrollArea.Root {...stylex.props(s.root, xstyle)}>
       <BaseScrollArea.Viewport
+        ref={viewportRef}
         {...stylex.props(s.viewport, focus.ring, s.ringInside, viewportXstyle)}
       >
         {children}

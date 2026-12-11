@@ -97,11 +97,12 @@ export function Shell({
   sectioned = false,
   footer = false,
   apart = false,
+  areas = false,
   width: initialWidth = "fill",
 }) {
   const [here, setHere] = useState("/tasks");
   const [width, setWidth] = useState(initialWidth);
-  const items = [
+  const work = [
     { label: "Home", href: "/home", icon: iconHouse },
     { label: "Inbox", href: "/inbox", icon: iconInbox, count: 3 },
     { label: "Tasks", href: "/tasks", icon: iconListChecks },
@@ -109,13 +110,40 @@ export function Shell({
     ...(apart
       ? [{ label: "Search", href: "/search", icon: iconSearch, apart: true }]
       : [{ label: "Reports", href: "/reports", icon: iconChartColumn }]),
-  ].map((item) => ({ ...item, current: item.href === here }));
-  const nav = sectioned
-    ? [
-        { items: items.slice(0, 2) },
-        { label: "Workspace", items: items.slice(2) },
-      ]
-    : items;
+  ];
+  const pages = {
+    "/work": work,
+    "/reports": [
+      { label: "Overview", href: "/reports/overview", icon: iconChartColumn },
+      { label: "Revenue", href: "/reports/revenue", icon: iconChartColumn },
+      { label: "Customers", href: "/reports/customers", icon: iconChartColumn },
+    ],
+    "/admin": [
+      { label: "Members", href: "/admin/members", icon: iconListChecks },
+      { label: "Billing", href: "/admin/billing", icon: iconListChecks },
+    ],
+  };
+  const areaOf = (href) =>
+    Object.keys(pages).find((area) =>
+      pages[area].some((item) => item.href === href),
+    ) ?? "/work";
+  const area = areaOf(here);
+  const items = (areas ? pages[area] : work).map((item) => ({
+    ...item,
+    current: item.href === here,
+  }));
+  const areaLinks = [
+    { label: "Work", href: "/work" },
+    { label: "Reports", href: "/reports" },
+    { label: "Admin", href: "/admin" },
+  ].map((link) => ({ ...link, current: link.href === area }));
+  const nav =
+    sectioned && !areas
+      ? [
+          { items: items.slice(0, 2) },
+          { label: "Workspace", items: items.slice(2) },
+        ]
+      : items;
   const go = ({ href, onClick, children, ...props }) => (
     <a
       href={href}
@@ -123,7 +151,7 @@ export function Shell({
       onClick={(event) => {
         onClick?.(event);
         event.preventDefault();
-        setHere(href);
+        setHere(pages[href]?.[0].href ?? href);
       }}
     >
       {children}
@@ -173,6 +201,7 @@ export function Shell({
               name: "Northwind",
             }}
             nav={nav}
+            areas={areas ? areaLinks : undefined}
             renderLink={go}
             actions={
               <>
@@ -273,9 +302,47 @@ app with more destinations or with groups of them.
 </AppShell>
 ```
 
-The sidebar sticks as the page scrolls and scrolls on its own when its
-navigation is long. `sidebarFooter` sits at its bottom, for the account or a
-plan notice, and at the end of the phone's navigation sheet.
+The sidebar sticks as the page scrolls. Its brand stays at the top and
+`sidebarFooter` at the bottom, for the account or a plan notice, while the
+links between them scroll on their own when they are long. The sidebar, and
+the phone's navigation sheet, open scrolled to the current page.
+`sidebarFooter` also ends the sheet.
+
+## Areas
+
+An app whose destinations fall into a few large parts, such as a manual's
+guides and its reference, gives the parts to `areas`. With a sidebar, the
+bar then spans the shell: the brand and the actions in one row, and the
+areas beneath them as underline tabs, lined up with the brand. The sidebar
+starts under the bar, and `nav` lists only the current area's pages, so it
+stays short. On a phone the areas head the navigation sheet, above the
+area's pages. Mark the area holding the page being shown `current`, and
+give `nav` that area's pages. This site's own header works this way.
+
+<Example layout="fill">
+  <Shell layout="sidebar" areas width="960" />
+</Example>
+
+```tsx
+<AppShell
+  layout="sidebar"
+  brand={brand}
+  areas={[
+    { label: "Work", href: "/work", current: true },
+    { label: "Reports", href: "/reports" },
+    { label: "Admin", href: "/admin" },
+  ]}
+  nav={workPages}
+  actions={actions}
+>
+  …
+</AppShell>
+```
+
+The areas look like [Tabs](/components/tabs) but are links in a `<nav>`:
+each leads to a page, where a tab shows a panel. Keep them to a handful of
+short names; where they do not fit, they scroll sideways as the header's
+navigation does.
 
 ## Navigation
 
@@ -432,7 +499,9 @@ in any example above to move the current page.
 The navigation is a `<nav>` landmark named by `navLabel`, "Main" by
 default; the sidebar, the bar, the sheet and the tab bar each use it. The
 page is the document's `<main>`. The current item carries
-`aria-current="page"`. A count is read after the item's name, "Inbox 3", in
+`aria-current="page"`. Areas are a second `<nav>`, named by `areasLabel`,
+"Sections" by default, and the current area carries `aria-current="true"`:
+it holds the page rather than being it. A count is read after the item's name, "Inbox 3", in
 the tab bar as in the bar and the sidebar, though the tab bar draws it on
 the icon. The menu button is named "Open navigation" and opens a sheet
 titled by `navLabel`. An `apart` tab is named by its label though it shows

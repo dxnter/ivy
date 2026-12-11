@@ -1,7 +1,6 @@
 import "@dxnter/ui/fonts";
 import "@dxnter/ui/tokens.css";
 import "@dxnter/ui/base.css";
-import "./root.css";
 import { LinkProvider, ToastProvider, TooltipProvider } from "@dxnter/ui";
 import type { ReactNode } from "react";
 import {
