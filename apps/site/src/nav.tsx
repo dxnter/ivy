@@ -1,5 +1,8 @@
+import { media } from "@dxnter/ui/media.stylex";
 import { color, radius } from "@dxnter/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
+
+import { keysOf } from "./workbench.tsx";
 
 export function SiteNav<P extends string>({
   pages,
@@ -11,7 +14,7 @@ export function SiteNav<P extends string>({
   return (
     <nav {...stylex.props(s.nav)} aria-label="Workbench">
       <span {...stylex.props(s.name)}>Ivy</span>
-      {(Object.keys(pages) as P[]).map((path) => (
+      {keysOf(pages).map((path) => (
         <a
           key={path}
           href={path}
@@ -47,7 +50,10 @@ const s = stylex.create({
     borderRadius: radius.control,
     color: color.textSecondary,
     textDecoration: "none",
-    backgroundColor: { default: "transparent", ":hover": color.surfaceHover },
+    backgroundColor: {
+      default: "transparent",
+      ":hover": { default: null, [media.hover]: color.surfaceHover },
+    },
     outline: { ":focus-visible": `2px solid ${color.focus}` },
   },
   current: {

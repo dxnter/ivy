@@ -2,6 +2,7 @@ import { ThemeScope } from "@dxnter/ui";
 import { color, radius, text } from "@dxnter/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import type { ReactNode } from "react";
+
 import { Pair } from "../workbench.tsx";
 
 /** The same content in light and dark, side by side. */
@@ -39,7 +40,7 @@ export function Demo({
   );
 }
 
-export function Rules({ rules }: { rules: readonly string[] }) {
+export function Rules({ rules }: { rules: ReadonlyArray<string> }) {
   return (
     <ul {...stylex.props(s.rules)}>
       {rules.map((rule) => (

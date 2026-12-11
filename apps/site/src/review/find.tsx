@@ -1,14 +1,11 @@
 import {
   Badge,
   Button,
-  type Column,
-  type Command,
   CommandPalette,
   CommandProvider,
   DataTable,
   EmptyState,
   FilterBar,
-  type FilterField,
   filtersFromSearchParams,
   filtersToSearchParams,
   formatShortcut,
@@ -18,6 +15,7 @@ import {
   useFilterState,
   useRegisterCommands,
 } from "@dxnter/ui";
+import type { Column, Command, FilterField } from "@dxnter/ui";
 import {
   iconArchive,
   iconCircle,
@@ -42,7 +40,10 @@ import {
 import { color, font, text } from "@dxnter/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { useEffect, useMemo, useState } from "react";
-import { Demo, Demos, type ReviewEntry } from "./frame.tsx";
+
+import { keysOf } from "../workbench.tsx";
+import { Demo, Demos } from "./frame.tsx";
+import type { ReviewEntry } from "./frame.tsx";
 
 // Group 4: CommandPalette and FilterBar. Every name is invented.
 
@@ -53,10 +54,15 @@ function useOwnsShortcut(): boolean {
   const [me] = useState(() => Symbol("palette"));
   const [owns, setOwns] = useState(false);
   useEffect(() => {
-    if (shortcutOwner === null) shortcutOwner = me;
+    if (shortcutOwner === null) {
+      shortcutOwner = me;
+    }
+    // oxlint-disable-next-line react/set-state-in-effect -- the claim is a module-level slot taken after mount; a claim made while rendering would not survive Strict Mode's second mount.
     setOwns(shortcutOwner === me);
     return () => {
-      if (shortcutOwner === me) shortcutOwner = null;
+      if (shortcutOwner === me) {
+        shortcutOwner = null;
+      }
     };
   }, [me]);
   return owns;
@@ -71,7 +77,7 @@ const people = [
   "Pim de Wit",
 ];
 
-function paletteCommands(log: (what: string) => void): Command[] {
+function paletteCommands(log: (what: string) => void): Array<Command> {
   return [
     {
       id: "go-dashboard",
@@ -123,15 +129,13 @@ function paletteCommands(log: (what: string) => void): Command[] {
       icon: iconUserPlus,
       keywords: ["owner", "person"],
     },
-    ...people.map(
-      (name): Command => ({
-        id: `assign-${name}`,
-        label: name,
-        parent: "assign",
-        icon: iconUser,
-        perform: () => log(`Assigned to ${name}`),
-      }),
-    ),
+    ...people.map((name): Command => ({
+      id: `assign-${name}`,
+      label: name,
+      parent: "assign",
+      icon: iconUser,
+      perform: () => log(`Assigned to ${name}`),
+    })),
     {
       id: "copy-link",
       label: "Copy link",
@@ -194,14 +198,14 @@ function PaletteButton() {
   );
 }
 
-function AppCommands({ commands }: { commands: readonly Command[] }) {
+function AppCommands({ commands }: { commands: ReadonlyArray<Command> }) {
   useRegisterCommands(commands);
   return null;
 }
 
 function PageCommands({ log }: { log: (what: string) => void }) {
   const commands = useMemo(
-    (): Command[] => [
+    (): Array<Command> => [
       {
         id: "page-share",
         label: "Share this page",
@@ -223,35 +227,44 @@ function PaletteDemo() {
   const commands = useMemo(() => paletteCommands(log), [log]);
   const [search, setSearch] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
-  const [found, setFound] = useState<Command[]>([]);
+  const [found, setFound] = useState<Array<Command>>([]);
   const [loading, setLoading] = useState(false);
   const [plainOpen, setPlainOpen] = useState(false);
 
   // A palette whose results come from a slow search.
   useEffect(() => {
     if (search.trim() === "") {
-      setFound([]);
-      setLoading(false);
       return;
     }
-    setLoading(true);
     const timer = setTimeout(() => {
       const q = search.trim().toLowerCase();
       setFound(
-        people
-          .filter((name) => name.toLowerCase().includes(q))
-          .map((name) => ({
-            id: `person-${name}`,
-            label: name,
-            section: "People",
-            icon: iconUser,
-            perform: () => log(`Opened ${name}`),
-          })),
+        people.flatMap((name) =>
+          name.toLowerCase().includes(q)
+            ? [
+                {
+                  id: `person-${name}`,
+                  label: name,
+                  section: "People",
+                  icon: iconUser,
+                  perform: () => log(`Opened ${name}`),
+                },
+              ]
+            : [],
+        ),
       );
       setLoading(false);
     }, 600);
     return () => clearTimeout(timer);
   }, [search, log]);
+  const searchFor = (query: string) => {
+    setSearch(query);
+    const searching = query.trim() !== "";
+    setLoading(searching);
+    if (!searching) {
+      setFound([]);
+    }
+  };
 
   return (
     <Demos min={300}>
@@ -284,7 +297,7 @@ function PaletteDemo() {
           open={searchOpen}
           onOpenChange={setSearchOpen}
           query={search}
-          onQueryChange={setSearch}
+          onQueryChange={searchFor}
           loading={loading}
           shortcut={false}
           emptyMessage={(query) =>
@@ -315,7 +328,7 @@ function PlainPalette({
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  commands: readonly Command[];
+  commands: ReadonlyArray<Command>;
 }) {
   return (
     <CommandPalette
@@ -378,10 +391,10 @@ const titles = [
   "Tidy the design tokens",
 ];
 
-const statuses = Object.keys(statusLabels) as Task["status"][];
-const priorities = Object.keys(priorityLabels) as Task["priority"][];
+const statuses = keysOf(statusLabels);
+const priorities = keysOf(priorityLabels);
 
-const tasks: Task[] = titles.map((title, i) => ({
+const tasks: Array<Task> = titles.map((title, i) => ({
   id: `T-${101 + i}`,
   title,
   status: statuses[(i * 3) % statuses.length] ?? "todo",
@@ -398,7 +411,7 @@ const statusIcons = {
   done: iconCircleCheck,
 } as const;
 
-const fields: FilterField[] = [
+const fields: Array<FilterField> = [
   {
     id: "status",
     label: "Status",
@@ -442,7 +455,7 @@ const priorityTone = {
   low: "neutral",
 } as const;
 
-const columns: Column<Task>[] = [
+const columns: Array<Column<Task>> = [
   { key: "id", header: "ID", mono: true },
   { key: "title", header: "Title", sortable: true },
   {
@@ -585,7 +598,7 @@ function FilterDemo() {
   );
 }
 
-export const find: readonly ReviewEntry[] = [
+export const find: ReadonlyArray<ReviewEntry> = [
   {
     id: "command-palette",
     title: "Command palette",

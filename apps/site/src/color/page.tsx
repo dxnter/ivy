@@ -1,10 +1,8 @@
 import {
   brands,
-  type Choice,
   chosen,
   chosenElevation,
   contrastChecks,
-  type DataPaletteName,
   dataPalettes,
   dataSeries,
   divergingPairs,
@@ -14,31 +12,32 @@ import {
   neutrals,
   palette,
   ratio,
-  type Scale,
   semanticTokens,
   statuses,
   statusNames,
   stylesheet,
-  type Theme,
 } from "@dxnter/foundations";
+import type { Choice, Scale, Theme } from "@dxnter/foundations";
 import { ThemeScope } from "@dxnter/ui";
 import { color } from "@dxnter/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { differenceCiede2000 } from "culori";
 import { useMemo } from "react";
+
 import { Specimen } from "../specimen.tsx";
-import { asVars } from "../vars.ts";
+import { asVars, tokenValue } from "../vars.ts";
 import {
   Option,
   Page,
   Pair,
+  keysOf,
   Picker,
   param,
   Section,
   useUrlState,
 } from "../workbench.tsx";
 
-const themes: readonly Theme[] = ["light", "dark"];
+const themes: ReadonlyArray<Theme> = ["light", "dark"];
 const deltaE = differenceCiede2000();
 
 function readChoice(params: URLSearchParams): Choice {
@@ -123,7 +122,7 @@ export function ColorPage() {
           title="Neutral"
           note="Steps 1–7 are surfaces and quiet strokes; 8 is the 3:1 control border; 10–12 are muted, secondary and primary text."
         >
-          {(Object.keys(neutrals) as Choice["neutral"][]).map((name) => (
+          {keysOf(neutrals).map((name) => (
             <Option
               key={name}
               label={neutrals[name].label}
@@ -145,7 +144,7 @@ export function ColorPage() {
           title="Orange"
           note="Step 9 is the fill, 3 the tinted surface, 11 the text. Each option is shown as a primary button and a tinted label in both themes."
         >
-          {(Object.keys(brands) as Choice["brand"][]).map((name) => (
+          {keysOf(brands).map((name) => (
             <Option
               key={name}
               label={brands[name].label}
@@ -172,7 +171,7 @@ export function ColorPage() {
           title="Status"
           note="The fills of orange, warning and danger side by side, with their perceptual distance (CIEDE2000; under about 20 reads as related)."
         >
-          {(Object.keys(statuses) as Choice["status"][]).map((name) => {
+          {keysOf(statuses).map((name) => {
             const choice = { ...state, status: name };
             return (
               <Option
@@ -207,7 +206,7 @@ export function ColorPage() {
           title="Data"
           note="Categorical series at one lightness and chroma per theme. Brand first spends the orange on series one; brand reserved keeps it for the interface."
         >
-          {(Object.keys(dataPalettes) as DataPaletteName[]).map((name) => (
+          {keysOf(dataPalettes).map((name) => (
             <Option
               key={name}
               label={dataPalettes[name].label}
@@ -257,7 +256,7 @@ function Swatches({
               {...stylex.props(
                 s.swatchStep,
                 swatch.ink(
-                  // biome-ignore lint/plugin: the color workbench draws raw scale steps
+                  // oxlint-disable-next-line ivy/color-literal -- the color workbench draws raw scale steps
                   i < 8 ? (scale[11] ?? "#000") : (scale[0] ?? "#fff"),
                 ),
               )}
@@ -288,18 +287,18 @@ function Separation({
   tokens: Readonly<Record<string, string>>;
   theme: Theme;
 }) {
-  const orange = tokens["accent-solid"] as string;
+  const orange = tokenValue(tokens, "accent-solid");
   const pairs = [
     ["Orange", orange, null],
     [
       "Warning",
-      tokens["warning-solid"] as string,
-      deltaE(orange, tokens["warning-solid"] as string),
+      tokenValue(tokens, "warning-solid"),
+      deltaE(orange, tokenValue(tokens, "warning-solid")),
     ],
     [
       "Danger",
-      tokens["danger-solid"] as string,
-      deltaE(orange, tokens["danger-solid"] as string),
+      tokenValue(tokens, "danger-solid"),
+      deltaE(orange, tokenValue(tokens, "danger-solid")),
     ],
   ] as const;
   return (
@@ -325,7 +324,7 @@ function DataSample({
   hues,
   theme,
 }: {
-  hues: readonly number[];
+  hues: ReadonlyArray<number>;
   theme: Theme;
 }) {
   const { l, c } = dataSeries[theme];

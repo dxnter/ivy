@@ -15,6 +15,7 @@ import {
 import { media } from "@dxnter/ui/media.stylex";
 import { color, radius, text } from "@dxnter/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
+
 import { Section } from "../workbench.tsx";
 import { Rules, Themes } from "./frame.tsx";
 
@@ -125,7 +126,7 @@ function LongPressList() {
             <span
               aria-hidden="true"
               {...stylex.props(s.swatch)}
-              // biome-ignore lint/plugin: fixture artwork, not interface color
+              // oxlint-disable-next-line ivy/color-literal -- fixture artwork, not interface color
               style={{ backgroundColor: `oklch(0.72 0.12 ${note.hue})` }}
             />
             <span {...stylex.props(s.text)}>

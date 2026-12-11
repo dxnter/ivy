@@ -6,10 +6,10 @@ import {
   NextAction,
   Pagination,
   Progress,
-  type Stage,
   StageStepper,
   usePagination,
 } from "@dxnter/ui";
+import type { Stage } from "@dxnter/ui";
 import {
   iconCalendarDays,
   iconCircleCheck,
@@ -20,11 +20,13 @@ import {
 import { color, radius, text } from "@dxnter/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { useState } from "react";
-import { Demo, Demos, type ReviewEntry } from "./frame.tsx";
+
+import { Demo, Demos } from "./frame.tsx";
+import type { ReviewEntry } from "./frame.tsx";
 
 // Group 3: StageStepper, NextAction and Pagination. Every name is invented.
 
-const order: Stage[] = [
+const order: Array<Stage> = [
   { id: "placed", label: "Placed", description: "Mar 3" },
   { id: "packed", label: "Packed", description: "Mar 4" },
   { id: "shipped", label: "Shipped", description: "Expected Mar 6" },
@@ -36,7 +38,7 @@ function StepperDemo() {
   const [current, setCurrent] = useState("packed");
   const at = order.findIndex((stage) => stage.id === current);
   const [setup, setSetup] = useState("team");
-  const setupStages: Stage[] = [
+  const setupStages: Array<Stage> = [
     {
       id: "profile",
       label: "Create a workspace",
@@ -216,7 +218,7 @@ function NextActionDemo() {
         <NextAction
           tone="danger"
           icon={iconTriangleAlert}
-          title="The last sync failed"
+          title="Could not finish the last sync"
           description="Three projects have changes that are not saved."
           primaryAction={
             <Button size="sm" variant="danger">
@@ -402,7 +404,7 @@ function PaginationDemo() {
   );
 }
 
-export const flow: readonly ReviewEntry[] = [
+export const flow: ReadonlyArray<ReviewEntry> = [
   {
     id: "stage-stepper",
     title: "Stage stepper",

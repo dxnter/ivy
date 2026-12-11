@@ -9,9 +9,9 @@ import {
   roles,
   roleUse,
   spacing,
-  type TypeAndShape,
   typeAndShapeVars,
 } from "@dxnter/foundations";
+import type { TypeAndShape } from "@dxnter/foundations";
 import { ThemeScope } from "@dxnter/ui";
 import {
   color,
@@ -23,12 +23,14 @@ import {
 } from "@dxnter/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import type { ReactNode } from "react";
+
 import { Specimen } from "../specimen.tsx";
 import { asVars, rootRule } from "../vars.ts";
 import {
   Option,
   Page,
   Pair,
+  keysOf,
   Picker,
   param,
   Section,
@@ -46,9 +48,6 @@ function readTypeAndShape(params: URLSearchParams): TypeAndShape {
     radius: param(params, "radius", radii, chosenTypeAndShape.radius),
   };
 }
-
-const keys = <K extends string>(options: Record<K, unknown>) =>
-  Object.keys(options) as K[];
 
 export function TypePage() {
   const [state, update] = useUrlState(readTypeAndShape);
@@ -121,7 +120,7 @@ export function TypePage() {
           title="Face"
           note="One family for the whole interface, in weights 400, 500 and 600. Look at the numerals: tabular figures must line up in columns, and the proportional ones should not look loose in prose."
         >
-          {keys(faces).map((face) => (
+          {keysOf(faces).map((face) => (
             <Option
               key={face}
               label={faces[face].label}
@@ -137,7 +136,7 @@ export function TypePage() {
           title="Mono"
           note="For identifiers, hashes, commands and code. It sits next to the interface face, so judge it inline as well as on its own."
         >
-          {keys(monos).map((mono) => (
+          {keysOf(monos).map((mono) => (
             <Option
               key={mono}
               label={monos[mono].label}
@@ -153,7 +152,7 @@ export function TypePage() {
           title="Ramp"
           note="Sizes and line heights by role. Body is 14/20 in all three; they differ in how far titles, page headings and headline numbers step up."
         >
-          {keys(ramps).map((ramp) => (
+          {keysOf(ramps).map((ramp) => (
             <Option
               key={ramp}
               label={ramps[ramp].label}
@@ -169,7 +168,7 @@ export function TypePage() {
           title="Density"
           note="Control heights for a mouse or trackpad, small to large, and the table row that goes with them. On touch screens every control reaches 44px whichever is chosen."
         >
-          {keys(densities).map((density) => (
+          {keysOf(densities).map((density) => (
             <Option
               key={density}
               label={densities[density].label}
@@ -185,7 +184,7 @@ export function TypePage() {
           title="Radius"
           note="Corners by role: controls, cards, and frames such as dialogs. A card inside a frame keeps the gap even by taking the frame's radius minus the padding between them. Badges are always pills."
         >
-          {keys(radii).map((r) => (
+          {keysOf(radii).map((r) => (
             <Option
               key={r}
               label={radii[r].label}
@@ -233,7 +232,7 @@ function FaceSample() {
           <span {...stylex.props(s.w500)}>Medium 500</span>
           <span {...stylex.props(s.w600)}>Semibold 600</span>
         </p>
-        {/* biome-ignore lint/plugin: the glyph sample shows the ampersand itself */}
+        {/* oxlint-disable-next-line ivy/ampersand -- the glyph sample shows the ampersand itself */}
         <p {...stylex.props(s.glyphs)}>Il1 O0 rn m 5S 8B @ & ? {"{ }"}</p>
       </div>
       <table {...stylex.props(s.numerals)}>

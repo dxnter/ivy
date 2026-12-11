@@ -24,6 +24,7 @@ import {
 } from "@dxnter/ui/icons";
 import * as stylex from "@stylexjs/stylex";
 import { useState } from "react";
+
 import { Section } from "../workbench.tsx";
 import { Demo, Rules, Themes } from "./frame.tsx";
 
@@ -165,12 +166,12 @@ function DeviceDemo() {
   const [renaming, setRenaming] = useState<string | null>(null);
   const [confirm, dialog] = useConfirm();
   const rename = (id: string, name: string) =>
-    new Promise<void>((resolve) =>
+    new Promise<void>((resolve) => {
       setTimeout(() => {
         setDevices((all) => all.map((d) => (d.id === id ? { ...d, name } : d)));
         resolve();
-      }, 400),
-    );
+      }, 400);
+    });
   return (
     <>
       <List>
@@ -224,10 +225,11 @@ function DeviceDemo() {
                       confirmLabel: "Sign out",
                       tone: "danger",
                     });
-                    if (yes)
+                    if (yes) {
                       setDevices((all) =>
                         all.filter((d) => d.id !== device.id),
                       );
+                    }
                   }}
                 >
                   Sign out

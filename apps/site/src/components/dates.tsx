@@ -16,6 +16,7 @@ import { iconChevronDown } from "@dxnter/ui/icons";
 import { color, text } from "@dxnter/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { useState } from "react";
+
 import { Section } from "../workbench.tsx";
 import { Demo, Fields, Rules, Themes } from "./frame.tsx";
 
@@ -24,16 +25,19 @@ import { Demo, Fields, Rules, Themes } from "./frame.tsx";
 
 const iso = (date: Date) =>
   `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
-const [year, month, day] = today().split("-").map(Number) as [
-  number,
-  number,
-  number,
-];
 /** Today shifted by days, as an ISO date. */
-const shift = (days: number) => iso(new Date(year, month - 1, day + days));
+const shift = (days: number) => {
+  const date = new Date(`${today()}T00:00`);
+  date.setDate(date.getDate() + days);
+  return iso(date);
+};
 /** A month from now, as an ISO month. */
-const monthAway = (months: number) =>
-  iso(new Date(year, month - 1 + months, 1)).slice(0, 7);
+const monthAway = (months: number) => {
+  const date = new Date(`${today()}T00:00`);
+  date.setDate(1);
+  date.setMonth(date.getMonth() + months);
+  return iso(date).slice(0, 7);
+};
 
 // Days with something on them: an invented, uneven spread around today.
 const marked = new Set(
@@ -53,7 +57,9 @@ const entryCounts = new Map(
 );
 const describeEntries = (value: string) => {
   const count = entryCounts.get(value);
-  if (count === undefined) return null;
+  if (count === undefined) {
+    return null;
+  }
   return {
     label: count === 1 ? "1 entry" : `${count} entries`,
     meter: count / busiest,
@@ -258,8 +264,7 @@ export function DateSections() {
 // A month heading that opens the picker: the trigger is the heading's text.
 function HeadingPicker() {
   const [value, setValue] = useState(monthAway(0));
-  const [y, m] = value.split("-").map(Number) as [number, number];
-  const label = new Date(y, m - 1, 1).toLocaleDateString(undefined, {
+  const label = new Date(`${value}-01T00:00`).toLocaleDateString(undefined, {
     month: "long",
     year: "numeric",
   });

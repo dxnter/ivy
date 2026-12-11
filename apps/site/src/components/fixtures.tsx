@@ -16,9 +16,9 @@ function Avatar({ name, hue }: { name: string; hue: number }) {
       aria-hidden="true"
       {...stylex.props(s.avatar)}
       style={{
-        // biome-ignore lint/plugin: fixture avatars are tinted by hue
+        // oxlint-disable-next-line ivy/color-literal -- fixture avatars are tinted by hue
         backgroundColor: `oklch(0.9 0.05 ${hue})`,
-        // biome-ignore lint/plugin: fixture avatars are tinted by hue
+        // oxlint-disable-next-line ivy/color-literal -- fixture avatars are tinted by hue
         color: `oklch(0.35 0.08 ${hue})`,
       }}
     >
@@ -46,7 +46,7 @@ const names = [
   ["sol", "Sol Marquez", "Finance"],
 ] as const;
 
-export const people: Option[] = names.map(([value, label, team], i) => ({
+export const people: Array<Option> = names.map(([value, label, team], i) => ({
   value,
   label,
   description: team,
@@ -58,7 +58,7 @@ export const people: Option[] = names.map(([value, label, team], i) => ({
 export async function searchPeople(
   query: string,
   signal: AbortSignal,
-): Promise<Option[]> {
+): Promise<Array<Option>> {
   await new Promise((resolve, reject) => {
     const timer = setTimeout(resolve, 600);
     signal.addEventListener("abort", () => {
@@ -77,7 +77,7 @@ export async function searchPeople(
   );
 }
 
-export const zones: OptionGroup[] = [
+export const zones: Array<OptionGroup> = [
   {
     label: "Americas",
     items: [
@@ -164,7 +164,7 @@ export const zones: OptionGroup[] = [
   },
 ];
 
-export const labels: Option[] = [
+export const labels: Array<Option> = [
   { value: "bug", label: "Bug" },
   { value: "docs", label: "Docs" },
   { value: "design", label: "Design" },
@@ -175,7 +175,7 @@ export const labels: Option[] = [
   { value: "blocked", label: "Blocked" },
 ];
 
-export const statuses: Option[] = [
+export const statuses: Array<Option> = [
   { value: "healthy", label: "Healthy", icon: <Dot tone="success" /> },
   { value: "degraded", label: "Degraded", icon: <Dot tone="warning" /> },
   { value: "failed", label: "Failed", icon: <Dot tone="danger" /> },
@@ -187,14 +187,14 @@ export const statuses: Option[] = [
   },
 ];
 
-export const sorts: Option[] = [
+export const sorts: Array<Option> = [
   { value: "updated", label: "Last updated" },
   { value: "created", label: "Date created" },
   { value: "name", label: "Name" },
   { value: "owner", label: "Owner" },
 ];
 
-export const regions: Option[] = [
+export const regions: Array<Option> = [
   { value: "north", label: "North" },
   { value: "south", label: "South" },
   { value: "east", label: "East" },
@@ -202,12 +202,12 @@ export const regions: Option[] = [
 ];
 
 /** Enough options that the list scrolls. */
-export const years: Option[] = Array.from({ length: 30 }, (_, i) => {
+export const years: Array<Option> = Array.from({ length: 30 }, (_, i) => {
   const year = String(2026 - i);
   return { value: year, label: year };
 });
 
-export const projects: Option[] = [
+export const projects: Array<Option> = [
   "Atlas migration",
   "Search index",
   "Image cache",
@@ -218,7 +218,7 @@ export const projects: Option[] = [
   "Archive cleanup",
 ].map((label) => ({ value: label, label }));
 
-export const recentSearches: OptionGroup[] = [
+export const recentSearches: Array<OptionGroup> = [
   {
     label: "Recent",
     items: [
@@ -251,7 +251,7 @@ const failed = { tone: "danger", label: "Failed" } as const;
 const paused = { tone: "neutral", label: "Paused" } as const;
 
 /** Invented background jobs for the table demos and the specimen. */
-export const jobs: Job[] = [
+export const jobs: Array<Job> = [
   {
     id: "job_7f3a2c",
     name: "Atlas migration",
@@ -266,7 +266,7 @@ export const jobs: Job[] = [
     name: "Search index",
     status: healthy,
     owner: "Theo Brandt",
-    runs: 18330,
+    runs: 18_330,
     lastRun: 1,
     duration: 38,
   },
@@ -339,7 +339,7 @@ export const jobs: Job[] = [
     status: healthy,
     owner: "Juno Halvorsen",
     runs: 12,
-    lastRun: 10080,
+    lastRun: 10_080,
     duration: 7,
   },
   {
@@ -372,7 +372,7 @@ export interface Title {
   watched?: number;
 }
 
-export const titles: Title[] = [
+export const titles: Array<Title> = [
   { id: "t1", title: "The Salt Orchard", year: 2024, hue: 28, watched: 0.62 },
   { id: "t2", title: "Lanterns of Vey", year: 2019, hue: 200 },
   { id: "t3", title: "Quiet Hours", year: 2022, hue: 320, watched: 0.18 },

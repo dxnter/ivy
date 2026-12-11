@@ -1,18 +1,18 @@
 import {
   Autocomplete,
   Combobox,
-  type ControlSize,
   Field,
   Icon,
-  type Option,
   optionIcon,
   Select,
   useAsyncOptions,
 } from "@dxnter/ui";
+import type { ControlSize, Option } from "@dxnter/ui";
 import { iconSearch } from "@dxnter/ui/icons";
 import { color, text } from "@dxnter/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { useState } from "react";
+
 import { Section } from "../workbench.tsx";
 import {
   labels,
@@ -31,7 +31,7 @@ import { Demo, Fields, Rules, Themes } from "./frame.tsx";
 // Select, Combobox and Autocomplete in their variants and states. Every name
 // and record here is invented (see fixtures.tsx).
 
-const sizes: readonly ControlSize[] = ["sm", "md", "lg"];
+const sizes: ReadonlyArray<ControlSize> = ["sm", "md", "lg"];
 
 export function PickerSections() {
   return (
@@ -284,7 +284,7 @@ export function PickerSections() {
 }
 
 function CreatableDemo() {
-  const [items, setItems] = useState<Option[]>(labels);
+  const [items, setItems] = useState<Array<Option>>(labels);
   return (
     <Demo title="Multiple, add new">
       <Field
@@ -298,7 +298,7 @@ function CreatableDemo() {
           placeholder="Add labels"
           onCreate={(label) => {
             const option = {
-              value: label.toLowerCase().replace(/\s+/g, "-"),
+              value: label.toLowerCase().replaceAll(/\s+/g, "-"),
               label,
             };
             setItems((list) => [...list, option]);

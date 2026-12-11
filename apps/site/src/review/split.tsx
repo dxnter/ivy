@@ -30,7 +30,9 @@ import {
 import { color, radius, text } from "@dxnter/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { useState } from "react";
-import { Demo, Demos, type ReviewEntry } from "./frame.tsx";
+
+import { Demo, Demos } from "./frame.tsx";
+import type { ReviewEntry } from "./frame.tsx";
 
 // Group 5: SplitView and masked values. Every name and amount is invented.
 
@@ -41,10 +43,10 @@ interface Message {
   preview: string;
   when: string;
   unread?: boolean;
-  body: string[];
+  body: Array<string>;
 }
 
-const messages: Message[] = [
+const messages: Array<Message> = [
   {
     id: "m1",
     from: "Ines Varga",
@@ -110,7 +112,9 @@ const messages: Message[] = [
 
 function ShowListButton() {
   const split = useSplitView();
-  if (split.stacked || !split.collapsed) return null;
+  if (split.stacked || !split.collapsed) {
+    return null;
+  }
   return (
     <IconButton
       label="Show messages"
@@ -380,7 +384,7 @@ function MaskedDemo() {
   );
 }
 
-export const split: readonly ReviewEntry[] = [
+export const split: ReadonlyArray<ReviewEntry> = [
   {
     id: "split-view",
     title: "Split view",

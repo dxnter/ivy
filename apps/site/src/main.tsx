@@ -12,6 +12,7 @@ import "./global.css";
 import { ToastProvider, TooltipProvider } from "@dxnter/ui";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
+
 import { ChartsPage } from "./charts/page.tsx";
 import { ColorPage } from "./color/page.tsx";
 import { ComponentsPage } from "./components/page.tsx";
@@ -19,6 +20,7 @@ import { ElevationPage } from "./elevation/page.tsx";
 import { SiteNav } from "./nav.tsx";
 import { PhonePage } from "./phone/page.tsx";
 import { TypePage } from "./type/page.tsx";
+import { isKeyOf } from "./workbench.tsx";
 
 const pages = {
   "/": { label: "Color", render: () => <ColorPage /> },
@@ -31,11 +33,13 @@ const pages = {
 } as const;
 
 type Path = keyof typeof pages;
-const path: Path =
-  window.location.pathname in pages ? (window.location.pathname as Path) : "/";
+const { pathname } = window.location;
+const path: Path = isKeyOf(pages, pathname) ? pathname : "/";
 
 const root = document.getElementById("root");
-if (!root) throw new Error("index.html has no #root");
+if (!root) {
+  throw new Error("index.html has no #root");
+}
 
 createRoot(root).render(
   <StrictMode>

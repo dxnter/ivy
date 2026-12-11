@@ -1,13 +1,15 @@
+import { media } from "@dxnter/ui/media.stylex";
 import { color, font, radius, text } from "@dxnter/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
-import { type ReactNode, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
+import type { ReactNode } from "react";
 
 // The pieces every workbench page shares: a page frame with pickers, sections,
 // and selectable options. A page's choice lives in the URL so a combination can
 // be shared or bookmarked.
 
 /** A page's choice, read from and written back to the query string. */
-export function useUrlState<T extends object>(
+export function useUrlState<T extends { [K in keyof T]: string }>(
   read: (params: URLSearchParams) => T,
 ) {
   const [state, setState] = useState(() =>
@@ -15,7 +17,7 @@ export function useUrlState<T extends object>(
   );
   useEffect(() => {
     const params = new URLSearchParams(
-      state as unknown as Record<string, string>,
+      keysOf(state).map((key) => [key, state[key]]),
     );
     window.history.replaceState(null, "", `?${params}`);
   }, [state]);
@@ -23,15 +25,36 @@ export function useUrlState<T extends object>(
   return [state, update] as const;
 }
 
+/** The string keys of an option table. */
+type KeyOf<T extends object> = Extract<keyof T, string>;
+
+/** Whether `value` names one of the table's own options. */
+export function isKeyOf<T extends object>(
+  options: T,
+  value: string | null,
+): value is KeyOf<T> {
+  return value !== null && Object.hasOwn(options, value);
+}
+
+/**
+ * The keys of an option table, typed as its keys. `Object.keys` returns
+ * `string[]` because an object may carry keys its type does not list; the
+ * site's option tables are object literals, so their keys are exactly these.
+ */
+export function keysOf<T extends object>(options: T): Array<KeyOf<T>> {
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the option tables are object literals, so their own keys are exactly the keys of their type.
+  return Object.keys(options) as Array<KeyOf<T>>;
+}
+
 /** A query parameter that must name one of `options`, else `fallback`. */
-export function param<K extends string>(
+export function param<T extends object>(
   params: URLSearchParams,
   key: string,
-  options: Record<K, unknown>,
-  fallback: K,
-): K {
+  options: T,
+  fallback: KeyOf<T>,
+): KeyOf<T> {
   const value = params.get(key);
-  return value !== null && value in options ? (value as K) : fallback;
+  return isKeyOf(options, value) ? value : fallback;
 }
 
 export function Page({
@@ -97,11 +120,11 @@ export function Picker<K extends string>({
     <div {...stylex.props(s.picker)}>
       <span {...stylex.props(s.pickerLabel)}>{label}</span>
       <div {...stylex.props(s.segments)} role="radiogroup" aria-label={label}>
-        {(Object.keys(options) as K[]).map((key) => (
-          // biome-ignore lint/a11y/useSemanticElements: a segmented control, styled as one
+        {keysOf(options).map((key) => (
           <button
             key={key}
             type="button"
+            // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a segmented control, styled as one
             role="radio"
             aria-checked={key === value}
             onClick={() => onChange(key)}
@@ -180,7 +203,7 @@ const s = stylex.create({
     borderRadius: 6,
     backgroundColor: {
       default: "transparent",
-      ":hover": color.surfaceHover,
+      ":hover": { default: null, [media.hover]: color.surfaceHover },
     },
     color: color.textSecondary,
     cursor: "pointer",

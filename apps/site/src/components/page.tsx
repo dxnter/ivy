@@ -1,6 +1,5 @@
 import {
   Button,
-  type ButtonProps,
   Checkbox,
   Chip,
   ChipGroup,
@@ -14,10 +13,12 @@ import {
   Switch,
   Textarea,
 } from "@dxnter/ui";
+import type { ButtonProps } from "@dxnter/ui";
 import { iconBan, iconFileText, iconStar, iconZap } from "@dxnter/ui/icons";
 import { color, radius, text } from "@dxnter/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { useState } from "react";
+
 import { Section } from "../workbench.tsx";
 import { AccountSections } from "./accounts.tsx";
 import { ChipSections } from "./chips.tsx";
@@ -35,13 +36,17 @@ import { TouchSections } from "./touch.tsx";
 // Ivy's components in every variant, size and state, in light and dark.
 // Every name on this page is invented.
 
-const variants: readonly NonNullable<ButtonProps["variant"]>[] = [
+const variants: ReadonlyArray<NonNullable<ButtonProps["variant"]>> = [
   "primary",
   "secondary",
   "ghost",
   "danger",
 ];
-const sizes: readonly NonNullable<ButtonProps["size"]>[] = ["sm", "md", "lg"];
+const sizes: ReadonlyArray<NonNullable<ButtonProps["size"]>> = [
+  "sm",
+  "md",
+  "lg",
+];
 const regions = [
   { value: "north", label: "North" },
   { value: "south", label: "South" },
@@ -55,7 +60,7 @@ export function ComponentsPage() {
       <header {...stylex.props(s.header)}>
         <h1 {...stylex.props(s.h1)}>Components</h1>
         <p {...stylex.props(s.lede)}>
-          Ivy's components from <code>@dxnter/ui</code>, in light and dark.
+          Ivy’s components from <code>@dxnter/ui</code>, in light and dark.
           Static states are shown side by side; hover, press and keyboard focus
           are live, so point at them and tab through.
         </p>

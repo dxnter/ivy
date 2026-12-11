@@ -22,7 +22,6 @@ import {
   MenuSeparator,
   MenuSubmenu,
   MetricCard,
-  type NavSection,
   PageHeader,
   Popover,
   Select,
@@ -32,6 +31,7 @@ import {
   Tooltip,
   useToast,
 } from "@dxnter/ui";
+import type { NavSection } from "@dxnter/ui";
 import {
   iconBell,
   iconChartColumn,
@@ -51,7 +51,9 @@ import {
 } from "@dxnter/ui/icons";
 import { color, radius, text } from "@dxnter/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
-import { type ReactNode, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
+import type { ReactNode } from "react";
+
 import { Section } from "../workbench.tsx";
 import { people } from "./fixtures.tsx";
 import { Demo, Rules, Themes } from "./frame.tsx";
@@ -59,7 +61,10 @@ import { Demo, Rules, Themes } from "./frame.tsx";
 // Icon buttons, overlays, toasts and the app frame. Every name here is
 // invented (see fixtures.tsx).
 
-const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+const wait = (ms: number) =>
+  new Promise<void>((resolve) => {
+    setTimeout(resolve, ms);
+  });
 
 export function OverlaySections() {
   return (
@@ -431,7 +436,7 @@ export function OverlaySections() {
 // An invented backdrop: a harbor at dusk, drawn rather than photographed,
 // with a bright sky so the close button is seen over a light picture.
 const landscape = `data:image/svg+xml,${encodeURIComponent(
-  // biome-ignore lint/plugin: fixture artwork, not interface color
+  // oxlint-disable-next-line ivy/color-literal -- fixture artwork, not interface color
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="sky" x2="0" y2="1"><stop offset="0" stop-color="#f6d8b8"/><stop offset=".55" stop-color="#e9a27a"/><stop offset="1" stop-color="#8c5a6e"/></linearGradient><linearGradient id="sea" x2="0" y2="1"><stop offset="0" stop-color="#5b5476"/><stop offset="1" stop-color="#2a2840"/></linearGradient></defs><rect width="320" height="180" fill="url(#sky)"/><circle cx="226" cy="92" r="20" fill="#fff2d6" opacity=".9"/><path d="M0 112 L60 86 L104 104 L158 78 L214 108 L262 92 L320 110 V180 H0Z" fill="#6c4a62"/><rect y="120" width="320" height="60" fill="url(#sea)"/><path d="M200 124h52M186 134h80M210 146h40" stroke="#f6c9a0" stroke-width="2" opacity=".6"/><path d="M70 128v-22l4-4 4 4v22z" fill="#2a2234"/><path d="M68 102h12l-6-8z" fill="#f2b766"/></svg>',
 )}`;
 
@@ -604,7 +609,6 @@ function ToastOverSheet({ tall }: { tall: boolean }) {
         {tall &&
           Array.from({ length: 14 }, (_, index) => (
             <Checkbox
-              // biome-ignore lint/suspicious/noArrayIndexKey: a fixed list.
               key={index}
               label={`Section ${index + 1}`}
               defaultChecked
@@ -625,11 +629,7 @@ function LongSheet() {
     >
       <div {...stylex.props(s.form)}>
         {Array.from({ length: 30 }, (_, index) => (
-          <Checkbox
-            // biome-ignore lint/suspicious/noArrayIndexKey: a fixed list.
-            key={index}
-            label={`Workspace ${index + 1}`}
-          />
+          <Checkbox key={index} label={`Workspace ${index + 1}`} />
         ))}
       </div>
     </Sheet>
@@ -736,7 +736,7 @@ function ToastDemo() {
       <Button
         onClick={() =>
           toast.add({
-            title: "Export failed",
+            title: "Could not export",
             description: "The destination refused the upload.",
             tone: "danger",
           })
@@ -760,7 +760,7 @@ function ToastDemo() {
           toast.promise(wait(1500), {
             loading: "Exporting 1,204 runs…",
             success: "Export ready",
-            error: "Export failed",
+            error: "Could not export",
           })
         }
       >
@@ -770,7 +770,7 @@ function ToastDemo() {
   );
 }
 
-const shellNav: NavSection[] = [
+const shellNav: Array<NavSection> = [
   {
     items: [
       {

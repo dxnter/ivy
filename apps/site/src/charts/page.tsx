@@ -1,7 +1,6 @@
 import {
   BarChart,
   CalendarHeatmap,
-  type ChartState,
   DivergingBarChart,
   DonutChart,
   DotMatrix,
@@ -19,25 +18,27 @@ import {
   TrendChart,
   TrendComparison,
 } from "@dxnter/charts";
+import type { ChartState } from "@dxnter/charts";
 import {
   chosen,
-  type DivergingName,
   divergingPairs,
   hex,
   neutrals,
   otherMark,
   semanticTokens,
   solveLightness,
-  type Theme,
 } from "@dxnter/foundations";
+import type { DivergingName, Theme } from "@dxnter/foundations";
 import { Badge, IconButton, MetricCard, ThemeScope } from "@dxnter/ui";
 import { iconArrowUpRight } from "@dxnter/ui/icons";
 import { color, radius, text } from "@dxnter/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
-import { type ReactNode, useState } from "react";
+import { useState } from "react";
+import type { ReactNode } from "react";
+
 import { Demo, Rules, Themes } from "../components/frame.tsx";
-import { asVars } from "../vars.ts";
-import { Pair, Section } from "../workbench.tsx";
+import { asVars, tokenValue } from "../vars.ts";
+import { keysOf, Pair, Section } from "../workbench.tsx";
 import {
   breads,
   coldStore,
@@ -105,7 +106,7 @@ const gibAxis = (value: number) => `${formatNumber(value / gibibyte)} GiB`;
 
 const harvestDomain = [-200, 200] as const;
 
-const states: readonly ChartState[] = ["loading", "empty", "error"];
+const states: ReadonlyArray<ChartState> = ["loading", "empty", "error"];
 
 export function ChartsPage() {
   return (
@@ -113,7 +114,7 @@ export function ChartsPage() {
       <header {...stylex.props(s.header)}>
         <h1 {...stylex.props(s.h1)}>Charts</h1>
         <p {...stylex.props(s.lede)}>
-          Ivy's charts from <code>@dxnter/charts</code>, in light and dark, with
+          Ivy’s charts from <code>@dxnter/charts</code>, in light and dark, with
           invented data. Each has one scale and a readout line under it for the
           mark you point at, tap, drag across or reach with the keyboard. Every
           name and number on this page is made up.
@@ -592,13 +593,13 @@ export function ChartsPage() {
 }
 
 /** Each chart's states side by side: the lists of tiles, interleaved. */
-function byChart(lists: readonly ReactNode[][]): ReactNode[] {
+function byChart(lists: ReadonlyArray<Array<ReactNode>>): Array<ReactNode> {
   const first = lists[0] ?? [];
   return first.flatMap((_, i) => lists.map((list) => list[i]));
 }
 
 /** Every framed chart in one state, as tiles. */
-function everyChart(state: ChartState): ReactNode[] {
+function everyChart(state: ChartState): Array<ReactNode> {
   const label = (name: string) => `${name}, ${state}`;
   return [
     <SeriesChart
@@ -710,7 +711,7 @@ function Candidates({ theme }: { theme: Theme }) {
     semanticTokens({ ...chosen, diverging }, theme);
   const base = semanticTokens(chosen, theme);
   const surfaces = ["surface-canvas", "surface-raised", "surface-sunken"].map(
-    (name) => base[name] as string,
+    (name) => tokenValue(base, name),
   );
   const hue = neutrals[chosen.neutral].spec.hue;
   const other = (contrast: number, chroma: number) => {
@@ -740,15 +741,15 @@ function Candidates({ theme }: { theme: Theme }) {
     <ThemeScope theme={theme} xstyle={s.themePanel}>
       <span {...stylex.props(s.themeName)}>{theme}</span>
       <div {...stylex.props(s.candidates)}>
-        {(Object.keys(divergingPairs) as DivergingName[]).map((name) => {
+        {keysOf(divergingPairs).map((name) => {
           const set = tokens(name);
           return (
             <div
               key={name}
               {...stylex.props(s.candidate)}
               style={asVars({
-                "data-rise": set["data-rise"] as string,
-                "data-fall": set["data-fall"] as string,
+                "data-rise": tokenValue(set, "data-rise"),
+                "data-fall": tokenValue(set, "data-fall"),
               })}
             >
               <div {...stylex.props(s.candidateKey)}>
@@ -764,9 +765,9 @@ function Candidates({ theme }: { theme: Theme }) {
                 </div>
                 <Swatches
                   values={[
-                    ["Rise", set["data-rise"] as string],
-                    ["Fall", set["data-fall"] as string],
-                    ["Accent", set["accent-solid"] as string],
+                    ["Rise", tokenValue(set, "data-rise")],
+                    ["Fall", tokenValue(set, "data-fall")],
+                    ["Accent", tokenValue(set, "accent-solid")],
                   ]}
                 />
               </div>
@@ -799,7 +800,7 @@ function Candidates({ theme }: { theme: Theme }) {
               <Swatches
                 values={[
                   ["Other", candidate.value],
-                  ["Series 6", base["data-6"] as string],
+                  ["Series 6", tokenValue(base, "data-6")],
                 ]}
               />
             </div>
@@ -814,7 +815,7 @@ function Candidates({ theme }: { theme: Theme }) {
 function Swatches({
   values,
 }: {
-  values: readonly (readonly [string, string])[];
+  values: ReadonlyArray<readonly [string, string]>;
 }) {
   return (
     <div {...stylex.props(s.swatches)}>

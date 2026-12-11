@@ -12,7 +12,6 @@ import {
   Menu,
   MenuItem,
   MetricCard,
-  type MetricCardProps,
   PageHeader,
   Select,
   Tab,
@@ -21,6 +20,7 @@ import {
   Tabs,
   Tooltip,
 } from "@dxnter/ui";
+import type { MetricCardProps } from "@dxnter/ui";
 import {
   iconChartColumn,
   iconDownload,
@@ -30,8 +30,10 @@ import {
   iconPlus,
   iconSearch,
 } from "@dxnter/ui/icons";
+import { media } from "@dxnter/ui/media.stylex";
 import { color, font, radius, text } from "@dxnter/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
+
 import { jobColumns } from "./components/display.tsx";
 import { jobs } from "./components/fixtures.tsx";
 import { Brand } from "./components/overlays.tsx";
@@ -46,7 +48,7 @@ const rows = jobs.slice(0, 5);
 
 const owners = rows.map((row) => ({ value: row.owner, label: row.owner }));
 
-const tiles: MetricCardProps[] = [
+const tiles: Array<MetricCardProps> = [
   {
     label: "Open tasks",
     value: "128",
@@ -207,7 +209,7 @@ export function Specimen({ title }: { title: string }) {
             <Callout tone="success" title="Backup finished.">
               All 14 volumes were copied.
             </Callout>
-            <Callout tone="danger" title="Billing export failed.">
+            <Callout tone="danger" title="Could not run the billing export.">
               The destination refused the upload.
             </Callout>
           </div>
@@ -302,7 +304,10 @@ const s = stylex.create({
   link: {
     color: v.primary,
     textDecorationLine: "underline",
-    textDecorationColor: { default: v.strong, ":hover": v.primary },
+    textDecorationColor: {
+      default: v.strong,
+      ":hover": { default: null, [media.hover]: v.primary },
+    },
     textUnderlineOffset: 3,
   },
   split: {

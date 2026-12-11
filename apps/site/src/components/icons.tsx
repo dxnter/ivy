@@ -3,18 +3,20 @@ import {
   Button,
   defineIcon,
   Icon,
-  type IconDefinition,
-  type IconSize,
   IconTile,
-  type IconTileProps,
-  type IconTileSize,
-  type IconWeight,
   Input,
   iconSizes,
   Spinner,
   strokeFor,
-  type Tone,
   useToast,
+} from "@dxnter/ui";
+import type {
+  IconDefinition,
+  IconSize,
+  IconTileProps,
+  IconTileSize,
+  IconWeight,
+  Tone,
 } from "@dxnter/ui";
 import {
   iconArrowLeft,
@@ -47,18 +49,20 @@ import {
   iconUserRound,
   iconWallet,
 } from "@dxnter/ui/icons";
+import { media } from "@dxnter/ui/media.stylex";
 import { color, font, radius, text } from "@dxnter/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { useDeferredValue, useState } from "react";
+
 import { Section } from "../workbench.tsx";
 import { Demo, Rules, Themes } from "./frame.tsx";
 
 // Ivy's icon set, the Icon component's sizes, weights and tones, IconTile,
 // and glyphs an app defines for itself. The marks below are invented.
 
-const sizes: readonly IconSize[] = ["xs", "sm", "md", "lg", "xl"];
-const weights: readonly IconWeight[] = ["light", "regular", "bold"];
-const samples: readonly IconDefinition[] = [
+const sizes: ReadonlyArray<IconSize> = ["xs", "sm", "md", "lg", "xl"];
+const weights: ReadonlyArray<IconWeight> = ["light", "regular", "bold"];
+const samples: ReadonlyArray<IconDefinition> = [
   iconSearch,
   iconCalendarDays,
   iconWallet,
@@ -66,7 +70,7 @@ const samples: readonly IconDefinition[] = [
   iconSettings,
   iconChevronRight,
 ];
-const tones: readonly (Tone | "muted")[] = [
+const tones: ReadonlyArray<Tone | "muted"> = [
   "neutral",
   "muted",
   "accent",
@@ -75,8 +79,8 @@ const tones: readonly (Tone | "muted")[] = [
   "warning",
   "danger",
 ];
-const tileSizes: readonly IconTileSize[] = ["sm", "md", "lg", "xl"];
-const tileVariants: readonly NonNullable<IconTileProps["variant"]>[] = [
+const tileSizes: ReadonlyArray<IconTileSize> = ["sm", "md", "lg", "xl"];
+const tileVariants: ReadonlyArray<NonNullable<IconTileProps["variant"]>> = [
   "subtle",
   "solid",
   "outline",
@@ -347,7 +351,7 @@ function Gallery() {
   const search = useDeferredValue(query.trim().toLowerCase());
   const toast = useToast();
   const groups = Object.entries(iconCategories)
-    .map(([group, icons]): [string, IconDefinition[]] => [
+    .map(([group, icons]): [string, Array<IconDefinition>] => [
       group,
       icons.filter((icon) => matches(icon.name, search)),
     ])
@@ -416,7 +420,7 @@ const matches = (name: string, query: string) =>
 
 // trash-2 is exported as iconTrash2.
 const exportName = (name: string) =>
-  `icon${name.replace(/(^|-)([a-z0-9])/g, (_, __, c: string) => c.toUpperCase())}`;
+  `icon${name.replaceAll(/(^|-)([a-z0-9])/g, (_, __, c: string) => c.toUpperCase())}`;
 
 const round = (n: number) => Math.round(n * 100) / 100;
 
@@ -452,7 +456,7 @@ const s = stylex.create({
     borderRadius: radius.control,
     backgroundColor: {
       default: "transparent",
-      ":hover": color.surfaceHover,
+      ":hover": { default: null, [media.hover]: color.surfaceHover },
     },
     color: color.textPrimary,
     fontFamily: "inherit",

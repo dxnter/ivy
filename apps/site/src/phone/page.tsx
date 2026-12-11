@@ -3,16 +3,15 @@ import {
   Avatar,
   ContextMenu,
   IconButton,
-  type IconDefinition,
   MenuItem,
   MenuSeparator,
-  type NavItem,
   PullStretch,
   StackPage,
   startNavigation,
   useScrollMemory,
   useToast,
 } from "@dxnter/ui";
+import type { IconDefinition, NavItem } from "@dxnter/ui";
 import {
   iconBell,
   iconBookmark,
@@ -27,8 +26,11 @@ import {
 import { media } from "@dxnter/ui/media.stylex";
 import { color, radius, text } from "@dxnter/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
-import { type MouseEvent, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
+import type { MouseEvent } from "react";
 import { flushSync } from "react-dom";
+
+import { isKeyOf, keysOf } from "../workbench.tsx";
 
 // A whole phone app on Ivy, to try its touch behavior on a phone or in a
 // phone-sized window: the glass tab bar and its lens, a page pushed over
@@ -45,7 +47,7 @@ interface Place {
   length: string;
 }
 
-const places: readonly Place[] = [
+const places: ReadonlyArray<Place> = [
   {
     id: "harbor",
     name: "Harbor Lights",
@@ -116,7 +118,7 @@ const read = () => {
   const params = new URLSearchParams(window.location.search);
   const tab = params.get("tab");
   return {
-    tab: (tab !== null && tab in tabs ? tab : "home") as Tab,
+    tab: isKeyOf(tabs, tab) ? tab : "home",
     place: params.get("place"),
   };
 };
@@ -125,6 +127,19 @@ const address = (tab: Tab, place?: string) =>
 
 // A `history.back()` under way, whose own transition draws its popstate.
 let leaving = false;
+
+/** Pops the page over the tabs, drawing the transition itself. */
+function back() {
+  void startNavigation(
+    "pop",
+    () =>
+      new Promise<void>((resolve) => {
+        leaving = true;
+        addEventListener("popstate", () => resolve(), { once: true });
+        history.back();
+      }),
+  );
+}
 
 export function PhonePage() {
   const [here, setHere] = useState(read);
@@ -161,18 +176,8 @@ export function PhonePage() {
       history.pushState(null, "", address(here.tab, place));
       setHere(read());
     });
-  const back = () =>
-    void startNavigation(
-      "pop",
-      () =>
-        new Promise<void>((resolve) => {
-          leaving = true;
-          addEventListener("popstate", () => resolve(), { once: true });
-          history.back();
-        }),
-    );
 
-  const nav: NavItem[] = (Object.keys(tabs) as Tab[]).map((tab) => ({
+  const nav: Array<NavItem> = keysOf(tabs).map((tab) => ({
     label: tabs[tab].label,
     href: address(tab),
     icon: tabs[tab].icon,
@@ -193,19 +198,24 @@ export function PhonePage() {
       // large title, scrolling away with it.
       phoneHeader="plain"
       actions={<Avatar name="Robin Vale" size="md" />}
-      renderLink={({ href, onClick, ...props }) => (
+      renderLink={({ href, onClick, children, ...props }) => (
         <a
           href={href}
           {...props}
           onClick={(event: MouseEvent<HTMLAnchorElement>) => {
             onClick?.(event);
-            if (event.defaultPrevented || event.metaKey || event.ctrlKey)
+            if (event.defaultPrevented || event.metaKey || event.ctrlKey) {
               return;
+            }
             event.preventDefault();
             const tab = new URLSearchParams(href?.split("?")[1]).get("tab");
-            if (tab) switchTab(tab as Tab);
+            if (isKeyOf(tabs, tab)) {
+              switchTab(tab);
+            }
           }}
-        />
+        >
+          {children}
+        </a>
       )}
     >
       <TabContent tab={here.tab} onOpen={open} onAct={act} />
@@ -243,7 +253,7 @@ function TabContent({
       <div {...stylex.props(s.grid)}>
         {[...shown, ...shown].map((place, index) => (
           <PlaceCard
-            // biome-ignore lint/suspicious/noArrayIndexKey: the list repeats to make the page long enough to scroll
+            // oxlint-disable-next-line react/no-array-index-key -- the list repeats to make the page long enough to scroll
             key={`${place.id}-${index}`}
             place={place}
             onOpen={onOpen}
@@ -304,7 +314,9 @@ function PlaceCard({
       <a
         href={address("home", place.id)}
         onClick={(event) => {
-          if (event.metaKey || event.ctrlKey) return;
+          if (event.metaKey || event.ctrlKey) {
+            return;
+          }
           event.preventDefault();
           onOpen(place.id);
         }}
@@ -358,11 +370,7 @@ function PlaceView({
           the artwork stretches to fill the space.
         </p>
         {Array.from({ length: 4 }, (_, index) => (
-          <p
-            // biome-ignore lint/suspicious/noArrayIndexKey: fixed filler paragraphs
-            key={index}
-            {...stylex.props(s.paragraph)}
-          >
+          <p key={index} {...stylex.props(s.paragraph)}>
             The path leaves the car park by a gate and follows the water for
             most of its length, with two benches and a small shelter halfway. It
             is level and firm in all weather, and busiest on weekend mornings.
@@ -395,15 +403,17 @@ function PlaceView({
 function WayfareMark() {
   return (
     <svg width={32} height={32} viewBox="0 0 32 32" aria-hidden="true">
+      {/* oxlint-disable-next-line ivy/color-literal -- an invented app's brand mark, fixture artwork, not interface color */}
       <rect width={32} height={32} rx={8} fill="oklch(0.62 0.14 200)" />
       <path d="M16 6 L20 16 L16 26 L12 16 Z" fill="white" />
+      {/* oxlint-disable-next-line ivy/color-literal -- an invented app's brand mark, fixture artwork, not interface color */}
       <circle cx={16} cy={16} r={2} fill="oklch(0.62 0.14 200)" />
     </svg>
   );
 }
 
 const artwork = (hue: number) =>
-  // biome-ignore lint/plugin: fixture artwork, not interface color
+  // oxlint-disable-next-line ivy/color-literal -- fixture artwork, not interface color
   `radial-gradient(120% 90% at 20% 10%, oklch(0.82 0.12 ${hue}), transparent 60%), linear-gradient(160deg, oklch(0.55 0.14 ${hue}), oklch(0.3 0.08 ${(hue + 40) % 360}))`;
 
 const s = stylex.create({

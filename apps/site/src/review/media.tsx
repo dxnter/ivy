@@ -9,13 +9,13 @@ import {
   Form,
   IconButton,
   Image,
-  type ImageStatus,
   Menu,
   MenuItem,
   Switch,
   useFileQueue,
   useToast,
 } from "@dxnter/ui";
+import type { ImageStatus } from "@dxnter/ui";
 import {
   iconDownload,
   iconEllipsis,
@@ -27,9 +27,12 @@ import {
 } from "@dxnter/ui/icons";
 import { color, text } from "@dxnter/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
-import { type ComponentProps, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import type { ComponentProps } from "react";
+
 import { paintPicture, pictureFile, usePicture } from "./art.tsx";
-import { Demo, Demos, type ReviewEntry } from "./frame.tsx";
+import { Demo, Demos } from "./frame.tsx";
+import type { ReviewEntry } from "./frame.tsx";
 
 // Group 2: Image, FileInput, FileTrigger, DropZone and FileList. Every
 // picture is drawn on a canvas and every file name is invented.
@@ -51,7 +54,7 @@ function useTinyPicture(index: number): string | null {
   const [url, setUrl] = useState<string | null>(null);
   useEffect(() => {
     let live = true;
-    paintPicture(index, { width: 16, height: 12 }).then((blob) => {
+    void paintPicture(index, { width: 16, height: 12 }).then((blob) => {
       const reader = new FileReader();
       reader.onload = () => live && setUrl(String(reader.result));
       reader.readAsDataURL(blob);
@@ -71,8 +74,10 @@ function ImageDemo() {
   const tiny = useTinyPicture(4);
   const [round, setRound] = useState(0);
   const [shown, setShown] = useState("");
-  const [log, setLog] = useState<ImageStatus[]>([]);
-  if (!bed || !orchard || !terrace || !orchardWebp) return null;
+  const [log, setLog] = useState<Array<ImageStatus>>([]);
+  if (!bed || !orchard || !terrace || !orchardWebp) {
+    return null;
+  }
   return (
     <Demos min={240}>
       <Demo title="Loaded, outlined, 4 / 3">
@@ -216,9 +221,9 @@ function ImageDemo() {
 function FileInputDemo() {
   const toast = useToast();
   const [error, setError] = useState<string | null>(null);
-  const [plot, setPlot] = useState<File[]>([]);
+  const [plot, setPlot] = useState<Array<File>>([]);
   useEffect(() => {
-    pictureFile(1, "plot-overview.jpg").then((file) => setPlot([file]));
+    void pictureFile(1, "plot-overview.jpg").then((file) => setPlot([file]));
   }, []);
   return (
     <Demos min={300}>
@@ -299,10 +304,10 @@ function FileInputDemo() {
 }
 
 function DropZoneDemo() {
-  const [taken, setTaken] = useState<File[]>([]);
+  const [taken, setTaken] = useState<Array<File>>([]);
   const [paste, setPaste] = useState(false);
   const [single, setSingle] = useState<File | null>(null);
-  const [attached, setAttached] = useState<string[]>([]);
+  const [attached, setAttached] = useState<Array<string>>([]);
   return (
     <Demos min={320}>
       <Demo title="Photos: kinds, size and count" wide>
@@ -332,7 +337,7 @@ function DropZoneDemo() {
             {taken.map((file, index) => (
               <FileRow
                 // A demo list: files arrive in order and leave together.
-                // biome-ignore lint/suspicious/noArrayIndexKey: see above
+                // oxlint-disable-next-line react/no-array-index-key -- see above
                 key={index}
                 file={file}
                 onRemove={() =>
@@ -538,7 +543,7 @@ function UploadDemo() {
           />
           <FileRow
             name="compost-log.txt"
-            size={3_100}
+            size={3100}
             type="text/plain"
             status="done"
             href="/files/compost-log"
@@ -584,7 +589,7 @@ function UploadDemo() {
   );
 }
 
-export const media: readonly ReviewEntry[] = [
+export const media: ReadonlyArray<ReviewEntry> = [
   {
     id: "image",
     title: "Image",

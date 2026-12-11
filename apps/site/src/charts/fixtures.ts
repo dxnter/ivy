@@ -1,5 +1,6 @@
 import type {
   CalendarDatum,
+  Sentiment,
   SmallMultiple,
   TrendAnnotation,
   TrendBand,
@@ -142,7 +143,9 @@ export const hours = ["7a", "8a", "9a", "10a", "11a", "12p", "1p", "2p", "3p"];
 export const weekdays = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 export const pastries = weekdays.map((_, day) =>
   hours.map((_, hour) => {
-    if (day === 0 && hour > 6) return null;
+    if (day === 0 && hour > 6) {
+      return null;
+    }
     const morning = Math.exp(-((hour - 1.5) ** 2) / 3);
     const lunch = Math.exp(-((hour - 5) ** 2) / 1.5) * 0.7;
     const weekend = day >= 5 ? 1.6 : 1;
@@ -157,7 +160,7 @@ export const pastriesByHour = hours.map((hour, column) => ({
 }));
 
 /** Rides logged per day over most of a year. */
-export const ridesByDay: CalendarDatum[] = Array.from(
+export const ridesByDay: Array<CalendarDatum> = Array.from(
   { length: 330 },
   (_, i) => {
     const date = new Date(Date.UTC(2026, 0, 5 + i));
@@ -202,22 +205,28 @@ const level = (i: number) =>
   random() * 0.12;
 
 /** River level in meters, hourly, with an outage on the fourth day. */
-export const riverLevel: TrendPoint[] = Array.from({ length: 168 }, (_, i) => [
-  weekStart + i * hour,
-  i >= 120 && i < 128 ? null : round(level(i), 2),
-]);
+export const riverLevel: Array<TrendPoint> = Array.from(
+  { length: 168 },
+  (_, i) => [
+    weekStart + i * hour,
+    i >= 120 && i < 128 ? null : round(level(i), 2),
+  ],
+);
 /** The spread of the gauges along the river at each hour. */
-export const riverBand: TrendBand[] = riverLevel.map(([at, value]) => [
+export const riverBand: Array<TrendBand> = riverLevel.map(([at, value]) => [
   at,
   value === null ? null : round(value - 0.12 - random() * 0.08, 2),
   value === null ? null : round(value + 0.12 + random() * 0.08, 2),
 ]);
 /** The week before, moved onto this one. */
-export const riverBefore: TrendPoint[] = Array.from({ length: 168 }, (_, i) => [
-  weekStart + i * hour,
-  round(1.3 + 0.3 * Math.sin((i / 24) * 2 * Math.PI) + random() * 0.1, 2),
-]);
-export const riverMarks: TrendAnnotation[] = [
+export const riverBefore: Array<TrendPoint> = Array.from(
+  { length: 168 },
+  (_, i) => [
+    weekStart + i * hour,
+    round(1.3 + 0.3 * Math.sin((i / 24) * 2 * Math.PI) + random() * 0.1, 2),
+  ],
+);
+export const riverMarks: Array<TrendAnnotation> = [
   {
     start: weekStart + 66 * hour,
     end: weekStart + 84 * hour,
@@ -234,36 +243,36 @@ export const riverMarks: TrendAnnotation[] = [
  * Cold store use in bytes, hourly over the same week, with the sensor quiet
  * for a stretch on the second day, so the axis is round in GiB.
  */
-export const coldStore: TrendPoint[] = Array.from({ length: 168 }, (_, i) => [
-  weekStart + i * hour,
-  i >= 30 && i < 41
-    ? null
-    : Math.round(
-        (2.2 + 0.6 * Math.sin((i / 36) * Math.PI) + random() * 0.1) * 1024 ** 3,
-      ),
-]);
+export const coldStore: Array<TrendPoint> = Array.from(
+  { length: 168 },
+  (_, i) => [
+    weekStart + i * hour,
+    i >= 30 && i < 41
+      ? null
+      : Math.round(
+          (2.2 + 0.6 * Math.sin((i / 36) * Math.PI) + random() * 0.1) *
+            1024 ** 3,
+        ),
+  ],
+);
 /** The same readings, stopped six hours before the window ends. */
-export const coldStoreStale: TrendPoint[] = coldStore.map(([at, value], i) => [
-  at,
-  i >= 162 ? null : value,
-]);
+export const coldStoreStale: Array<TrendPoint> = coldStore.map(
+  ([at, value], i) => [at, i >= 162 ? null : value],
+);
 
 /** Bikes docked at three docks, hourly over the same week. */
 export const docked = ["River dock", "Square dock", "Hill dock"].map(
   (name, n) => ({
     name,
-    points: Array.from(
-      { length: 168 },
-      (_, i): TrendPoint => [
-        weekStart + i * hour,
-        round(
-          14 +
-            n * 4 +
-            8 * Math.sin(((i + n * 5) / 24) * 2 * Math.PI) +
-            random() * 3,
-        ),
-      ],
-    ),
+    points: Array.from({ length: 168 }, (_, i): TrendPoint => [
+      weekStart + i * hour,
+      round(
+        14 +
+          n * 4 +
+          8 * Math.sin(((i + n * 5) / 24) * 2 * Math.PI) +
+          random() * 3,
+      ),
+    ]),
   }),
 );
 
@@ -271,39 +280,41 @@ export const docked = ["River dock", "Square dock", "Hill dock"].map(
 export const dayStamps = Array.from({ length: 14 }, (_, i) =>
   Date.UTC(2026, 9, 1 + i),
 );
-export const highs: SmallMultiple[] = [
+const highStations: Array<
+  [name: string, base: number, drift: number, sentiment: Sentiment]
+> = [
   ["Harbor", 16, 2.1, "positive"],
   ["Ridge", 11, -1.4, "negative"],
   ["Meadow", 19, 0.4, "neutral"],
   ["Lakeside", 17, 3.2, "positive"],
   ["Summit", 6, -2.6, "negative"],
-].map(([name, base, drift, sentiment]) => {
-  const values = dayStamps.map((_, i) =>
-    name === "Meadow" && i === 9
-      ? null
-      : round(
-          (base as number) +
-            ((drift as number) * i) / 13 +
-            Math.sin(i * 1.3) * 1.5 +
-            random(),
-          1,
-        ),
-  );
-  const last = values.at(-1) ?? 0;
-  const change = drift as number;
-  return {
-    name: name as string,
-    statistic: `Mean ${round(values.reduce<number>((sum, v) => sum + (v ?? 0), 0) / values.length, 1)} °C`,
-    values,
-    timestamps: dayStamps,
-    current: `${last} °C`,
-    change: {
-      label: `${change > 0 ? "+" : "−"}${Math.abs(change)} °C`,
-      sentiment: sentiment as "positive" | "negative" | "neutral",
-      score: Math.abs(change),
-    },
-  };
-});
+];
+export const highs: Array<SmallMultiple> = highStations.map(
+  ([name, base, drift, sentiment]) => {
+    const values = dayStamps.map((_, i) =>
+      name === "Meadow" && i === 9
+        ? null
+        : round(
+            base + (drift * i) / 13 + Math.sin(i * 1.3) * 1.5 + random(),
+            1,
+          ),
+    );
+    const last = values.at(-1) ?? 0;
+    const change = drift;
+    return {
+      name,
+      statistic: `Mean ${round(values.reduce<number>((sum, v) => sum + (v ?? 0), 0) / values.length, 1)} °C`,
+      values,
+      timestamps: dayStamps,
+      current: `${last} °C`,
+      change: {
+        label: `${change > 0 ? "+" : "−"}${Math.abs(change)} °C`,
+        sentiment,
+        score: Math.abs(change),
+      },
+    };
+  },
+);
 
 /** Seed weights by plant: orders of magnitude apart, so a log scale. */
 export const seedWeights = [

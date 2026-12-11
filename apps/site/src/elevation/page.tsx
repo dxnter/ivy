@@ -1,22 +1,23 @@
 import {
   chosen,
   chosenElevation,
-  type ElevationName,
   elevations,
   elevationVars,
   levelUse,
   neutrals,
-  type Theme,
 } from "@dxnter/foundations";
+import type { ElevationName, Theme } from "@dxnter/foundations";
 import { Button, Field, Select, ThemeScope } from "@dxnter/ui";
 import { color, radius, shadow, text } from "@dxnter/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import type { ReactNode } from "react";
+
 import { asVars } from "../vars.ts";
 import {
   Option,
   Page,
   Pair,
+  keysOf,
   Picker,
   param,
   Section,
@@ -26,7 +27,7 @@ import {
 // Every name on this page is invented.
 
 const hue = neutrals[chosen.neutral].spec.hue;
-const themes: readonly Theme[] = ["light", "dark"];
+const themes: ReadonlyArray<Theme> = ["light", "dark"];
 
 const sorts = [
   { value: "updated", label: "Last updated" },
@@ -73,7 +74,7 @@ export function ElevationPage() {
         title="Options"
         note="Flat leaves overlays to their border and surface; Crisp keeps shadows tight to the edge; Soft spreads them in layers; Deep lets them fall further, as desktop apps do."
       >
-        {(Object.keys(elevations) as ElevationName[]).map((name) => (
+        {keysOf(elevations).map((name) => (
           <Option
             key={name}
             label={elevations[name].label}

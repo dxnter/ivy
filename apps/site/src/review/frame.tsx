@@ -1,7 +1,8 @@
 import { Button, ThemeScope } from "@dxnter/ui";
 import { color, radius, text } from "@dxnter/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
-import { type ReactNode, useState } from "react";
+import { useState } from "react";
+import type { ReactNode } from "react";
 
 // The frame every review entry shares: a heading, what to try, the entry in
 // light and dark side by side, and on request the same entry at a phone's
@@ -14,7 +15,7 @@ export interface ReviewEntry {
   /** What the entry shows and what to check. */
   note: string;
   /** Things to try by hand: keys, taps, states. */
-  tryList?: readonly string[];
+  tryList?: ReadonlyArray<string>;
   /** The phone frame's height. Defaults to 720. */
   phoneHeight?: number;
   render: () => ReactNode;

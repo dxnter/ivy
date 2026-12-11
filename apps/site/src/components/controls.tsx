@@ -1,6 +1,5 @@
 import {
   Button,
-  type ControlSize,
   Field,
   IconButton,
   NumberField,
@@ -9,6 +8,7 @@ import {
   SegmentedControl,
   Slider,
 } from "@dxnter/ui";
+import type { ControlSize } from "@dxnter/ui";
 import {
   iconArrowRight,
   iconExternalLink,
@@ -21,7 +21,9 @@ import {
 } from "@dxnter/ui/icons";
 import { color, radius, text } from "@dxnter/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
-import { type FormEvent, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
+import type { SubmitEvent } from "react";
+
 import { Section } from "../workbench.tsx";
 import { titles } from "./fixtures.tsx";
 import { Demo, Fields, Rules, Themes } from "./frame.tsx";
@@ -29,7 +31,7 @@ import { Demo, Fields, Rules, Themes } from "./frame.tsx";
 // SegmentedControl, Slider, NumberField, SearchField and Button as a link,
 // in every state that applies. Every name and number here is invented.
 
-const sizes: readonly ControlSize[] = ["sm", "md", "lg"];
+const sizes: ReadonlyArray<ControlSize> = ["sm", "md", "lg"];
 const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] as const;
 
 /** Seconds as m:ss or h:mm:ss. */
@@ -211,7 +213,9 @@ function SliderSection() {
   const [position, setPosition] = useState(14 * 60 + 5);
   const [playing, setPlaying] = useState(false);
   useEffect(() => {
-    if (!playing) return;
+    if (!playing) {
+      return;
+    }
     const timer = setInterval(
       () => setPosition((at) => (at >= runtime ? 0 : at + 1)),
       1000,
@@ -483,14 +487,20 @@ function SearchFieldSection() {
   const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(false);
   useEffect(() => {
-    if (query === "") return setLoading(false);
-    setLoading(true);
+    if (query === "") {
+      return;
+    }
     const timer = setTimeout(() => setLoading(false), 900);
     return () => clearTimeout(timer);
   }, [query]);
-  const submit = (event: FormEvent<HTMLFormElement>) => {
+  const search = (value: string) => {
+    setQuery(value);
+    setLoading(value !== "");
+  };
+  const submit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
-    setSearched(new FormData(event.currentTarget).get("q") as string);
+    const value = new FormData(event.currentTarget).get("q");
+    setSearched(typeof value === "string" ? value : null);
   };
   return (
     <Section
@@ -515,7 +525,7 @@ function SearchFieldSection() {
             <Field label="Search people" description="Searches as you type.">
               <SearchField
                 value={query}
-                onValueChange={setQuery}
+                onValueChange={search}
                 loading={loading}
                 placeholder="Type a name"
               />
@@ -601,7 +611,7 @@ function LinkButtonSection() {
               <div
                 {...stylex.props(s.art)}
                 style={{
-                  // biome-ignore lint/plugin: fixture artwork, not interface color
+                  // oxlint-disable-next-line ivy/color-literal -- fixture artwork, not interface color
                   backgroundImage: `linear-gradient(160deg, oklch(0.62 0.12 ${title?.hue ?? 28}), oklch(0.28 0.08 ${(title?.hue ?? 28) + 40}))`,
                 }}
               >

@@ -1,12 +1,13 @@
 import {
   BarList,
   CountStrip,
-  type CountStripPart,
   formatNumber,
   Meter,
   numberFormat,
 } from "@dxnter/charts";
+import type { CountStripPart } from "@dxnter/charts";
 import * as stylex from "@stylexjs/stylex";
+
 import { Demo, Rules, Themes } from "../components/frame.tsx";
 import { Section } from "../workbench.tsx";
 
@@ -47,7 +48,7 @@ const batches = Array.from({ length: 24 }, (_, i) => ({
   aside: i === 9 ? 2 : 0,
   burnt: i === 14 || i === 15 ? 1 + (i % 2) : 0,
 }));
-const outcomes: readonly CountStripPart[] = [
+const outcomes: ReadonlyArray<CountStripPart> = [
   { key: "good", label: "Good", sentiment: "positive" },
   { key: "aside", label: "Set aside", sentiment: "neutral" },
   { key: "burnt", label: "Burnt", sentiment: "negative" },

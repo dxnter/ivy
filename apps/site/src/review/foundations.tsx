@@ -31,8 +31,10 @@ import {
 import { color, text } from "@dxnter/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { useState } from "react";
+
 import { Artwork } from "./art.tsx";
-import { Demo, Demos, type ReviewEntry } from "./frame.tsx";
+import { Demo, Demos } from "./frame.tsx";
+import type { ReviewEntry } from "./frame.tsx";
 
 // Group 1: Link, Separator, Section and Card. Every name here is invented.
 
@@ -47,7 +49,7 @@ function LinkDemo() {
             compare soil mixes
           </Link>{" "}
           for the north beds. Every inline link stays underlined, since it
-          shares the text's color.
+          shares the text’s color.
         </p>
       </Demo>
       <Demo title="Tones">
@@ -63,7 +65,7 @@ function LinkDemo() {
           <Link href="/trays" tone="inherit">
             Review the trays
           </Link>{" "}
-          takes the callout's color.
+          takes the callout’s color.
         </Callout>
       </Demo>
       <Demo title="Standalone">
@@ -235,7 +237,7 @@ function CardActions({ name }: { name: string }) {
 }
 
 function CardDemo() {
-  const [chosen, setChosen] = useState<string[]>(["terrace"]);
+  const [chosen, setChosen] = useState<Array<string>>(["terrace"]);
   return (
     <Demos min={260}>
       <Demo title="Linked, with media and actions">
@@ -265,7 +267,7 @@ function CardDemo() {
           />
           <CardBody>
             Results usually arrive within ten days. We will add them to the
-            north bed's history.
+            north bed’s history.
           </CardBody>
           <CardFooter divider>
             <Button size="sm" variant="ghost">
@@ -363,7 +365,7 @@ function CardDemo() {
   );
 }
 
-export const foundations: readonly ReviewEntry[] = [
+export const foundations: ReadonlyArray<ReviewEntry> = [
   {
     id: "link",
     title: "Link",

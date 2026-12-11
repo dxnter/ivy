@@ -1,12 +1,9 @@
 import {
   Avatar,
   Badge,
-  type BadgeProps,
   Button,
   Callout,
-  type Column,
   DataTable,
-  type Density,
   DescriptionItem,
   DescriptionList,
   EmptyState,
@@ -17,7 +14,6 @@ import {
   Rail,
   Select,
   Skeleton,
-  type Sort,
   Switch,
   Tab,
   TabList,
@@ -29,8 +25,8 @@ import {
   TableRow,
   TabPanel,
   Tabs,
-  type Tone,
 } from "@dxnter/ui";
+import type { BadgeProps, Column, Density, Sort, Tone } from "@dxnter/ui";
 import {
   iconArrowUpRight,
   iconBell,
@@ -48,15 +44,17 @@ import {
 import { color, radius, text } from "@dxnter/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { useState } from "react";
+
 import { Section } from "../workbench.tsx";
-import { type Job, jobs, type Title, titles } from "./fixtures.tsx";
+import { jobs, titles } from "./fixtures.tsx";
+import type { Job, Title } from "./fixtures.tsx";
 import { Demo, Fields, Rules, Themes } from "./frame.tsx";
 
 // Badge, Callout, Tabs, Table, Progress, Avatar, Rail, Skeleton, EmptyState
 // and DescriptionList in their variants and states. Every record here is
 // invented (see fixtures.tsx).
 
-const tones: readonly Tone[] = [
+const tones: ReadonlyArray<Tone> = [
   "neutral",
   "accent",
   "info",
@@ -64,7 +62,7 @@ const tones: readonly Tone[] = [
   "warning",
   "danger",
 ];
-const badgeVariants: readonly NonNullable<BadgeProps["variant"]>[] = [
+const badgeVariants: ReadonlyArray<NonNullable<BadgeProps["variant"]>> = [
   "subtle",
   "solid",
   "outline",
@@ -79,9 +77,15 @@ const toneLabel: Record<Tone, string> = {
 };
 
 export function ago(minutes: number) {
-  if (minutes < 1) return "Just now";
-  if (minutes < 60) return `${minutes} min ago`;
-  if (minutes < 1440) return `${Math.round(minutes / 60)} h ago`;
+  if (minutes < 1) {
+    return "Just now";
+  }
+  if (minutes < 60) {
+    return `${minutes} min ago`;
+  }
+  if (minutes < 1440) {
+    return `${Math.round(minutes / 60)} h ago`;
+  }
   return `${Math.round(minutes / 1440)} d ago`;
 }
 
@@ -93,7 +97,7 @@ function seconds(total: number) {
 
 const number = new Intl.NumberFormat("en-US");
 
-export const jobColumns: Column<Job>[] = [
+export const jobColumns: Array<Column<Job>> = [
   { key: "name", header: "Job", sortable: true },
   { key: "id", header: "ID", mono: true },
   {
@@ -117,7 +121,7 @@ export const jobColumns: Column<Job>[] = [
   },
 ];
 
-const wideColumns: Column<Job>[] = [
+const wideColumns: Array<Column<Job>> = [
   ...jobColumns,
   {
     key: "lastRun",
@@ -136,7 +140,7 @@ const wideColumns: Column<Job>[] = [
   },
 ];
 
-const densities = [
+const densities: Array<{ value: Density; label: string }> = [
   { value: "compact", label: "Compact" },
   { value: "regular", label: "Regular" },
   { value: "relaxed", label: "Relaxed" },
@@ -235,7 +239,7 @@ export function DisplaySections() {
             >
               They stay queued until someone reviews them.
             </Callout>
-            <Callout tone="danger" title="Billing export failed.">
+            <Callout tone="danger" title="Could not run the billing export.">
               The destination refused the upload. Check its credentials, then
               run the export again.
             </Callout>
@@ -659,8 +663,16 @@ export function DisplaySections() {
               <div {...stylex.props(s.row, s.portraits)}>
                 {[
                   { name: "Theo Brandt", role: "Narrator", src: tallPortrait },
-                  { name: "Ines Varga", role: "Director", tone: "accent" },
-                  { name: "Oren Hale", role: "Composer", tone: "info" },
+                  {
+                    name: "Ines Varga",
+                    role: "Director",
+                    tone: "accent" as const,
+                  },
+                  {
+                    name: "Oren Hale",
+                    role: "Composer",
+                    tone: "info" as const,
+                  },
                 ].map((person) => (
                   <div key={person.name} {...stylex.props(s.credit)}>
                     <Avatar
@@ -669,9 +681,7 @@ export function DisplaySections() {
                       size={72}
                       decorative
                       {...(person.src ? { src: person.src } : {})}
-                      {...(person.tone
-                        ? { tone: person.tone as "accent" | "info" }
-                        : {})}
+                      {...(person.tone ? { tone: person.tone } : {})}
                     />
                     <span {...stylex.props(s.personName)}>{person.name}</span>
                     <span {...stylex.props(s.personMeta)}>{person.role}</span>
@@ -1137,19 +1147,19 @@ function RetryDemo() {
 
 // A stand-in for a photo: a soft gradient in place of a real portrait.
 const portrait = `data:image/svg+xml,${encodeURIComponent(
-  // biome-ignore lint/plugin: fixture artwork, not interface color
+  // oxlint-disable-next-line ivy/color-literal -- fixture artwork, not interface color
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><defs><linearGradient id="g" x2="0" y2="1"><stop offset="0" stop-color="#c9a27e"/><stop offset="1" stop-color="#7a5236"/></linearGradient></defs><rect width="40" height="40" fill="url(#g)"/><circle cx="20" cy="16" r="7" fill="#f1d6bd"/><path d="M6 40c2-9 8-13 14-13s12 4 14 13z" fill="#f1d6bd"/></svg>',
 )}`;
 
 // The same stand-in, framed 2:3 for a portrait.
 const tallPortrait = `data:image/svg+xml,${encodeURIComponent(
-  // biome-ignore lint/plugin: fixture artwork, not interface color
+  // oxlint-disable-next-line ivy/color-literal -- fixture artwork, not interface color
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 60"><defs><linearGradient id="g" x2="0" y2="1"><stop offset="0" stop-color="#9fb4c9"/><stop offset="1" stop-color="#3d5468"/></linearGradient></defs><rect width="40" height="60" fill="url(#g)"/><circle cx="20" cy="22" r="9" fill="#efd2b6"/><path d="M2 60c2-14 9-20 18-20s16 6 18 20z" fill="#efd2b6"/></svg>',
 )}`;
 
 function artwork(hue: number) {
   return {
-    // biome-ignore lint/plugin: fixture artwork, not interface color
+    // oxlint-disable-next-line ivy/color-literal -- fixture artwork, not interface color
     backgroundImage: `linear-gradient(160deg, oklch(0.62 0.12 ${hue}), oklch(0.28 0.08 ${hue + 40}))`,
   };
 }
@@ -1195,7 +1205,9 @@ function Still({ title }: { title: Title }) {
 
 function JobsDemo() {
   const [density, setDensity] = useState<Density>("regular");
-  const [selected, setSelected] = useState<readonly string[]>(["job_19be04"]);
+  const [selected, setSelected] = useState<ReadonlyArray<string>>([
+    "job_19be04",
+  ]);
   const [sort, setSort] = useState<Sort | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -1205,7 +1217,7 @@ function JobsDemo() {
   };
 
   const total = jobs.reduce((sum, job) => sum + job.runs, 0);
-  const columns: Column<Job>[] = jobColumns.map((column) =>
+  const columns: Array<Column<Job>> = jobColumns.map((column) =>
     column.key === "name"
       ? { ...column, footer: `${jobs.length} jobs` }
       : column.key === "runs"
@@ -1221,7 +1233,7 @@ function JobsDemo() {
             size="sm"
             items={densities}
             value={density}
-            onValueChange={(value) => value && setDensity(value as Density)}
+            onValueChange={(value) => value && setDensity(value)}
           />
         </Field>
         <span {...stylex.props(s.status)} aria-live="polite">

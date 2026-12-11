@@ -44,7 +44,9 @@ export function paintPicture(
   canvas.width = width;
   canvas.height = height;
   const ctx = canvas.getContext("2d");
-  if (ctx === null) return Promise.reject(new Error("No canvas"));
+  if (ctx === null) {
+    return Promise.reject(new Error("No canvas"));
+  }
   const hue = (n: number) => token(`--ivy-data-${((index + n) % 6) + 1}`);
   const ground = token("--ivy-surface-canvas");
   ctx.fillStyle = ground;
@@ -90,13 +92,13 @@ export function paintPicture(
     ctx.closePath();
     ctx.fill();
   }
-  return new Promise((resolve, reject) =>
+  return new Promise((resolve, reject) => {
     canvas.toBlob(
       (blob) => (blob ? resolve(blob) : reject(new Error("No picture"))),
       type,
       0.86,
-    ),
-  );
+    );
+  });
 }
 
 /** A drawn landscape as a File with the name given. */
@@ -112,14 +114,18 @@ export function usePicture(index: number, type = "image/jpeg"): string | null {
   useEffect(() => {
     let live = true;
     let made: string | null = null;
-    paintPicture(index, { type }).then((blob) => {
-      if (!live) return;
+    void paintPicture(index, { type }).then((blob) => {
+      if (!live) {
+        return;
+      }
       made = URL.createObjectURL(blob);
       setUrl(made);
     });
     return () => {
       live = false;
-      if (made) URL.revokeObjectURL(made);
+      if (made) {
+        URL.revokeObjectURL(made);
+      }
     };
   }, [index, type]);
   return url;

@@ -1,16 +1,22 @@
 import { LinkProvider, useToast } from "@dxnter/ui";
 import { color, radius, text } from "@dxnter/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
+import { useLayoutEffect } from "react";
 import type { ReactNode } from "react";
+
 import { find } from "./find.tsx";
 import { flow } from "./flow.tsx";
 import { foundations } from "./foundations.tsx";
-import { type ReviewEntry, ReviewSection } from "./frame.tsx";
+import { ReviewSection } from "./frame.tsx";
+import type { ReviewEntry } from "./frame.tsx";
 import { media } from "./media.tsx";
 import { split } from "./split.tsx";
 
 // Every entry under review, in the order of the five groups.
-const groups: readonly { title: string; entries: readonly ReviewEntry[] }[] = [
+const groups: ReadonlyArray<{
+  title: string;
+  entries: ReadonlyArray<ReviewEntry>;
+}> = [
   { title: "Links, separators, cards and sections", entries: foundations },
   { title: "Images and files", entries: media },
   { title: "Steppers, next actions and pagination", entries: flow },
@@ -41,11 +47,15 @@ function DemoRouter({ children }: { children: ReactNode }) {
 export function ReviewPage() {
   const params = new URLSearchParams(window.location.search);
   const only = entries.find((entry) => entry.id === params.get("only"));
+  const theme = params.get("theme") === "dark" ? "dark" : "light";
+  useLayoutEffect(() => {
+    if (only !== undefined) {
+      document.documentElement.dataset.theme = theme;
+    }
+  }, [only, theme]);
   if (only !== undefined) {
     // One entry alone, filling the frame, for the phone-width frames and
     // for screenshots.
-    const theme = params.get("theme") === "dark" ? "dark" : "light";
-    document.documentElement.dataset.theme = theme;
     return (
       <DemoRouter>
         <main {...stylex.props(s.only)}>{only.render()}</main>

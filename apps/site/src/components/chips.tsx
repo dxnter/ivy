@@ -9,10 +9,10 @@ import {
   MenuChip,
   MenuRadioGroup,
   MenuRadioItem,
-  type Option,
   RemovableChip,
   Skeleton,
 } from "@dxnter/ui";
+import type { Option } from "@dxnter/ui";
 import {
   iconArrowUpDown,
   iconCalendar,
@@ -23,6 +23,7 @@ import {
 import { color, text } from "@dxnter/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { useRef, useState } from "react";
+
 import { Section } from "../workbench.tsx";
 import { labels, sorts } from "./fixtures.tsx";
 import { Demo, Fields, Rules, Themes } from "./frame.tsx";
@@ -45,7 +46,7 @@ const topics = [
   "Woodcut",
 ];
 
-const decades: Option[] = [
+const decades: Array<Option> = [
   { value: "any", label: "Any year" },
   { value: "2020s", label: "2020s" },
   { value: "2010s", label: "2010s" },
@@ -53,7 +54,7 @@ const decades: Option[] = [
   { value: "1990s", label: "1990s" },
 ];
 
-const stateOptions: Option[] = [
+const stateOptions: Array<Option> = [
   { value: "all", label: "All" },
   { value: "open", label: "Open" },
   { value: "closed", label: "Closed" },
@@ -230,10 +231,11 @@ function RecentSearches() {
   );
 }
 
+const labelName = (value: string) =>
+  labels.find((label) => label.value === value)?.label ?? value;
+
 function AppliedLabels() {
   const [applied, setApplied] = useState(["bug", "design", "urgent"]);
-  const name = (value: string) =>
-    labels.find((label) => label.value === value)?.label ?? value;
   return (
     <ChipList label="Applied labels" size="sm">
       {applied.map((value) => (
@@ -244,7 +246,7 @@ function AppliedLabels() {
             setApplied((all) => all.filter((entry) => entry !== value))
           }
         >
-          {name(value)}
+          {labelName(value)}
         </RemovableChip>
       ))}
       <RemovableChip icon={iconTag} disabled onRemove={() => {}}>
@@ -264,7 +266,7 @@ function MenuFilter({
 }: {
   label: string;
   icon?: typeof iconCalendar;
-  options: readonly Option[];
+  options: ReadonlyArray<Option>;
   initial: string;
   defaultValue?: string;
   showLabel?: boolean;
@@ -326,7 +328,7 @@ function TopicRow() {
         <Button
           size="sm"
           variant="ghost"
-          onClick={() => setTopic(topics[topics.length - 1] ?? "")}
+          onClick={() => setTopic(topics.at(-1) ?? "")}
         >
           Choose the last
         </Button>
