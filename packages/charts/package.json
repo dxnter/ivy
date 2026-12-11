@@ -3,12 +3,32 @@
   "version": "0.0.0",
   "description": "Ivy's charts for React, on Recharts and the tokens of @dxnter/ui.",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/dxnter/ivy.git",
+    "directory": "packages/charts"
+  },
   "type": "module",
   "sideEffects": false,
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "./package.json": "./package.json"
+    }
   },
   "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },
@@ -17,13 +37,13 @@
     "recharts": "3.11.3"
   },
   "peerDependencies": {
-    "@dxnter/ui": "workspace:*",
-    "@stylexjs/stylex": "0.19.2",
+    "@dxnter/ui": "workspace:^",
+    "@stylexjs/stylex": "^0.19.2",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
-    "@dxnter/ui": "workspace:*",
+    "@dxnter/ui": "workspace:^",
     "@stylexjs/stylex": "0.19.2",
     "@stylexjs/unplugin": "0.19.2",
     "@testing-library/react": "16.3.3",

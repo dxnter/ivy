@@ -3,10 +3,16 @@
   "version": "0.0.0",
   "description": "Ivy's tokens and components for React, built on Base UI and StyleX.",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/dxnter/ivy.git",
+    "directory": "packages/ui"
+  },
   "type": "module",
   "sideEffects": [
     "*.css",
-    "./src/fonts.ts"
+    "./src/fonts.ts",
+    "./dist/fonts.js"
   ],
   "exports": {
     ".": "./src/index.ts",
@@ -15,9 +21,43 @@
     "./icons": "./src/icon-set.ts",
     "./media.stylex": "./src/media.stylex.ts",
     "./tokens.css": "./src/tokens.css",
-    "./tokens.stylex": "./src/tokens.stylex.ts"
+    "./tokens.stylex": "./src/tokens.stylex.ts",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "THIRD_PARTY_NOTICES.md"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "./base.css": "./dist/base.css",
+      "./fonts": {
+        "types": "./dist/fonts.d.ts",
+        "default": "./dist/fonts.js"
+      },
+      "./icons": {
+        "types": "./dist/icon-set.d.ts",
+        "default": "./dist/icon-set.js"
+      },
+      "./media.stylex": {
+        "types": "./dist/media.stylex.d.ts",
+        "default": "./dist/media.stylex.js"
+      },
+      "./tokens.css": "./dist/tokens.css",
+      "./tokens.stylex": {
+        "types": "./dist/tokens.stylex.d.ts",
+        "default": "./dist/tokens.stylex.js"
+      },
+      "./package.json": "./package.json"
+    }
   },
   "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.build.json && cp src/base.css src/tokens.css dist/",
     "tokens": "node scripts/tokens.ts",
     "icons": "node scripts/icons.ts",
     "typecheck": "tsc --noEmit",
@@ -29,7 +69,7 @@
     "@fontsource-variable/inter": "5.3.1"
   },
   "peerDependencies": {
-    "@stylexjs/stylex": "0.19.2",
+    "@stylexjs/stylex": "^0.19.2",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
