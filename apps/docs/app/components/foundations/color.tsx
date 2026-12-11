@@ -1,3 +1,4 @@
+import { focusRing } from "@dxnter/ui";
 import { color, font, radius, space, text } from "@dxnter/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 
@@ -60,15 +61,23 @@ const roles = [
 
 /**
  * The accent and the four statuses side by side: one row per tone, one
- * column per role, so the same role reads across every tone.
+ * column per role, so the same role reads across every tone. On a phone the
+ * table scrolls sideways, so its box takes focus, as Ivy's Table does, for a
+ * keyboard to scroll it.
  */
 export function ToneMatrix() {
   return (
-    <div {...stylex.props(s.scroll)}>
+    <div
+      role="region"
+      aria-label="Tones by role"
+      // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a box that scrolls takes focus so a keyboard can scroll it (WCAG 2.1.1)
+      tabIndex={0}
+      {...stylex.props(s.scroll, focusRing)}
+    >
       <table {...stylex.props(s.matrix)}>
         <thead>
           <tr>
-            <th />
+            <td />
             {roles.map((role) => (
               <th key={role} scope="col" {...stylex.props(s.head)}>
                 {role.charAt(0).toLowerCase() + role.slice(1)}

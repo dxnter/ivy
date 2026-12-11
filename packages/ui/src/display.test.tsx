@@ -20,6 +20,7 @@ import { DescriptionItem, DescriptionList } from "./description-list.tsx";
 import { useDragScroll } from "./drag-scroll.ts";
 import { EmptyState } from "./empty-state.tsx";
 import { FileList, FileRow, useFileQueue } from "./file-list.tsx";
+import { focusRing } from "./focus.ts";
 import { iconInbox, iconLaptop } from "./icon-set.ts";
 import { Image } from "./image.tsx";
 import type { ImageStatus } from "./image.tsx";
@@ -35,6 +36,7 @@ import {
 } from "./privacy.tsx";
 import { Progress } from "./progress.tsx";
 import { Rail } from "./rail.tsx";
+import { ScrollArea } from "./scroll-area.tsx";
 import { Section } from "./section.tsx";
 import { Separator } from "./separator.tsx";
 import { Skeleton } from "./skeleton.tsx";
@@ -88,6 +90,41 @@ describe("CodeBlock", () => {
   it("leaves the copy button out when the code is not copyable", () => {
     render(<CodeBlock copyable={false}>{"Order #1042 shipped."}</CodeBlock>);
     expect(screen.queryByRole("button")).toBeNull();
+  });
+
+  it("takes focus, so a keyboard can scroll a long line", () => {
+    render(<CodeBlock copyable={false}>{"Order #1042 shipped."}</CodeBlock>);
+    const code = screen.getByText("Order #1042 shipped.");
+    code.focus();
+    expect(document.activeElement).toBe(code);
+  });
+});
+
+describe("ScrollArea", () => {
+  it("scrolls its content in a viewport without the browser's scrollbar", () => {
+    render(
+      <ScrollArea>
+        <p>Northwind release notes</p>
+      </ScrollArea>,
+    );
+    const viewport = screen.getByText("Northwind release notes").parentElement;
+    expect(viewport?.style.overflow).toBe("scroll");
+    expect(viewport?.classList.contains("base-ui-disable-scrollbar")).toBe(
+      true,
+    );
+  });
+
+  it("draws the focus ring on the viewport, which takes focus to scroll", () => {
+    render(
+      <ScrollArea>
+        <p>Northwind release notes</p>
+      </ScrollArea>,
+    );
+    const viewport = screen.getByText("Northwind release notes").parentElement;
+    // The ring, drawn inside the frame that clips the viewport.
+    const ring = classesOf([focusRing, spacing.ringInside]);
+    expect(ring.length).toBeGreaterThan(0);
+    expect(ring.every((name) => viewport?.classList.contains(name))).toBe(true);
   });
 });
 
@@ -356,6 +393,28 @@ describe("Rail", () => {
     ).toBeNull();
   });
 
+  it("takes focus itself only when it overflows with nothing to focus", () => {
+    overflowing();
+    const { unmount } = render(<Rail label="Recently added">{items}</Rail>);
+    expect(
+      screen
+        .getByRole("list", { name: "Recently added" })
+        .hasAttribute("tabindex"),
+    ).toBe(false);
+    unmount();
+    render(
+      <Rail label="Recently added">
+        <p>North</p>
+        <p>South</p>
+      </Rail>,
+    );
+    expect(
+      screen
+        .getByRole("list", { name: "Recently added" })
+        .getAttribute("tabindex"),
+    ).toBe("0");
+  });
+
   it("takes its own control names", () => {
     overflowing();
     render(
@@ -503,6 +562,15 @@ describe("EmptyState", () => {
     expect(screen.getByText("No rows match").tagName).toBe("P");
   });
 
+  it("titles a whole page with its one h1", () => {
+    render(
+      <EmptyState title="This page does not exist" titleAs="h1" size="lg" />,
+    );
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(
+      "This page does not exist",
+    );
+  });
+
   it("sits flush with the content around it when aligned to the start", () => {
     const { container, rerender } = render(
       <EmptyState title="Could not load" />,
@@ -595,6 +663,7 @@ const classesOf = (style: stylex.StyleXStyles) =>
 // same class.
 const spacing = stylex.create({
   flush: { paddingBlock: 0, paddingInline: 0 },
+  ringInside: { outlineOffset: -2 },
   grid: { display: "grid" },
   stacksNarrow: {
     display: {

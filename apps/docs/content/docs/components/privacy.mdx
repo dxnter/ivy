@@ -47,7 +47,11 @@ export function Balances({ defaultHidden = false }) {
             }}
           />
         </div>
-        <Table aria-label="Recent payments">
+        <Table
+          aria-label={
+            defaultHidden ? "Recent payments, hidden" : "Recent payments"
+          }
+        >
           <TableHeader>
             <TableRow>
               <TableHead>Payee</TableHead>

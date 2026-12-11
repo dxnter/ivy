@@ -1,3 +1,6 @@
+import { canAnimateNavigation } from "@dxnter/ui";
+import { flushSync } from "react-dom";
+
 /** Where the reader's choice of theme is kept. No entry follows the system. */
 export const themeKey = "ivy-docs-theme";
 
@@ -49,10 +52,21 @@ export function subscribeTheme(listener: () => void) {
   };
 }
 
-/** Applies a choice, keeps it, and tells every reader. */
+/**
+ * Applies a choice, keeps it, and tells every reader. The old theme fades
+ * into the new one, unless the reader asks for less motion.
+ */
 export function chooseTheme(choice: ThemeChoice) {
-  applyTheme(choice);
-  for (const listener of listeners) {
-    listener();
+  const change = () =>
+    flushSync(() => {
+      applyTheme(choice);
+      for (const listener of listeners) {
+        listener();
+      }
+    });
+  if (canAnimateNavigation()) {
+    document.startViewTransition(change);
+  } else {
+    change();
   }
 }

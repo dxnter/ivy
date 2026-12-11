@@ -1,22 +1,37 @@
-import { Button, focusRing, PageHeader, useRenderLink } from "@dxnter/ui";
-import { iconCheck, iconCopy } from "@dxnter/ui/icons";
+import {
+  Button,
+  canAnimateNavigation,
+  focusRing,
+  Icon,
+  PageHeader,
+  useRenderLink,
+} from "@dxnter/ui";
+import { iconCheck, iconCopy, iconPencil } from "@dxnter/ui/icons";
 import { media } from "@dxnter/ui/media.stylex";
 import { version } from "@dxnter/ui/package.json";
 import { color, font, radius, space, text } from "@dxnter/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { findNeighbour } from "fumadocs-core/page-tree";
-import { use, useEffect, useState } from "react";
+import {
+  use,
+  useEffect,
+  useState,
+  useSyncExternalStore,
+  ViewTransition,
+} from "react";
 import type { ReactNode } from "react";
 
 import { DocsShell } from "../components/docs-shell.tsx";
 import type { SearchEntry } from "../components/docs-shell.tsx";
 import { mdxComponents } from "../components/mdx.tsx";
 import { TableOfContents } from "../components/toc.tsx";
+import { updatedOn } from "../lib/history.server.ts";
 import { sidebarOf } from "../lib/navigation.ts";
 import { docsClient, source } from "../lib/source.ts";
 import type { Route } from "./+types/page.ts";
 
 const repository = "https://github.com/dxnter/ivy/blob/main";
+const editor = "https://github.com/dxnter/ivy/edit/main/apps/docs/content/docs";
 
 // Pages whose source file is not named for the page.
 const sourceFiles = new Map([
@@ -99,15 +114,45 @@ export function loader({ params }: Route.LoaderArgs) {
     next: link(next),
     search,
     version,
+    edit: `${editor}/${page.path}`,
+    updated: updatedOn(page.path),
   };
 }
 
-export function meta({ loaderData }: Route.MetaArgs) {
+/** `2026-12-11` as "December 11, 2026", the same at build and in the browser. */
+const longDate = (date: string) =>
+  new Intl.DateTimeFormat("en-US", {
+    dateStyle: "long",
+    timeZone: "UTC",
+  }).format(new Date(`${date}T00:00:00Z`));
+
+const siteUrl = "https://ivy.foster.sh";
+
+export function meta({ loaderData, location }: Route.MetaArgs) {
+  const path = location.pathname.replace(/\/+$/, "");
+  // The page's social image, drawn at build time by routes/og.tsx.
+  const image = `${siteUrl}/og${path === "" ? "/index" : path}.png`;
+  const description =
+    loaderData.description === null
+      ? []
+      : [
+          { name: "description", content: loaderData.description },
+          { property: "og:description", content: loaderData.description },
+          { name: "twitter:description", content: loaderData.description },
+        ];
   return [
     { title: `${loaderData.title} · Ivy` },
-    ...(loaderData.description === null
-      ? []
-      : [{ name: "description", content: loaderData.description }]),
+    ...description,
+    { property: "og:site_name", content: "Ivy" },
+    { property: "og:type", content: "website" },
+    { property: "og:title", content: loaderData.title },
+    { property: "og:url", content: `${siteUrl}${path === "" ? "/" : path}` },
+    { property: "og:image", content: image },
+    { property: "og:image:width", content: "1200" },
+    { property: "og:image:height", content: "630" },
+    { name: "twitter:card", content: "summary_large_image" },
+    { name: "twitter:title", content: loaderData.title },
+    { name: "twitter:image", content: image },
   ];
 }
 
@@ -165,46 +210,95 @@ function CopyMarkdown({ url }: { url: string }) {
   );
 }
 
+const noChange = () => () => undefined;
+
+/**
+ * Fades the old page's content out and the new one's in as the reader moves
+ * between pages, while the shell around it stays put. Nothing moves under
+ * reduced motion, or as the page itself changes in place.
+ */
+function PageFade({ path, children }: { path: string; children: ReactNode }) {
+  const animate = useSyncExternalStore(
+    noChange,
+    canAnimateNavigation,
+    () => false,
+  );
+  const fade = animate ? "auto" : "none";
+  return (
+    <ViewTransition key={path} enter={fade} exit={fade} default="none">
+      {children}
+    </ViewTransition>
+  );
+}
+
 export default function Page({ loaderData }: Route.ComponentProps) {
   const { path, title, description, markdownUrl, nav, previous, next, search } =
     loaderData;
   return (
     <DocsShell nav={nav} search={search} version={loaderData.version}>
-      <Document path={path} markdownUrl={markdownUrl}>
-        <PageHeader
-          title={title}
-          description={description}
-          actions={<CopyMarkdown url={markdownUrl} />}
-        />
-        {loaderData.package !== null && (
-          <p {...stylex.props(s.facts)}>
-            <span>
-              Package{" "}
-              <code {...stylex.props(s.mono)}>{loaderData.package.name}</code>
-            </span>
-            {loaderData.package.source !== null && (
-              <a
-                href={`${repository}/${loaderData.package.source}`}
-                {...stylex.props(s.factLink, focusRing)}
-              >
-                Source
-              </a>
-            )}
-          </p>
-        )}
-      </Document>
-      <footer {...stylex.props(s.pager)}>
-        {previous !== null && (
-          <PagerLink
-            href={previous.href}
-            label="Previous"
-            title={previous.title}
+      <PageFade path={path}>
+        <Document path={path} markdownUrl={markdownUrl}>
+          <PageHeader
+            title={title}
+            description={description}
+            actions={<CopyMarkdown url={markdownUrl} />}
           />
-        )}
-        {next !== null && (
-          <PagerLink href={next.href} label="Next" title={next.title} next />
-        )}
-      </footer>
+          {loaderData.package !== null && (
+            <p {...stylex.props(s.facts)}>
+              <span>
+                Package{" "}
+                <code {...stylex.props(s.mono)}>{loaderData.package.name}</code>
+              </span>
+              {loaderData.package.source !== null && (
+                <a
+                  href={`${repository}/${loaderData.package.source}`}
+                  {...stylex.props(s.factLink, focusRing)}
+                >
+                  Source
+                </a>
+              )}
+            </p>
+          )}
+        </Document>
+      </PageFade>
+      <PageFade path={path}>
+        <footer {...stylex.props(s.footer)}>
+          <div {...stylex.props(s.pageFacts)}>
+            <a
+              href={loaderData.edit}
+              {...stylex.props(s.factLink, s.edit, focusRing)}
+            >
+              <Icon icon={iconPencil} size="sm" />
+              Edit this page
+            </a>
+            {loaderData.updated !== null && (
+              <span>
+                Last updated{" "}
+                <time dateTime={loaderData.updated}>
+                  {longDate(loaderData.updated)}
+                </time>
+              </span>
+            )}
+          </div>
+          <div {...stylex.props(s.pager)}>
+            {previous !== null && (
+              <PagerLink
+                href={previous.href}
+                label="Previous"
+                title={previous.title}
+              />
+            )}
+            {next !== null && (
+              <PagerLink
+                href={next.href}
+                label="Next"
+                title={next.title}
+                next
+              />
+            )}
+          </div>
+        </footer>
+      </PageFade>
     </DocsShell>
   );
 }
@@ -277,13 +371,10 @@ const s = stylex.create({
     textUnderlineOffset: "0.2em",
     borderRadius: 2,
   },
-  pager: {
-    display: "grid",
-    gridTemplateColumns: {
-      default: "repeat(2, minmax(0, 1fr))",
-      [narrow]: "minmax(0, 1fr)",
-    },
-    gap: space[3],
+  footer: {
+    display: "flex",
+    flexDirection: "column",
+    gap: space[6],
     maxWidth: { default: "none", [wide]: "46rem" },
     marginBlockStart: space[12],
     marginInline: { default: space[8], [narrow]: space[4] },
@@ -292,6 +383,33 @@ const s = stylex.create({
     borderTopWidth: 1,
     borderTopStyle: "solid",
     borderTopColor: color.strokeSubtle,
+  },
+  pageFacts: {
+    display: "flex",
+    flexWrap: "wrap",
+    justifyContent: "space-between",
+    alignItems: "center",
+    gap: space[3],
+    fontSize: text.smallSize,
+    lineHeight: text.smallLeading,
+    color: color.textSecondary,
+  },
+  edit: {
+    display: "inline-flex",
+    alignItems: "center",
+    gap: space[2],
+    textDecorationLine: {
+      default: "none",
+      ":hover": { default: null, [media.hover]: "underline" },
+    },
+  },
+  pager: {
+    display: "grid",
+    gridTemplateColumns: {
+      default: "repeat(2, minmax(0, 1fr))",
+      [narrow]: "minmax(0, 1fr)",
+    },
+    gap: space[3],
   },
   pagerLink: {
     display: "flex",

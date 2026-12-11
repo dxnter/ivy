@@ -434,7 +434,13 @@ describe("AppShell", () => {
       </AppShell>,
     );
     expect(screen.getByText("Workspace")).toBeTruthy();
-    expect(screen.getByRole("complementary")).toBeTruthy();
+    // The sidebar is one landmark, the navigation, with the brand in it.
+    expect(
+      within(screen.getByRole("navigation", { name: "Main" })).getByText(
+        "Northwind",
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByRole("complementary")).toBeNull();
   });
 });
 

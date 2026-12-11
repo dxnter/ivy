@@ -349,6 +349,7 @@ export {
   type RadioProps,
 } from "./radio.tsx";
 export { Rail, type RailProps } from "./rail.tsx";
+export { ScrollArea, type ScrollAreaProps } from "./scroll-area.tsx";
 export { SearchField, type SearchFieldProps } from "./search-field.tsx";
 export { Section, type SectionProps } from "./section.tsx";
 export {

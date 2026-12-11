@@ -21,8 +21,10 @@ playwright-report/
 # scripts/check-conventions.ts
 /.private-names
 
-# agent local settings
+# agent local settings, and the skills pnpm links in from dependencies
+# (skills.dirs in pnpm-workspace.yaml)
 /.claude/settings.local.json
+/.claude/skills/
 
 .DS_Store
 .env*

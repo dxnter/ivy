@@ -13,7 +13,8 @@
 //   mismatch;
 // - a same-origin request that fails or answers 4xx or 5xx;
 // - a page that never hydrates;
-// - a document wider than the viewport.
+// - a document wider than the viewport;
+// - an accessibility violation axe-core finds (the rules are at axeRules).
 //
 // It needs Chrome: CHROME_PATH, else google-chrome, google-chrome-stable or
 // chromium on the PATH, else the macOS app. It exits 1 on any problem.
@@ -33,6 +34,7 @@ import type { Server } from "node:http";
 import { tmpdir } from "node:os";
 import { delimiter, extname, join, relative, resolve, sep } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
+import { fileURLToPath } from "node:url";
 
 const root = resolve(import.meta.dirname, "../build/client");
 const repo = resolve(import.meta.dirname, "../../..");
@@ -61,6 +63,7 @@ type Kind =
   | "hydration"
   | "overflow"
   | "timeout"
+  | "axe"
   | "allowlist";
 
 interface Issue {
@@ -69,19 +72,52 @@ interface Issue {
   text: string;
   /** The same-origin path a request issue is about. */
   path?: string;
+  /** The axe rule an axe issue breaks, and the allowlist selectors its
+   * element matches. */
+  rule?: string;
+  matches?: Array<string>;
 }
 
-interface Allowed {
-  page: string;
-  kind: Kind;
-  path: string;
-  why: string;
-}
+type Allowed = { page: string; why: string } & (
+  | { kind: "request"; path: string }
+  | { kind: "axe"; rule: string; element: string }
+);
+
+// Pages whose examples draw a whole app screen in an AppShell: its <main>
+// sits inside the site's own, and its nav repeats the name "Main".
+const shellPages = [
+  "/components/app-shell",
+  "/patterns/error-page",
+  "/patterns/filtered-table",
+  "/patterns/first-run",
+  "/patterns/list-detail",
+  "/patterns/settings",
+];
+
+// An address with no page. The host answers it with 404.html, the app's
+// shell, which starts the app and shows its not-found page.
+const missingPage = "/no-page-at-this-address";
 
 // Problems a page makes on purpose. Each entry names the page, the kind of
-// problem and the path it concerns, and says why it is expected. An entry
-// that stops matching fails the sweep, so the list cannot go stale.
+// problem and what it concerns, and says why it is expected: for a request,
+// the path it asks for; for axe, the rule and a CSS selector the element it
+// flags must match. Every <figure> on the site is an <Example> stage or a
+// <Do>/<Don't> verdict, so "figure …" keeps an entry to what an example
+// draws. An entry that stops matching fails the sweep, so the list cannot go
+// stale.
 const allowlist: Array<Allowed> = [
+  {
+    page: missingPage,
+    kind: "request",
+    path: missingPage,
+    why: "an address with no page is answered with a 404",
+  },
+  {
+    page: missingPage,
+    kind: "request",
+    path: `${missingPage}.data`,
+    why: "the app asks for the page's data, which does not exist",
+  },
   {
     // The image fallback example points at an image that does not exist,
     // to show the initials an avatar falls back to.
@@ -89,6 +125,92 @@ const allowlist: Array<Allowed> = [
     kind: "request",
     path: "/missing/theo-park.jpg",
     why: "shows the fallback when an image fails to load",
+  },
+  ...shellPages.flatMap((page): Array<Allowed> => [
+    {
+      page,
+      kind: "axe",
+      rule: "landmark-main-is-top-level",
+      element: "figure main",
+      why: "an example draws a whole app screen, with its own main",
+    },
+    {
+      page,
+      kind: "axe",
+      rule: "landmark-no-duplicate-main",
+      // axe flags one of the two: the example's main, or the site's.
+      element: "main",
+      why: "an example draws a whole app screen, with its own main",
+    },
+    {
+      page,
+      kind: "axe",
+      rule: "landmark-unique",
+      element: "main, figure nav",
+      why: "each example of a whole app screen has a main and a nav named Main",
+    },
+  ]),
+  {
+    page: "/components/pagination",
+    kind: "axe",
+    rule: "landmark-unique",
+    element: 'figure nav[aria-label="Pagination"]',
+    why: "each example keeps Pagination's default name, as one page of an app would",
+  },
+  {
+    page: "/components/split-view",
+    kind: "axe",
+    rule: "landmark-unique",
+    element: 'figure section[aria-label="Message"]',
+    why: "each example keeps the same list and message, as one page of an app would",
+  },
+  {
+    // The first example sits under the page's h1, before any h2, and shows
+    // the component's own heading level: h3, as under a section's heading.
+    // Accordion's level is Base UI's, and takes no prop.
+    page: "/components/accordion",
+    kind: "axe",
+    rule: "heading-order",
+    element: "figure h3",
+    why: "the first example shows a row's own h3 under the page's h1",
+  },
+  {
+    page: "/components/card",
+    kind: "axe",
+    rule: "heading-order",
+    element: "figure h3",
+    why: "the first example shows a card title's default h3 under the page's h1",
+  },
+  {
+    page: "/components/event-timeline",
+    kind: "axe",
+    rule: "heading-order",
+    element: "figure h3",
+    why: "the first example shows a group's default h3 under the page's h1",
+  },
+  {
+    // WCAG 1.4.3 exempts the text of an inactive component; the label is a
+    // span beside the disabled remove button, so axe cannot tell.
+    page: "/components/chips",
+    kind: "axe",
+    rule: "color-contrast",
+    element: 'figure ul[aria-label="Applied labels"] span',
+    why: "shows a disabled chip, drawn at half strength",
+  },
+  {
+    // DataTable dims the rows it shows while new ones load (aria-busy).
+    page: "/components/data-table",
+    kind: "axe",
+    rule: "color-contrast",
+    element: 'figure [aria-label="Orders, refreshing"] tbody *',
+    why: "shows stale rows dimmed while new ones load",
+  },
+  {
+    page: "/foundations/color",
+    kind: "axe",
+    rule: "color-contrast",
+    element: '[style*="--ivy-text-disabled"]',
+    why: "a swatch sets a sample in the disabled text color, which is low contrast by design",
   },
 ];
 
@@ -263,6 +385,14 @@ async function serve(): Promise<{ server: Server; origin: string }> {
       file = undefined;
     }
     if (file === undefined) {
+      // A static host answers an address with no file with 404.html, the
+      // app's shell; a missing file, such as an image, gets plain text.
+      const shell = join(root, "404.html");
+      if (extname(request.url ?? "") === "" && existsSync(shell)) {
+        response.writeHead(404, { "content-type": "text/html; charset=utf-8" });
+        createReadStream(shell).pipe(response);
+        return;
+      }
       response.writeHead(404, { "content-type": "text/plain" });
       response.end("Not found");
       return;
@@ -325,6 +455,7 @@ interface Params {
   features?: Array<{ name: string; value: string }>;
   expression?: string;
   returnByValue?: boolean;
+  awaitPromise?: boolean;
 }
 
 /** The fields of the command results this script reads. */
@@ -334,6 +465,7 @@ interface Result {
   sessionId?: string;
   errorText?: string;
   result?: RemoteObject;
+  exceptionDetails?: { text: string; exception?: RemoteObject };
 }
 
 /** The events this script listens for, as the DevTools protocol defines
@@ -490,6 +622,103 @@ async function launch(): Promise<{
   const [port, path] = readFileSync(portFile, "utf8").split("\n");
   const browser = await Browser.connect(`ws://127.0.0.1:${port}${path}`);
   return { chrome, browser, profile };
+}
+
+// --- Accessibility -------------------------------------------------------
+
+// axe-core is injected into each settled page and run on the whole document,
+// in both modes: contrast changes with the theme, and the phone width swaps
+// the sidebar for a menu.
+const axeSource = readFileSync(
+  fileURLToPath(import.meta.resolve("axe-core/axe.min.js")),
+  "utf8",
+);
+
+// The WCAG 2.0, 2.1 and 2.2 rules at levels A and AA, which are what the
+// site and every Ivy component owe a reader. Then axe's best practices,
+// which hold the rules a screen-reader user meets first on a page of docs:
+// one main landmark and one h1, headings that do not skip a level, unique
+// landmark names, named dialogs, nothing scrollable that a keyboard cannot
+// reach. AAA rules are left out: they are not a bar Ivy sets. Experimental
+// rules are left out too: axe itself does not call them settled.
+const axeTags = [
+  "wcag2a",
+  "wcag2aa",
+  "wcag21a",
+  "wcag21aa",
+  "wcag22a",
+  "wcag22aa",
+  "best-practice",
+];
+
+/** Rules in those tags that this site turns off, each with why. */
+const axeRulesOff: Record<string, string> = {};
+
+interface AxeNode {
+  target: Array<string | Array<string>>;
+  html: string;
+  failureSummary?: string;
+  matches: Array<string>;
+}
+
+interface AxeViolation {
+  id: string;
+  impact: string | null;
+  help: string;
+  nodes: Array<AxeNode>;
+}
+
+/** Runs axe on the page, and says which of `selectors` each flagged element
+ * matches. */
+const axeRun = (selectors: Array<string>) => `(async () => {
+  const selectors = ${JSON.stringify(selectors)};
+  const { violations } = await axe.run(document, {
+    runOnly: { type: "tag", values: ${JSON.stringify(axeTags)} },
+    rules: ${JSON.stringify(Object.fromEntries(Object.keys(axeRulesOff).map((rule) => [rule, { enabled: false }])))},
+    resultTypes: ["violations"],
+  });
+  const matching = (target) => {
+    const element = target.length === 1 && typeof target[0] === "string"
+      ? document.querySelector(target[0])
+      : null;
+    return element === null ? [] : selectors.filter((selector) => element.matches(selector));
+  };
+  return violations.map(({ id, impact, help, nodes }) => ({
+    id, impact, help,
+    nodes: nodes.map(({ target, html, failureSummary }) => ({
+      target, html, failureSummary, matches: matching(target),
+    })),
+  }));
+})()`;
+
+function parseViolations(value: unknown): Array<AxeViolation> {
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- axeRun returns this shape; axe-core's own types describe the library, not a value passed back over the DevTools protocol.
+  return (Array.isArray(value) ? value : []) as Array<AxeViolation>;
+}
+
+/** An element as axe names it: a selector, with " >>> " stepping into a
+ * shadow root or a frame. */
+function selector(target: AxeNode["target"]): string {
+  return target
+    .map((part) => (Array.isArray(part) ? part.join(" >>> ") : part))
+    .join(" >>> ");
+}
+
+/** The first line of axe's reason, which for contrast holds the ratio and
+ * the colors. */
+function reason(node: AxeNode): string {
+  const lines = (node.failureSummary ?? "")
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(
+      (line) => line && !/^Fix (?:any|all) of the following:$/.test(line),
+    );
+  return lines[0] ?? "";
+}
+
+function snippet(html: string): string {
+  const flat = html.replaceAll(/\s+/g, " ").trim();
+  return flat.length > 160 ? `${flat.slice(0, 159)}…` : flat;
 }
 
 // --- Visiting a page -----------------------------------------------------
@@ -735,11 +964,55 @@ async function visit(
     if ((await evaluate(hydrationProbe)) !== true) {
       add("hydration", "React never hydrated the page");
     }
+    if (
+      page === missingPage &&
+      (await evaluate(`document.querySelector("h1")?.textContent`)) !==
+        "This page does not exist"
+    ) {
+      add("hydration", "the not-found page did not show");
+    }
     const overflow = await evaluate(overflowProbe);
     if (typeof overflow === "string") {
       add("overflow", overflow);
     }
+    // What axe itself does is not the page's doing.
     browser.unlisten(sessionId);
+
+    await send("Runtime.evaluate", { expression: axeSource });
+    const selectors = allowlist.flatMap((entry) =>
+      entry.kind === "axe" && entry.page === page ? [entry.element] : [],
+    );
+    const ran = await send("Runtime.evaluate", {
+      expression: axeRun(selectors),
+      awaitPromise: true,
+      returnByValue: true,
+    });
+    if (ran.exceptionDetails) {
+      const { exception, text } = ran.exceptionDetails;
+      add(
+        "axe",
+        `axe could not run: ${firstLines(exception?.description ?? text)}`,
+      );
+      return issues;
+    }
+    for (const { id, impact, help, nodes } of parseViolations(
+      ran.result?.value,
+    )) {
+      for (const node of nodes) {
+        const target = selector(node.target);
+        issues.push({
+          mode: mode.name,
+          kind: "axe",
+          rule: id,
+          matches: node.matches,
+          text:
+            `axe ${id} (${impact ?? "no impact"}): ${help}\n` +
+            `          at ${target}\n` +
+            `          ${snippet(node.html)}` +
+            (reason(node) ? `\n          ${reason(node)}` : ""),
+        });
+      }
+    }
     return issues;
   } finally {
     await browser
@@ -796,8 +1069,14 @@ function applyAllowlist(
 ): Map<string, Array<Issue>> {
   const allowed = new Map<string, Array<Issue>>();
   for (const entry of allowlist) {
+    const subject =
+      entry.kind === "axe" ? `${entry.rule} at ${entry.element}` : entry.path;
     const matches = (issue: Issue) =>
-      issue.kind === entry.kind && issue.path === entry.path;
+      entry.kind === "axe"
+        ? issue.kind === "axe" &&
+          issue.rule === entry.rule &&
+          (issue.matches ?? []).includes(entry.element)
+        : issue.kind === entry.kind && issue.path === entry.path;
     const list = issues.get(entry.page) ?? [];
     const matched = list.filter(matches);
     if (matched.length === 0) {
@@ -806,7 +1085,7 @@ function applyAllowlist(
         {
           mode: "html",
           kind: "allowlist",
-          text: `the allowlist expects a ${entry.kind} problem with ${entry.path}, and there is none; remove the entry`,
+          text: `the allowlist expects a ${entry.kind} problem with ${subject}, and there is none; remove the entry`,
         },
       ]);
       continue;
@@ -815,9 +1094,18 @@ function applyAllowlist(
       entry.page,
       list.filter((issue) => !matches(issue)),
     );
+    // An axe entry can cover many elements; it is shown once per mode.
+    const shown =
+      entry.kind === "axe"
+        ? [...new Set(matched.map((issue) => issue.mode))].map((mode) => ({
+            mode,
+            kind: entry.kind,
+            text: `axe ${entry.rule}: ${matched.filter((issue) => issue.mode === mode).length} at ${entry.element}`,
+          }))
+        : matched;
     allowed.set(entry.page, [
       ...(allowed.get(entry.page) ?? []),
-      ...matched.map((issue) => ({
+      ...shown.map((issue) => ({
         ...issue,
         text: `${issue.text} (allowed: ${entry.why})`,
       })),
@@ -836,13 +1124,16 @@ async function main(): Promise<number> {
     return 1;
   }
   const started = performance.now();
-  const pages = listPages();
-  const issues = new Map(pages.map((page) => [page, checkLinks(page)]));
+  const pages = [...listPages(), missingPage];
+  const issues = new Map(
+    pages.map((page) => [page, page === missingPage ? [] : checkLinks(page)]),
+  );
   await sweep(pages, issues);
   const allowed = applyAllowlist(issues);
 
   let failed = 0;
   let problems = 0;
+  const axeByRule = new Map<string, number>();
   const byPage = [...issues].sort(([a], [b]) => a.localeCompare(b));
   for (const [page, list] of byPage) {
     const unique = [
@@ -852,12 +1143,23 @@ async function main(): Promise<number> {
     ].sort((a, b) => order[a.mode] - order[b.mode]);
     problems += unique.length;
     failed += unique.length > 0 ? 1 : 0;
+    for (const { rule } of unique) {
+      if (rule !== undefined) {
+        axeByRule.set(rule, (axeByRule.get(rule) ?? 0) + 1);
+      }
+    }
     console.log(`${unique.length > 0 ? "✗" : "✓"} ${page}`);
     for (const issue of [...unique, ...(allowed.get(page) ?? [])]) {
       console.log(`    ${issue.mode.padEnd(5)}  ${issue.text}`);
     }
   }
 
+  if (axeByRule.size > 0) {
+    console.log("\naxe violations by rule, both modes:");
+    for (const [rule, count] of [...axeByRule].sort(([, a], [, b]) => b - a)) {
+      console.log(`    ${String(count).padStart(4)}  ${rule}`);
+    }
+  }
   const [light, dark] = modes;
   const seconds = ((performance.now() - started) / 1000).toFixed(1);
   console.log(

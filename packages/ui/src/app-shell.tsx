@@ -22,6 +22,7 @@ import { useInstalledZoomLock, useThemeColor } from "./installed.ts";
 import { useRenderLink } from "./link.tsx";
 import type { RenderLink } from "./link.tsx";
 import { media } from "./media.stylex.ts";
+import { ScrollArea } from "./scroll-area.tsx";
 import { useScrollRow } from "./scroll-row.ts";
 import { Sheet } from "./sheet.tsx";
 import { createLayerStack, LayerStackContext } from "./stack-page.tsx";
@@ -277,15 +278,27 @@ export function AppShell({
         )}
         <div {...stylex.props(s.shell, sidebar && s.withSidebar)}>
           {sidebar && (
-            <aside {...stylex.props(s.sidebar)}>
-              <div {...stylex.props(s.sidebarBrand)}>{drawBrand("aside")}</div>
-              <nav aria-label={navLabel} {...stylex.props(s.sidebarNav)}>
-                <NavList nav={nav} vertical renderLink={renderLink} />
-              </nav>
-              {sidebarFooter != null && (
-                <div {...stylex.props(s.sidebarFooter)}>{sidebarFooter}</div>
-              )}
-            </aside>
+            // The sidebar is the navigation landmark, brand and footer
+            // included, so everything in it sits in a landmark. An <aside>
+            // around a <nav> would add a second, unnamed landmark around the
+            // same links.
+            <nav aria-label={navLabel} {...stylex.props(s.sidebar)}>
+              <ScrollArea xstyle={s.sidebarScroll}>
+                <div {...stylex.props(s.sidebarContent)}>
+                  <div {...stylex.props(s.sidebarBrand)}>
+                    {drawBrand("aside")}
+                  </div>
+                  <div {...stylex.props(s.sidebarNav)}>
+                    <NavList nav={nav} vertical renderLink={renderLink} />
+                  </div>
+                  {sidebarFooter != null && (
+                    <div {...stylex.props(s.sidebarFooter)}>
+                      {sidebarFooter}
+                    </div>
+                  )}
+                </div>
+              </ScrollArea>
+            </nav>
           )}
           <div {...stylex.props(s.column)}>
             <header
@@ -490,19 +503,26 @@ const s = stylex.create({
   sidebar: {
     display: { default: "none", [wideSidebar]: "flex" },
     flexDirection: "column",
-    gap: 16,
     position: "sticky",
     top: 0,
     alignSelf: "start",
     height: "100%",
     maxHeight: "100dvh",
-    padding: 12,
     boxSizing: "border-box",
-    overflowY: "auto",
     borderInlineEndWidth: 1,
     borderInlineEndStyle: "solid",
     borderInlineEndColor: color.strokeSubtle,
     backgroundColor: color.surfaceSunken,
+  },
+  // The sidebar scrolls with Ivy's thin scrollbar, under the shell's height.
+  sidebarScroll: { flexGrow: 1, height: "100%" },
+  sidebarContent: {
+    display: "flex",
+    flexDirection: "column",
+    gap: 16,
+    minHeight: "100%",
+    padding: 12,
+    boxSizing: "border-box",
   },
   sidebarBrand: {
     display: "flex",
