@@ -1,0 +1,264 @@
+/*
+ * Ivy's document defaults for touch screens and installed apps. Import it
+ * once, after tokens.css:
+ *
+ *   import "@dxnter/ui/tokens.css";
+ *   import "@dxnter/ui/base.css";
+ *
+ * It sits in its own cascade layer, so any rule of an app's wins over it
+ * without a fight over specificity. See decision 0017.
+ */
+
+@layer ivy-base {
+  /* The document is painted with the canvas before any script runs, so the
+     area a bounce past the page's edge opens, and Safari's own overscroll
+     area, is never an unpainted white or black. */
+  html,
+  body {
+    background-color: var(--ivy-surface-canvas);
+  }
+
+  html {
+    /* Every control draws its own press state, so the browser's gray tap
+       flash only fights it. */
+    -webkit-tap-highlight-color: transparent;
+    /* A phone turned on its side would otherwise enlarge the type. */
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+
+  /* Interface text does not select, as a native app's does not: a held
+     press on a label raises no selection handles or Copy menu, and a drag
+     across the page selects nothing. A value people copy gets a Copy
+     button, or an element with user-select: text. */
+  body {
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  /* What a person types, and code, still select. WebKit stops a field
+     taking a selection under an inherited none, so each says so itself. */
+  input,
+  textarea,
+  [contenteditable]:not([contenteditable="false"]),
+  pre,
+  code {
+    -webkit-user-select: text;
+    user-select: text;
+  }
+
+  /* A tap answers at once: no wait to see whether it is a double tap. */
+  a,
+  button,
+  input,
+  label,
+  select,
+  summary,
+  textarea,
+  [role="button"],
+  [role="link"],
+  [role="tab"] {
+    touch-action: manipulation;
+  }
+
+  /* An image is never dragged out of the interface as a ghost copy. */
+  img {
+    -webkit-user-drag: none;
+  }
+
+  /* Under a finger, a held link or image is not lifted out to drag
+     elsewhere, and raises no preview or menu of its own: a long press is
+     the app's to answer. A mouse can still drag a link to a new tab. */
+  @media (pointer: coarse) {
+    a,
+    img {
+      -webkit-user-drag: none;
+      -webkit-touch-callout: none;
+    }
+  }
+
+  /* The installed app is an app, not a page: it does not pinch or
+     double-tap zoom, and nothing scrolls it sideways. It still bounces at
+     its top and bottom, as a native list does; inner scrollers contain
+     their own overscroll. A browser tab keeps zoom, which people who need
+     it rely on. Inner scrollers still pan, since touch-action intersects. */
+  @media (display-mode: standalone) {
+    html {
+      touch-action: pan-x pan-y;
+      overflow-x: clip;
+    }
+  }
+
+  /* Pages pushed and popped by startNavigation: the new page slides in from
+     the trailing edge over the old, which drifts back and dims; going back
+     reverses it. The direction comes as a view transition type (ivy-push,
+     ivy-pop), or on the root for browsers without types. */
+  :root {
+    --ivy-navigation-duration: 260ms;
+    --ivy-navigation-easing: cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  :root:is(
+    [data-ivy-navigation],
+    :active-view-transition-type(ivy-push, ivy-pop)
+  )::view-transition-group(*),
+  :root:is(
+    [data-ivy-navigation],
+    :active-view-transition-type(ivy-push, ivy-pop)
+  )::view-transition-old(*),
+  :root:is(
+    [data-ivy-navigation],
+    :active-view-transition-type(ivy-push, ivy-pop)
+  )::view-transition-new(*) {
+    animation-duration: var(--ivy-navigation-duration);
+    animation-timing-function: var(--ivy-navigation-easing);
+  }
+
+  :root:is(
+    [data-ivy-navigation],
+    :active-view-transition-type(ivy-push, ivy-pop)
+  )::view-transition-old(root),
+  :root:is(
+    [data-ivy-navigation],
+    :active-view-transition-type(ivy-push, ivy-pop)
+  )::view-transition-new(root) {
+    mix-blend-mode: normal;
+  }
+
+  :root:is(
+    [data-ivy-navigation="push"],
+    :active-view-transition-type(ivy-push)
+  )::view-transition-old(root) {
+    animation-name: ivy-navigation-beneath;
+  }
+
+  :root:is(
+    [data-ivy-navigation="push"],
+    :active-view-transition-type(ivy-push)
+  )::view-transition-new(root) {
+    animation-name: ivy-navigation-in;
+  }
+
+  :root:is(
+    [data-ivy-navigation="pop"],
+    :active-view-transition-type(ivy-pop)
+  )::view-transition-old(root) {
+    z-index: 1;
+    animation-name: ivy-navigation-out;
+  }
+
+  :root:is(
+    [data-ivy-navigation="pop"],
+    :active-view-transition-type(ivy-pop)
+  )::view-transition-new(root) {
+    animation-name: ivy-navigation-return;
+  }
+
+  /* A tab bar on one side of the step only, as when a pushed page covers
+     the shell, goes with its page instead of fading where it stands: it
+     drifts back and dims under the page pushed over it, and returns with
+     the page it belongs to. */
+  :root:is(
+    [data-ivy-navigation="push"],
+    :active-view-transition-type(ivy-push)
+  )::view-transition-old(*.ivy-tab-bar):only-child {
+    animation-name: ivy-navigation-beneath, ivy-navigation-fade-out;
+  }
+
+  :root:is(
+    [data-ivy-navigation="pop"],
+    :active-view-transition-type(ivy-pop)
+  )::view-transition-new(*.ivy-tab-bar):only-child {
+    animation-name: ivy-navigation-return, ivy-navigation-fade-in;
+  }
+
+  /* A step that carries an element cross-fades the pages while it flies,
+     rather than sliding them under it, and a tab bar on one side fades
+     where it stands. */
+  :root:is(
+    [data-ivy-carry],
+    :active-view-transition-type(ivy-carry)
+  )::view-transition-old(root),
+  :root:is(
+    [data-ivy-carry],
+    :active-view-transition-type(ivy-carry)
+  )::view-transition-old(*.ivy-tab-bar):only-child {
+    z-index: auto;
+    animation-name: ivy-navigation-fade-out;
+  }
+
+  :root:is(
+    [data-ivy-carry],
+    :active-view-transition-type(ivy-carry)
+  )::view-transition-new(root),
+  :root:is(
+    [data-ivy-carry],
+    :active-view-transition-type(ivy-carry)
+  )::view-transition-new(*.ivy-tab-bar):only-child {
+    animation-name: ivy-navigation-fade-in;
+  }
+
+  /* An element carried into the next page fills its box as it changes
+     shape, cropped rather than squeezed. */
+  ::view-transition-old(ivy-carry),
+  ::view-transition-new(ivy-carry) {
+    height: 100%;
+    object-fit: cover;
+    overflow: clip;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :root:is(
+      [data-ivy-navigation],
+      :active-view-transition-type(ivy-push, ivy-pop)
+    )::view-transition-group(*),
+    :root:is(
+      [data-ivy-navigation],
+      :active-view-transition-type(ivy-push, ivy-pop)
+    )::view-transition-old(*),
+    :root:is(
+      [data-ivy-navigation],
+      :active-view-transition-type(ivy-push, ivy-pop)
+    )::view-transition-new(*) {
+      animation: none;
+    }
+  }
+}
+
+@keyframes ivy-navigation-in {
+  from {
+    transform: translateX(calc(100% * var(--ivy-dir, 1)));
+  }
+}
+
+@keyframes ivy-navigation-out {
+  to {
+    transform: translateX(calc(100% * var(--ivy-dir, 1)));
+  }
+}
+
+@keyframes ivy-navigation-beneath {
+  to {
+    transform: translateX(calc(-30% * var(--ivy-dir, 1)));
+    filter: brightness(0.6);
+  }
+}
+
+@keyframes ivy-navigation-return {
+  from {
+    transform: translateX(calc(-30% * var(--ivy-dir, 1)));
+    filter: brightness(0.6);
+  }
+}
+
+@keyframes ivy-navigation-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes ivy-navigation-fade-in {
+  from {
+    opacity: 0;
+  }
+}

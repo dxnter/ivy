@@ -1,0 +1,118 @@
+import { describe, expect, it } from "vitest";
+import {
+  dateFormat,
+  formatCompact,
+  formatNumber,
+  formatPercent,
+  numberFormat,
+  signed,
+} from "./format";
+import { logScale, position, roundScale, scaleFor } from "./scale";
+
+describe("numberFormat", () => {
+  const us = numberFormat({}, "en-US");
+
+  it("groups thousands in the given locale", () => {
+    expect(us(12480)).toBe("12,480");
+    expect(numberFormat({}, "de-DE")(12480)).toBe("12.480");
+  });
+
+  it("writes negatives with a true minus sign", () => {
+    expect(us(-4.5)).toBe("−4.5");
+    expect(us(-4.5)).not.toContain("-");
+  });
+
+  it("reads negative zero as zero and a non-finite value as a dash", () => {
+    expect(us(-0)).toBe("0");
+    expect(us(Number.NaN)).toBe("–");
+    expect(us(Number.POSITIVE_INFINITY)).toBe("–");
+  });
+
+  it("returns the same formatter's output for the same options", () => {
+    expect(numberFormat({ style: "percent" }, "en-US")(0.25)).toBe("25%");
+    expect(numberFormat({ style: "percent" }, "en-US")(0.5)).toBe("50%");
+  });
+});
+
+describe("the shared formatters", () => {
+  it("default to grouped numbers, compact forms and whole percentages", () => {
+    expect(formatNumber(1234.567)).toMatch(/^1.234.57$/);
+    expect(formatCompact(1_400_000)).toMatch(/^1\.4\s?M$/);
+    expect(formatPercent(0.423)).toMatch(/^42\s?%$/);
+  });
+
+  it("signed writes the sign of a change, and none for no change", () => {
+    const change = signed(numberFormat({}, "en-US"));
+    expect(change(12)).toBe("+12");
+    expect(change(-4)).toBe("−4");
+    expect(change(0)).toBe("0");
+  });
+});
+
+describe("dateFormat", () => {
+  const day = dateFormat(
+    { month: "short", day: "numeric", timeZone: "UTC" },
+    "en-US",
+  );
+
+  it("takes epoch milliseconds, ISO strings and dates alike", () => {
+    expect(day(Date.UTC(2026, 2, 4))).toBe("Mar 4");
+    expect(day("2026-03-04T12:00:00Z")).toBe("Mar 4");
+    expect(day(new Date(Date.UTC(2026, 2, 4)))).toBe("Mar 4");
+  });
+
+  it("reads an invalid instant as a dash", () => {
+    expect(day("not a date")).toBe("–");
+  });
+});
+
+describe("roundScale", () => {
+  it("steps by 1, 2 or 5 of a power of ten in at most five intervals", () => {
+    expect(roundScale(0, 87).ticks).toEqual([0, 20, 40, 60, 80, 100]);
+    expect(roundScale(0, 0.7).ticks).toEqual([0, 0.2, 0.4, 0.6, 0.8]);
+    expect(roundScale(0, 2400, 4).ticks).toEqual([0, 1000, 2000, 3000]);
+    expect(roundScale(-30, 45).ticks).toEqual([-40, -20, 0, 20, 40, 60]);
+  });
+
+  it("rounds in a unit other than the one readings are stored in", () => {
+    const gib = 1024 ** 3;
+    expect(roundScale(0, 3.4 * gib, 5, gib).ticks).toEqual([
+      0,
+      gib,
+      2 * gib,
+      3 * gib,
+      4 * gib,
+    ]);
+    // Shares stored as fractions, ticked in whole percents.
+    expect(roundScale(0, 0.034, 5, 0.01).ticks).toEqual([
+      0, 0.01, 0.02, 0.03, 0.04,
+    ]);
+  });
+
+  it("covers the readings at both ends", () => {
+    const scale = roundScale(3, 1234);
+    expect(scale.minimum).toBeLessThanOrEqual(3);
+    expect(scale.maximum).toBeGreaterThanOrEqual(1234);
+  });
+});
+
+describe("scaleFor", () => {
+  it("starts at zero, so bars keep their proportions", () => {
+    expect(scaleFor([40, 52, 47]).minimum).toBe(0);
+    expect(scaleFor([40, 52, 47], { zero: false }).minimum).toBe(40);
+  });
+
+  it("ignores gaps, and draws zero to one with nothing to draw", () => {
+    expect(scaleFor([null, 8, undefined]).maximum).toBe(8);
+    expect(scaleFor([])).toMatchObject({ minimum: 0, maximum: 1 });
+  });
+});
+
+describe("logScale", () => {
+  it("runs from decade to decade and places values along it", () => {
+    const scale = logScale(4, 1800);
+    expect(scale).toMatchObject({ minimum: 1, maximum: 10_000, log: true });
+    expect(scale.ticks).toEqual([1, 10, 100, 1000, 10_000]);
+    expect(position(scale, 100)).toBeCloseTo(0.5);
+  });
+});

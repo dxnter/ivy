@@ -1,0 +1,19 @@
+# dependencies and builds
+node_modules/
+dist/
+.turbo/
+*.tsbuildinfo
+
+# test output
+coverage/
+test-results/
+playwright-report/
+
+# local captures of real apps; never committed (see AGENTS.md)
+/.audit/
+
+# agent local settings
+/.claude/settings.local.json
+
+.DS_Store
+.env*

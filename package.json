@@ -1,0 +1,19 @@
+{
+  "name": "ivy",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.26.0",
+  "engines": {
+    "node": ">=26.14.0",
+    "pnpm": ">=12.26.0"
+  },
+  "scripts": {
+    "site": "pnpm --filter site dev",
+    "check": "biome check . && pnpm -r typecheck && pnpm -r test",
+    "format": "biome check --write ."
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.10",
+    "typescript": "7.0.2"
+  }
+}

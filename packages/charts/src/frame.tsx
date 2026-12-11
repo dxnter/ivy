@@ -1,0 +1,238 @@
+import {
+  Disclosure,
+  Icon,
+  Skeleton,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@dxnter/ui";
+import { iconCircleAlert } from "@dxnter/ui/icons";
+import { color, radius, text } from "@dxnter/ui/tokens.stylex";
+import * as stylex from "@stylexjs/stylex";
+import { type ReactNode, useId } from "react";
+import { useWidth } from "./use-width";
+
+/**
+ * Where a chart's data stands. Every state keeps the plot's height, so
+ * nothing below the chart moves when data arrives.
+ */
+export type ChartState = "ready" | "loading" | "empty" | "error";
+
+/** A chart's readings as a table: the fallback for anyone who cannot see it. */
+export interface ChartTable {
+  columns: readonly { readonly label: string; readonly numeric?: boolean }[];
+  rows: readonly {
+    readonly key: string;
+    readonly cells: readonly ReactNode[];
+  }[];
+}
+
+/** What every framed chart takes, besides its data. */
+export interface ChartBaseProps {
+  /** Names the chart, above it. Keep it short: "Revenue by month". */
+  title: ReactNode;
+  /** One line under the title: the unit, the period, the source. */
+  description?: ReactNode;
+  /**
+   * Hides the title and description from view while they still name and
+   * describe the chart, for a card whose own heading already says what the
+   * chart is.
+   */
+  hideTitle?: boolean;
+  /**
+   * What the chart shows, in a sentence, for screen readers. Each chart
+   * writes one from its data; pass your own to say what matters.
+   */
+  summary?: string;
+  /** Defaults to `ready`; a chart with nothing to draw reads as `empty`. */
+  state?: ChartState;
+  /** Shown in place of the plot when there is nothing to draw. */
+  emptyMessage?: ReactNode;
+  /** Shown in place of the plot when the data could not load. */
+  errorMessage?: ReactNode;
+  xstyle?: stylex.StyleXStyles;
+}
+
+export interface ChartFrameProps extends ChartBaseProps {
+  /**
+   * The plot's height in pixels, in every state; or a function of the
+   * plot's width, for a chart whose rows or cells keep their shape.
+   */
+  height: number | ((width: number) => number);
+  /** A Legend, between the title and the plot. */
+  legend?: ReactNode;
+  /** A Readout, beneath the plot. Its line is held while loading. */
+  readout?: ReactNode;
+  /** The readings as a table, offered beneath the chart. */
+  table?: ChartTable;
+  /** Draws the plot at the width it is given. */
+  children: (width: number) => ReactNode;
+}
+
+/**
+ * The parts every chart shares: a title and description, a legend, the
+ * plot at the width of its container, a readout line, and the data as a
+ * table for anyone who cannot see the plot. Loading, empty and error
+ * states take the plot's place at its height.
+ */
+export function ChartFrame({
+  title,
+  description,
+  hideTitle = false,
+  summary,
+  state = "ready",
+  emptyMessage = "Nothing to show yet.",
+  errorMessage = "This chart could not load.",
+  height,
+  legend,
+  readout,
+  table,
+  children,
+  xstyle,
+}: ChartFrameProps) {
+  const titleId = useId();
+  const summaryId = useId();
+  const [ref, width] = useWidth<HTMLDivElement>();
+  const plotHeight = typeof height === "function" ? height(width) : height;
+  return (
+    <figure
+      aria-labelledby={titleId}
+      aria-describedby={summary ? summaryId : undefined}
+      aria-busy={state === "loading" || undefined}
+      {...stylex.props(s.figure, xstyle)}
+    >
+      <figcaption {...stylex.props(s.caption, hideTitle && s.hidden)}>
+        <span id={titleId} {...stylex.props(s.title)}>
+          {title}
+        </span>
+        {description != null && (
+          <span {...stylex.props(s.description)}>{description}</span>
+        )}
+      </figcaption>
+      {legend}
+      <div
+        ref={ref}
+        {...stylex.props(s.plot, s.height(plotHeight))}
+        data-state={state}
+      >
+        {state === "loading" ? (
+          <Skeleton shape="block" height={plotHeight} />
+        ) : state === "empty" ? (
+          <div {...stylex.props(s.placeholder, s.empty)}>{emptyMessage}</div>
+        ) : state === "error" ? (
+          <div role="alert" {...stylex.props(s.placeholder, s.error)}>
+            <Icon icon={iconCircleAlert} size="sm" />
+            {errorMessage}
+          </div>
+        ) : width > 0 ? (
+          children(width)
+        ) : null}
+      </div>
+      {readout !== undefined &&
+        (state === "ready" ? readout : <div {...stylex.props(s.held)} />)}
+      {summary && (
+        <p id={summaryId} {...stylex.props(s.hidden)}>
+          {summary}
+        </p>
+      )}
+      {table && state === "ready" && table.rows.length > 0 && (
+        <Disclosure summary="View as table" size="sm">
+          <Table
+            density="compact"
+            surface="raised"
+            stickyHeader
+            maxHeight={320}
+            aria-label={typeof title === "string" ? title : "Chart data"}
+          >
+            <TableHeader>
+              <TableRow>
+                {table.columns.map((column) => (
+                  <TableHead key={column.label} numeric={column.numeric}>
+                    {column.label}
+                  </TableHead>
+                ))}
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {table.rows.map((row) => (
+                <TableRow key={row.key}>
+                  {row.cells.map((cell, i) => (
+                    <TableCell
+                      // biome-ignore lint/suspicious/noArrayIndexKey: a row's cells are its columns, in order.
+                      key={i}
+                      numeric={table.columns[i]?.numeric}
+                    >
+                      {cell}
+                    </TableCell>
+                  ))}
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </Disclosure>
+      )}
+    </figure>
+  );
+}
+
+const s = stylex.create({
+  figure: {
+    display: "flex",
+    flexDirection: "column",
+    gap: 12,
+    minWidth: 0,
+    margin: 0,
+    color: color.textPrimary,
+  },
+  caption: { display: "flex", flexDirection: "column", gap: 2 },
+  title: {
+    fontSize: text.bodySize,
+    lineHeight: text.bodyLeading,
+    fontWeight: 500,
+  },
+  description: {
+    fontSize: text.captionSize,
+    lineHeight: text.captionLeading,
+    color: color.textMuted,
+  },
+  plot: {
+    position: "relative",
+    minWidth: 0,
+    fontSize: text.microSize,
+    lineHeight: text.microLeading,
+    color: color.textMuted,
+    fontVariantNumeric: "tabular-nums",
+  },
+  height: (height: number) => ({ height }),
+  placeholder: {
+    boxSizing: "border-box",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    height: "100%",
+    paddingInline: 16,
+    textAlign: "center",
+    fontSize: text.smallSize,
+    lineHeight: text.smallLeading,
+    borderRadius: radius.control,
+    borderWidth: 1,
+    borderStyle: "dashed",
+    borderColor: color.strokeSubtle,
+  },
+  empty: { color: color.textMuted },
+  error: { color: color.dangerText, borderColor: color.dangerStroke },
+  held: { minHeight: text.bodyLeading },
+  hidden: {
+    position: "absolute",
+    width: 1,
+    height: 1,
+    margin: 0,
+    overflow: "hidden",
+    clipPath: "inset(50%)",
+    whiteSpace: "nowrap",
+  },
+});

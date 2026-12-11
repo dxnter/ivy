@@ -1,0 +1,136 @@
+import { color, text } from "@dxnter/ui/tokens.stylex";
+import * as stylex from "@stylexjs/stylex";
+import type { ReactNode } from "react";
+import { type ChartColor, chartColor } from "./color";
+
+/**
+ * A key's shape, mirroring the mark it names: a square for a filled mark
+ * (bar, area, slice), a short stroke for a line, a dashed stroke for a
+ * comparison line, a dot for a point, and a hatched square for a stretch
+ * with no readings.
+ */
+export type KeyMark = "fill" | "line" | "dashed" | "dot" | "gap";
+
+/** A swatch in a mark's color and shape. Hidden from assistive tech. */
+export function Key({
+  fill,
+  mark = "fill",
+}: {
+  fill: string;
+  mark?: KeyMark | undefined;
+}) {
+  if (mark === "dashed")
+    return (
+      <svg aria-hidden="true" viewBox="0 0 16 2" {...stylex.props(s.dashed)}>
+        <line
+          x1="0"
+          x2="16"
+          y1="1"
+          y2="1"
+          stroke={fill}
+          strokeWidth="2"
+          strokeDasharray="4 3"
+        />
+      </svg>
+    );
+  if (mark === "gap")
+    return <span aria-hidden="true" {...stylex.props(s.key, keys.gap)} />;
+  return (
+    <span
+      aria-hidden="true"
+      {...stylex.props(s.key, keys[mark], s.fill(fill))}
+    />
+  );
+}
+
+export interface LegendItem {
+  /** A stable key; defaults to the label when it is a string. */
+  key?: string;
+  label: ReactNode;
+  color: ChartColor;
+  /** The key's shape. Defaults to the legend's `mark`. */
+  mark?: KeyMark;
+}
+
+export interface LegendProps {
+  items: readonly LegendItem[];
+  /** The shape every key takes unless an item says otherwise. */
+  mark?: KeyMark;
+  /** The list's accessible name. */
+  label?: string;
+}
+
+/**
+ * The names of a chart's series or categories, each beside a key in its
+ * color. A chart of one series needs none: its title names it.
+ */
+export function Legend({
+  items,
+  mark = "fill",
+  label = "Legend",
+}: LegendProps) {
+  return (
+    <ul aria-label={label} {...stylex.props(s.legend)}>
+      {items.map((item, index) => (
+        <li
+          key={
+            item.key ?? (typeof item.label === "string" ? item.label : index)
+          }
+          {...stylex.props(s.item)}
+        >
+          <Key fill={chartColor(item.color)} mark={item.mark ?? mark} />
+          {item.label}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+const s = stylex.create({
+  legend: {
+    display: "flex",
+    flexWrap: "wrap",
+    columnGap: 16,
+    rowGap: 4,
+    margin: 0,
+    padding: 0,
+    listStyle: "none",
+  },
+  item: {
+    display: "inline-flex",
+    alignItems: "center",
+    gap: 6,
+    minWidth: 0,
+    fontSize: text.captionSize,
+    lineHeight: text.captionLeading,
+    color: color.textSecondary,
+  },
+  key: { flexShrink: 0, display: "inline-block", alignSelf: "center" },
+  fill: (fill: string) => ({ backgroundColor: fill }),
+  dashed: {
+    flexShrink: 0,
+    alignSelf: "center",
+    width: 16,
+    height: 2,
+    overflow: "visible",
+  },
+});
+
+const keys = stylex.create({
+  fill: { width: 10, height: 10, borderRadius: 2 },
+  line: { width: 14, height: 2, borderRadius: 1 },
+  dot: { width: 8, height: 8, borderRadius: "50%" },
+  dashed: {},
+  // The plot's hatching, in the muted ink the plot draws it with.
+  gap: {
+    boxSizing: "border-box",
+    width: 10,
+    height: 10,
+    borderRadius: 2,
+    borderWidth: 1,
+    borderStyle: "solid",
+    borderColor: color.strokeDefault,
+    backgroundImage:
+      "repeating-linear-gradient(135deg, var(--ivy-text-muted) 0 1px, transparent 1px 4px)",
+  },
+});

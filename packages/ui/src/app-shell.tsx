@@ -1,0 +1,700 @@
+"use client";
+
+import * as stylex from "@stylexjs/stylex";
+import {
+  type ComponentProps,
+  isValidElement,
+  type ReactNode,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import { Badge } from "./badge";
+import { IconButton } from "./button";
+import { focus } from "./focus";
+import { type IconSlot, renderIcon } from "./icon";
+import { iconMenu } from "./icon-set";
+import { useInstalledZoomLock, useThemeColor } from "./installed";
+import { media } from "./media.stylex";
+import { Sheet } from "./sheet";
+import { createLayerStack, LayerStackContext } from "./stack-page";
+import { TabBar } from "./tab-bar";
+import { color, radius, text } from "./tokens.stylex";
+
+// The frame around every screen: the brand, the navigation, actions such as
+// search and the account menu, and the page. Navigation runs across the top
+// or down a sidebar. Below a breakpoint of the shell's own width, not the
+// window's, it moves into a sheet behind a menu button, or into a tab bar
+// floating at the bottom, so a shell embedded in a narrow panel behaves like
+// one on a phone. A shell that fills the screen also owns the document's
+// phone behavior: the strip under the status bar, the theme color, zoom in
+// the installed app, and pages pushed over it. See decision 0017.
+
+export interface NavItem {
+  label: string;
+  href: string;
+  /** A 16px icon: an icon from the set, or an element. */
+  icon?: IconSlot | undefined;
+  /** A number after the label, such as unread items. */
+  count?: ReactNode;
+  /** The page being shown. Sets `aria-current="page"`. */
+  current?: boolean;
+  /**
+   * In the phone tab bar, set apart from the others as its own round
+   * button, for the destination reached for most, such as Search. Its
+   * label is then spoken but not shown. Elsewhere it is an item like any
+   * other.
+   */
+  apart?: boolean;
+}
+
+export interface NavSection {
+  /** A heading above the section, in the sidebar only. */
+  label?: string;
+  items: readonly NavItem[];
+}
+
+export type Navigation = readonly NavItem[] | readonly NavSection[];
+
+const isSectioned = (nav: Navigation): nav is readonly NavSection[] =>
+  nav.length > 0 && "items" in (nav[0] as object);
+
+const sectionsOf = (nav: Navigation): readonly NavSection[] =>
+  isSectioned(nav) ? nav : [{ items: nav as readonly NavItem[] }];
+
+/**
+ * An app's own mark and name, which the shell draws as one link home: the
+ * mark and the name in a bar, the mark alone in a phone's plain header, the
+ * name still the link's name there.
+ */
+export interface ShellBrand {
+  /**
+   * The app's mark: its own artwork, such as an `<img>` or an `<svg>`, at
+   * the size it is drawn, 24 to 32px.
+   */
+  mark: ReactNode;
+  /** The app's name, beside the mark. */
+  name: string;
+  /** Where the brand leads. Defaults to `/`. */
+  href?: string;
+}
+
+const isShellBrand = (brand: ReactNode | ShellBrand): brand is ShellBrand =>
+  typeof brand === "object" &&
+  brand !== null &&
+  !isValidElement(brand) &&
+  "mark" in brand &&
+  "name" in brand;
+
+/** Renders a link. Pass your router's link to navigate without reloading. */
+export type RenderLink = (props: ComponentProps<"a">) => ReactNode;
+
+const plainLink: RenderLink = (props) => <a {...props} />;
+
+export interface AppShellProps {
+  /**
+   * The app's mark and name, as a link home: a `ShellBrand`, which the
+   * shell lays out (the mark alone in a phone's plain header), or any
+   * element the app lays out itself.
+   */
+  brand: ReactNode | ShellBrand;
+  nav: Navigation;
+  /** `header` puts navigation in the top bar; `sidebar` in a column. */
+  layout?: "header" | "sidebar";
+  /** Controls at the end of the top bar: search, notifications, account. */
+  actions?: ReactNode;
+  /** The bottom of the sidebar, such as the account or a plan notice. */
+  sidebarFooter?: ReactNode;
+  /** Names the navigation landmark. */
+  navLabel?: string;
+  renderLink?: RenderLink;
+  /**
+   * Where navigation goes on a narrow shell: `sheet` behind a menu button,
+   * or `tabs` in a glass bar floating at the bottom, for an app used mostly
+   * on a phone with three to five destinations. With `tabs` the header
+   * scrolls away on a phone, as the tab bar holds the navigation.
+   */
+  phoneNav?: "sheet" | "tabs";
+  /**
+   * The header on a narrow shell. `bar`, the default, is the same bar as on
+   * a wide one. `plain` has no bar: the brand's mark at the start and the
+   * actions at the end, on the canvas under the status bar, scrolling away
+   * with the page above its own large title, as an app's own home screen
+   * does on a phone. A wide shell keeps its bar either way.
+   */
+  phoneHeader?: "bar" | "plain";
+  /**
+   * Fills the viewport's height and owns the document: the blurred strip
+   * under an installed app's status bar, the `theme-color`, no zoom in the
+   * installed app, and StackPages pushed over it. Off for a shell inside a
+   * page, which leaves all of that to the page.
+   */
+  fullHeight?: boolean;
+  xstyle?: stylex.StyleXStyles;
+  children: ReactNode;
+}
+
+export function AppShell({
+  brand,
+  nav,
+  layout = "header",
+  actions,
+  sidebarFooter,
+  navLabel = "Main",
+  renderLink = plainLink,
+  phoneNav = "sheet",
+  phoneHeader = "bar",
+  fullHeight = true,
+  xstyle,
+  children,
+}: AppShellProps) {
+  const [open, setOpen] = useState(false);
+  const sidebar = layout === "sidebar";
+  const tabs = phoneNav === "tabs";
+  const plain = phoneHeader === "plain";
+  const drawBrand = (where: "bar" | "aside") =>
+    isShellBrand(brand)
+      ? renderLink({
+          href: brand.href ?? "/",
+          ...stylex.props(s.brandLink, focus.ring),
+          children: (
+            <>
+              <span aria-hidden="true" {...stylex.props(s.brandMark)}>
+                {brand.mark}
+              </span>
+              <span
+                {...stylex.props(
+                  where === "bar" &&
+                    plain &&
+                    (sidebar ? s.brandNamePlainSidebar : s.brandNamePlain),
+                )}
+              >
+                {brand.name}
+              </span>
+            </>
+          ),
+        })
+      : brand;
+  const frame = useRef<HTMLDivElement>(null);
+  // How many pages are pushed over the shell. While one is, the shell is
+  // pinned beneath it and its tab bar leaves with it.
+  const [depth, setDepth] = useState(0);
+  const stack = useMemo(
+    () => createLayerStack(() => frame.current, setDepth),
+    [],
+  );
+  // A page pushed in the same commit as the shell's first frame ran its
+  // effects before the shell's element was attached.
+  useLayoutEffect(() => stack.settle());
+  useInstalledZoomLock(fullHeight);
+  useThemeColor(frame, fullHeight);
+  const statusBar = useFreshStatusBar(fullHeight);
+
+  const menuButton = (
+    <Sheet
+      side="left"
+      size="sm"
+      open={open}
+      onOpenChange={setOpen}
+      title={navLabel}
+      hideTitle
+      trigger={
+        <IconButton
+          label="Open navigation"
+          xstyle={[s.menuButton, sidebar && s.menuButtonSidebar]}
+          icon={iconMenu}
+        />
+      }
+    >
+      <div {...stylex.props(s.sheetBrand)}>{drawBrand("aside")}</div>
+      <nav aria-label={navLabel}>
+        <NavList
+          nav={nav}
+          vertical
+          renderLink={renderLink}
+          onNavigate={() => setOpen(false)}
+        />
+      </nav>
+      {sidebarFooter != null && (
+        <div {...stylex.props(s.sheetFooter)}>{sidebarFooter}</div>
+      )}
+    </Sheet>
+  );
+
+  return (
+    <LayerStackContext value={fullHeight ? stack : null}>
+      <div
+        ref={frame}
+        {...stylex.props(s.container, fullHeight && s.fullHeight, xstyle)}
+      >
+        {fullHeight && (
+          <div
+            ref={statusBar}
+            aria-hidden="true"
+            {...stylex.props(s.statusBar)}
+          />
+        )}
+        <div {...stylex.props(s.shell, sidebar && s.withSidebar)}>
+          {sidebar && (
+            <aside {...stylex.props(s.sidebar)}>
+              <div {...stylex.props(s.sidebarBrand)}>{drawBrand("aside")}</div>
+              <nav aria-label={navLabel} {...stylex.props(s.sidebarNav)}>
+                <NavList nav={nav} vertical renderLink={renderLink} />
+              </nav>
+              {sidebarFooter != null && (
+                <div {...stylex.props(s.sidebarFooter)}>{sidebarFooter}</div>
+              )}
+            </aside>
+          )}
+          <div {...stylex.props(s.column)}>
+            <header
+              {...stylex.props(
+                s.bar,
+                sidebar && s.barWithSidebar,
+                tabs && (sidebar ? s.barScrollsSidebar : s.barScrolls),
+                plain && (sidebar ? s.barPlainSidebar : s.barPlain),
+              )}
+            >
+              {!tabs && menuButton}
+              <div {...stylex.props(s.barBrand, sidebar && s.barBrandSidebar)}>
+                {drawBrand("bar")}
+              </div>
+              {!sidebar && (
+                <nav aria-label={navLabel} {...stylex.props(s.barNav)}>
+                  <NavList nav={nav} renderLink={renderLink} />
+                </nav>
+              )}
+              {actions != null && (
+                <div {...stylex.props(s.actions)}>{actions}</div>
+              )}
+            </header>
+            <main
+              {...stylex.props(
+                s.main,
+                tabs &&
+                  fullHeight &&
+                  (sidebar ? s.mainOverTabsSidebar : s.mainOverTabs),
+              )}
+            >
+              {children}
+            </main>
+            {tabs && (
+              <TabBar
+                items={sectionsOf(nav).flatMap((section) => section.items)}
+                label={navLabel}
+                renderLink={renderLink}
+                fixed={fullHeight}
+                named={fullHeight && depth === 0}
+                xstyle={sidebar ? s.tabsSidebar : s.tabs}
+              />
+            )}
+          </div>
+        </div>
+      </div>
+    </LayerStackContext>
+  );
+}
+
+/**
+ * After a step through history, iOS's swipe back above all, WebKit can leave
+ * a fixed element's backdrop blur stale, or drop it, until the next scroll
+ * repaints it: the page that covered it went away. Setting the blur a hair
+ * different for a frame, then back, makes WebKit draw it again from what is
+ * behind it now. It runs once the step has drawn, and again once iOS has
+ * handed its swipe's snapshot over to the page.
+ */
+function useFreshStatusBar(enabled: boolean) {
+  const strip = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const element = strip.current;
+    if (!enabled || !element) return;
+    let frame = 0;
+    let later: ReturnType<typeof setTimeout> | undefined;
+    const redraw = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        element.style.setProperty(
+          "backdrop-filter",
+          "blur(19.5px) saturate(180%)",
+        );
+        element.style.setProperty(
+          "-webkit-backdrop-filter",
+          "blur(19.5px) saturate(180%)",
+        );
+        frame = requestAnimationFrame(() => {
+          element.style.removeProperty("backdrop-filter");
+          element.style.removeProperty("-webkit-backdrop-filter");
+        });
+      });
+    };
+    const stepped = () => {
+      redraw();
+      clearTimeout(later);
+      later = setTimeout(redraw, 350);
+    };
+    addEventListener("popstate", stepped);
+    addEventListener("pageshow", stepped);
+    return () => {
+      removeEventListener("popstate", stepped);
+      removeEventListener("pageshow", stepped);
+      cancelAnimationFrame(frame);
+      clearTimeout(later);
+    };
+  }, [enabled]);
+  return strip;
+}
+
+function NavList({
+  nav,
+  vertical = false,
+  renderLink,
+  onNavigate,
+}: {
+  nav: Navigation;
+  vertical?: boolean;
+  renderLink: RenderLink;
+  onNavigate?: () => void;
+}) {
+  const sections = sectionsOf(nav);
+  return (
+    <div {...stylex.props(vertical ? s.sections : s.row)}>
+      {sections.map((section, i) => (
+        <div
+          // biome-ignore lint/suspicious/noArrayIndexKey: sections are static
+          key={i}
+          {...stylex.props(vertical ? s.section : s.row)}
+        >
+          {vertical && section.label !== undefined && (
+            <span {...stylex.props(s.sectionLabel)}>{section.label}</span>
+          )}
+          {section.items.map((item) => (
+            <span key={item.href} {...stylex.props(s.itemWrap)}>
+              {renderLink({
+                href: item.href,
+                ...(item.current ? { "aria-current": "page" as const } : {}),
+                ...(onNavigate === undefined ? {} : { onClick: onNavigate }),
+                ...stylex.props(
+                  s.item,
+                  vertical ? s.itemVertical : s.itemHorizontal,
+                  item.current && s.current,
+                  focus.ring,
+                ),
+                children: (
+                  <>
+                    {item.icon != null && (
+                      <span aria-hidden="true" {...stylex.props(s.icon)}>
+                        {renderIcon(item.icon, "md")}
+                      </span>
+                    )}
+                    <span {...stylex.props(s.label)}>{item.label}</span>
+                    {item.count != null && (
+                      <Badge size="sm" xstyle={s.count}>
+                        {item.count}
+                      </Badge>
+                    )}
+                  </>
+                ),
+              })}
+            </span>
+          ))}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+// The shell's width decides the layout: under 600px (or 860px with a
+// sidebar) navigation moves into the sheet.
+const wideHeader = "@container ivy-shell (min-width: 600px)";
+const wideSidebar = "@container ivy-shell (min-width: 860px)";
+
+const s = stylex.create({
+  container: {
+    containerType: "inline-size",
+    containerName: "ivy-shell",
+    minWidth: 0,
+    backgroundColor: color.surfaceCanvas,
+    color: color.textPrimary,
+    fontSize: text.bodySize,
+    lineHeight: text.bodyLeading,
+  },
+  fullHeight: { minHeight: "100dvh" },
+  shell: {
+    display: "grid",
+    gridTemplateColumns: "minmax(0, 1fr)",
+    minHeight: "inherit",
+  },
+  withSidebar: {
+    gridTemplateColumns: {
+      default: "minmax(0, 1fr)",
+      [wideSidebar]: "240px minmax(0, 1fr)",
+    },
+  },
+  sidebar: {
+    display: { default: "none", [wideSidebar]: "flex" },
+    flexDirection: "column",
+    gap: 16,
+    position: "sticky",
+    top: 0,
+    alignSelf: "start",
+    height: "100%",
+    maxHeight: "100dvh",
+    padding: 12,
+    boxSizing: "border-box",
+    overflowY: "auto",
+    borderInlineEndWidth: 1,
+    borderInlineEndStyle: "solid",
+    borderInlineEndColor: color.strokeSubtle,
+    backgroundColor: color.surfaceSunken,
+  },
+  sidebarBrand: {
+    display: "flex",
+    alignItems: "center",
+    minHeight: 32,
+    paddingInline: 8,
+  },
+  sidebarNav: { flexGrow: 1 },
+  sidebarFooter: { paddingInline: 4 },
+  column: { display: "flex", flexDirection: "column", minWidth: 0 },
+  bar: {
+    position: "sticky",
+    top: 0,
+    zIndex: 10,
+    display: "flex",
+    alignItems: "center",
+    gap: 12,
+    // Clear of the status bar and the rounded corners when the installed
+    // app draws under them; nothing extra in a browser tab.
+    minHeight: "calc(52px + env(safe-area-inset-top))",
+    paddingTop: "calc(8px + env(safe-area-inset-top))",
+    paddingBottom: 8,
+    paddingInlineStart: {
+      default: "max(12px, env(safe-area-inset-left))",
+      [wideHeader]: "max(16px, env(safe-area-inset-left))",
+    },
+    paddingInlineEnd: {
+      default: "max(12px, env(safe-area-inset-right))",
+      [wideHeader]: "max(16px, env(safe-area-inset-right))",
+    },
+    boxSizing: "border-box",
+    borderBottomWidth: 1,
+    borderBottomStyle: "solid",
+    borderBottomColor: color.strokeSubtle,
+    backgroundColor: color.surfaceRaised,
+  },
+  barWithSidebar: { backgroundColor: color.surfaceCanvas },
+  // With the tab bar holding the navigation, a phone's header scrolls away
+  // with the page, leaving it the screen.
+  barScrolls: { position: { default: "static", [wideHeader]: "sticky" } },
+  barScrollsSidebar: {
+    position: { default: "static", [wideSidebar]: "sticky" },
+  },
+  menuButton: {
+    display: { default: "inline-grid", [wideHeader]: "none" },
+    marginInlineStart: -4,
+  },
+  menuButtonSidebar: {
+    display: { default: "inline-grid", [wideSidebar]: "none" },
+  },
+  // A narrow shell's plain header: no bar, no rule, on the canvas, and in
+  // the page's flow, so it scrolls away. It clears the status bar by the
+  // top inset and 24px more, and lines its ends up with a 16px gutter.
+  barPlain: {
+    position: { default: "static", [wideHeader]: "sticky" },
+    minHeight: {
+      default: "calc(76px + env(safe-area-inset-top))",
+      [wideHeader]: "calc(52px + env(safe-area-inset-top))",
+    },
+    paddingTop: {
+      default: "calc(24px + env(safe-area-inset-top))",
+      [wideHeader]: "calc(8px + env(safe-area-inset-top))",
+    },
+    paddingInlineStart: {
+      default: "max(16px, env(safe-area-inset-left))",
+      [wideHeader]: "max(16px, env(safe-area-inset-left))",
+    },
+    paddingInlineEnd: {
+      default: "max(16px, env(safe-area-inset-right))",
+      [wideHeader]: "max(16px, env(safe-area-inset-right))",
+    },
+    borderBottomWidth: { default: 0, [wideHeader]: 1 },
+    backgroundColor: {
+      default: "transparent",
+      [wideHeader]: color.surfaceRaised,
+    },
+  },
+  barPlainSidebar: {
+    position: { default: "static", [wideSidebar]: "sticky" },
+    minHeight: {
+      default: "calc(76px + env(safe-area-inset-top))",
+      [wideSidebar]: "calc(52px + env(safe-area-inset-top))",
+    },
+    paddingTop: {
+      default: "calc(24px + env(safe-area-inset-top))",
+      [wideSidebar]: "calc(8px + env(safe-area-inset-top))",
+    },
+    paddingInlineStart: "max(16px, env(safe-area-inset-left))",
+    paddingInlineEnd: "max(16px, env(safe-area-inset-right))",
+    borderBottomWidth: { default: 0, [wideSidebar]: 1 },
+    backgroundColor: {
+      default: "transparent",
+      [wideSidebar]: color.surfaceCanvas,
+    },
+  },
+  barBrand: { display: "flex", alignItems: "center", flexShrink: 0 },
+  brandLink: {
+    display: "inline-flex",
+    alignItems: "center",
+    gap: 8,
+    minHeight: 32,
+    borderRadius: radius.control,
+    color: color.textPrimary,
+    fontSize: text.titleSize,
+    lineHeight: text.titleLeading,
+    fontWeight: 650,
+    textDecoration: "none",
+    whiteSpace: "nowrap",
+    WebkitTapHighlightColor: "transparent",
+  },
+  brandMark: { display: "flex", flexShrink: 0 },
+  // In a plain phone header the mark stands alone; the name stays the
+  // link's name. It shows again once the shell is wide.
+  brandNamePlain: {
+    position: { default: "absolute", [wideHeader]: "static" },
+    width: { default: 1, [wideHeader]: "auto" },
+    height: { default: 1, [wideHeader]: "auto" },
+    overflow: { default: "hidden", [wideHeader]: "visible" },
+    clipPath: { default: "inset(50%)", [wideHeader]: "none" },
+  },
+  brandNamePlainSidebar: {
+    position: { default: "absolute", [wideSidebar]: "static" },
+    width: { default: 1, [wideSidebar]: "auto" },
+    height: { default: 1, [wideSidebar]: "auto" },
+    overflow: { default: "hidden", [wideSidebar]: "visible" },
+    clipPath: { default: "inset(50%)", [wideSidebar]: "none" },
+  },
+  barBrandSidebar: {
+    display: { default: "flex", [wideSidebar]: "none" },
+  },
+  barNav: {
+    display: { default: "none", [wideHeader]: "block" },
+    minWidth: 0,
+    marginInlineStart: 8,
+  },
+  actions: {
+    display: "flex",
+    alignItems: "center",
+    gap: 8,
+    marginInlineStart: "auto",
+  },
+  main: { flexGrow: 1, minWidth: 0 },
+  sheetBrand: {
+    display: "flex",
+    alignItems: "center",
+    minHeight: 32,
+    marginBottom: 12,
+    paddingInline: 8,
+  },
+  sheetFooter: { marginTop: 16 },
+  row: { display: "flex", alignItems: "center", gap: 2 },
+  sections: { display: "flex", flexDirection: "column", gap: 16 },
+  section: { display: "flex", flexDirection: "column", gap: 1 },
+  sectionLabel: {
+    paddingInline: 8,
+    paddingBottom: 4,
+    fontSize: text.captionSize,
+    lineHeight: text.captionLeading,
+    fontWeight: 500,
+    color: color.textMuted,
+  },
+  itemWrap: { display: "contents" },
+  item: {
+    display: "flex",
+    alignItems: "center",
+    gap: 8,
+    borderRadius: radius.control,
+    color: {
+      default: color.textSecondary,
+      ":hover": { default: null, [media.hover]: color.textPrimary },
+      ":active": color.textPrimary,
+    },
+    backgroundColor: {
+      default: "transparent",
+      ":hover": { default: null, [media.hover]: color.surfaceHover },
+      ":active": color.surfaceHover,
+    },
+    textDecoration: "none",
+    whiteSpace: "nowrap",
+    WebkitTapHighlightColor: "transparent",
+  },
+  itemHorizontal: { minHeight: 32, paddingInline: 10 },
+  itemVertical: {
+    minHeight: { default: 32, [media.coarse]: 44 },
+    paddingInline: 8,
+  },
+  current: {
+    backgroundColor: {
+      default: color.surfaceSelected,
+      ":hover": color.surfaceSelected,
+      ":active": color.surfaceSelected,
+    },
+    color: {
+      default: color.textPrimary,
+      ":hover": color.textPrimary,
+      ":active": color.textPrimary,
+    },
+    fontWeight: 500,
+  },
+  icon: {
+    display: "grid",
+    placeItems: "center",
+    width: 16,
+    height: 16,
+    flexShrink: 0,
+  },
+  label: {
+    flexGrow: 1,
+    minWidth: 0,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+  },
+  count: { marginInlineStart: "auto" },
+  // The phone tab bar shows only while the shell is narrow.
+  tabs: { display: { default: "flex", [wideHeader]: "none" } },
+  tabsSidebar: { display: { default: "flex", [wideSidebar]: "none" } },
+  // Room below the page for the tab bar fixed over its end: the capsule,
+  // the space beneath it, and a gap.
+  mainOverTabs: {
+    paddingBottom: {
+      default:
+        "calc(74px + max(12px, calc(env(safe-area-inset-bottom) - 4px)))",
+      [wideHeader]: 0,
+    },
+  },
+  mainOverTabsSidebar: {
+    paddingBottom: {
+      default:
+        "calc(74px + max(12px, calc(env(safe-area-inset-bottom) - 4px)))",
+      [wideSidebar]: 0,
+    },
+  },
+  // An installed app draws beneath iOS's status bar (`black-translucent`),
+  // so what scrolls up under the clock is blurred there, as under a native
+  // app's bar. As tall as the top inset: nothing in a browser tab.
+  statusBar: {
+    position: "fixed",
+    top: 0,
+    insetInline: 0,
+    zIndex: 11,
+    height: "env(safe-area-inset-top)",
+    pointerEvents: "none",
+    backgroundColor: {
+      default: color.surfaceCanvas,
+      "@supports (backdrop-filter: blur(1px))": `color-mix(in oklch, ${color.surfaceCanvas} 78%, transparent)`,
+    },
+    backdropFilter: "blur(20px) saturate(180%)",
+    WebkitBackdropFilter: "blur(20px) saturate(180%)",
+  },
+});

@@ -1,0 +1,299 @@
+import { color, text } from "@dxnter/ui/tokens.stylex";
+import * as stylex from "@stylexjs/stylex";
+import { useEffect, useId, useRef } from "react";
+import { type ChartColor, chartColor, ink } from "./color";
+import { useInspection } from "./interaction";
+
+export interface SparklineProps {
+  /** The readings in order; null is a gap. */
+  values: readonly (number | null)[];
+  /** The line's accessible name, such as "Requests, last 24 hours". */
+  label: string;
+  /** Defaults to the first data slot. */
+  color?: ChartColor;
+  /** When each reading was taken, to space them by time rather than evenly. */
+  timestamps?: readonly number[];
+  /** The span of time the line is drawn across, with `timestamps`. */
+  timeRange?: readonly [number, number];
+  /**
+   * A fixed scale, such as 0 to 100 for a share of a limit. Without one the
+   * line fills its height from its lowest reading to its highest.
+   */
+  valueRange?: readonly [number, number];
+  /**
+   * Shades beneath the line: down to the scale's start on a fixed scale, so
+   * the fill is the reading's share of it, and fading otherwise.
+   */
+  area?: boolean;
+  /** A level marked by a hairline across the line, such as a limit. */
+  rule?: number;
+  /**
+   * The readings are no longer current: the line is drawn faded, so it is
+   * not read as how things stand now. Say so beside it as well.
+   */
+  stale?: boolean;
+  /** The line's height in pixels. Defaults to 40. */
+  height?: number;
+  /**
+   * Makes the line inspectable: called with the index of the reading under
+   * the pointer or the keyboard's selection, or null once it clears, and
+   * whether the keyboard chose it. Show that reading beside the line.
+   */
+  onInspect?: (index: number | null, keyboard: boolean) => void;
+}
+
+const finite = (value: number | null | undefined): value is number =>
+  value != null && Number.isFinite(value);
+
+/**
+ * A small line with no axes, for a trend beside a number: in a metric
+ * card, a table row, a list of small multiples. It stretches to its
+ * container's width; strokes keep their weight at any width.
+ */
+export function Sparkline({
+  values,
+  label,
+  color: slot = 1,
+  timestamps,
+  timeRange,
+  valueRange,
+  area = false,
+  rule,
+  stale = false,
+  height = 40,
+  onInspect,
+}: SparklineProps) {
+  const gradient = useId();
+  const instructions = useId();
+  const stroke = chartColor(slot);
+  const readings = values.filter(finite);
+  // The readings a selection can rest on, in order.
+  const observed = values.flatMap((value, index) =>
+    finite(value) ? [index] : [],
+  );
+  const x = (index: number) => {
+    const at = timestamps?.[index];
+    return timeRange && at !== undefined
+      ? ((at - timeRange[0]) / (timeRange[1] - timeRange[0] || 1)) * 100
+      : values.length === 1
+        ? 50
+        : (index / (values.length - 1)) * 100;
+  };
+  const { selected, keyboard, ring, handlers } = useInspection<number>({
+    pick: (event) => {
+      const bounds = event.currentTarget.getBoundingClientRect();
+      const at = ((event.clientX - bounds.left) / (bounds.width || 1)) * 100;
+      return observed.reduce<number | null>(
+        (best, index) =>
+          best === null || Math.abs(x(index) - at) < Math.abs(x(best) - at)
+            ? index
+            : best,
+        null,
+      );
+    },
+    step: (current, key) => {
+      const position =
+        current === null ? observed.length - 1 : observed.indexOf(current);
+      const next =
+        key === "ArrowLeft"
+          ? position - 1
+          : key === "ArrowRight"
+            ? position + 1
+            : key === "Home"
+              ? 0
+              : observed.length - 1;
+      return observed[Math.max(0, Math.min(observed.length - 1, next))] ?? null;
+    },
+  });
+  const report = useRef(onInspect);
+  report.current = onInspect;
+  useEffect(() => {
+    report.current?.(selected, keyboard);
+  }, [selected, keyboard]);
+  if (!readings.length)
+    return (
+      <div {...stylex.props(s.empty, s.height(height))}>
+        <span {...stylex.props(s.emptyText)}>No readings</span>
+      </div>
+    );
+  const [min, max] = valueRange ?? [
+    Math.min(...readings),
+    Math.max(...readings),
+  ];
+  // The drawing is 100 by 40 units, stretched to the element; 2 units of
+  // room top and bottom keep the stroke's caps inside it.
+  const y = (value: number) =>
+    max === min
+      ? 20
+      : 38 - ((Math.min(max, Math.max(min, value)) - min) / (max - min)) * 36;
+  // Runs of consecutive readings; a missing one ends a run.
+  const runs: [number, number][][] = [];
+  values.forEach((value, index) => {
+    if (!finite(value)) {
+      if (runs.at(-1)?.length) runs.push([]);
+      return;
+    }
+    if (!runs.length) runs.push([]);
+    runs.at(-1)?.push([x(index), y(value)]);
+  });
+  const segments = runs.filter((run) => run.length);
+  const path = segments
+    .map((run) =>
+      run.map(([at, value], i) => `${i ? "L" : "M"}${at} ${value}`).join(" "),
+    )
+    .join(" ");
+  const floor = valueRange ? y(min) : 40;
+  const shade = segments
+    .filter((run) => run.length > 1)
+    .map(
+      (run) =>
+        `M${run[0]?.[0]} ${floor} ${run.map(([at, value]) => `L${at} ${value}`).join(" ")} L${run.at(-1)?.[0]} ${floor} Z`,
+    )
+    .join(" ");
+  const inspectable = onInspect !== undefined;
+  const marked = selected === null ? null : values[selected];
+  return (
+    <>
+      <svg
+        role="img"
+        aria-label={label}
+        viewBox="0 0 100 40"
+        preserveAspectRatio="none"
+        {...(inspectable
+          ? { tabIndex: 0, "aria-describedby": instructions, ...handlers }
+          : {})}
+        {...stylex.props(
+          s.line,
+          s.height(height),
+          inspectable && s.inspectable,
+          ring && s.ring,
+        )}
+      >
+        {rule !== undefined && (
+          <line
+            x1="0"
+            x2="100"
+            y1={y(rule)}
+            y2={y(rule)}
+            stroke={ink.muted}
+            strokeWidth="1"
+            strokeDasharray="2 2"
+            vectorEffect="non-scaling-stroke"
+          />
+        )}
+        {area && shade && (
+          <>
+            <defs>
+              <linearGradient id={gradient} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor={stroke} stopOpacity={0.24} />
+                <stop
+                  offset="100%"
+                  stopColor={stroke}
+                  stopOpacity={valueRange ? 0.24 : 0}
+                />
+              </linearGradient>
+            </defs>
+            <path
+              d={shade}
+              fill={`url(#${gradient})`}
+              stroke="none"
+              opacity={stale ? 0.5 : undefined}
+            />
+          </>
+        )}
+        <path
+          d={path}
+          fill="none"
+          stroke={stroke}
+          opacity={stale ? 0.45 : undefined}
+          strokeDasharray={stale ? "3 3" : undefined}
+          strokeWidth="1.5"
+          strokeLinejoin="round"
+          strokeLinecap="round"
+          vectorEffect="non-scaling-stroke"
+        />
+        {values.map((value, index) =>
+          finite(value) &&
+          !finite(values[index - 1]) &&
+          !finite(values[index + 1]) ? (
+            // A lone reading: a round cap on a zero-length stroke that does
+            // not scale, so the stretched drawing cannot flatten it.
+            <path
+              // biome-ignore lint/suspicious/noArrayIndexKey: a reading's position identifies it in this ordered series.
+              key={index}
+              d={`M${x(index)} ${y(value)}h0`}
+              stroke={stroke}
+              strokeWidth="4"
+              strokeLinecap="round"
+              vectorEffect="non-scaling-stroke"
+            />
+          ) : null,
+        )}
+        {selected !== null && finite(marked) && (
+          <g>
+            <line
+              x1={x(selected)}
+              x2={x(selected)}
+              y1="0"
+              y2="40"
+              stroke={ink.strong}
+              strokeWidth="1"
+              vectorEffect="non-scaling-stroke"
+            />
+            <path
+              d={`M${x(selected)} ${y(marked)}h0`}
+              stroke={ink.surface}
+              strokeWidth="9"
+              strokeLinecap="round"
+              vectorEffect="non-scaling-stroke"
+            />
+            <path
+              d={`M${x(selected)} ${y(marked)}h0`}
+              stroke={stroke}
+              strokeWidth="6"
+              strokeLinecap="round"
+              vectorEffect="non-scaling-stroke"
+            />
+          </g>
+        )}
+      </svg>
+      {inspectable && (
+        <span id={instructions} {...stylex.props(s.hidden)}>
+          Use the arrow keys to read each point.
+        </span>
+      )}
+    </>
+  );
+}
+
+const s = stylex.create({
+  line: { display: "block", width: "100%", overflow: "visible" },
+  height: (height: number) => ({ height }),
+  inspectable: {
+    touchAction: "pan-y",
+    userSelect: "none",
+    WebkitTapHighlightColor: "transparent",
+    outline: "none",
+    borderRadius: 2,
+  },
+  ring: {
+    outlineStyle: "solid",
+    outlineWidth: 2,
+    outlineColor: color.focus,
+    outlineOffset: 2,
+  },
+  empty: { display: "flex", alignItems: "center" },
+  emptyText: {
+    fontSize: text.captionSize,
+    lineHeight: text.captionLeading,
+    color: color.textMuted,
+  },
+  hidden: {
+    position: "absolute",
+    width: 1,
+    height: 1,
+    overflow: "hidden",
+    clipPath: "inset(50%)",
+    whiteSpace: "nowrap",
+  },
+});

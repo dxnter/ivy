@@ -1,0 +1,1118 @@
+import * as stylex from "@stylexjs/stylex";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
+import { useState } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { AlertDialog } from "./alert-dialog";
+import { Button, IconButton } from "./button";
+import { type Box, clearance } from "./clearance";
+import { useConfirm } from "./confirm";
+import { CopyField } from "./copy-field";
+import { Dialog, DialogClose } from "./dialog";
+import { focus } from "./focus";
+import { iconSearch } from "./icon-set";
+import {
+  Menu,
+  MenuCheckboxItem,
+  MenuItem,
+  MenuRadioGroup,
+  MenuRadioItem,
+  MenuSeparator,
+} from "./menu";
+import { Popover } from "./popover";
+import { Select } from "./select";
+import { Sheet, sheetDim } from "./sheet";
+import { TabBar as PhoneTabBar } from "./tab-bar";
+import { type ToastOptions, ToastProvider, useToast } from "./toast";
+import { Tooltip } from "./tooltip";
+
+afterEach(cleanup);
+
+describe("IconButton", () => {
+  it("is named by its label", () => {
+    render(<IconButton label="Close" icon={iconSearch} />);
+    expect(screen.getByRole("button", { name: "Close" })).toBeTruthy();
+  });
+});
+
+describe("Dialog", () => {
+  it("opens from its trigger, named and described", async () => {
+    render(
+      <Dialog
+        trigger={<Button>Rename</Button>}
+        title="Rename project"
+        description="The name shows in every report."
+      >
+        <input aria-label="Name" />
+      </Dialog>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Rename" }));
+    const dialog = await screen.findByRole("dialog", {
+      name: "Rename project",
+    });
+    expect(dialog.getAttribute("aria-describedby")).toBeTruthy();
+    expect(screen.getByText("The name shows in every report.")).toBeTruthy();
+  });
+
+  it("closes from the corner button and from DialogClose", async () => {
+    const onOpenChange = vi.fn();
+    render(
+      <Dialog
+        defaultOpen
+        onOpenChange={onOpenChange}
+        title="Rename project"
+        footer={
+          <DialogClose>
+            <Button>Cancel</Button>
+          </DialogClose>
+        }
+      />,
+    );
+    await screen.findByRole("dialog");
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(onOpenChange).toHaveBeenLastCalledWith(false, expect.anything());
+  });
+
+  it("can hide the close button", async () => {
+    render(<Dialog defaultOpen closeButton={false} title="Done" />);
+    await screen.findByRole("dialog");
+    expect(screen.queryByRole("button", { name: "Close" })).toBeNull();
+  });
+
+  it("comes up from the bottom as a sheet on a phone", async () => {
+    const spy = screenWidth(true);
+    const onOpenChange = vi.fn();
+    render(
+      <Dialog
+        defaultOpen
+        title="Harbor at dusk"
+        onOpenChange={onOpenChange}
+        footer={
+          <DialogClose>
+            <Button>Done</Button>
+          </DialogClose>
+        }
+      />,
+    );
+    const sheet = await screen.findByRole("dialog", { name: "Harbor at dusk" });
+    expect(sheet.getAttribute("data-swipe-direction")).toBe("down");
+    fireEvent.click(screen.getByRole("button", { name: "Done" }));
+    expect(onOpenChange).toHaveBeenCalledWith(false, expect.anything());
+    spy.mockRestore();
+  });
+
+  it("stays a centered dialog on a wider screen", async () => {
+    const spy = screenWidth(false);
+    render(<Dialog defaultOpen title="Harbor at dusk" />);
+    const dialog = await screen.findByRole("dialog", {
+      name: "Harbor at dusk",
+    });
+    expect(dialog.hasAttribute("data-swipe-direction")).toBe(false);
+    spy.mockRestore();
+  });
+});
+
+describe("Dialog and Sheet media", () => {
+  const backdrop = <img src="/fixtures/harbor.jpg" alt="" className="own" />;
+
+  it("draws media above the title, cropped to fill, with the close button over it", async () => {
+    render(
+      <Dialog
+        defaultOpen
+        media={backdrop}
+        title="Harbor at dusk"
+        footer={<Button>Open</Button>}
+      />,
+    );
+    const dialog = await screen.findByRole("dialog", {
+      name: "Harbor at dusk",
+    });
+    const image = dialog.querySelector("img") as HTMLImageElement;
+    const title = screen.getByText("Harbor at dusk");
+    expect(
+      image.compareDocumentPosition(title) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    // Keeps its own class and gains the fill.
+    expect(image.classList).toContain("own");
+    expect(image.classList.length).toBeGreaterThan(1);
+    // The close button reads over any picture: it is drawn dark, and stays
+    // last in the tab order.
+    const close = screen.getByRole("button", { name: "Close" });
+    expect(close.closest('[data-theme="dark"]')).not.toBeNull();
+    const buttons = within(dialog).getAllByRole("button");
+    expect(buttons.at(-1)).toBe(close);
+  });
+
+  it("draws any other element as it is", async () => {
+    render(
+      <Sheet
+        defaultOpen
+        media={<div data-testid="clip" />}
+        mediaRatio={2}
+        title="Clip"
+      />,
+    );
+    await screen.findByRole("dialog", { name: "Clip" });
+    expect(screen.getByTestId("clip").className).toBe("");
+    expect(
+      screen.getByRole("button", { name: "Close" }).closest("[data-theme]"),
+    ).not.toBeNull();
+  });
+});
+
+describe("AlertDialog", () => {
+  it("stays centered on a phone, where a confirmation belongs", async () => {
+    const spy = screenWidth(true);
+    render(
+      <AlertDialog
+        defaultOpen
+        title="Delete?"
+        description="Gone for good."
+        confirmLabel="Delete"
+        onConfirm={() => {}}
+      />,
+    );
+    const alert = await screen.findByRole("alertdialog", { name: "Delete?" });
+    expect(alert.hasAttribute("data-swipe-direction")).toBe(false);
+    spy.mockRestore();
+  });
+
+  it("is an alert dialog that confirms and closes", async () => {
+    const onConfirm = vi.fn();
+    render(
+      <AlertDialog
+        defaultOpen
+        title="Delete Atlas migration?"
+        description="Its history goes too. This cannot be undone."
+        confirmLabel="Delete"
+        tone="danger"
+        onConfirm={onConfirm}
+      />,
+    );
+    await screen.findByRole("alertdialog", { name: "Delete Atlas migration?" });
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    expect(onConfirm).toHaveBeenCalledOnce();
+  });
+
+  it("stays open and busy while the action runs, and open if it fails", async () => {
+    let fail: (reason: unknown) => void = () => {};
+    const onOpenChange = vi.fn();
+    render(
+      <AlertDialog
+        defaultOpen
+        title="Delete?"
+        description="Gone for good."
+        confirmLabel="Delete"
+        onOpenChange={onOpenChange}
+        onConfirm={() =>
+          new Promise((_, reject) => {
+            fail = reject;
+          })
+        }
+      />,
+    );
+    await screen.findByRole("alertdialog");
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    await waitFor(() =>
+      expect(
+        screen
+          .getByRole("button", { name: "Delete" })
+          .getAttribute("aria-busy"),
+      ).toBe("true"),
+    );
+    await act(async () => fail(new Error("refused")));
+    expect(onOpenChange).not.toHaveBeenCalledWith(false);
+    expect(screen.getByRole("alertdialog")).toBeTruthy();
+  });
+});
+
+describe("Popover", () => {
+  it("opens from its trigger with a title", async () => {
+    render(
+      <Popover trigger={<Button>Details</Button>} title="Atlas migration">
+        Runs every hour.
+      </Popover>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Details" }));
+    expect(
+      await screen.findByRole("dialog", { name: "Atlas migration" }),
+    ).toBeTruthy();
+    expect(screen.getByText("Runs every hour.")).toBeTruthy();
+  });
+});
+
+describe("Tooltip", () => {
+  it("shows its hint and shortcut while open", async () => {
+    render(
+      <Tooltip content="Search" shortcut={["⌘", "K"]} defaultOpen>
+        <IconButton label="Search" icon={iconSearch} />
+      </Tooltip>,
+    );
+    expect(await screen.findByText("Search")).toBeTruthy();
+    expect(screen.getByText("⌘").tagName).toBe("KBD");
+  });
+});
+
+function MenuExample({ onDelete }: { onDelete: () => void }) {
+  return (
+    <Menu trigger={<Button>Actions</Button>}>
+      <MenuItem shortcut="⌘D">Duplicate</MenuItem>
+      <MenuCheckboxItem defaultChecked>Show archived</MenuCheckboxItem>
+      <MenuRadioGroup label="Sort by" defaultValue="name">
+        <MenuRadioItem value="name">Name</MenuRadioItem>
+        <MenuRadioItem value="runs">Runs</MenuRadioItem>
+      </MenuRadioGroup>
+      <MenuSeparator />
+      <MenuItem tone="danger" onClick={onDelete}>
+        Delete
+      </MenuItem>
+    </Menu>
+  );
+}
+
+/** A row whose menu can delete it, sending focus to the heading. */
+function RemovableRow() {
+  const [shown, setShown] = useState(true);
+  const [heading, setHeading] = useState<HTMLElement | null>(null);
+  return (
+    <>
+      <h2 ref={setHeading} tabIndex={-1}>
+        Jobs
+      </h2>
+      {shown && (
+        <Menu trigger={<Button>Actions</Button>} finalFocus={() => heading}>
+          <MenuItem onClick={() => setShown(false)}>Delete</MenuItem>
+        </Menu>
+      )}
+    </>
+  );
+}
+
+describe("Menu", () => {
+  it("opens a menu of items, options and choices", async () => {
+    render(<MenuExample onDelete={() => {}} />);
+    fireEvent.click(screen.getByRole("button", { name: "Actions" }));
+    await screen.findByRole("menu");
+    expect(screen.getByRole("menuitem", { name: /Duplicate/ })).toBeTruthy();
+    expect(
+      screen
+        .getByRole("menuitemcheckbox", { name: "Show archived" })
+        .getAttribute("aria-checked"),
+    ).toBe("true");
+    expect(
+      screen
+        .getByRole("menuitemradio", { name: "Name" })
+        .getAttribute("aria-checked"),
+    ).toBe("true");
+  });
+
+  it("runs an item's action", async () => {
+    const onDelete = vi.fn();
+    render(<MenuExample onDelete={onDelete} />);
+    fireEvent.click(screen.getByRole("button", { name: "Actions" }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Delete" }));
+    expect(onDelete).toHaveBeenCalledOnce();
+  });
+
+  it("sends focus where it is told on close", async () => {
+    render(<RemovableRow />);
+    fireEvent.click(screen.getByRole("button", { name: "Actions" }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Delete" }));
+    const heading = screen.getByRole("heading", { name: "Jobs" });
+    await waitFor(() => expect(document.activeElement).toBe(heading));
+  });
+});
+
+/** Makes the screen match `narrow` (under 640px wide) until restored. */
+function screenWidth(narrow: boolean) {
+  return vi.spyOn(window, "matchMedia").mockImplementation(
+    (query) =>
+      ({
+        matches: narrow && query.includes("max-width: 639px"),
+        media: query,
+        addEventListener: () => {},
+        removeEventListener: () => {},
+      }) as unknown as MediaQueryList,
+  );
+}
+
+describe("Sheet", () => {
+  it("comes up from the bottom on a phone when it would sit at the right", async () => {
+    const spy = screenWidth(true);
+    render(<Sheet defaultOpen title="Filters" />);
+    const filters = await screen.findByRole("dialog", { name: "Filters" });
+    expect(filters.getAttribute("data-swipe-direction")).toBe("down");
+    cleanup();
+    render(<Sheet defaultOpen side="left" title="Navigation" />);
+    const navigation = await screen.findByRole("dialog", {
+      name: "Navigation",
+    });
+    expect(navigation.getAttribute("data-swipe-direction")).toBe("left");
+    spy.mockRestore();
+  });
+
+  it("keeps its scrim on a curve that follows the drag", async () => {
+    const spy = screenWidth(true);
+    render(<Sheet defaultOpen title="Details" />);
+    await screen.findByRole("dialog", { name: "Details" });
+    const scrim = [
+      ...document.querySelectorAll<HTMLElement>('[role="presentation"]'),
+    ].find((element) =>
+      element.style.getPropertyValue("--drawer-swipe-progress"),
+    );
+    for (const name of stylex.props(sheetDim.follows).className?.split(" ") ??
+      [])
+      expect(scrim?.classList.contains(name)).toBe(true);
+    spy.mockRestore();
+  });
+
+  it("stays at the right on a wider screen", async () => {
+    const spy = screenWidth(false);
+    render(<Sheet defaultOpen title="Filters" />);
+    const filters = await screen.findByRole("dialog", { name: "Filters" });
+    expect(filters.getAttribute("data-swipe-direction")).toBe("right");
+    spy.mockRestore();
+  });
+
+  it("opens from its trigger as a named dialog", async () => {
+    render(
+      <Sheet trigger={<Button>Filters</Button>} title="Filters">
+        Body
+      </Sheet>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Filters" }));
+    expect(await screen.findByRole("dialog", { name: "Filters" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Close" })).toBeTruthy();
+  });
+});
+
+/** A positioned box, like a video player, holding a sheet of settings. */
+function Player({ open = false }: { open?: boolean }) {
+  const [player, setPlayer] = useState<HTMLDivElement | null>(null);
+  return (
+    <div ref={setPlayer} data-testid="player" style={{ position: "relative" }}>
+      <Sheet
+        container={player}
+        defaultOpen={open}
+        trigger={<Button>Settings</Button>}
+        title="Settings"
+      >
+        <Menu trigger={<Button>Quality</Button>}>
+          <MenuItem>High</MenuItem>
+        </Menu>
+        <Popover trigger={<Button>About</Button>} title="About">
+          Notes
+        </Popover>
+        <Select
+          aria-label="Speed"
+          items={[
+            { value: "1", label: "Normal" },
+            { value: "2", label: "Double" },
+          ]}
+        />
+      </Sheet>
+    </div>
+  );
+}
+
+describe("Container", () => {
+  it("opens a sheet inside its container and holds focus there", async () => {
+    render(<Player />);
+    const trigger = screen.getByRole("button", { name: "Settings" });
+    trigger.focus();
+    fireEvent.click(trigger);
+    const sheet = await screen.findByRole("dialog", { name: "Settings" });
+    expect(screen.getByTestId("player").contains(sheet)).toBe(true);
+    // Contained, the sheet traps focus but leaves the page scrolling.
+    expect(document.body.style.overflowY).toBe("");
+    fireEvent.click(within(sheet).getByRole("button", { name: "Close" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await waitFor(() => expect(document.activeElement).toBe(trigger));
+  });
+
+  it("renders the menu, popover and select opened inside it there too", async () => {
+    render(<Player open />);
+    const player = screen.getByTestId("player");
+    await screen.findByRole("dialog", { name: "Settings" });
+    fireEvent.click(screen.getByRole("button", { name: "Quality" }));
+    expect(player.contains(await screen.findByRole("menu"))).toBe(true);
+    fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+    fireEvent.click(screen.getByRole("button", { name: "About" }));
+    expect(player.contains(await screen.findByText("Notes"))).toBe(true);
+    fireEvent.keyDown(screen.getByText("Notes"), { key: "Escape" });
+    await waitFor(() => expect(screen.queryByText("Notes")).toBeNull());
+    fireEvent.click(screen.getByRole("combobox", { name: "Speed" }));
+    expect(player.contains(await screen.findByRole("listbox"))).toBe(true);
+  });
+
+  it("opens a dialog inside its container, and waits while it is null", async () => {
+    const { rerender } = render(
+      <Dialog defaultOpen container={null} title="Chapters" />,
+    );
+    expect(screen.queryByRole("dialog")).toBeNull();
+    const host = document.createElement("div");
+    document.body.append(host);
+    rerender(<Dialog defaultOpen container={host} title="Chapters" />);
+    expect(
+      host.contains(await screen.findByRole("dialog", { name: "Chapters" })),
+    ).toBe(true);
+    cleanup();
+    host.remove();
+  });
+
+  it("keeps a sheet modal when asked, even inside a container", async () => {
+    render(<Sheet defaultOpen modal container={document.body} title="Sort" />);
+    await screen.findByRole("dialog", { name: "Sort" });
+    expect(document.body.style.overflowY).toBe("hidden");
+  });
+});
+
+describe("Toast in fullscreen", () => {
+  it("moves the stack into the element in fullscreen", async () => {
+    const player = document.createElement("div");
+    document.body.append(player);
+    Object.defineProperty(document, "fullscreenElement", {
+      configurable: true,
+      get: () => player,
+    });
+    render(
+      <ToastProvider>
+        <ToastTrigger title="Saved" />
+      </ToastProvider>,
+    );
+    act(() => {
+      document.dispatchEvent(new Event("fullscreenchange"));
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Archive" }));
+    expect(player.contains(await screen.findByText("Saved"))).toBe(true);
+    Reflect.deleteProperty(document, "fullscreenElement");
+    cleanup();
+    player.remove();
+  });
+});
+
+const undo = { label: "Undo", onClick: () => {} };
+
+function ToastTrigger(options: Partial<ToastOptions>) {
+  const toast = useToast();
+  return (
+    <Button
+      onClick={() =>
+        toast.add({
+          title: "Project archived",
+          description: "It keeps its history.",
+          tone: "success",
+          ...options,
+        })
+      }
+    >
+      Archive
+    </Button>
+  );
+}
+
+function showToast(options: Partial<ToastOptions> = { action: undo }) {
+  render(
+    <ToastProvider>
+      <ToastTrigger {...options} />
+    </ToastProvider>,
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Archive" }));
+}
+
+/** Runs the fake clock forward, a frame at a time. */
+async function wait(ms: number) {
+  await act(async () => {
+    vi.advanceTimersByTime(ms);
+  });
+}
+
+/** Whether the toast is up, after giving a leaving toast time to go. */
+async function shown() {
+  await wait(50);
+  return screen.queryByText("Project archived") !== null;
+}
+
+describe("Toast", () => {
+  it("shows a toast with its text, action and a dismiss button", async () => {
+    showToast();
+    expect(await screen.findByText("Project archived")).toBeTruthy();
+    expect(screen.getByText("It keeps its history.")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Undo" })).toBeTruthy();
+    // Base UI hides the close button from assistive tech: Escape and the
+    // swipe dismiss the toast for them.
+    expect(
+      document.querySelector('button[aria-label="Dismiss"]'),
+    ).not.toBeNull();
+  });
+
+  it("draws Ivy's focus ring when F6 and Tab reach it", async () => {
+    showToast();
+    const toast = (await screen.findByText("Project archived")).closest(
+      '[role="dialog"]',
+    ) as HTMLElement;
+    for (const name of stylex.props(focus.ring).className?.split(" ") ?? [])
+      expect(toast.classList).toContain(name);
+  });
+
+  it("takes Escape for itself, leaving the sheet behind it open", async () => {
+    const onOpenChange = vi.fn();
+    render(
+      <ToastProvider>
+        <ToastTrigger action={undo} timeout={0} />
+        <Sheet
+          defaultOpen
+          onOpenChange={onOpenChange}
+          title="Filters"
+          footer={<ToastTrigger action={undo} timeout={0} />}
+        />
+      </ToastProvider>,
+    );
+    const sheet = await screen.findByRole("dialog", { name: "Filters" });
+    fireEvent.click(within(sheet).getByRole("button", { name: "Archive" }));
+    const toast = (await screen.findByText("Project archived")).closest(
+      '[role="dialog"]',
+    ) as HTMLElement;
+    act(() => toast.focus());
+    fireEvent.keyDown(toast, { key: "Escape" });
+    await waitFor(() =>
+      expect(screen.queryByText("Project archived")).toBeNull(),
+    );
+    expect(onOpenChange).not.toHaveBeenCalled();
+    expect(screen.getByRole("dialog", { name: "Filters" })).toBeTruthy();
+  });
+
+  describe("timeouts", () => {
+    beforeEach(() => {
+      vi.useFakeTimers();
+    });
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it("leaves after five seconds", async () => {
+      showToast({});
+      await wait(4900);
+      expect(await shown()).toBe(true);
+      await wait(100);
+      expect(await shown()).toBe(false);
+    });
+
+    it("stays ten seconds when it holds an action", async () => {
+      showToast();
+      await wait(9900);
+      expect(await shown()).toBe(true);
+      await wait(100);
+      expect(await shown()).toBe(false);
+    });
+
+    it("takes a timeout of its own, and 0 keeps it until dismissed", async () => {
+      showToast({ action: undo, timeout: 2000 });
+      await wait(2000);
+      expect(await shown()).toBe(false);
+      cleanup();
+      showToast({ action: undo, timeout: 0 });
+      await wait(60_000);
+      expect(await shown()).toBe(true);
+    });
+
+    it("waits while the stack is hovered or focused", async () => {
+      showToast();
+      await wait(4000);
+      const region = screen.getByRole("region", { name: "Notifications" });
+      fireEvent.mouseOver(region);
+      await wait(20_000);
+      expect(await shown()).toBe(true);
+      fireEvent.mouseOut(region);
+      await wait(5800);
+      expect(await shown()).toBe(true);
+      // F6 moves focus into the stack, which holds it again.
+      fireEvent.keyDown(window, { key: "F6" });
+      await wait(20_000);
+      expect(await shown()).toBe(true);
+    });
+  });
+});
+
+describe("Toast placement", () => {
+  // A 1280 by 800 window with the stack 24px from its bottom-right corner,
+  // and a 390 by 844 phone with it 16px from the edges.
+  const desktop = { left: 896, right: 1256, top: 712, bottom: 776 };
+  const phone = { left: 16, right: 374, top: 764, bottom: 828 };
+  const sheet = (
+    left: number,
+    right: number,
+    footerTop: number,
+    bottom: number,
+  ) => ({
+    popup: { left, right, top: 0, bottom },
+    footer: { left, right, top: footerTop, bottom },
+  });
+
+  it("moves beside a sheet whose footer it would cover, keeping its margin", () => {
+    expect(clearance(desktop, sheet(880, 1280, 740, 800), 1280)).toEqual({
+      x: -400,
+      y: 0,
+    });
+  });
+
+  it("rises above the footer when there is no room beside the sheet", () => {
+    expect(clearance(phone, sheet(48, 390, 784, 844), 390)).toEqual({
+      x: 0,
+      y: -60,
+    });
+    // A bottom sheet centered on a wide screen leaves no room either side.
+    expect(clearance(desktop, sheet(320, 960, 720, 800), 1280)).toEqual({
+      x: 0,
+      y: -80,
+    });
+  });
+
+  it("rises above a phone's bottom sheet, or docks at the top when it is tall", () => {
+    // A 47px inset under the status bar; the stack is 64px tall with a 16px
+    // margin, so it needs 80px above the sheet and 16px below the inset.
+    const bottomSheet = (top: number) => ({
+      popup: { left: 0, right: 390, top, bottom: 844 },
+      footer: { left: 0, right: 390, top: 784, bottom: 844 },
+      whole: true,
+    });
+    // A short sheet: the stack's bottom moves to 16px above its top edge,
+    // off its body and not only its footer.
+    expect(clearance(phone, bottomSheet(500), 390, 47)).toEqual({
+      x: 0,
+      y: 420 - 764,
+    });
+    // Just enough room: the stack's top meets the margin under the inset.
+    expect(clearance(phone, bottomSheet(143), 390, 47)).toEqual({
+      x: 0,
+      y: 63 - 764,
+    });
+    // A sheet nearly the screen's height: the stack docks at the top.
+    expect(clearance(phone, bottomSheet(90), 390, 47)).toEqual({
+      x: 0,
+      y: 63 - 764,
+    });
+    expect(clearance(phone, bottomSheet(90), 390, 0)).toEqual({
+      x: 0,
+      y: 16 - 764,
+    });
+  });
+
+  it("stays put when the footer is elsewhere", () => {
+    // A sheet from the left.
+    expect(clearance(desktop, sheet(0, 400, 740, 800), 1280)).toEqual({
+      x: 0,
+      y: 0,
+    });
+    // A centered dialog that ends above the stack.
+    const dialog: { popup: Box; footer: Box } = {
+      popup: { left: 280, right: 1000, top: 200, bottom: 600 },
+      footer: { left: 280, right: 1000, top: 540, bottom: 600 },
+    };
+    expect(clearance(desktop, dialog, 1280)).toEqual({ x: 0, y: 0 });
+  });
+
+  it("keeps clear of an open sheet's footer, and returns when it closes", async () => {
+    const root = document.documentElement;
+    const computed = window.getComputedStyle.bind(window);
+    // The stack's place, 24px in from the bottom-right corner.
+    const place: Record<string, string> = {
+      left: "896px",
+      width: "360px",
+      bottom: "24px",
+    };
+    const spies = [
+      vi.spyOn(root, "clientWidth", "get").mockReturnValue(1280),
+      vi.spyOn(root, "clientHeight", "get").mockReturnValue(800),
+      vi.spyOn(window, "getComputedStyle").mockImplementation((element) => {
+        const style = computed(element);
+        if (element.getAttribute("role") !== "region") return style;
+        return new Proxy(style, {
+          get: (target, key) =>
+            typeof key === "string" && key in place
+              ? place[key]
+              : Reflect.get(target, key, target),
+        });
+      }),
+    ];
+    render(<SheetOverToast />);
+    const popup = await screen.findByRole("dialog", { name: "Filters" });
+    const apply = screen.getByRole("button", { name: "Apply" });
+    // Lays the sheet out as a browser would: 400px wide at the right edge,
+    // with a 60px footer.
+    layOut(popup, {
+      offsetLeft: 880,
+      offsetTop: 0,
+      offsetWidth: 400,
+      offsetHeight: 800,
+    });
+    layOut(apply.parentElement as HTMLElement, {
+      offsetTop: 740,
+      offsetHeight: 60,
+    });
+    act(() => {
+      window.dispatchEvent(new Event("resize"));
+    });
+    const stack = screen.getByRole("region", { name: "Notifications" });
+    await waitFor(() =>
+      expect(stack.getAttribute("style")).toContain("-400px 0px"),
+    );
+    fireEvent.click(apply);
+    await waitFor(() =>
+      expect(stack.getAttribute("style")).toContain(" 0px 0px"),
+    );
+    for (const spy of spies) spy.mockRestore();
+  });
+
+  it("rises above a bar that asks toasts to keep clear of it", async () => {
+    const root = document.documentElement;
+    const computed = window.getComputedStyle.bind(window);
+    const place: Record<string, string> = {
+      left: "16px",
+      width: "358px",
+      bottom: "16px",
+    };
+    const spies = [
+      vi.spyOn(root, "clientWidth", "get").mockReturnValue(390),
+      vi.spyOn(root, "clientHeight", "get").mockReturnValue(844),
+      vi.spyOn(window, "getComputedStyle").mockImplementation((element) => {
+        const style = computed(element);
+        if (element.getAttribute("role") !== "region") return style;
+        return new Proxy(style, {
+          get: (target, key) =>
+            typeof key === "string" && key in place
+              ? place[key]
+              : Reflect.get(target, key, target),
+        });
+      }),
+      vi
+        .spyOn(HTMLElement.prototype, "getBoundingClientRect")
+        .mockImplementation(function (this: HTMLElement) {
+          return this.getAttribute("aria-label") === "Tabs"
+            ? new DOMRect(16, 768, 358, 64)
+            : new DOMRect(0, 0, 0, 0);
+        }),
+    ];
+    render(
+      <ToastProvider>
+        <TabBar />
+      </ToastProvider>,
+    );
+    const stack = screen.getByRole("region", { name: "Notifications" });
+    // The bar's top is at 768, so the stack's bottom moves from 828 to 752.
+    await waitFor(() =>
+      expect(stack.getAttribute("style")).toContain("0px -76px"),
+    );
+    for (const spy of spies) spy.mockRestore();
+  });
+});
+
+/** A sheet with no footer, open over the toast stack. */
+function DownloadSheet() {
+  return (
+    <ToastProvider>
+      <Sheet defaultOpen title="Download">
+        Stays on this device only.
+      </Sheet>
+    </ToastProvider>
+  );
+}
+
+describe("Toast over a phone's bottom sheet", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  /** Places the stack as a browser would on a screen of this size. */
+  function placeStack(
+    narrow: boolean,
+    width: number,
+    height: number,
+    place: Record<string, string>,
+  ) {
+    const root = document.documentElement;
+    const computed = window.getComputedStyle.bind(window);
+    return [
+      screenWidth(narrow),
+      vi.spyOn(root, "clientWidth", "get").mockReturnValue(width),
+      vi.spyOn(root, "clientHeight", "get").mockReturnValue(height),
+      vi.spyOn(window, "getComputedStyle").mockImplementation((element) => {
+        const style = computed(element);
+        if (element.getAttribute("role") !== "region") return style;
+        return new Proxy(style, {
+          get: (target, key) =>
+            typeof key === "string" && key in place
+              ? place[key]
+              : Reflect.get(target, key, target),
+        });
+      }),
+    ];
+  }
+
+  const resize = () =>
+    act(() => {
+      window.dispatchEvent(new Event("resize"));
+    });
+
+  it("sits above the sheet, or at the top when the sheet grows tall", async () => {
+    // A 390 by 844 phone with a 47px inset under the status bar.
+    placeStack(true, 390, 844, {
+      left: "16px",
+      width: "358px",
+      bottom: "16px",
+      scrollPaddingTop: "47px",
+    });
+    render(<DownloadSheet />);
+    const popup = await screen.findByRole("dialog", { name: "Download" });
+    const stack = screen.getByRole("region", { name: "Notifications" });
+    // A short sheet, its top edge at 500: the stack, 64px tall, rises from
+    // 764 to 420, 16px above it, though the sheet has no footer.
+    layOut(popup, {
+      offsetLeft: 0,
+      offsetTop: 500,
+      offsetWidth: 390,
+      offsetHeight: 344,
+    });
+    resize();
+    await waitFor(() =>
+      expect(stack.getAttribute("style")).toContain("0px -344px"),
+    );
+    // Grown nearly to the top: the stack docks 16px under the inset, at 63.
+    layOut(popup, { offsetTop: 90, offsetHeight: 754 });
+    resize();
+    await waitFor(() =>
+      expect(stack.getAttribute("style")).toContain("0px -701px"),
+    );
+  });
+
+  it("keeps a dialog drawn as a bottom sheet off its body too", async () => {
+    placeStack(true, 390, 844, {
+      left: "16px",
+      width: "358px",
+      bottom: "16px",
+      scrollPaddingTop: "47px",
+    });
+    render(
+      <ToastProvider>
+        <Dialog defaultOpen title="Details">
+          Opened twice this year.
+        </Dialog>
+      </ToastProvider>,
+    );
+    const popup = await screen.findByRole("dialog", { name: "Details" });
+    const stack = screen.getByRole("region", { name: "Notifications" });
+    // The same short sheet as above: the stack rises 16px above its top edge.
+    layOut(popup, {
+      offsetLeft: 0,
+      offsetTop: 500,
+      offsetWidth: 390,
+      offsetHeight: 344,
+    });
+    resize();
+    await waitFor(() =>
+      expect(stack.getAttribute("style")).toContain("0px -344px"),
+    );
+  });
+
+  it("leaves a side sheet on a wider screen to its footer alone", async () => {
+    placeStack(false, 1280, 800, {
+      left: "896px",
+      width: "360px",
+      bottom: "24px",
+      scrollPaddingTop: "0px",
+    });
+    render(<DownloadSheet />);
+    const popup = await screen.findByRole("dialog", { name: "Download" });
+    const stack = screen.getByRole("region", { name: "Notifications" });
+    // At the right edge, over the stack; with no footer, nothing to clear.
+    layOut(popup, {
+      offsetLeft: 880,
+      offsetTop: 0,
+      offsetWidth: 400,
+      offsetHeight: 800,
+    });
+    resize();
+    await waitFor(() =>
+      expect(stack.getAttribute("style")).toContain(" 0px 0px"),
+    );
+  });
+});
+
+/** The phone tab bar, floating 12px above the bottom of a 390 by 844 phone. */
+function TabBar() {
+  return (
+    <PhoneTabBar
+      items={[{ href: "/", label: "Home", current: true }]}
+      label="Tabs"
+      renderLink={(props) => <a {...props} />}
+      fixed
+      named={false}
+    />
+  );
+}
+
+/** Gives an element the layout a browser would. */
+function layOut(element: HTMLElement, box: Record<string, number>) {
+  for (const [key, value] of Object.entries(box))
+    Object.defineProperty(element, key, { configurable: true, value });
+}
+
+function SheetOverToast() {
+  const [open, setOpen] = useState(true);
+  return (
+    <ToastProvider>
+      <Sheet
+        open={open}
+        onOpenChange={setOpen}
+        title="Filters"
+        footer={<Button onClick={() => setOpen(false)}>Apply</Button>}
+      />
+    </ToastProvider>
+  );
+}
+
+/** A button that removes a key, asking first through useConfirm. */
+function Remover({
+  onConfirm,
+  onResult,
+}: {
+  onConfirm: () => unknown;
+  onResult: (confirmed: boolean) => void;
+}) {
+  const [confirm, confirmation] = useConfirm();
+  return (
+    <>
+      <Button
+        onClick={() =>
+          void confirm({
+            title: "Remove the spare key?",
+            description: "It will no longer open anything.",
+            confirmLabel: "Remove",
+            tone: "danger",
+            onConfirm,
+          }).then(onResult)
+        }
+      >
+        Remove key
+      </Button>
+      {confirmation}
+    </>
+  );
+}
+describe("useConfirm", () => {
+  it("asks first, runs the action, and resolves true", async () => {
+    const onConfirm = vi.fn();
+    const onResult = vi.fn();
+    render(<Remover onConfirm={onConfirm} onResult={onResult} />);
+    fireEvent.click(screen.getByRole("button", { name: "Remove key" }));
+    const dialog = await screen.findByRole("alertdialog", {
+      name: "Remove the spare key?",
+    });
+    expect(onConfirm).not.toHaveBeenCalled();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Remove" }));
+    await waitFor(() => expect(onResult).toHaveBeenCalledWith(true));
+    expect(onConfirm).toHaveBeenCalledOnce();
+  });
+
+  it("resolves false on Cancel without running the action", async () => {
+    const onConfirm = vi.fn();
+    const onResult = vi.fn();
+    render(<Remover onConfirm={onConfirm} onResult={onResult} />);
+    fireEvent.click(screen.getByRole("button", { name: "Remove key" }));
+    const dialog = await screen.findByRole("alertdialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(onResult).toHaveBeenCalledWith(false));
+    expect(onConfirm).not.toHaveBeenCalled();
+  });
+
+  it("stays open with the reason when the action fails", async () => {
+    const onResult = vi.fn();
+    render(
+      <Remover
+        onConfirm={() => Promise.reject(new Error("This key is in use."))}
+        onResult={onResult}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Remove key" }));
+    const dialog = await screen.findByRole("alertdialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Remove" }));
+    expect((await within(dialog).findByRole("alert")).textContent).toContain(
+      "This key is in use.",
+    );
+    expect(screen.getByRole("alertdialog")).toBeTruthy();
+    expect(onResult).not.toHaveBeenCalled();
+  });
+});
+
+describe("CopyField", () => {
+  it("copies its value, says so in place and with a toast", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", {
+      value: { writeText },
+      configurable: true,
+    });
+    const onCopy = vi.fn();
+    render(
+      <ToastProvider>
+        <CopyField
+          value="https://example.test/join#a1b2"
+          label="invite link"
+          toast="Invite link copied"
+          onCopy={onCopy}
+        >
+          example.test/join#a1b2
+        </CopyField>
+      </ToastProvider>,
+    );
+    expect(screen.getByText("example.test/join#a1b2")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Copy invite link" }));
+    await waitFor(() =>
+      expect(writeText).toHaveBeenCalledWith("https://example.test/join#a1b2"),
+    );
+    expect(
+      await screen.findByRole("button", { name: "Copied invite link" }),
+    ).toBeTruthy();
+    expect(await screen.findByText("Invite link copied")).toBeTruthy();
+    expect(onCopy).toHaveBeenCalledOnce();
+  });
+
+  it("offers Share only where the browser can share", async () => {
+    const share = vi.fn().mockResolvedValue(undefined);
+    const { unmount } = render(
+      <ToastProvider>
+        <CopyField
+          value="https://example.test/a"
+          label="link"
+          shareTitle="Join"
+        />
+      </ToastProvider>,
+    );
+    expect(screen.queryByRole("button", { name: "Share link" })).toBe(null);
+    unmount();
+    Object.defineProperty(navigator, "share", {
+      value: share,
+      configurable: true,
+    });
+    render(
+      <ToastProvider>
+        <CopyField
+          value="https://example.test/a"
+          label="link"
+          shareTitle="Join"
+        />
+      </ToastProvider>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Share link" }));
+    expect(share).toHaveBeenCalledWith({
+      title: "Join",
+      url: "https://example.test/a",
+    });
+    Reflect.deleteProperty(navigator, "share");
+  });
+});

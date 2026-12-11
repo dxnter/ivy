@@ -1,0 +1,923 @@
+import { color } from "@dxnter/ui/tokens.stylex";
+import * as stylex from "@stylexjs/stylex";
+import { useId } from "react";
+import { axisWidth } from "./cartesian";
+import { type ChartColor, chartColor, ink, slotAt } from "./color";
+import {
+  type DateFormatter,
+  type Formatter,
+  formatClock,
+  formatDay,
+  formatMoment,
+} from "./format";
+import { type ChartBaseProps, ChartFrame } from "./frame";
+import { useInspection } from "./interaction";
+import { Legend, type LegendItem } from "./legend";
+import { Readout, type ReadoutEntry } from "./readout";
+import { logScale, position, roundScale, type Scale } from "./scale";
+
+/** A reading: when it was taken, in epoch milliseconds, and its value. */
+export type TrendPoint = readonly [time: number, value: number | null];
+
+/** A spread around the line at a time: its low and high ends. */
+export type TrendBand = readonly [
+  time: number,
+  low: number | null,
+  high: number | null,
+];
+
+/** A span of time, or an instant where `start` equals `end`, such as a release. */
+export interface TrendAnnotation {
+  start: number;
+  end: number;
+  label: string;
+}
+
+/** What TrendChart and TrendComparison share. */
+export interface TrendBaseProps extends ChartBaseProps {
+  /** How readings are written. */
+  format: Formatter;
+  /** The window drawn, epoch milliseconds. Defaults to the readings' span. */
+  window?: readonly [start: number, end: number];
+  /** How an inspected time is written. Defaults to day and time. */
+  formatTime?: DateFormatter;
+  /** How the time axis is written. Defaults to days over a day, else times. */
+  formatTick?: DateFormatter;
+  /**
+   * Readings further apart than this, in milliseconds, break the line: a
+   * gap is missing data, not a slope. Defaults to one and a half times the
+   * usual spacing.
+   */
+  gap?: number;
+  /**
+   * How the value axis is written, where its ticks need a shorter form than
+   * the readout: "2 GiB" on the axis, "1.94 GiB" read out. Defaults to
+   * `format`.
+   */
+  formatAxis?: Formatter;
+  /**
+   * The size the value axis is round in, where readings are stored in one
+   * unit and written in another: `1024 ** 3` for bytes written as GiB,
+   * `0.01` for fractions written as percents. Defaults to 1.
+   */
+  unit?: number;
+  /** The least the scale starts at. Defaults to zero. */
+  minimum?: number;
+  /** The least the scale reaches, so a quiet window does not look loud. */
+  floorMaximum?: number;
+  /** `log` for readings orders of magnitude apart. Defaults to `linear`. */
+  scale?: "linear" | "log";
+  /** Spans and instants to mark, such as releases and incidents. */
+  annotations?: readonly TrendAnnotation[];
+  /** What the instants are, for the key: "Release". */
+  annotationKey?: string;
+  /**
+   * When the record of instants starts, epoch milliseconds, for a window
+   * longer than it: the part of the plot the record covers is shaded, so
+   * marks bunched at the end of a long window do not read as a quiet start.
+   * Say so in `annotationKey`: "Releases, last day".
+   */
+  annotationsSince?: number;
+  /** A level the readings should stay under, as a hairline across the plot. */
+  threshold?: { value: number; label: string };
+  /**
+   * Shades the stretches of the window with no readings, so a gap reads as
+   * missing data at a glance, and names them in the key.
+   */
+  markGaps?: boolean;
+  /**
+   * The readings are no longer current, such as the last ones kept while a
+   * source is unreachable: the lines are drawn faded and the latest marker
+   * hollow, and the resting readout says "Last reading" unless
+   * `latestLabel` says otherwise.
+   */
+  stale?: boolean;
+  /**
+   * What the readout calls the reading it shows while nothing is inspected.
+   * Defaults to "Latest", or "Last reading" when `stale`.
+   */
+  latestLabel?: string;
+  /** The plot's height. Defaults to 180. */
+  height?: number;
+}
+
+export interface TrendChartProps extends TrendBaseProps {
+  /** The readings in time order; a null value is a gap. */
+  points: readonly TrendPoint[];
+  /** Defaults to the first data slot. */
+  color?: ChartColor;
+  /** A spread around the line, such as the low and high of each hour. */
+  band?: readonly TrendBand[];
+  /**
+   * The period before, its times moved onto this window's, drawn as a
+   * dashed gray line behind this one.
+   */
+  previous?: readonly TrendPoint[];
+  /** What the previous period is called: "Last week". */
+  previousLabel?: string;
+}
+
+/** A line of a TrendComparison. */
+export interface TrendSeries {
+  name: string;
+  points: readonly TrendPoint[];
+  /** Defaults to the series' position. */
+  color?: ChartColor;
+  /**
+   * The reading shown while nothing is inspected. Defaults to the last
+   * one; pass null when that reading is not current.
+   */
+  latest?: number | null;
+}
+
+export interface TrendComparisonProps extends TrendBaseProps {
+  series: readonly TrendSeries[];
+  /**
+   * Parts of one whole: each series is drawn on the ones before it, so the
+   * top line is the total. The readout still reads each series' own value.
+   */
+  stacked?: boolean;
+}
+
+const finite = (value: number | null | undefined): value is number =>
+  value != null && Number.isFinite(value);
+
+const day = 86_400_000;
+const margin = { top: 8, right: 8, bottom: 22 };
+
+/**
+ * One reading over time, with what explains it: a spread around the line,
+ * the period before as a dashed line, a level to stay under, and marked
+ * spans and instants. The readout reads the line at the inspected time,
+ * with the spread, the period before and any mark there.
+ */
+export function TrendChart({
+  points,
+  color: slot = 1,
+  band = [],
+  previous,
+  previousLabel = "Period before",
+  ...props
+}: TrendChartProps) {
+  return (
+    <TrendFigure
+      {...props}
+      lines={[
+        {
+          name: typeof props.title === "string" ? props.title : "",
+          points,
+          color: slot,
+        },
+      ]}
+      band={band}
+      previous={previous}
+      previousLabel={previousLabel}
+      single
+    />
+  );
+}
+
+/**
+ * Several readings over time on one scale, each read at the same time in
+ * the readout: the latest while nothing is inspected.
+ */
+export function TrendComparison({
+  series,
+  stacked = false,
+  ...props
+}: TrendComparisonProps) {
+  return (
+    <TrendFigure
+      {...props}
+      lines={series.map((line, i) => ({
+        ...line,
+        color: line.color ?? slotAt(i),
+      }))}
+      stacked={stacked}
+      single={false}
+    />
+  );
+}
+
+interface Line {
+  name: string;
+  points: readonly TrendPoint[];
+  color: ChartColor;
+  latest?: number | null;
+}
+
+function TrendFigure({
+  lines: series,
+  single,
+  band = [],
+  previous: windowBefore,
+  previousLabel = "Period before",
+  stacked = false,
+  format,
+  formatAxis = format,
+  unit = 1,
+  window: requested,
+  formatTime = formatMoment,
+  formatTick,
+  gap,
+  minimum = 0,
+  floorMaximum = 0,
+  scale: scaleKind = "linear",
+  annotations = [],
+  annotationKey = "Marked",
+  annotationsSince,
+  markGaps = false,
+  stale = false,
+  latestLabel = stale ? "Last reading" : "Latest",
+  threshold,
+  height = 180,
+  state = "ready",
+  summary,
+  ...frame
+}: Omit<TrendBaseProps, never> & {
+  lines: readonly Line[];
+  single: boolean;
+  band?: readonly TrendBand[];
+  previous?: readonly TrendPoint[] | undefined;
+  previousLabel?: string;
+  stacked?: boolean;
+}) {
+  const instructions = useId();
+  const hatch = useId();
+  const allTimes = series.flatMap((line) => line.points.map(([at]) => at));
+  const [start, end] = requested ?? [
+    Math.min(...allTimes),
+    Math.max(...allTimes),
+  ];
+  const duration = Math.max(1, end - start);
+  const visible = (at: number) => at >= start && at <= end;
+  const lines = series.map((line) => ({
+    ...line,
+    points: line.points.filter(([at]) => visible(at)),
+  }));
+  const envelope = band.filter(([at]) => visible(at));
+  const earlier = (windowBefore ?? []).filter(([at]) => visible(at));
+  // One timeline across every line, so each is read at the same time.
+  const times = [
+    ...new Set(lines.flatMap((line) => line.points.map(([at]) => at))),
+  ].sort((a, b) => a - b);
+  const spacing = times
+    .slice(1)
+    .map((at, i) => at - (times[i] ?? at))
+    .sort((a, b) => a - b);
+  const maximumGap =
+    gap ?? (spacing[Math.floor(spacing.length / 2)] ?? duration) * 1.5;
+  const valueAt = (line: (typeof lines)[number], at: number) =>
+    line.points.find(([time]) => time === at)?.[1] ?? null;
+  const below = (index: number, at: number) =>
+    lines
+      .slice(0, index)
+      .reduce((sum, line) => sum + (valueAt(line, at) ?? 0), 0);
+  const drawn = stacked
+    ? lines.map((line, index) => ({
+        ...line,
+        points: line.points.map(
+          ([at, value]): TrendPoint => [
+            at,
+            value === null ? null : below(index, at) + value,
+          ],
+        ),
+      }))
+    : lines;
+  const readings = [
+    ...drawn.flatMap((line) => line.points.map(([, value]) => value)),
+    ...envelope.flatMap(([, low, high]) => [low, high]),
+    ...earlier.map(([, value]) => value),
+  ].filter(finite);
+  const positive = readings.filter((value) => value > 0);
+  const scale: Scale =
+    scaleKind === "log"
+      ? logScale(
+          positive.length
+            ? Math.min(...positive)
+            : // Nothing above zero yet, such as while loading: a decade
+              // below the scale's least top.
+              Math.min(1, floorMaximum || 1) / 10,
+          Math.max(floorMaximum, ...readings, 1),
+        )
+      : roundScale(
+          Math.min(minimum, ...readings),
+          Math.max(floorMaximum, minimum + 1e-6, ...readings),
+          5,
+          unit,
+        );
+  const tick = formatTick ?? (duration > day ? formatDay : formatClock);
+  const hasReadings = lines.some((line) =>
+    line.points.some(([, value]) => finite(value)),
+  );
+  const resolved = state === "ready" && !hasReadings ? "empty" : state;
+  const left = axisWidth(scale, formatAxis);
+  const plotHeight = height - margin.top - margin.bottom;
+  const yOf = (value: number) =>
+    margin.top + plotHeight - position(scale, value) * plotHeight;
+
+  const indexOf = (at: number | null) =>
+    at === null
+      ? times.length - 1
+      : Math.max(
+          0,
+          times.findIndex((time) => time >= at),
+        );
+  const nearest = (at: number) =>
+    times.reduce<number | undefined>(
+      (best, time) =>
+        best === undefined || Math.abs(time - at) < Math.abs(best - at)
+          ? time
+          : best,
+      undefined,
+    );
+  const { selected, keyboard, ring, handlers } = useInspection<number>({
+    // The nearest reading to the pointer, or the time itself where none is
+    // near: a gap is inspected as a gap.
+    pick: (event) => {
+      const bounds = event.currentTarget.getBoundingClientRect();
+      const plot = Math.max(1, bounds.width - left - margin.right);
+      const ratio = (event.clientX - bounds.left - left) / plot;
+      const at = start + Math.max(0, Math.min(1, ratio)) * duration;
+      const close = nearest(at);
+      if (close === undefined) return null;
+      return Math.abs(close - at) > maximumGap / 2 ? at : close;
+    },
+    step: (current, key) => {
+      const index = indexOf(current);
+      const next =
+        key === "ArrowLeft"
+          ? index - 1
+          : key === "ArrowRight"
+            ? index + 1
+            : key === "Home"
+              ? 0
+              : times.length - 1;
+      return times[Math.max(0, Math.min(times.length - 1, next))] ?? null;
+    },
+  });
+
+  const latestTime = times.at(-1);
+  // Stretches with no reading on any line: between readings further apart
+  // than a gap, and at either end of a window the readings do not reach.
+  const observedTimes = [
+    ...new Set(
+      lines.flatMap((line) =>
+        line.points.flatMap(([at, value]) => (finite(value) ? [at] : [])),
+      ),
+    ),
+  ].sort((a, b) => a - b);
+  const gaps: (readonly [number, number])[] = markGaps
+    ? observedTimes.length
+      ? [
+          [start, observedTimes[0] ?? start] as const,
+          ...observedTimes
+            .slice(1)
+            .map((at, i) => [observedTimes[i] ?? at, at] as const),
+          [observedTimes.at(-1) ?? end, end] as const,
+        ].filter(([from, to]) => to - from > maximumGap)
+      : []
+    : [];
+  const since =
+    annotationsSince !== undefined && annotationsSince > start
+      ? Math.min(annotationsSince, end)
+      : undefined;
+  const inspected = selected;
+  const readingsAt = (at: number) => lines.map((line) => valueAt(line, at));
+  const spans = annotations.filter((item) => item.start !== item.end);
+  const instants = annotations.filter(
+    (item) => item.start === item.end && visible(item.start),
+  );
+  const marksAt = (at: number) => [
+    ...spans.filter((item) => item.start <= at && item.end >= at),
+    ...instants.filter((item) => nearest(item.start) === at),
+  ];
+  const write = (value: number | null | undefined) =>
+    finite(value) ? format(value) : "No reading";
+
+  const context = (at: number) => {
+    const parts: string[] = [];
+    const spread = envelope.find(([time]) => time === at);
+    if (spread && finite(spread[1]) && finite(spread[2]))
+      parts.push(`${format(spread[1])}–${format(spread[2])} range`);
+    const before = earlier.find(
+      ([time, value]) => finite(value) && Math.abs(time - at) <= maximumGap / 2,
+    );
+    if (before && finite(before[1]))
+      parts.push(`${format(before[1])} ${previousLabel.toLowerCase()}`);
+    for (const item of marksAt(at))
+      parts.push(
+        item.start === item.end
+          ? `${item.label} at ${formatTime(item.start)}`
+          : item.label,
+      );
+    return parts;
+  };
+
+  const readout = (() => {
+    if (single) {
+      // Stale, the resting reading is the last one kept, past any missing
+      // since: the readings stopped, they did not read nothing.
+      const at =
+        inspected ??
+        (stale ? (observedTimes.at(-1) ?? latestTime) : latestTime);
+      if (at === undefined) return <Readout />;
+      const value = readingsAt(at)[0];
+      const detail = [
+        inspected === null
+          ? `${latestLabel}, ${formatTime(at)}`
+          : formatTime(at),
+        ...(inspected === null ? [] : context(at)),
+      ].join(" · ");
+      return (
+        <Readout
+          value={write(value)}
+          detail={detail}
+          announce={inspected !== null && keyboard}
+        />
+      );
+    }
+    const at = inspected ?? latestTime;
+    const entries: ReadoutEntry[] = lines.map((line, index) => ({
+      key: line.name,
+      label: line.name,
+      value: write(
+        inspected === null
+          ? line.latest !== undefined
+            ? line.latest
+            : line.points.findLast(([, value]) => finite(value))?.[1]
+          : at === undefined
+            ? null
+            : readingsAt(at)[index],
+      ),
+      color: line.color,
+      mark: "line",
+    }));
+    return (
+      <Readout
+        value={
+          inspected === null || at === undefined ? latestLabel : formatTime(at)
+        }
+        {...(inspected !== null && at !== undefined && context(at).length
+          ? { detail: context(at).join(" · ") }
+          : {})}
+        entries={entries}
+        announce={inspected !== null && keyboard}
+      />
+    );
+  })();
+
+  const keyItems: LegendItem[] = [
+    ...(earlier.length
+      ? [
+          {
+            key: "previous",
+            label: previousLabel,
+            color: "muted" as const,
+            mark: "dashed" as const,
+          },
+        ]
+      : []),
+    ...(threshold &&
+    threshold.value >= scale.minimum &&
+    threshold.value <= scale.maximum
+      ? [
+          {
+            key: "threshold",
+            label: threshold.label,
+            color: "warning" as const,
+            mark: "line" as const,
+          },
+        ]
+      : []),
+    ...(instants.length || since !== undefined
+      ? [
+          {
+            key: "instants",
+            label: annotationKey,
+            color: "muted" as const,
+            mark: "dot" as const,
+          },
+        ]
+      : []),
+    ...(gaps.length
+      ? [
+          {
+            key: "gaps",
+            label: "No readings",
+            color: "muted" as const,
+            mark: "gap" as const,
+          },
+        ]
+      : []),
+  ];
+
+  const describe = `${single ? "Line" : `${lines.length} lines: ${lines.map((line) => line.name).join(", ")}.`} Scale ${scale.ticks.length ? format(scale.minimum) : ""} to ${format(scale.maximum)}${scale.log ? ", logarithmic" : ""}, from ${formatTime(start)} to ${formatTime(end)}.${earlier.length ? ` A dashed line draws the ${previousLabel.toLowerCase()}.` : ""}${threshold ? ` A line marks ${threshold.label}.` : ""}${instants.length ? ` ${instants.length} ${annotationKey.toLowerCase()} ${instants.length === 1 ? "mark" : "marks"}.` : ""}${gaps.length ? ` ${gaps.length} ${gaps.length === 1 ? "stretch" : "stretches"} without readings.` : ""}${stale ? " These readings are not current." : ""}`;
+
+  return (
+    <ChartFrame
+      {...frame}
+      state={resolved}
+      height={height}
+      summary={summary ?? describe}
+      legend={keyItems.length ? <Legend items={keyItems} /> : undefined}
+      readout={readout}
+      table={{
+        columns: [
+          { label: "Time" },
+          ...lines.map((line) => ({
+            label: line.name || "Value",
+            numeric: true,
+          })),
+        ],
+        rows: times.map((at) => ({
+          key: String(at),
+          cells: [formatTime(at), ...readingsAt(at).map(write)],
+        })),
+      }}
+    >
+      {(width) => {
+        const plotWidth = Math.max(1, width - left - margin.right);
+        const xOf = (at: number) =>
+          left + ((at - start) / duration) * plotWidth;
+        const segmentsOf = (points: readonly TrendPoint[]) => {
+          const segments: [number, number][][] = [];
+          let segment: [number, number][] = [];
+          let last = Number.NEGATIVE_INFINITY;
+          for (const [at, value] of points) {
+            if (!finite(value) || at - last > maximumGap) {
+              if (segment.length) segments.push(segment);
+              segment = [];
+            }
+            if (finite(value)) segment.push([xOf(at), yOf(value)]);
+            last = at;
+          }
+          if (segment.length) segments.push(segment);
+          return segments;
+        };
+        const fillsOf = (index: number) => {
+          const fills: [number, number][][] = [];
+          let run: [number, number, number][] = [];
+          const close = () => {
+            if (run.length > 1)
+              fills.push([
+                ...run.map(([x, top]): [number, number] => [x, top]),
+                ...run
+                  .toReversed()
+                  .map(([x, , base]): [number, number] => [x, base]),
+              ]);
+            run = [];
+          };
+          let last = Number.NEGATIVE_INFINITY;
+          for (const [at, value] of drawn[index]?.points ?? []) {
+            if (!finite(value) || at - last > maximumGap) close();
+            if (finite(value))
+              run.push([xOf(at), yOf(value), yOf(below(index, at))]);
+            last = at;
+          }
+          close();
+          return fills;
+        };
+        const ticks = Math.max(2, Math.min(6, Math.floor(plotWidth / 96) + 1));
+        const timeTicks = Array.from(
+          { length: ticks },
+          (_, i) => start + (duration * i) / (ticks - 1),
+        );
+        // Instants closer than a few pixels draw as one mark naming them all.
+        const groups = instants
+          .toSorted((a, b) => a.start - b.start)
+          .reduce<TrendAnnotation[][]>((all, item) => {
+            const group = all.at(-1);
+            const first = group?.[0];
+            if (group && first && xOf(item.start) - xOf(first.start) < 6)
+              group.push(item);
+            else all.push([item]);
+            return all;
+          }, []);
+        const bands: (readonly [number, number, number])[][] = [];
+        let run: (readonly [number, number, number])[] = [];
+        let last = Number.NEGATIVE_INFINITY;
+        for (const [at, low, high] of envelope) {
+          if (!finite(low) || !finite(high) || at - last > maximumGap) {
+            if (run.length) bands.push(run);
+            run = [];
+          }
+          if (finite(low) && finite(high)) run.push([at, low, high]);
+          last = at;
+        }
+        if (run.length) bands.push(run);
+        const bottom = margin.top + plotHeight;
+        const thresholdShown =
+          threshold !== undefined &&
+          threshold.value >= scale.minimum &&
+          threshold.value <= scale.maximum;
+        return (
+          // biome-ignore lint/a11y/useSemanticElements: a chart's plot, one tab stop with arrow keys.
+          <div
+            role="group"
+            aria-label={typeof frame.title === "string" ? frame.title : "Chart"}
+            aria-describedby={instructions}
+            tabIndex={times.length ? 0 : -1}
+            {...handlers}
+            {...stylex.props(s.surface, ring && s.ring)}
+          >
+            <svg
+              aria-hidden="true"
+              width={width}
+              height={height}
+              {...stylex.props(s.svg)}
+            >
+              {scale.ticks.map((value) => (
+                <g key={value}>
+                  <line
+                    x1={left}
+                    x2={left + plotWidth}
+                    y1={yOf(value)}
+                    y2={yOf(value)}
+                    stroke={ink.grid}
+                  />
+                  <text
+                    x={left - 6}
+                    y={yOf(value)}
+                    textAnchor="end"
+                    dominantBaseline="central"
+                    fill={ink.muted}
+                  >
+                    {formatAxis(value)}
+                  </text>
+                </g>
+              ))}
+              {timeTicks.map((at, i) => (
+                <text
+                  key={at}
+                  x={xOf(at)}
+                  y={bottom + 14}
+                  textAnchor={
+                    i === 0 ? "start" : i === ticks - 1 ? "end" : "middle"
+                  }
+                  fill={ink.muted}
+                >
+                  {tick(at)}
+                </text>
+              ))}
+              {since !== undefined && (
+                <rect
+                  x={xOf(since)}
+                  y={margin.top}
+                  width={Math.max(1, xOf(end) - xOf(since))}
+                  height={plotHeight}
+                  fill={ink.text}
+                  opacity={0.04}
+                />
+              )}
+              {gaps.length > 0 && (
+                <defs>
+                  <pattern
+                    id={hatch}
+                    width={6}
+                    height={6}
+                    patternUnits="userSpaceOnUse"
+                    patternTransform="rotate(45)"
+                  >
+                    <line
+                      x1={0}
+                      x2={0}
+                      y1={0}
+                      y2={6}
+                      stroke={ink.muted}
+                      strokeWidth={1}
+                      opacity={0.5}
+                    />
+                  </pattern>
+                </defs>
+              )}
+              {gaps.map(([from, to]) => (
+                <rect
+                  key={`gap-${from}`}
+                  x={xOf(from)}
+                  y={margin.top}
+                  width={Math.max(1, xOf(to) - xOf(from))}
+                  height={plotHeight}
+                  fill={`url(#${hatch})`}
+                />
+              ))}
+              {spans
+                .filter((item) => item.end >= start && item.start <= end)
+                .map((item) => (
+                  <rect
+                    key={`${item.start}-${item.end}`}
+                    x={xOf(Math.max(start, item.start))}
+                    y={margin.top}
+                    width={Math.max(
+                      1,
+                      xOf(Math.min(end, item.end)) -
+                        xOf(Math.max(start, item.start)),
+                    )}
+                    height={plotHeight}
+                    fill={ink.text}
+                    opacity={0.06}
+                  />
+                ))}
+              {groups.map((group) => {
+                const at =
+                  group.reduce((sum, item) => sum + xOf(item.start), 0) /
+                  group.length;
+                return (
+                  <g key={`instant-${group[0]?.start}`}>
+                    <line
+                      x1={at}
+                      x2={at}
+                      y1={margin.top}
+                      y2={bottom}
+                      stroke={ink.muted}
+                      strokeDasharray="2 3"
+                    />
+                    <circle
+                      cx={at}
+                      cy={margin.top}
+                      r={group.length > 1 ? 4 : 3}
+                      fill={ink.muted}
+                    />
+                  </g>
+                );
+              })}
+              {thresholdShown && (
+                <line
+                  x1={left}
+                  x2={left + plotWidth}
+                  y1={yOf(threshold.value)}
+                  y2={yOf(threshold.value)}
+                  stroke={chartColor("warning")}
+                  strokeWidth={1.5}
+                />
+              )}
+              {segmentsOf(earlier).map((points) => (
+                <polyline
+                  key={`previous-${points[0]?.[0]}`}
+                  points={points.map((point) => point.join(",")).join(" ")}
+                  fill="none"
+                  stroke={ink.muted}
+                  strokeWidth={1.5}
+                  strokeDasharray="5 4"
+                  strokeLinejoin="round"
+                  opacity={0.8}
+                />
+              ))}
+              {bands.map((points) => (
+                <polygon
+                  key={points[0]?.[0]}
+                  points={[
+                    ...points.map(([at, low]) => `${xOf(at)},${yOf(low)}`),
+                    ...points
+                      .toReversed()
+                      .map(([at, , high]) => `${xOf(at)},${yOf(high)}`),
+                  ].join(" ")}
+                  fill={chartColor(lines[0]?.color ?? 1)}
+                  opacity={0.14}
+                />
+              ))}
+              {drawn.map((line, index) => {
+                const stroke = chartColor(line.color);
+                const segments = segmentsOf(line.points);
+                const lastPoint = line.points.findLast(([, value]) =>
+                  finite(value),
+                );
+                return (
+                  <g key={line.name || index}>
+                    {stacked &&
+                      fillsOf(index).map((points) => (
+                        <polygon
+                          key={points[0]?.[0]}
+                          points={points
+                            .map((point) => point.join(","))
+                            .join(" ")}
+                          fill={stroke}
+                          opacity={0.2}
+                        />
+                      ))}
+                    {segments.map((points) => (
+                      <polyline
+                        key={points[0]?.[0]}
+                        points={points
+                          .map((point) => point.join(","))
+                          .join(" ")}
+                        fill="none"
+                        stroke={stroke}
+                        strokeWidth={2}
+                        strokeLinejoin="round"
+                        strokeLinecap="round"
+                        opacity={stale ? 0.45 : undefined}
+                      />
+                    ))}
+                    {segments
+                      .filter((points) => points.length === 1)
+                      .map(([point]) =>
+                        point ? (
+                          <Marker key={point[0]} at={point} fill={stroke} />
+                        ) : null,
+                      )}
+                    {inspected === null &&
+                      lastPoint &&
+                      finite(lastPoint[1]) && (
+                        <Marker
+                          at={[xOf(lastPoint[0]), yOf(lastPoint[1])]}
+                          fill={stroke}
+                          hollow={stale}
+                        />
+                      )}
+                  </g>
+                );
+              })}
+              {inspected !== null && (
+                <g>
+                  <line
+                    x1={xOf(inspected)}
+                    x2={xOf(inspected)}
+                    y1={margin.top}
+                    y2={bottom}
+                    stroke={ink.strong}
+                  />
+                  {drawn.map((line, index) => {
+                    const value = valueAt(line, inspected);
+                    return finite(value) &&
+                      finite(readingsAt(inspected)[index]) ? (
+                      <Marker
+                        key={line.name || index}
+                        at={[xOf(inspected), yOf(value)]}
+                        fill={chartColor(line.color)}
+                      />
+                    ) : null;
+                  })}
+                </g>
+              )}
+            </svg>
+            <span id={instructions} {...stylex.props(s.hidden)}>
+              Use the arrow keys to read each point.
+            </span>
+          </div>
+        );
+      }}
+    </ChartFrame>
+  );
+}
+
+/** A reading's marker: 8px across, ringed in the surface so it reads where lines cross. */
+function Marker({
+  at,
+  fill,
+  hollow = false,
+}: {
+  at: readonly [number, number];
+  fill: string;
+  /** A ring in the line's color: a reading that is no longer current. */
+  hollow?: boolean;
+}) {
+  return hollow ? (
+    <circle
+      cx={at[0]}
+      cy={at[1]}
+      r={3.5}
+      fill={ink.surface}
+      stroke={fill}
+      strokeWidth={2}
+    />
+  ) : (
+    <circle
+      cx={at[0]}
+      cy={at[1]}
+      r={4}
+      fill={fill}
+      stroke={ink.surface}
+      strokeWidth={2}
+    />
+  );
+}
+
+const s = stylex.create({
+  surface: {
+    position: "relative",
+    height: "100%",
+    touchAction: "pan-y",
+    userSelect: "none",
+    WebkitUserSelect: "none",
+    WebkitTouchCallout: "none",
+    WebkitTapHighlightColor: "transparent",
+    borderRadius: 4,
+    outline: "none",
+  },
+  ring: {
+    outlineStyle: "solid",
+    outlineWidth: 2,
+    outlineColor: color.focus,
+    outlineOffset: 2,
+  },
+  svg: { display: "block", overflow: "visible" },
+  hidden: {
+    position: "absolute",
+    width: 1,
+    height: 1,
+    overflow: "hidden",
+    clipPath: "inset(50%)",
+    whiteSpace: "nowrap",
+  },
+});

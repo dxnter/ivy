@@ -1,0 +1,29 @@
+/* The workbench's base, drawn from the --ivy-* properties in
+   @dxnter/ui/tokens.css. */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--ivy-surface-canvas);
+  color: var(--ivy-text-primary);
+  font-family: var(--ivy-font-sans);
+  font-size: var(--ivy-text-body-size);
+  line-height: var(--ivy-text-body-leading);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+h4,
+p {
+  margin: 0;
+}
+
+button {
+  font: inherit;
+}

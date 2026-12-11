@@ -1,0 +1,286 @@
+import type { ReactNode } from "react";
+import {
+  Area,
+  AreaChart,
+  CartesianGrid,
+  Line,
+  LineChart,
+  XAxis,
+  YAxis,
+} from "recharts";
+import {
+  axisProps,
+  axisWidth,
+  type Datum,
+  gridProps,
+  type Series,
+  unbroken,
+  useCategoryInspection,
+} from "./cartesian";
+import { chartColor, ink, slotAt } from "./color";
+import { type Formatter, formatNumber } from "./format";
+import { type ChartBaseProps, ChartFrame } from "./frame";
+import { Legend } from "./legend";
+import { Readout } from "./readout";
+import { scaleFor } from "./scale";
+
+export interface SeriesChartProps extends ChartBaseProps {
+  /** One datum per point along x, in order. */
+  data: readonly Datum[];
+  /** The key of each datum's x value: a category, or a time already in order. */
+  x: string;
+  /** The series to draw, at most six before they share the "other" gray. */
+  series: readonly Series[];
+  /** Lines, or areas filled down to the baseline. Defaults to `line`. */
+  kind?: "line" | "area";
+  /** Stacks areas so the top edge is the total. Areas only. */
+  stacked?: boolean;
+  /**
+   * How x values are written on the axis, and in the readout unless
+   * `describe` is given.
+   */
+  formatX?: (value: string | number) => string;
+  /**
+   * Names the inspected point in the readout, where the axis label is too
+   * terse: "Week of March 2" under an axis that reads "Mar 2". Takes the
+   * point's x value and index. Defaults to `formatX`.
+   */
+  describe?: (value: string | number, index: number) => string;
+  /** How values are written; a series' own `format` wins. */
+  format?: Formatter;
+  /** Fixes the value scale's ends, such as 0 to 1 for shares. */
+  domain?: readonly [number, number];
+  /** The plot's height in pixels. Defaults to 200. */
+  height?: number;
+  /**
+   * The readout while nothing is inspected. Defaults to the latest point's
+   * values.
+   */
+  idle?: ReactNode;
+}
+
+const finite = (value: unknown): value is number =>
+  typeof value === "number" && Number.isFinite(value);
+
+/**
+ * Values over a run of categories or times, as lines or areas, on one
+ * scale. Several series share the scale and the readout, which reads every
+ * series at the inspected point; gaps in the data stay gaps.
+ */
+export function SeriesChart({
+  data,
+  x,
+  series,
+  kind = "line",
+  stacked = false,
+  formatX = String,
+  describe,
+  format = formatNumber,
+  domain,
+  height = 200,
+  idle,
+  state = "ready",
+  summary,
+  ...frame
+}: SeriesChartProps) {
+  const inspection = useCategoryInspection(data.length, { spacing: "point" });
+  const colors = series.map((item, i) => item.color ?? slotAt(i));
+  const writeOf = (item: Series) => item.format ?? format;
+  const stackedArea = kind === "area" && stacked;
+  const totals = data.map((datum) =>
+    series.reduce((sum, item) => {
+      const value = datum[item.key];
+      return finite(value) ? sum + value : sum;
+    }, 0),
+  );
+  const scale = domain
+    ? scaleFor(domain, { zero: false })
+    : scaleFor(
+        stackedArea
+          ? totals
+          : data.flatMap((datum) =>
+              series.map((item) => datum[item.key]).filter(finite),
+            ),
+      );
+  const hasValues = data.some((datum) =>
+    series.some((item) => finite(datum[item.key])),
+  );
+  // Non-finite readings become nulls, which Recharts leaves as gaps.
+  const rows = data.map((datum) =>
+    Object.fromEntries(
+      Object.entries(datum).map(([key, value]) => [
+        key,
+        typeof value === "number" && !Number.isFinite(value) ? null : value,
+      ]),
+    ),
+  );
+  const entriesAt = (index: number) =>
+    series.map((item, i) => {
+      const value = data[index]?.[item.key];
+      return {
+        key: item.key,
+        label: item.label,
+        value: finite(value) ? writeOf(item)(value) : "No value",
+        color: colors[i] ?? slotAt(i),
+        mark: kind === "line" ? ("line" as const) : ("fill" as const),
+      };
+    });
+  const xLabel = (index: number) => {
+    const value = data[index]?.[x];
+    return value == null ? "" : formatX(value);
+  };
+  const nameOf = (index: number) => {
+    const value = data[index]?.[x];
+    if (value == null) return "";
+    return describe ? describe(value, index) : formatX(value);
+  };
+  const last = data.length - 1;
+  const reading = (index: number, announce: boolean, latest = false) =>
+    series.length === 1 ? (
+      <Readout
+        value={entriesAt(index)[0]?.value}
+        detail={latest ? `Latest, ${nameOf(index)}` : nameOf(index)}
+        announce={announce}
+      />
+    ) : (
+      <Readout
+        value={latest ? `Latest, ${nameOf(index)}` : nameOf(index)}
+        entries={entriesAt(index)}
+        announce={announce}
+      />
+    );
+  const resolved = state === "ready" && !hasValues ? "empty" : state;
+  const valueRange = (item: Series) => {
+    const values = data.map((datum) => datum[item.key]).filter(finite);
+    return values.length
+      ? `${item.label} runs from ${writeOf(item)(Math.min(...values))} to ${writeOf(item)(Math.max(...values))}`
+      : `${item.label} has no values`;
+  };
+  const marks = (item: Series, fill: string) =>
+    ({
+      dataKey: item.key,
+      name: item.label,
+      stroke: fill,
+      strokeWidth: 2,
+      strokeLinejoin: "round",
+      strokeLinecap: "round",
+      dot: false,
+      activeDot: { r: 4, fill, stroke: ink.surface, strokeWidth: 2 },
+      connectNulls: false,
+      isAnimationActive: false,
+    }) as const;
+  const width = axisWidth(scale, format);
+  const axes = (
+    <>
+      <CartesianGrid vertical={false} {...gridProps} />
+      <XAxis
+        dataKey={x}
+        {...axisProps}
+        tickFormatter={(value: string | number) => unbroken(formatX(value))}
+        interval="preserveStartEnd"
+        minTickGap={16}
+      />
+      <YAxis
+        {...axisProps}
+        type="number"
+        width={width}
+        domain={[scale.minimum, scale.maximum]}
+        ticks={[...scale.ticks]}
+        tickFormatter={(value: number) => unbroken(format(value))}
+      />
+      {inspection.layer({ stroke: ink.strong, strokeWidth: 1 })}
+    </>
+  );
+  return (
+    <ChartFrame
+      {...frame}
+      state={resolved}
+      height={height}
+      summary={
+        summary ??
+        `${kind === "line" ? "Line" : stacked ? "Stacked area" : "Area"} chart of ${series.length === 1 ? "one series" : `${series.length} series`} over ${data.length} points, from ${xLabel(0)} to ${xLabel(last)}. ${series.map(valueRange).join(". ")}.`
+      }
+      legend={
+        series.length > 1 ? (
+          <Legend
+            mark={kind === "line" ? "line" : "fill"}
+            items={series.map((item, i) => ({
+              key: item.key,
+              label: item.label,
+              color: colors[i] ?? slotAt(i),
+            }))}
+          />
+        ) : undefined
+      }
+      readout={
+        inspection.index !== null
+          ? reading(inspection.index, inspection.keyboard)
+          : (idle ?? (last >= 0 ? reading(last, false, true) : <Readout />))
+      }
+      table={{
+        columns: [
+          { label: x },
+          ...series.map((item) => ({ label: item.label, numeric: true })),
+        ],
+        rows: data.map((datum, index) => ({
+          key: String(index),
+          cells: [
+            xLabel(index),
+            ...series.map((item) => {
+              const value = datum[item.key];
+              return finite(value) ? writeOf(item)(value) : "No value";
+            }),
+          ],
+        })),
+      }}
+    >
+      {(plotWidth) =>
+        inspection.surface({
+          label: typeof frame.title === "string" ? frame.title : "Chart",
+          children:
+            kind === "area" ? (
+              <AreaChart
+                width={plotWidth}
+                height={height}
+                data={rows}
+                margin={{ top: 8, right: 4, bottom: 0, left: 0 }}
+                accessibilityLayer={false}
+              >
+                {axes}
+                {series.map((item, i) => {
+                  const fill = chartColor(colors[i] ?? slotAt(i));
+                  return (
+                    <Area
+                      key={item.key}
+                      {...marks(item, fill)}
+                      type="linear"
+                      fill={fill}
+                      fillOpacity={stacked ? 0.28 : 0.14}
+                      {...(stacked ? { stackId: "stack" } : {})}
+                    />
+                  );
+                })}
+              </AreaChart>
+            ) : (
+              <LineChart
+                width={plotWidth}
+                height={height}
+                data={rows}
+                margin={{ top: 8, right: 4, bottom: 0, left: 0 }}
+                accessibilityLayer={false}
+              >
+                {axes}
+                {series.map((item, i) => (
+                  <Line
+                    key={item.key}
+                    {...marks(item, chartColor(colors[i] ?? slotAt(i)))}
+                    type="linear"
+                  />
+                ))}
+              </LineChart>
+            ),
+        })
+      }
+    </ChartFrame>
+  );
+}

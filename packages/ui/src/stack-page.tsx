@@ -1,0 +1,223 @@
+"use client";
+
+import * as stylex from "@stylexjs/stylex";
+import {
+  createContext,
+  type ReactNode,
+  useContext,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
+import { createPortal } from "react-dom";
+import { usePortalContainer } from "./theme-scope";
+import { color, text } from "./tokens.stylex";
+
+// A page pushed over the app, as a phone's navigation stack pushes a detail
+// page over a list. It covers what is beneath rather than replacing it, and
+// becomes the document's own scrolling page. See decision 0017.
+
+/** The layers a shell stacks pages on: the shell itself, then each page. */
+export interface LayerStack {
+  /**
+   * Pushes `element` over the top layer; returns how to take it off. `top`
+   * is where the layer beneath was scrolled, when it was read before the
+   * push; it defaults to the window's scroll position now.
+   */
+  push: (element: HTMLElement, top?: number) => () => void;
+  /**
+   * Pins whatever a layer covers that was not yet in the document when the
+   * layer was pushed. The shell calls it after each of its commits, as a
+   * page's effects run before the shell's own element is attached.
+   */
+  settle: () => void;
+}
+
+export const LayerStackContext = createContext<LayerStack | null>(null);
+
+type Layer = { element: HTMLElement; top: number; beneath?: HTMLElement };
+
+/**
+ * A stack of layers over `base`. Pushing pins the layer beneath where it is
+ * scrolled, and the new layer scrolls from its top; taking it off puts the
+ * layer beneath back, scrolled where it was, before the next frame.
+ */
+export function createLayerStack(
+  base: () => HTMLElement | null,
+  onDepth: (depth: number) => void = () => {},
+): LayerStack {
+  const layers: Layer[] = [];
+  const settle = () => {
+    layers.forEach((layer, index) => {
+      if (layer.beneath) return;
+      const beneath = index > 0 ? (layers[index - 1]?.element ?? null) : base();
+      if (!beneath) return;
+      pin(beneath, layer.top);
+      layer.beneath = beneath;
+    });
+  };
+  return {
+    settle,
+    push(element, top = window.scrollY) {
+      layers.push({ element, top });
+      settle();
+      window.scrollTo(0, 0);
+      onDepth(layers.length);
+      return () => {
+        const index = layers.findIndex((layer) => layer.element === element);
+        if (index === -1) return;
+        const [removed] = layers.splice(index, 1);
+        if (!removed) return;
+        const above = layers[index];
+        if (above) {
+          // Taken from the middle: the layer that covered it now covers
+          // what it covered, and returns to where that was scrolled.
+          above.top = removed.top;
+          if (removed.beneath) above.beneath = removed.beneath;
+          else delete above.beneath;
+        } else {
+          if (removed.beneath) unpin(removed.beneath);
+          window.scrollTo(0, removed.top);
+        }
+        onDepth(layers.length);
+      };
+    },
+  };
+}
+
+/**
+ * Pins a covered layer where it was scrolled, transparent and inert. It
+ * stays laid out and painted, so iOS's swipe back shows it at once, as it
+ * was, instead of drawing it afresh; transparent, nothing of it shows when
+ * the page over it is pulled past its top or beside the status bar.
+ */
+function pin(element: HTMLElement, top: number) {
+  Object.assign(element.style, {
+    position: "fixed",
+    insetInline: "0",
+    top: `${-top}px`,
+    opacity: "0",
+    pointerEvents: "none",
+  });
+  element.inert = true;
+}
+
+function unpin(element: HTMLElement) {
+  for (const property of [
+    "position",
+    "inset-inline",
+    "top",
+    "opacity",
+    "pointer-events",
+  ])
+    element.style.removeProperty(property);
+  element.inert = false;
+}
+
+export interface StackPageProps {
+  /** Names the page for assistive technology when it has no heading. */
+  label?: string;
+  xstyle?: stylex.StyleXStyles;
+  children: ReactNode;
+}
+
+/**
+ * A page pushed over the app shell, such as an item opened from a list on a
+ * phone. Render it while the page is open, inside AppShell.
+ *
+ * - It is the document's own scrolling page, so iOS draws the blur beneath
+ *   its status bar, and a pull past the top, from this page rather than
+ *   from what lies beneath.
+ * - The shell beneath stays laid out and painted, pinned where it was
+ *   scrolled and hidden, so a swipe back shows it as it was. Closing the
+ *   page returns it scrolled where it was, before the frame that shows it.
+ * - It opens at its top, takes focus, and gives focus back on close.
+ * - It runs edge to edge, under the status bar: pad its words, not its
+ *   artwork. A shade beneath the status bar keeps the clock readable over
+ *   artwork, and is nothing in a browser tab.
+ *
+ * Pair it with `startNavigation("push", …)` and `("pop", …)` to slide it
+ * in and out. Pages stack: one pushed over another pins the first.
+ */
+export function StackPage({ label, xstyle, children }: StackPageProps) {
+  const stack = useContext(LayerStackContext);
+  const container = usePortalContainer();
+  const page = useRef<HTMLElement>(null);
+  // Where the page beneath was scrolled and what had focus, read as this
+  // page first renders: its children's layout effects run before its own,
+  // and one may scroll the window to its top or focus a field.
+  const [beneath] = useState<{ top: number; opener: HTMLElement | null }>(() =>
+    typeof document === "undefined"
+      ? { top: 0, opener: null }
+      : {
+          top: window.scrollY,
+          opener:
+            document.activeElement instanceof HTMLElement
+              ? document.activeElement
+              : null,
+        },
+  );
+  // Under a ThemeScope, the container is set in the commit after the first
+  // render, so a null container may only mean "not yet". Until a commit has
+  // passed, the page waits rather than render into the body and move, which
+  // would mount it twice; the second render comes before the first paint.
+  const [settled, setSettled] = useState(container !== null);
+  useLayoutEffect(() => setSettled(true), []);
+  const target =
+    !settled || typeof document === "undefined"
+      ? null
+      : (container ?? document.body);
+  useLayoutEffect(() => {
+    const element = page.current;
+    if (!element || !target) return;
+    const { top, opener } = beneath;
+    const pop = stack?.push(element, top);
+    element.focus({ preventScroll: true });
+    return () => {
+      pop?.();
+      if (opener?.isConnected && !opener.closest("[inert]"))
+        opener.focus({ preventScroll: true });
+    };
+  }, [stack, target, beneath]);
+  if (target === null) return null;
+  return createPortal(
+    <main
+      ref={page}
+      tabIndex={-1}
+      {...(label === undefined ? {} : { "aria-label": label })}
+      {...stylex.props(s.page, xstyle)}
+    >
+      <div aria-hidden="true" {...stylex.props(s.statusShade)} />
+      {children}
+    </main>,
+    target,
+  );
+}
+
+const s = stylex.create({
+  page: {
+    position: "relative",
+    zIndex: 1,
+    display: "block",
+    // As tall as the screen at its largest, so a bounce at either end shows
+    // the page's own canvas.
+    minHeight: "100lvh",
+    backgroundColor: color.surfaceCanvas,
+    color: color.textPrimary,
+    fontSize: text.bodySize,
+    lineHeight: text.bodyLeading,
+    outline: "none",
+  },
+  // Beneath the status bar the page darkens what lies under the clock,
+  // easing off below it: a plain fade, which an iPhone draws over the page
+  // itself, where a blur here sampled what lay beneath the page.
+  statusShade: {
+    position: "fixed",
+    top: 0,
+    insetInline: 0,
+    zIndex: 2,
+    height: "calc(1.4 * env(safe-area-inset-top))",
+    pointerEvents: "none",
+    backgroundImage: `linear-gradient(180deg, color-mix(in oklch, ${color.surfaceCanvas} 70%, transparent), transparent)`,
+  },
+});

@@ -1,0 +1,455 @@
+import * as stylex from "@stylexjs/stylex";
+import {
+  type ComponentProps,
+  createContext,
+  type ReactNode,
+  useContext,
+  useId,
+} from "react";
+import { focus } from "./focus";
+import { Icon } from "./icon";
+import { iconArrowDown, iconArrowUp, iconChevronsUpDown } from "./icon-set";
+import { media } from "./media.stylex";
+import { color, font, size, text } from "./tokens.stylex";
+
+// The table parts, styled and semantic: a real <table>, so a screen reader
+// announces rows, columns and headers. DataTable builds sorting, selection,
+// loading and empty rows on these; use the parts directly for a table that
+// needs none of that, or a layout DataTable cannot express.
+
+export type Density = "compact" | "regular" | "relaxed";
+export type Align = "start" | "center" | "end";
+export type SortDirection = "ascending" | "descending";
+
+interface Look {
+  density: Density;
+  surface: "canvas" | "raised";
+  stickyHeader: boolean;
+  stickyFirstColumn: boolean;
+  section: "head" | "body" | "foot";
+}
+
+const LookContext = createContext<Look>({
+  density: "regular",
+  surface: "canvas",
+  stickyHeader: false,
+  stickyFirstColumn: false,
+  section: "body",
+});
+
+export interface TableProps
+  extends Omit<ComponentProps<"table">, "className" | "style"> {
+  /** Row height: 28px compact, 36px regular, 44px relaxed. */
+  density?: Density;
+  /**
+   * The surface the table sits on, which pinned headers and columns are
+   * painted with so rows do not show through them.
+   */
+  surface?: "canvas" | "raised";
+  /** Keeps the header row in view while the body scrolls. */
+  stickyHeader?: boolean;
+  /** Keeps the first column in view while the table scrolls sideways. */
+  stickyFirstColumn?: boolean;
+  /** Caps the height, so the body scrolls inside it. */
+  maxHeight?: number | string;
+  /** A visible title for the table, which also names it. */
+  caption?: ReactNode;
+  xstyle?: stylex.StyleXStyles;
+}
+
+/**
+ * A table in its own scrolling box. The box takes keyboard focus when the
+ * table is named, so it can be scrolled without a pointer.
+ */
+export function Table({
+  density = "regular",
+  surface = "canvas",
+  stickyHeader = false,
+  stickyFirstColumn = false,
+  maxHeight,
+  caption,
+  xstyle,
+  children,
+  ...props
+}: TableProps) {
+  const captionId = useId();
+  const named = caption != null || props["aria-label"] !== undefined;
+  return (
+    <LookContext.Provider
+      value={{
+        density,
+        surface,
+        stickyHeader,
+        stickyFirstColumn,
+        section: "body",
+      }}
+    >
+      <div
+        {...(named
+          ? {
+              role: "region",
+              tabIndex: 0,
+              ...(caption != null
+                ? { "aria-labelledby": captionId }
+                : { "aria-label": props["aria-label"] }),
+            }
+          : {})}
+        {...stylex.props(
+          s.scroller,
+          surfaces[surface],
+          maxHeight !== undefined && s.maxHeight(maxHeight),
+          focus.ring,
+          xstyle,
+        )}
+      >
+        <table {...props} {...stylex.props(s.table)}>
+          {caption != null && (
+            <caption id={captionId} {...stylex.props(s.caption)}>
+              {caption}
+            </caption>
+          )}
+          {children}
+        </table>
+      </div>
+    </LookContext.Provider>
+  );
+}
+
+function Section({
+  section,
+  children,
+}: {
+  section: Look["section"];
+  children: ReactNode;
+}) {
+  const look = useContext(LookContext);
+  return (
+    <LookContext.Provider value={{ ...look, section }}>
+      {children}
+    </LookContext.Provider>
+  );
+}
+
+type SectionProps<T extends "thead" | "tbody" | "tfoot"> = Omit<
+  ComponentProps<T>,
+  "className" | "style"
+>;
+
+export function TableHeader(props: SectionProps<"thead">) {
+  return (
+    <Section section="head">
+      <thead {...props} />
+    </Section>
+  );
+}
+
+export function TableBody(props: SectionProps<"tbody">) {
+  return (
+    <Section section="body">
+      <tbody {...props} />
+    </Section>
+  );
+}
+
+export function TableFooter(props: SectionProps<"tfoot">) {
+  return (
+    <Section section="foot">
+      <tfoot {...props} />
+    </Section>
+  );
+}
+
+export interface TableRowProps
+  extends Omit<ComponentProps<"tr">, "className" | "style"> {
+  /** Draws the row as selected and sets `aria-selected`. */
+  selected?: boolean;
+  xstyle?: stylex.StyleXStyles;
+}
+
+/**
+ * A row. Body rows highlight under the pointer. Rows paint their own
+ * surface, so pinned cells, which inherit it, stay opaque.
+ */
+export function TableRow({ selected, xstyle, ...props }: TableRowProps) {
+  const { surface, section } = useContext(LookContext);
+  return (
+    <tr
+      {...props}
+      {...(selected === undefined ? {} : { "aria-selected": selected })}
+      {...stylex.props(
+        surfaces[surface],
+        section === "body" && s.bodyRow,
+        selected && s.selected,
+        xstyle,
+      )}
+    />
+  );
+}
+
+interface CellLook {
+  /** Text alignment. Numbers align to the end. */
+  align?: Align | undefined;
+  /** Aligns to the end with tabular figures, so digits line up. */
+  numeric?: boolean | undefined;
+  /** A fixed width, such as `48` or `"30%"`. */
+  width?: number | string | undefined;
+  xstyle?: stylex.StyleXStyles;
+}
+
+function useCell({ align, numeric, width }: CellLook, header: boolean) {
+  const look = useContext(LookContext);
+  const end = align === "end" || (align === undefined && numeric);
+  return [
+    s.cell,
+    header ? s.headerCell : s.dataCell,
+    header ? null : rowHeight[look.density],
+    look.section === "foot" && s.footCell,
+    end && s.end,
+    align === "center" && s.center,
+    numeric && s.numeric,
+    width !== undefined && s.width(width),
+    header && look.stickyHeader && look.section === "head" && s.stickyTop,
+    look.stickyHeader && look.section === "foot" && s.stickyBottom,
+    look.stickyFirstColumn && s.stickyStart,
+  ];
+}
+
+export interface TableHeadProps
+  extends CellLook,
+    Omit<ComponentProps<"th">, "className" | "style" | "align" | "width"> {
+  /**
+   * Makes the header a button that sorts by this column. Pass the column's
+   * current direction, or `"none"`.
+   */
+  sort?: SortDirection | "none";
+  onSort?: () => void;
+}
+
+/** A header cell. With `onSort`, its label becomes a sort button. */
+export function TableHead({
+  align,
+  numeric,
+  width,
+  sort,
+  onSort,
+  xstyle,
+  children,
+  ...props
+}: TableHeadProps) {
+  const styles = useCell({ align, numeric, width }, true);
+  const sorted = sort === "ascending" || sort === "descending";
+  const end = align === "end" || (align === undefined && numeric);
+  return (
+    <th
+      scope="col"
+      {...props}
+      {...(sorted ? { "aria-sort": sort } : {})}
+      {...stylex.props(...styles, xstyle)}
+    >
+      {onSort === undefined ? (
+        children
+      ) : (
+        <button
+          type="button"
+          onClick={onSort}
+          {...stylex.props(
+            s.sortButton,
+            end && s.sortButtonEnd,
+            sorted && s.sortButtonActive,
+            focus.ring,
+          )}
+        >
+          {children}
+          <span
+            {...stylex.props(s.sortIcon, !sorted && s.sortIconIdle)}
+            aria-hidden="true"
+          >
+            {sort === "ascending" ? (
+              <Icon icon={iconArrowUp} size="xs" />
+            ) : sort === "descending" ? (
+              <Icon icon={iconArrowDown} size="xs" />
+            ) : (
+              <Icon icon={iconChevronsUpDown} size="xs" />
+            )}
+          </span>
+        </button>
+      )}
+    </th>
+  );
+}
+
+export interface TableCellProps
+  extends CellLook,
+    Omit<ComponentProps<"td">, "className" | "style" | "align" | "width"> {
+  /** The mono face, for identifiers and codes. */
+  mono?: boolean;
+  /** Secondary text, for supporting columns. */
+  muted?: boolean;
+  /** Lets long text wrap, for a column of prose. Cells stay on one line. */
+  wrap?: boolean;
+}
+
+export function TableCell({
+  align,
+  numeric,
+  width,
+  mono,
+  muted,
+  wrap,
+  xstyle,
+  ...props
+}: TableCellProps) {
+  const styles = useCell({ align, numeric, width }, false);
+  return (
+    <td
+      {...props}
+      {...stylex.props(
+        ...styles,
+        mono && s.mono,
+        muted && s.muted,
+        wrap && s.wrap,
+        xstyle,
+      )}
+    />
+  );
+}
+
+const s = stylex.create({
+  scroller: {
+    position: "relative",
+    minWidth: 0,
+    maxWidth: "100%",
+    overflow: "auto",
+    overscrollBehaviorX: "contain",
+    borderRadius: "inherit",
+  },
+  maxHeight: (maxHeight: number | string) => ({ maxHeight }),
+  table: {
+    width: "100%",
+    borderCollapse: "separate",
+    borderSpacing: 0,
+    fontSize: text.bodySize,
+    lineHeight: text.bodyLeading,
+    color: color.textPrimary,
+  },
+  caption: {
+    captionSide: "top",
+    textAlign: "start",
+    paddingBlock: 10,
+    paddingInline: 12,
+    fontSize: text.titleSize,
+    lineHeight: text.titleLeading,
+    fontWeight: 600,
+  },
+  // The last body row drops its rule, so the table's container edge is the
+  // only line under it.
+  bodyRow: {
+    "--ivy-table-rule": {
+      default: color.strokeSubtle,
+      ":last-child": "transparent",
+    },
+    // A row is read, not pressed: only a real pointer's hover marks it.
+    backgroundColor: {
+      default: null,
+      ":hover": { default: null, [media.hover]: color.surfaceHover },
+    },
+  },
+  selected: {
+    backgroundColor: {
+      default: color.surfaceSelected,
+      ":hover": color.surfaceSelected,
+    },
+  },
+  // Rules are drawn as inset shadows on cells: a pinned header keeps them,
+  // where a collapsed border would scroll away.
+  cell: {
+    boxSizing: "border-box",
+    paddingBlock: 0,
+    paddingInline: 12,
+    textAlign: "start",
+    verticalAlign: "middle",
+    backgroundColor: "inherit",
+    boxShadow: `inset 0 -1px 0 var(--ivy-table-rule, ${color.strokeSubtle})`,
+  },
+  headerCell: {
+    height: 32,
+    fontSize: text.captionSize,
+    lineHeight: text.captionLeading,
+    fontWeight: 500,
+    color: color.textMuted,
+    whiteSpace: "nowrap",
+  },
+  // Records stay on one line and the table scrolls sideways; a column of
+  // prose opts into wrapping.
+  dataCell: { whiteSpace: "nowrap" },
+  wrap: { whiteSpace: "normal", paddingBlock: 8 },
+  footCell: {
+    fontWeight: 500,
+    boxShadow: `inset 0 1px 0 ${color.strokeDefault}`,
+  },
+  end: { textAlign: "end" },
+  center: { textAlign: "center" },
+  numeric: { fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
+  width: (width: number | string) => ({ width }),
+  mono: {
+    fontFamily: font.mono,
+    fontSize: text.smallSize,
+    color: color.textSecondary,
+  },
+  muted: { color: color.textSecondary },
+  stickyTop: { position: "sticky", top: 0, zIndex: 2 },
+  stickyBottom: { position: "sticky", bottom: 0, zIndex: 2 },
+  stickyStart: {
+    position: { default: null, ":first-child": "sticky" },
+    insetInlineStart: { default: null, ":first-child": 0 },
+    zIndex: { default: null, ":first-child": 1 },
+    boxShadow: {
+      default: null,
+      ":first-child": `inset 0 -1px 0 var(--ivy-table-rule, ${color.strokeSubtle}), inset -1px 0 0 ${color.strokeSubtle}`,
+    },
+  },
+  // The label stays where a plain header's text would be; the button's
+  // padding reaches into the cell's so the hit area is generous.
+  sortButton: {
+    display: "inline-flex",
+    alignItems: "center",
+    gap: 4,
+    marginInline: -6,
+    paddingBlock: 2,
+    paddingInline: 6,
+    borderWidth: 0,
+    borderRadius: 4,
+    backgroundColor: {
+      default: "transparent",
+      ":hover": { default: null, [media.hover]: color.surfaceHover },
+      ":active": color.surfaceHover,
+    },
+    color: {
+      default: "inherit",
+      ":hover": { default: null, [media.hover]: color.textPrimary },
+      ":active": color.textPrimary,
+    },
+    font: "inherit",
+    cursor: "pointer",
+    WebkitTapHighlightColor: "transparent",
+  },
+  sortButtonEnd: { flexDirection: "row-reverse" },
+  sortButtonActive: { color: color.textPrimary },
+  sortIcon: { display: "grid", placeItems: "center", width: 12, height: 12 },
+  sortIconIdle: { opacity: 0.6 },
+});
+
+const surfaces = stylex.create({
+  canvas: { backgroundColor: color.surfaceCanvas },
+  raised: { backgroundColor: color.surfaceRaised },
+});
+
+const rowHeight = stylex.create({
+  compact: {
+    height: 28,
+    fontSize: text.smallSize,
+    lineHeight: text.smallLeading,
+  },
+  regular: { height: size.row },
+  relaxed: { height: 44 },
+});

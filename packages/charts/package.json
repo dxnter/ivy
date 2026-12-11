@@ -1,0 +1,40 @@
+{
+  "name": "@dxnter/charts",
+  "version": "0.0.0",
+  "description": "Ivy's charts for React, on Recharts and the tokens of @dxnter/ui.",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "react-is": "19.3.1",
+    "recharts": "3.11.3"
+  },
+  "peerDependencies": {
+    "@dxnter/ui": "workspace:*",
+    "@stylexjs/stylex": "0.19.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@dxnter/ui": "workspace:*",
+    "@stylexjs/stylex": "0.19.2",
+    "@stylexjs/unplugin": "0.19.2",
+    "@testing-library/react": "16.3.3",
+    "@types/node": "26.6.11",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "happy-dom": "21.0.4",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "typescript": "7.0.2",
+    "vite": "8.4.2",
+    "vitest": "5.1.2"
+  }
+}

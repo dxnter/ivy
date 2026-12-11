@@ -1,0 +1,325 @@
+import { color, text } from "@dxnter/ui/tokens.stylex";
+import * as stylex from "@stylexjs/stylex";
+import { type ReactNode, useRef } from "react";
+import { ink, rampColor } from "./color";
+import {
+  type DateFormatter,
+  dateFormat,
+  type Formatter,
+  formatNumber,
+} from "./format";
+import { type ChartBaseProps, ChartFrame } from "./frame";
+import { useMarks } from "./interaction";
+import { Readout } from "./readout";
+
+/** A day's reading. */
+export interface CalendarDatum {
+  /** The day, as an ISO date: "2026-03-04". */
+  date: string;
+  value: number;
+}
+
+export interface CalendarHeatmapProps extends ChartBaseProps {
+  /** One reading per day. Days without one are drawn empty. */
+  data: readonly CalendarDatum[];
+  /** The first and last day shown, ISO dates. Defaults to the data's span. */
+  range?: readonly [first: string, last: string];
+  /** How values are written. */
+  format?: Formatter;
+  /** The day a week starts on: 0 Sunday, 1 Monday. Defaults to Monday. */
+  weekStart?: 0 | 1;
+  /** How a day is written in the readout. */
+  formatDate?: DateFormatter;
+  /** The readout while nothing is inspected. Defaults to the total. */
+  idle?: ReactNode;
+}
+
+const day = 86_400_000;
+const steps = 5;
+const rampSteps = [1, 2, 3, 4, 5] as const;
+const weekdays = [0, 1, 2, 3, 4, 5, 6] as const;
+const labelColumn = 30;
+const monthRow = 18;
+const gap = 2;
+// A cell's pitch, cell and gap, held between these: smaller cannot be
+// pointed at, larger stops reading as a calendar.
+const smallest = 12;
+const largest = 18;
+
+/** Days since the epoch for an ISO date, read in UTC so no zone shifts it. */
+const dayOf = (date: string) =>
+  Math.floor(Date.parse(`${date}T00:00:00Z`) / day);
+const isoOf = (index: number) =>
+  new Date(index * day).toISOString().slice(0, 10);
+const weekdayOf = (index: number) => new Date(index * day).getUTCDay();
+
+const formatLongDate = dateFormat({
+  weekday: "short",
+  month: "short",
+  day: "numeric",
+  year: "numeric",
+  timeZone: "UTC",
+});
+const formatMonth = dateFormat({ month: "short", timeZone: "UTC" });
+const formatWeekday = dateFormat({ weekday: "short", timeZone: "UTC" });
+
+/**
+ * A reading for every day, as a calendar of weeks: a column a week, a row
+ * a weekday, each day shaded on the sequential ramp by its share of the
+ * busiest day. Where the full span does not fit, the latest weeks show and
+ * the table holds every day. The arrow keys move by day and week.
+ */
+export function CalendarHeatmap({
+  data,
+  range,
+  format = formatNumber,
+  weekStart = 1,
+  formatDate = formatLongDate,
+  idle,
+  state = "ready",
+  summary,
+  ...frame
+}: CalendarHeatmapProps) {
+  const readings = new Map<number, number>();
+  for (const item of data)
+    if (Number.isFinite(item.value)) readings.set(dayOf(item.date), item.value);
+  const known = [...readings.keys()];
+  const first = range ? dayOf(range[0]) : Math.min(...known);
+  const last = range ? dayOf(range[1]) : Math.max(...known);
+  const valid =
+    Number.isFinite(first) && Number.isFinite(last) && last >= first;
+  const gridStart = valid
+    ? first - ((weekdayOf(first) - weekStart + 7) % 7)
+    : 0;
+  const weeks = valid ? Math.ceil((last - gridStart + 1) / 7) : 0;
+  const most = Math.max(0, ...readings.values());
+  const total = [...readings.values()].reduce((sum, value) => sum + value, 0);
+  const pitchFor = (width: number) =>
+    Math.min(
+      largest,
+      Math.max(
+        smallest,
+        Math.floor((width - labelColumn) / Math.max(1, weeks)),
+      ),
+    );
+  const shownFor = (width: number) =>
+    Math.min(
+      weeks,
+      Math.max(1, Math.floor((width - labelColumn) / pitchFor(width))),
+    );
+  const heightFor = (width: number) => monthRow + 7 * pitchFor(width);
+
+  // Keys are the days in the range; the keyboard moves within those drawn.
+  const days = valid
+    ? Array.from({ length: last - first + 1 }, (_, i) => first + i)
+    : [];
+  const keys = days.map(isoOf);
+  // The first day drawn, which the narrowest widths move later.
+  const visibleFrom = useRef(first);
+  const marks = useMarks({
+    keys,
+    initial: keys.at(-1),
+    move: (current, key) => {
+      const at = dayOf(current);
+      const delta =
+        key === "ArrowLeft"
+          ? -7
+          : key === "ArrowRight"
+            ? 7
+            : key === "ArrowUp"
+              ? -1
+              : key === "ArrowDown"
+                ? 1
+                : undefined;
+      if (key === "Home") return isoOf(visibleFrom.current);
+      if (key === "End") return isoOf(last);
+      if (delta === undefined) return undefined;
+      return isoOf(Math.min(last, Math.max(visibleFrom.current, at + delta)));
+    },
+  });
+  const valueOn = (index: number) => readings.get(index) ?? null;
+  const write = (value: number | null) =>
+    value === null ? "No reading" : format(value);
+  const stepOf = (value: number | null) =>
+    value === null || value <= 0 || most <= 0
+      ? 0
+      : Math.max(1, Math.ceil((value / most) * steps));
+  const resolved = state === "ready" && (!valid || most <= 0) ? "empty" : state;
+  const active = marks.active === null ? null : dayOf(marks.active);
+  const busiest = known.find((index) => readings.get(index) === most);
+  return (
+    <ChartFrame
+      {...frame}
+      state={resolved}
+      height={heightFor}
+      summary={
+        summary ??
+        (valid
+          ? `Calendar of ${days.length} days from ${formatDate(first * day)} to ${formatDate(last * day)}, ${format(total)} in all. The busiest day is ${busiest === undefined ? "none" : `${formatDate(busiest * day)}, ${format(most)}`}.`
+          : "Calendar with no days.")
+      }
+      legend={
+        <div aria-hidden="true" {...stylex.props(s.key)}>
+          <span>Less</span>
+          <span {...stylex.props(s.swatch, s.fill(ink.selected))} />
+          {rampSteps.map((step) => (
+            <span
+              key={step}
+              {...stylex.props(s.swatch, s.fill(rampColor(step)))}
+            />
+          ))}
+          <span>More</span>
+        </div>
+      }
+      readout={
+        active !== null ? (
+          <Readout
+            value={write(valueOn(active))}
+            detail={formatDate(active * day)}
+          />
+        ) : (
+          <Readout idle={idle ?? `${format(total)} in all`} />
+        )
+      }
+      table={{
+        columns: [{ label: "Day" }, { label: "Value", numeric: true }],
+        rows: days.map((index) => ({
+          key: isoOf(index),
+          cells: [formatDate(index * day), write(valueOn(index))],
+        })),
+      }}
+    >
+      {(width) => {
+        const pitch = pitchFor(width);
+        const shown = shownFor(width);
+        const firstWeek = weeks - shown;
+        visibleFrom.current = Math.max(first, gridStart + firstWeek * 7);
+        const cell = pitch - gap;
+        const height = heightFor(width);
+        // A month's name over the week holding its 1st, and the first
+        // week's month where its own name would come too late to place it.
+        const months: { week: number; label: string }[] = [];
+        for (let week = firstWeek; week < weeks; week++)
+          for (let row = 0; row < 7; row++) {
+            const index = gridStart + week * 7 + row;
+            if (
+              index >= first &&
+              index <= last &&
+              new Date(index * day).getUTCDate() === 1
+            ) {
+              months.push({ week, label: formatMonth(index * day) });
+              break;
+            }
+          }
+        const opening = months[0];
+        if (!opening || opening.week - firstWeek >= 3)
+          months.unshift({
+            week: firstWeek,
+            label: formatMonth(visibleFrom.current * day),
+          });
+        return (
+          // biome-ignore lint/a11y/useSemanticElements: an SVG grid of marks; the ARIA grid pattern gives it two-dimensional arrow keys from one tab stop.
+          <div
+            role="grid"
+            aria-label={
+              typeof frame.title === "string" ? frame.title : "Calendar"
+            }
+            {...marks.container}
+            {...stylex.props(s.surface)}
+          >
+            <svg
+              role="none"
+              width={width}
+              height={height}
+              {...stylex.props(s.svg)}
+            >
+              {/* biome-ignore lint/a11y/noAriaHiddenOnFocusable: SVG text is never focusable */}
+              <g aria-hidden="true">
+                {months.map((month) => (
+                  <text
+                    key={`${month.week}-${month.label}`}
+                    x={labelColumn + (month.week - firstWeek) * pitch}
+                    y={monthRow / 2 - 1}
+                    dominantBaseline="central"
+                    fill={ink.muted}
+                  >
+                    {month.label}
+                  </text>
+                ))}
+                {[1, 3, 5].map((row) => (
+                  <text
+                    key={row}
+                    x={0}
+                    y={monthRow + row * pitch + cell / 2}
+                    dominantBaseline="central"
+                    fill={ink.muted}
+                  >
+                    {formatWeekday((gridStart + row) * day)}
+                  </text>
+                ))}
+              </g>
+              {weekdays.map((row) => (
+                // biome-ignore lint/a11y/useSemanticElements: a row of the SVG grid.
+                <g key={row} role="row">
+                  {Array.from({ length: shown }, (_, column) => {
+                    const index = gridStart + (firstWeek + column) * 7 + row;
+                    if (index < first || index > last) return null;
+                    const key = isoOf(index);
+                    const value = valueOn(index);
+                    const step = stepOf(value);
+                    return (
+                      // biome-ignore lint/a11y/useSemanticElements: a cell of the SVG grid, a mark.
+                      <rect
+                        key={key}
+                        role="gridcell"
+                        aria-label={`${formatDate(index * day)}: ${write(value)}`}
+                        {...marks.mark(key)}
+                        x={labelColumn + column * pitch}
+                        y={monthRow + row * pitch}
+                        width={cell}
+                        height={cell}
+                        rx={2}
+                        fill={step === 0 ? ink.selected : rampColor(step)}
+                        stroke={
+                          marks.ring === key
+                            ? ink.focus
+                            : marks.active === key
+                              ? ink.text
+                              : "none"
+                        }
+                        strokeWidth={marks.ring === key ? 2 : 1.5}
+                        {...stylex.props(s.cell)}
+                      />
+                    );
+                  })}
+                </g>
+              ))}
+            </svg>
+          </div>
+        );
+      }}
+    </ChartFrame>
+  );
+}
+
+const s = stylex.create({
+  svg: { display: "block", overflow: "visible" },
+  surface: {
+    touchAction: "pan-y",
+    userSelect: "none",
+    WebkitUserSelect: "none",
+    WebkitTouchCallout: "none",
+    WebkitTapHighlightColor: "transparent",
+  },
+  cell: { outline: "none" },
+  key: {
+    display: "flex",
+    alignItems: "center",
+    gap: 3,
+    fontSize: text.captionSize,
+    lineHeight: text.captionLeading,
+    color: color.textMuted,
+  },
+  swatch: { width: 10, height: 10, borderRadius: 2 },
+  fill: (fill: string) => ({ backgroundColor: fill }),
+});

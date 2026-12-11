@@ -1,0 +1,931 @@
+import {
+  BarChart,
+  CalendarHeatmap,
+  type ChartState,
+  DivergingBarChart,
+  DonutChart,
+  DotMatrix,
+  dateFormat,
+  formatCompact,
+  formatNumber,
+  numberFormat,
+  RangeRows,
+  Sankey,
+  SeriesChart,
+  SmallMultiples,
+  Sparkline,
+  signed,
+  Treemap,
+  TrendChart,
+  TrendComparison,
+} from "@dxnter/charts";
+import { Badge, IconButton, MetricCard, ThemeScope } from "@dxnter/ui";
+import { iconArrowUpRight } from "@dxnter/ui/icons";
+import { color, radius, text } from "@dxnter/ui/tokens.stylex";
+import {
+  chosen,
+  type DivergingName,
+  divergingPairs,
+  hex,
+  neutrals,
+  otherMark,
+  semanticTokens,
+  solveLightness,
+  type Theme,
+} from "@ivy/foundations";
+import * as stylex from "@stylexjs/stylex";
+import { type ReactNode, useState } from "react";
+import { Demo, Rules, Themes } from "../components/frame.tsx";
+import { asVars } from "../vars.ts";
+import { Pair, Section } from "../workbench.tsx";
+import {
+  breads,
+  coldStore,
+  coldStoreStale,
+  cupStamps,
+  cups,
+  docked,
+  docks,
+  harvest,
+  harvestChange,
+  harvestChangeSince,
+  harvestFlows,
+  harvestNodes,
+  highs,
+  hours,
+  loaves,
+  orchardRows,
+  orchardTrees,
+  pastries,
+  pastriesByHour,
+  plot,
+  rainfall,
+  rides,
+  ridesByDay,
+  riverBand,
+  riverBefore,
+  riverLevel,
+  riverMarks,
+  seedWeights,
+  stations,
+  temperatureRanges,
+  weekdays,
+  weekStart,
+} from "./fixtures.ts";
+import { MeasureSections } from "./measures.tsx";
+
+// Ivy's charts from @dxnter/charts, with invented data: every chart, then
+// every chart in every state, then four across at a quarter of a desktop.
+// Point, tap, drag and tab through them; the readout under each follows.
+
+const millimeters = (value: number) => `${formatNumber(value)} mm`;
+const meters = (value: number) =>
+  `${numberFormat({ maximumFractionDigits: 2 })(value)} m`;
+const degrees = (value: number) => `${formatNumber(value)} °C`;
+const grams = (value: number) =>
+  value >= 1000
+    ? `${formatNumber(value / 1000)} g`
+    : `${formatNumber(value)} mg`;
+const weekday = dateFormat({
+  weekday: "short",
+  hour: "numeric",
+});
+const shortDay = dateFormat({
+  month: "short",
+  day: "numeric",
+});
+const clock = dateFormat({ hour: "numeric" });
+const bushels = (value: number) => `${formatNumber(value)} bu`;
+// Both diverging charts read on one scale, wide enough for either.
+const hour = 3_600_000;
+const gibibyte = 1024 ** 3;
+const tenths = numberFormat({ maximumFractionDigits: 1 });
+const gib = (value: number) => `${tenths(value / gibibyte)} GiB`;
+const gibAxis = (value: number) => `${formatNumber(value / gibibyte)} GiB`;
+
+const harvestDomain = [-200, 200] as const;
+
+const states: readonly ChartState[] = ["loading", "empty", "error"];
+
+export function ChartsPage() {
+  return (
+    <div {...stylex.props(s.page)}>
+      <header {...stylex.props(s.header)}>
+        <h1 {...stylex.props(s.h1)}>Charts</h1>
+        <p {...stylex.props(s.lede)}>
+          Ivy's charts from <code>@dxnter/charts</code>, in light and dark, with
+          invented data. Each has one scale and a readout line under it for the
+          mark you point at, tap, drag across or reach with the keyboard. Every
+          name and number on this page is made up.
+        </p>
+      </header>
+
+      <Section
+        title="Diverging pair and other"
+        note="Rise and fall must stay apart for every common color-vision deficiency and keep the warm side off the brand orange; other must read as quieter than every series without dropping under 3:1."
+      >
+        <Pair>
+          <Candidates theme="light" />
+          <Candidates theme="dark" />
+        </Pair>
+        <Rules
+          rules={[
+            "Recommended: blue and gold. Its gold keeps the most distance from the brand orange of the three (about 23 ΔE in light, 22 in dark), and rise and fall stay more than 50 ΔE apart under deuteranopia and protanopia.",
+            "Blue and gold reuses the first series' blue for rise. A chart that shows both a series and a change should read the change from the zero line, not the color.",
+            "Indigo and ochre is as safe for color vision but its indigo drifts toward the third series' violet. Blue and amber's amber sits about 15 ΔE from the brand orange and close to the warning color.",
+            "Other is the neutral's hue at 0.02 chroma, solved to 3.2:1 against every chart surface. Pure gray at 3:1 reads as disabled; 4:1 competes with the sixth series.",
+          ]}
+        />
+      </Section>
+
+      <Section
+        title="Series"
+        note="Lines for readings along one axis, areas when the series are parts of a whole. The readout reads every series at the inspected point, and the latest point while idle."
+      >
+        <Themes>
+          <div {...stylex.props(s.stack)}>
+            <SeriesChart
+              title="Rainfall by month"
+              description="Millimeters, three stations. Meadow's August gauge failed."
+              data={rainfall}
+              x="month"
+              series={stations}
+              format={millimeters}
+            />
+            <SeriesChart
+              title="Loaves sold"
+              description="By kind, January to June"
+              kind="area"
+              stacked
+              data={loaves}
+              x="month"
+              series={breads}
+              format={formatNumber}
+            />
+          </div>
+        </Themes>
+      </Section>
+
+      <Section
+        title="Bars"
+        note="Vertical bars for categories in order, horizontal for long names. Grouped compares series in a category; stacked shows a whole and its parts. The axis can stay terse while the readout names the bar in full, and the last value tick keeps room for its unit."
+      >
+        <Themes>
+          <div {...stylex.props(s.stack)}>
+            <BarChart
+              title="Pastry orders by hour"
+              description="The whole week together. The axis says 9a; the readout says every day at 9a."
+              data={pastriesByHour}
+              x="hour"
+              series={[{ key: "orders", label: "Orders" }]}
+              describe={(hour) => `Every day at ${hour}`}
+            />
+            <BarChart
+              title="Rides by weekday"
+              description="Two docks, one week"
+              data={rides}
+              x="day"
+              series={docks}
+            />
+            <BarChart
+              title="Loaves by month"
+              description="Stacked by kind"
+              stacked
+              data={loaves}
+              x="month"
+              series={breads}
+            />
+            <BarChart
+              title="Harvest by fruit"
+              description="Bushels"
+              orientation="horizontal"
+              data={harvest}
+              x="fruit"
+              series={[{ key: "bushels", label: "Bushels" }]}
+              format={bushels}
+            />
+          </div>
+        </Themes>
+      </Section>
+
+      <Section
+        title="Diverging bars"
+        note="Change from a baseline in two colors from zero, with the value at the end of each bar. Two charts given one domain share a scale, and the readout can be written in full."
+      >
+        <Themes>
+          <div {...stylex.props(s.stack)}>
+            <DivergingBarChart
+              title="Harvest against last year"
+              description="Bushels"
+              data={harvestChange}
+              domain={harvestDomain}
+              describe={(row) => (
+                <>
+                  {row.label}: {row.detail}, against last year
+                </>
+              )}
+            />
+            <DivergingBarChart
+              title="Harvest against two years before"
+              description="Bushels, on the same scale"
+              data={harvestChangeSince}
+              domain={harvestDomain}
+            />
+          </div>
+        </Themes>
+      </Section>
+
+      <Section
+        title="Donut and treemap"
+        note="Parts of one whole. The donut for a few parts with a total in the middle; the treemap for more parts, where the seventh and after share the reserved gray."
+      >
+        <Themes>
+          <div {...stylex.props(s.stack)}>
+            <DonutChart
+              title="The garden plot"
+              description="Square meters by use"
+              data={plot}
+              format={(value) => `${value} m²`}
+              totalLabel="Plot"
+            />
+            <Treemap
+              title="Orchard rows"
+              description="By fruit"
+              data={orchardRows}
+              format={(value) => `${value} rows`}
+            />
+            <Treemap
+              title="Trees by orchard"
+              description="Three slivers at the right edge, each its true size and still reached with the arrow keys"
+              data={orchardTrees}
+              format={(value) => `${value} trees`}
+              height={160}
+            />
+            <Treemap
+              title="Trees by orchard, small parts grouped"
+              description="Parts under 2% share one other tile"
+              data={orchardTrees}
+              format={(value) => `${value} trees`}
+              minShare={0.02}
+              height={160}
+            />
+          </div>
+        </Themes>
+      </Section>
+
+      <Section
+        title="Sparklines"
+        note="A line without axes, beside a number. Inside a metric card the reading follows the line as it is inspected."
+      >
+        <Themes>
+          <div {...stylex.props(s.cards)}>
+            <CupsCard />
+            <MetricCard
+              label="Rides today"
+              value="1,204"
+              change={{ label: "+8%", direction: "up" }}
+              chart={
+                <Sparkline
+                  label="Rides by hour"
+                  values={cups.map((value) => value * 2.4)}
+                  color={2}
+                  area
+                />
+              }
+            />
+            <MetricCard label="Pastries" value="—" loading />
+          </div>
+        </Themes>
+      </Section>
+
+      <Section
+        title="Small multiples"
+        note="Many series, one line each, compared down the list. Each line is inspectable."
+      >
+        <Themes>
+          <SmallMultiples
+            label="Daily high by station"
+            rows={highs}
+            format={degrees}
+            formatTime={shortDay}
+            order="change"
+          />
+        </Themes>
+      </Section>
+
+      <Section
+        title="Range rows"
+        note="Each row's spread on one shared scale, with the high end a period before as a gray tick. A log scale when the rows are orders of magnitude apart."
+      >
+        <Themes>
+          <div {...stylex.props(s.stack)}>
+            <RangeRows
+              label="Seed weight by plant"
+              rows={seedWeights}
+              format={grams}
+              names={{
+                low: "Lightest",
+                high: "Heaviest",
+                previous: "Heaviest last year",
+              }}
+            />
+            <RangeRows
+              label="Daily temperature by station"
+              scale="linear"
+              rows={temperatureRanges}
+              format={degrees}
+              names={{ low: "Low", high: "High", previous: "High last year" }}
+              color={3}
+            />
+          </div>
+        </Themes>
+      </Section>
+
+      <Section
+        title="Trends"
+        note="A reading over time with what explains it: a spread, the period before, a level to stay under, and marked spans and instants. A gap in the readings breaks the line."
+      >
+        <Themes>
+          <div {...stylex.props(s.stack)}>
+            <TrendChart
+              title="River level"
+              description="Meters at the town gauge, hourly"
+              points={riverLevel}
+              band={riverBand}
+              previous={riverBefore}
+              previousLabel="Week before"
+              threshold={{ value: 2.4, label: "Flood watch" }}
+              annotations={riverMarks}
+              annotationKey="Weir"
+              format={meters}
+              formatTime={weekday}
+            />
+            <TrendComparison
+              title="Bikes docked"
+              description="Three docks, hourly"
+              series={docked}
+              format={formatNumber}
+              formatTime={weekday}
+            />
+            <TrendComparison
+              title="Bikes docked, all docks"
+              description="Stacked, so the top line is the total"
+              stacked
+              series={docked}
+              format={formatNumber}
+              formatTime={weekday}
+            />
+          </div>
+        </Themes>
+      </Section>
+
+      <Section
+        title="Gaps and stale readings"
+        note="markGaps hatches each stretch with no readings and names it in the key. stale fades the lines, leaves the latest marker hollow and calls the resting reading Last reading. annotationsSince shades the part of a long window the marks cover. unit rounds the axis in GiB while the readings stay in bytes."
+      >
+        <Themes>
+          <div {...stylex.props(s.stack)}>
+            <TrendChart
+              title="Cold store"
+              description="Bytes in use, hourly. The sensor was quiet on Tuesday."
+              points={coldStore}
+              format={gib}
+              formatAxis={gibAxis}
+              unit={gibibyte}
+              markGaps
+              annotations={[
+                {
+                  start: weekStart + 150 * hour,
+                  end: weekStart + 150 * hour,
+                  label: "Defrosted",
+                },
+              ]}
+              annotationKey="Defrosts, last day"
+              annotationsSince={weekStart + 144 * hour}
+              formatTime={weekday}
+            />
+            <TrendChart
+              title="Cold store, sensor unreachable"
+              description="The last six hours are missing; the line is the last kept."
+              points={coldStoreStale}
+              format={gib}
+              formatAxis={gibAxis}
+              unit={gibibyte}
+              markGaps
+              stale
+              formatTime={weekday}
+            />
+            <TrendChart
+              title="River level"
+              hideTitle
+              points={riverLevel}
+              format={meters}
+              formatTime={weekday}
+              height={140}
+            />
+          </div>
+          <div {...stylex.props(s.cards)}>
+            <MetricCard
+              label="Cups"
+              value="412"
+              note="Today · 38 an hour at the peak"
+              headingLevel={3}
+              action={
+                <IconButton
+                  label="Inspect cups"
+                  icon={iconArrowUpRight}
+                  size="sm"
+                />
+              }
+              chart={
+                <Sparkline label="Cups by hour" values={cups} color={1} area />
+              }
+            />
+            <MetricCard
+              label="Grinder load"
+              value="92%"
+              note="Past the 85% it is rated for"
+              tone="warning"
+              chart={
+                <Sparkline
+                  label="Grinder load by hour"
+                  values={cups}
+                  color={3}
+                  area
+                  rule={50}
+                />
+              }
+            />
+            <MetricCard
+              label="Cups, till offline"
+              value="412"
+              note="Waiting for fresh readings"
+              stale
+              chart={
+                <Sparkline
+                  label="Cups by hour, last readings"
+                  values={cups}
+                  color={1}
+                  area
+                  stale
+                />
+              }
+            />
+          </div>
+        </Themes>
+      </Section>
+
+      <Section
+        title="Dot matrix and calendar"
+        note="Grids of cells read with the arrow keys. The dot matrix sizes dots by value; the calendar shades days on the sequential ramp, and empty days take the selected surface. The columns start at 7a and showTick labels the even hours."
+      >
+        <Themes>
+          <div {...stylex.props(s.stack)}>
+            <DotMatrix
+              title="Pastry orders"
+              description="By weekday and hour. Monday closes at 2."
+              rows={weekdays}
+              columns={hours}
+              values={pastries}
+              showTick={(column) => column % 2 === 1}
+            />
+            <CalendarHeatmap
+              title="Rides logged"
+              description="Per day, 2026"
+              data={ridesByDay}
+              range={["2026-01-05", "2026-11-30"]}
+            />
+          </div>
+        </Themes>
+      </Section>
+
+      <Section
+        title="Sankey"
+        note="Where a quantity goes. Nodes and flows are both marks; inspecting one dims the flows it does not touch."
+      >
+        <Themes>
+          <Sankey
+            title="Where the harvest went"
+            description="Bushels"
+            nodes={harvestNodes}
+            links={harvestFlows}
+          />
+        </Themes>
+      </Section>
+
+      <MeasureSections />
+
+      <Section
+        title="Every state"
+        note="Loading holds the plot's height with a skeleton, empty says so in place, and error is an alert. The readout and the table wait until there is data."
+      >
+        <div {...stylex.props(s.panel)}>
+          <div {...stylex.props(s.thirds)}>
+            {byChart(states.map((state) => everyChart(state)))}
+          </div>
+        </div>
+        <div {...stylex.props(s.panel)}>
+          <div {...stylex.props(s.quarters)}>
+            <Demo title="Small multiples, empty">
+              <SmallMultiples label="Daily high" rows={[]} format={degrees} />
+            </Demo>
+            <Demo title="Range rows, empty">
+              <RangeRows
+                label="Seed weight"
+                rows={[]}
+                format={grams}
+                names={{ low: "Low", high: "High", previous: "Before" }}
+              />
+            </Demo>
+            <Demo title="Sparkline, no readings">
+              <Sparkline label="Cups by hour" values={[null, null]} />
+            </Demo>
+          </div>
+        </div>
+      </Section>
+
+      <Section
+        title="A quarter of a desktop"
+        note="Four across at 1280 pixels, about 290 pixels each. Labels shorten, ticks thin out and the calendar shows its latest weeks, but every chart still reads."
+      >
+        <div {...stylex.props(s.panel)}>
+          <div {...stylex.props(s.quarters)}>
+            <SeriesChart
+              title="Rainfall"
+              data={rainfall}
+              x="month"
+              series={stations}
+              format={millimeters}
+              height={160}
+            />
+            <BarChart
+              title="Harvest"
+              orientation="horizontal"
+              data={harvest}
+              x="fruit"
+              series={[{ key: "bushels", label: "Bushels" }]}
+            />
+            <DivergingBarChart title="Against last year" data={harvestChange} />
+            <DonutChart title="Plot" data={plot} size={120} />
+            <TrendChart
+              title="River level"
+              points={riverLevel}
+              format={meters}
+              formatTime={weekday}
+              threshold={{ value: 2.4, label: "Flood watch" }}
+              height={140}
+            />
+            <DotMatrix
+              title="Pastry orders"
+              rows={weekdays}
+              columns={hours}
+              values={pastries}
+              every={3}
+            />
+            <CalendarHeatmap title="Rides" data={ridesByDay} />
+            <Treemap title="Orchard rows" data={orchardRows} height={180} />
+          </div>
+        </div>
+      </Section>
+    </div>
+  );
+}
+
+/** Each chart's states side by side: the lists of tiles, interleaved. */
+function byChart(lists: readonly ReactNode[][]): ReactNode[] {
+  const first = lists[0] ?? [];
+  return first.flatMap((_, i) => lists.map((list) => list[i]));
+}
+
+/** Every framed chart in one state, as tiles. */
+function everyChart(state: ChartState): ReactNode[] {
+  const label = (name: string) => `${name}, ${state}`;
+  return [
+    <SeriesChart
+      key={`series-${state}`}
+      title={label("Series")}
+      state={state}
+      data={rainfall}
+      x="month"
+      series={stations}
+      height={120}
+    />,
+    <BarChart
+      key={`bar-${state}`}
+      title={label("Bars")}
+      state={state}
+      data={rides}
+      x="day"
+      series={docks}
+      height={120}
+    />,
+    <DivergingBarChart
+      key={`diverging-${state}`}
+      title={label("Diverging bars")}
+      state={state}
+      data={harvestChange}
+      height={120}
+    />,
+    <DonutChart
+      key={`donut-${state}`}
+      title={label("Donut")}
+      state={state}
+      data={plot}
+      size={96}
+    />,
+    <Treemap
+      key={`treemap-${state}`}
+      title={label("Treemap")}
+      state={state}
+      data={orchardRows}
+      height={120}
+    />,
+    <TrendChart
+      key={`trend-${state}`}
+      title={label("Trend")}
+      state={state}
+      points={riverLevel}
+      format={meters}
+      height={120}
+    />,
+    <TrendComparison
+      key={`comparison-${state}`}
+      title={label("Trend comparison")}
+      state={state}
+      series={docked}
+      format={formatNumber}
+      height={120}
+    />,
+    <DotMatrix
+      key={`dots-${state}`}
+      title={label("Dot matrix")}
+      state={state}
+      rows={weekdays.slice(0, 3)}
+      columns={hours.slice(0, 5)}
+      values={pastries.slice(0, 3).map((row) => row.slice(0, 5))}
+    />,
+    <CalendarHeatmap
+      key={`calendar-${state}`}
+      title={label("Calendar")}
+      state={state}
+      data={ridesByDay.slice(-60)}
+    />,
+    <Sankey
+      key={`sankey-${state}`}
+      title={label("Sankey")}
+      state={state}
+      nodes={harvestNodes}
+      links={harvestFlows}
+      height={160}
+    />,
+  ];
+}
+
+/** A metric card whose number follows its sparkline as it is inspected. */
+function CupsCard() {
+  const [index, setIndex] = useState<number | null>(null);
+  const latest = cups.length - 1;
+  const at = index ?? latest;
+  return (
+    <MetricCard
+      label="Cups of coffee"
+      value={formatNumber(cups[at] ?? 0)}
+      note={index === null ? "Last hour" : clock(cupStamps[at] ?? 0)}
+      change={{ label: "+12%", direction: "up" }}
+      chart={
+        <Sparkline
+          label="Cups by hour, today"
+          values={cups}
+          timestamps={cupStamps}
+          onInspect={(next) => setIndex(next)}
+        />
+      }
+    />
+  );
+}
+
+/** Each diverging candidate, and each candidate for other, in one theme. */
+function Candidates({ theme }: { theme: Theme }) {
+  const tokens = (diverging: DivergingName) =>
+    semanticTokens({ ...chosen, diverging }, theme);
+  const base = semanticTokens(chosen, theme);
+  const surfaces = ["surface-canvas", "surface-raised", "surface-sunken"].map(
+    (name) => base[name] as string,
+  );
+  const hue = neutrals[chosen.neutral].spec.hue;
+  const other = (contrast: number, chroma: number) => {
+    const solved = surfaces.map((surface) =>
+      solveLightness(contrast, surface, chroma, hue, theme),
+    );
+    return hex(
+      theme === "light" ? Math.min(...solved) : Math.max(...solved),
+      chroma,
+      hue,
+    );
+  };
+  const otherCandidates = [
+    {
+      name: "Neutral at 3.2:1",
+      value: other(otherMark.contrast, otherMark.chroma),
+      recommended: true,
+    },
+    { name: "Pure gray at 3:1", value: other(3, 0), recommended: false },
+    {
+      name: "Neutral at 4:1",
+      value: other(4, otherMark.chroma),
+      recommended: false,
+    },
+  ];
+  return (
+    <ThemeScope theme={theme} xstyle={s.themePanel}>
+      <span {...stylex.props(s.themeName)}>{theme}</span>
+      <div {...stylex.props(s.candidates)}>
+        {(Object.keys(divergingPairs) as DivergingName[]).map((name) => {
+          const set = tokens(name);
+          return (
+            <div
+              key={name}
+              {...stylex.props(s.candidate)}
+              style={asVars({
+                "data-rise": set["data-rise"] as string,
+                "data-fall": set["data-fall"] as string,
+              })}
+            >
+              <div {...stylex.props(s.candidateKey)}>
+                <div {...stylex.props(s.candidateHead)}>
+                  <span {...stylex.props(s.candidateName)}>
+                    {divergingPairs[name].label}
+                  </span>
+                  {name === chosen.diverging && (
+                    <Badge tone="accent" size="sm">
+                      Recommended
+                    </Badge>
+                  )}
+                </div>
+                <Swatches
+                  values={[
+                    ["Rise", set["data-rise"] as string],
+                    ["Fall", set["data-fall"] as string],
+                    ["Accent", set["accent-solid"] as string],
+                  ]}
+                />
+              </div>
+              <DivergingBarChart
+                title="Harvest against last year"
+                data={harvestChange}
+                format={signed(formatCompact)}
+                height={150}
+              />
+            </div>
+          );
+        })}
+      </div>
+      <div {...stylex.props(s.candidates)}>
+        {otherCandidates.map((candidate) => (
+          <div
+            key={candidate.name}
+            {...stylex.props(s.candidate)}
+            style={asVars({ "data-other": candidate.value })}
+          >
+            <div {...stylex.props(s.candidateKey)}>
+              <div {...stylex.props(s.candidateHead)}>
+                <span {...stylex.props(s.candidateName)}>{candidate.name}</span>
+                {candidate.recommended && (
+                  <Badge tone="accent" size="sm">
+                    Recommended
+                  </Badge>
+                )}
+              </div>
+              <Swatches
+                values={[
+                  ["Other", candidate.value],
+                  ["Series 6", base["data-6"] as string],
+                ]}
+              />
+            </div>
+            <Treemap title="Orchard rows" data={orchardRows} height={140} />
+          </div>
+        ))}
+      </div>
+    </ThemeScope>
+  );
+}
+
+function Swatches({
+  values,
+}: {
+  values: readonly (readonly [string, string])[];
+}) {
+  return (
+    <div {...stylex.props(s.swatches)}>
+      {values.map(([name, value]) => (
+        <div key={name} {...stylex.props(s.swatch)}>
+          <span {...stylex.props(s.chip)} style={{ backgroundColor: value }} />
+          <span>{name}</span>
+          <code {...stylex.props(s.hexValue)}>{value}</code>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+const s = stylex.create({
+  page: {
+    maxWidth: 1440,
+    marginInline: "auto",
+    paddingBlock: 40,
+    paddingInline: { default: 32, "@media (max-width: 700px)": 16 },
+    display: "flex",
+    flexDirection: "column",
+    gap: 48,
+  },
+  header: { display: "flex", flexDirection: "column", gap: 12 },
+  h1: { fontSize: 28, lineHeight: "36px", fontWeight: 600 },
+  lede: { maxWidth: 720, color: color.textSecondary },
+  stack: { display: "flex", flexDirection: "column", gap: 32 },
+  cards: {
+    display: "grid",
+    gridTemplateColumns: "repeat(auto-fill, minmax(180px, 1fr))",
+    gap: 12,
+  },
+  panel: {
+    padding: { default: 20, "@media (max-width: 700px)": 12 },
+    borderRadius: radius.frame,
+    borderWidth: 1,
+    borderStyle: "solid",
+    borderColor: color.strokeDefault,
+    backgroundColor: color.surfaceCanvas,
+    color: color.textPrimary,
+    minWidth: 0,
+  },
+  quarters: {
+    display: "grid",
+    gridTemplateColumns: {
+      default: "repeat(4, minmax(0, 1fr))",
+      "@media (max-width: 1100px)": "repeat(2, minmax(0, 1fr))",
+      "@media (max-width: 640px)": "minmax(0, 1fr)",
+    },
+    gap: 24,
+    alignItems: "start",
+  },
+  thirds: {
+    display: "grid",
+    gridTemplateColumns: {
+      default: "repeat(3, minmax(0, 1fr))",
+      "@media (max-width: 900px)": "minmax(0, 1fr)",
+    },
+    gap: 24,
+    alignItems: "start",
+  },
+  themePanel: {
+    padding: { default: 20, "@media (max-width: 700px)": 12 },
+    borderRadius: radius.frame,
+    borderWidth: 1,
+    borderStyle: "solid",
+    borderColor: color.strokeDefault,
+    backgroundColor: color.surfaceCanvas,
+    color: color.textPrimary,
+    minWidth: 0,
+    display: "flex",
+    flexDirection: "column",
+    gap: 20,
+  },
+  themeName: {
+    fontSize: text.captionSize,
+    lineHeight: text.captionLeading,
+    fontWeight: 500,
+    color: color.textMuted,
+    textTransform: "uppercase",
+    letterSpacing: "0.04em",
+  },
+  candidates: { display: "flex", flexDirection: "column", gap: 24 },
+  // The candidate's name and swatches beside a chart drawn in its colors.
+  candidate: {
+    display: "grid",
+    gridTemplateColumns: {
+      default: "150px minmax(0, 1fr)",
+      "@media (max-width: 640px)": "minmax(0, 1fr)",
+    },
+    gap: 16,
+    alignItems: "start",
+  },
+  candidateKey: { display: "flex", flexDirection: "column", gap: 8 },
+  candidateHead: {
+    display: "flex",
+    flexDirection: "column",
+    alignItems: "flex-start",
+    gap: 4,
+  },
+  candidateName: { fontWeight: 500 },
+  swatches: { display: "flex", flexDirection: "column", gap: 4 },
+  swatch: {
+    display: "flex",
+    alignItems: "center",
+    gap: 8,
+    fontSize: text.captionSize,
+    lineHeight: text.captionLeading,
+    color: color.textSecondary,
+  },
+  chip: { width: 16, height: 16, borderRadius: 4, flexShrink: 0 },
+  hexValue: { marginInlineStart: "auto", color: color.textMuted },
+});

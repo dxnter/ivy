@@ -1,0 +1,456 @@
+"use client";
+
+import { Drawer as BaseDrawer } from "@base-ui/react/drawer";
+import * as stylex from "@stylexjs/stylex";
+import {
+  type ComponentProps,
+  type ReactElement,
+  type ReactNode,
+  useSyncExternalStore,
+} from "react";
+import { IconButton } from "./button";
+import { useKeepClear } from "./clearance";
+import { iconX } from "./icon-set";
+import { media } from "./media.stylex";
+import { overlay } from "./overlay";
+import { CloseOverMedia, mediaClose, OverlayMedia } from "./overlay-media";
+import { PortalContainer, usePortalContainer } from "./theme-scope";
+import { color, radius, shadow, text } from "./tokens.stylex";
+
+type RootProps = ComponentProps<typeof BaseDrawer.Root>;
+type PopupProps = ComponentProps<typeof BaseDrawer.Popup>;
+
+export interface SheetProps
+  extends Pick<
+    RootProps,
+    | "open"
+    | "defaultOpen"
+    | "onOpenChange"
+    | "onOpenChangeComplete"
+    | "modal"
+    | "actionsRef"
+  > {
+  /** The element that opens the sheet. */
+  trigger?: ReactElement;
+  /**
+   * The edge it slides from. `right`, the default, holds details, filters or
+   * a form beside the page; on a screen under 640px wide it comes up from the
+   * bottom instead, as a phone's sheets do, and is dragged down to close.
+   * `left` holds navigation and stays at the left. `bottom` is always a
+   * bottom sheet.
+   */
+  side?: "right" | "left" | "bottom";
+  /** Width for a side sheet: 320px, 400px or 560px. */
+  size?: "sm" | "md" | "lg";
+  /**
+   * An image or video across the top, above the title, such as a cover over
+   * a record's details. An `<img>` or `<video>` is cropped to fill it; give
+   * it empty `alt` when the title already says what it shows. The close
+   * button, and a bottom sheet's handle, sit over it.
+   */
+  media?: ReactNode;
+  /** The media's width over its height. Defaults to 16 / 9. */
+  mediaRatio?: number;
+  title: ReactNode;
+  description?: ReactNode;
+  footer?: ReactNode;
+  closeButton?: boolean;
+  /** Closes on a click outside. Escape and a swipe always close. */
+  dismissible?: boolean;
+  /** Hides the title visually while keeping it as the sheet's name. */
+  hideTitle?: boolean;
+  /** Where focus goes on open. Defaults to the first focusable element. */
+  initialFocus?: PopupProps["initialFocus"];
+  /** Where focus goes on close. Defaults to the trigger. */
+  finalFocus?: PopupProps["finalFocus"];
+  /**
+   * Opens inside this element and slides from its edge, instead of the
+   * screen's: a video player's settings, which must render inside the player
+   * to be seen in fullscreen. The element must be positioned; a fullscreen
+   * element is. Menus, selects and tooltips opened inside the sheet render
+   * there too. While a ref is not yet set (null), the sheet waits for it.
+   * Inside a container the sheet holds focus but leaves the page scrolling,
+   * so `modal` defaults to `"trap-focus"`.
+   */
+  container?: HTMLElement | null;
+  xstyle?: stylex.StyleXStyles;
+  children?: ReactNode;
+}
+
+const narrowQuery = "(max-width: 639px)";
+
+function watchNarrow(change: () => void) {
+  const query = window.matchMedia?.(narrowQuery);
+  query?.addEventListener("change", change);
+  return () => query?.removeEventListener("change", change);
+}
+
+/**
+ * Whether the screen is phone-narrow, under 640px: a right sheet and a
+ * dialog come up from the bottom.
+ */
+export function useNarrow() {
+  return useSyncExternalStore(
+    watchNarrow,
+    () => window.matchMedia?.(narrowQuery).matches ?? false,
+    () => false,
+  );
+}
+
+/**
+ * A panel that slides in from an edge: navigation on a phone, filters, or a
+ * record's details beside a list. It follows a drag toward its edge and
+ * closes when let go past a short distance or with a flick, else springs
+ * back; content that scrolls takes the drag until it is at its top. Fields
+ * inside stay above the on-screen keyboard.
+ */
+export function Sheet({
+  trigger,
+  side = "right",
+  size = "md",
+  media,
+  mediaRatio = 16 / 9,
+  title,
+  description,
+  footer,
+  closeButton = true,
+  dismissible = true,
+  hideTitle = false,
+  initialFocus,
+  finalFocus,
+  container: own,
+  xstyle,
+  children,
+  modal = own === undefined ? true : "trap-focus",
+  ...root
+}: SheetProps) {
+  const contained = own !== undefined;
+  const inherited = usePortalContainer();
+  const container = contained ? own : inherited;
+  const narrow = useNarrow();
+  const edge = side === "right" && narrow ? "bottom" : side;
+  // On a phone a bottom sheet keeps toasts off its body as well as its
+  // footer: they sit above it, or at the top of the screen.
+  const { popupRef, footerRef } = useKeepClear(
+    "edge",
+    edge === "bottom" && narrow,
+  );
+  const look = (state: BaseDrawer.Popup.State) => {
+    const off =
+      state.transitionStatus === "starting" ||
+      state.transitionStatus === "ending";
+    return stylex.props(
+      s.popup,
+      edge === "bottom" ? s.bottom : [s.side, widths[size]],
+      edge === "right" && s.right,
+      edge === "left" && s.left,
+      off && offstage[edge],
+      state.transitionStatus === "ending" && s.release,
+      state.swiping && s.swiping,
+      xstyle,
+    );
+  };
+  return (
+    <BaseDrawer.Root
+      {...root}
+      modal={modal}
+      swipeDirection={edge === "bottom" ? "down" : edge}
+      disablePointerDismissal={!dismissible}
+    >
+      {trigger !== undefined && <BaseDrawer.Trigger render={trigger} />}
+      {/* Scrolls a focused field into view above the on-screen keyboard and
+          reports the keyboard's height, which the viewport makes room for. */}
+      <BaseDrawer.VirtualKeyboardProvider>
+        {/* Popups opened inside render where the sheet does. */}
+        <PortalContainer container={container ?? null}>
+          <BaseDrawer.Portal {...(contained || container ? { container } : {})}>
+            <BaseDrawer.Backdrop
+              className={(state) =>
+                stylex.props(
+                  overlay.backdrop,
+                  contained && overlay.contained,
+                  sheetDim.follows,
+                  (state.transitionStatus === "starting" ||
+                    state.transitionStatus === "ending") &&
+                    overlay.backdropHidden,
+                ).className
+              }
+            />
+            <BaseDrawer.Viewport
+              {...stylex.props(
+                s.viewport,
+                contained && overlay.contained,
+                viewports[edge],
+              )}
+            >
+              <BaseDrawer.Popup
+                ref={popupRef}
+                {...(initialFocus === undefined ? {} : { initialFocus })}
+                {...(finalFocus === undefined ? {} : { finalFocus })}
+                className={(state) => look(state).className}
+                style={(state) => look(state).style}
+              >
+                {edge === "bottom" &&
+                  (media == null ? (
+                    <span aria-hidden="true" {...stylex.props(s.handle)} />
+                  ) : (
+                    <span
+                      aria-hidden="true"
+                      data-theme="dark"
+                      {...stylex.props(s.handle, s.handleOverMedia)}
+                    />
+                  ))}
+                <BaseDrawer.Content {...stylex.props(s.content)}>
+                  {media != null && (
+                    <OverlayMedia
+                      media={media}
+                      ratio={mediaRatio}
+                      roundTop={edge === "bottom"}
+                    />
+                  )}
+                  <div
+                    {...stylex.props(
+                      overlay.header,
+                      edge !== "bottom" && media == null && s.headerSafe,
+                      hideTitle && s.headerQuiet,
+                    )}
+                  >
+                    <div
+                      {...stylex.props(overlay.heading, hideTitle && s.hidden)}
+                    >
+                      <BaseDrawer.Title {...stylex.props(overlay.title)}>
+                        {title}
+                      </BaseDrawer.Title>
+                      {description != null && (
+                        <BaseDrawer.Description
+                          {...stylex.props(overlay.description)}
+                        >
+                          {description}
+                        </BaseDrawer.Description>
+                      )}
+                    </div>
+                  </div>
+                  {children != null && (
+                    <div
+                      {...stylex.props(
+                        overlay.body,
+                        footer == null && s.lastSafe,
+                      )}
+                    >
+                      {children}
+                    </div>
+                  )}
+                  {footer != null && (
+                    <div
+                      ref={footerRef}
+                      {...stylex.props(overlay.footer, s.footer, s.lastSafe)}
+                    >
+                      {footer}
+                    </div>
+                  )}
+                </BaseDrawer.Content>
+                {closeButton &&
+                  (media == null ? (
+                    <BaseDrawer.Close
+                      render={
+                        <IconButton
+                          label="Close"
+                          size="sm"
+                          xstyle={[
+                            overlay.close,
+                            edge !== "bottom" && s.closeSafe,
+                            edge === "right" && s.closeSafeEnd,
+                          ]}
+                          icon={iconX}
+                        />
+                      }
+                    />
+                  ) : (
+                    <CloseOverMedia
+                      xstyle={[
+                        edge !== "bottom" && s.mediaCloseSafe,
+                        edge === "right" && s.closeSafeEnd,
+                      ]}
+                    >
+                      <BaseDrawer.Close
+                        render={
+                          <IconButton
+                            label="Close"
+                            size="sm"
+                            xstyle={mediaClose.button}
+                            icon={iconX}
+                          />
+                        }
+                      />
+                    </CloseOverMedia>
+                  ))}
+              </BaseDrawer.Popup>
+            </BaseDrawer.Viewport>
+          </BaseDrawer.Portal>
+        </PortalContainer>
+      </BaseDrawer.VirtualKeyboardProvider>
+    </BaseDrawer.Root>
+  );
+}
+
+const ease = "cubic-bezier(0.32, 0.72, 0, 1)";
+
+/**
+ * The scrim behind a sheet, as the sheet is dragged away. Base UI reports
+ * the drag as the share of the sheet's height it has moved, `p`. A scrim
+ * that faded by `p` itself read as gone while most of the sheet was still
+ * up: at 220px of a 530px sheet it had lost 40% of its dark, and the page
+ * behind looked lit. It fades by `p²` instead, so it holds while the sheet
+ * is mostly on screen and leaves as the sheet does: 85% of the dim at that
+ * same 40%, half at 70%, none once the sheet is gone. It follows the finger
+ * with no easing, and eases back in over the spring's 400ms when the sheet
+ * is let go and returns. Reduced motion drops the easing.
+ */
+export const sheetDim = stylex.create({
+  follows: {
+    opacity:
+      "calc(1 - var(--drawer-swipe-progress, 0) * var(--drawer-swipe-progress, 0))",
+    // While a drag reports any progress the duration is 0, so the scrim
+    // tracks the sheet frame for frame; at rest it is 400ms.
+    transitionDuration: {
+      default:
+        "calc(400ms - min(400ms, var(--drawer-swipe-progress, 0) * 400000ms))",
+      [media.reducedMotion]: "0s",
+    },
+  },
+});
+
+const s = stylex.create({
+  viewport: {
+    boxSizing: "border-box",
+    position: "fixed",
+    inset: 0,
+    zIndex: 50,
+    display: "flex",
+    // The on-screen keyboard's height, while it covers the bottom of the
+    // screen: a bottom sheet rides above it and a side sheet ends at it.
+    paddingBottom: "var(--drawer-keyboard-inset, 0px)",
+    pointerEvents: "none",
+  },
+  popup: {
+    position: "relative",
+    boxSizing: "border-box",
+    display: "flex",
+    flexDirection: "column",
+    pointerEvents: "auto",
+    backgroundColor: color.surfaceOverlay,
+    color: color.textPrimary,
+    boxShadow: shadow.modal,
+    fontSize: text.bodySize,
+    lineHeight: text.bodyLeading,
+    outline: "none",
+    overscrollBehavior: "contain",
+    willChange: "transform",
+    transitionProperty: "transform",
+    transitionDuration: {
+      default: "400ms",
+      [media.reducedMotion]: "0s",
+    },
+    transitionTimingFunction: ease,
+  },
+  side: {
+    height: "100%",
+    maxWidth: "calc(100% - 48px)",
+    width: "100%",
+    transform: "translateX(var(--drawer-swipe-movement-x, 0))",
+    borderColor: color.strokeDefault,
+    borderStyle: "solid",
+    borderWidth: 0,
+  },
+  right: {
+    borderInlineStartWidth: 1,
+    paddingRight: "env(safe-area-inset-right, 0px)",
+  },
+  left: {
+    borderInlineEndWidth: 1,
+    paddingLeft: "env(safe-area-inset-left, 0px)",
+  },
+  // A side sheet runs the screen's full height, so its header clears the
+  // status bar and notch, and its close button with it. The bottom inset is
+  // taken by the last block (lastSafe).
+  headerSafe: { paddingTop: "calc(18px + env(safe-area-inset-top, 0px))" },
+  closeSafe: { top: "calc(14px + env(safe-area-inset-top, 0px))" },
+  mediaCloseSafe: { top: "calc(12px + env(safe-area-inset-top, 0px))" },
+  closeSafeEnd: {
+    insetInlineEnd: "calc(12px + env(safe-area-inset-right, 0px))",
+  },
+  // The footer, or the body when there is none, keeps its padding or the
+  // home indicator's height, whichever is larger, rather than adding both.
+  lastSafe: { paddingBottom: "max(20px, env(safe-area-inset-bottom, 0px))" },
+  // Full width on a phone; a centered 640px panel on a wider screen.
+  bottom: {
+    width: "100%",
+    maxWidth: 640,
+    // Of the viewport it opens in: the screen, or a container.
+    maxHeight: "85%",
+    borderTopLeftRadius: radius.frame,
+    borderTopRightRadius: radius.frame,
+    borderWidth: 1,
+    borderBottomWidth: 0,
+    borderStyle: "solid",
+    borderColor: color.strokeDefault,
+    transform: "translateY(var(--drawer-swipe-movement-y, 0))",
+  },
+  // A fast flick leaves faster than a slow drag.
+  release: {
+    transitionDuration: "calc(var(--drawer-swipe-strength, 1) * 400ms)",
+  },
+  swiping: { transitionDuration: "0s" },
+  content: {
+    display: "flex",
+    flexDirection: "column",
+    flexGrow: 1,
+    minHeight: 0,
+  },
+  handle: {
+    alignSelf: "center",
+    flexShrink: 0,
+    width: 36,
+    height: 4,
+    marginTop: 8,
+    borderRadius: radius.pill,
+    backgroundColor: color.strokeDefault,
+  },
+  // Over media the handle floats on the picture, light on a dark scope.
+  handleOverMedia: {
+    position: "absolute",
+    top: 0,
+    left: "50%",
+    zIndex: 1,
+    translate: "-50% 0",
+    backgroundColor: color.textSecondary,
+  },
+  headerQuiet: { paddingBottom: 0 },
+  hidden: {
+    position: "absolute",
+    width: 1,
+    height: 1,
+    overflow: "hidden",
+    clipPath: "inset(50%)",
+    whiteSpace: "nowrap",
+  },
+  footer: { marginTop: "auto" },
+});
+
+const widths = stylex.create({
+  sm: { width: 320 },
+  md: { width: 400 },
+  lg: { width: 560 },
+});
+
+const viewports = stylex.create({
+  right: { justifyContent: "flex-end" },
+  left: { justifyContent: "flex-start" },
+  bottom: { alignItems: "flex-end", justifyContent: "center" },
+});
+
+const offstage = stylex.create({
+  right: { transform: "translateX(calc(100% + 2px))" },
+  left: { transform: "translateX(calc(-100% - 2px))" },
+  bottom: { transform: "translateY(calc(100% + 2px))" },
+});

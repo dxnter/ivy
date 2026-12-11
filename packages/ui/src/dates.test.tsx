@@ -1,0 +1,780 @@
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { Calendar, CalendarFill, RangeCalendar } from "./calendar";
+import { DatePicker, DateRangePicker } from "./date-picker";
+import {
+  addMonths,
+  dayOf,
+  isoOfDay,
+  parseDay,
+  parseMonth,
+  today,
+  weekdayOf,
+  weekStartOf,
+} from "./dates";
+import { Field } from "./field";
+import { MonthCalendar, MonthPicker } from "./month-calendar";
+
+// Every date here is invented. The clock is held at noon on 2026-12-10, a
+// Thursday, so "today" is the same on every run.
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date(2026, 11, 10, 12));
+});
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
+
+const locale = "en-US";
+const grid = (name: string) => screen.getByRole("grid", { name });
+const day = (name: string) => screen.getByRole("button", { name });
+const focused = () => document.activeElement?.getAttribute("aria-label");
+const press = (key: string, init: Partial<KeyboardEventInit> = {}) =>
+  fireEvent.keyDown(document.activeElement as Element, { key, ...init });
+const cellOf = (name: string) => day(name).closest("td") as HTMLElement;
+
+describe("calendar dates", () => {
+  it("round-trips ISO dates and rejects days that do not exist", () => {
+    for (const iso of ["2026-12-10", "2024-02-29", "2000-02-29", "1999-12-31"])
+      expect(isoOfDay(parseDay(iso) as number)).toBe(iso);
+    for (const bad of ["2023-02-29", "1900-02-29", "2026-13-01", "2026-04-31"])
+      expect(parseDay(bad)).toBeNull();
+    expect(parseDay("10/12/2026")).toBeNull();
+    expect(parseDay(undefined)).toBeNull();
+    expect(parseMonth("2026-12")).toBe(2026 * 12 + 11);
+    expect(parseMonth("2026-00")).toBeNull();
+  });
+
+  it("knows the weekday, and clamps a month step to the month's last day", () => {
+    expect(weekdayOf(dayOf(2026, 12, 10))).toBe(4);
+    expect(weekdayOf(dayOf(1970, 1, 1))).toBe(4);
+    expect(weekdayOf(dayOf(1969, 12, 28))).toBe(0);
+    expect(isoOfDay(addMonths(dayOf(2028, 1, 31), 1))).toBe("2028-02-29");
+    expect(isoOfDay(addMonths(dayOf(2027, 1, 31), 1))).toBe("2027-02-28");
+    expect(isoOfDay(addMonths(dayOf(2028, 2, 29), 12))).toBe("2029-02-28");
+  });
+
+  it("reads the first day of the week from the locale", () => {
+    expect(weekStartOf("en-US")).toBe(0);
+    expect(weekStartOf("en-GB")).toBe(1);
+    expect(weekStartOf("ar-EG")).toBe(6);
+    expect(weekStartOf("not a locale")).toBe(1);
+  });
+
+  it("reports today in local time", () => {
+    expect(today()).toBe("2026-12-10");
+  });
+});
+
+describe("Calendar", () => {
+  it("is a grid named by its month heading, with weekday column headers", () => {
+    render(<Calendar locale={locale} />);
+    const month = grid("December 2026");
+    expect(screen.getByRole("heading", { name: "December 2026" }).id).toBe(
+      month.getAttribute("aria-labelledby"),
+    );
+    const headers = within(month).getAllByRole("columnheader");
+    expect(headers.map((h) => h.getAttribute("aria-label"))).toEqual([
+      "Sunday",
+      "Monday",
+      "Tuesday",
+      "Wednesday",
+      "Thursday",
+      "Friday",
+      "Saturday",
+    ]);
+    expect(headers[0]?.textContent).toBe("Sun");
+  });
+
+  it("starts the week where the locale does", () => {
+    render(<Calendar locale="en-GB" />);
+    const headers = within(grid("December 2026")).getAllByRole("columnheader");
+    expect(headers[0]?.getAttribute("aria-label")).toBe("Monday");
+    // December 2026 starts on a Tuesday: one blank before it on Monday.
+    const firstWeek = within(grid("December 2026")).getAllByRole("row")[1];
+    expect(firstWeek?.querySelectorAll("td")[1]?.textContent).toBe("1");
+  });
+
+  it("marks the selected date and today, with one tab stop", () => {
+    render(<Calendar locale={locale} defaultValue="2026-12-04" />);
+    expect(
+      cellOf("Friday, December 4, 2026").getAttribute("aria-selected"),
+    ).toBe("true");
+    expect(
+      day("Thursday, December 10, 2026").getAttribute("aria-current"),
+    ).toBe("date");
+    const stops = grid("December 2026").querySelectorAll('[tabindex="0"]');
+    expect(stops).toHaveLength(1);
+    expect(stops[0]?.getAttribute("aria-label")).toBe(
+      "Friday, December 4, 2026",
+    );
+  });
+
+  it("draws six weeks for every month, so paging never changes its height", () => {
+    render(<Calendar locale={locale} defaultMonth="2026-02" />);
+    expect(within(grid("February 2026")).getAllByRole("row")).toHaveLength(7);
+  });
+
+  it("moves by day and week with the arrow keys, across months", () => {
+    render(<Calendar locale={locale} defaultValue="2026-12-31" autoFocus />);
+    expect(focused()).toBe("Thursday, December 31, 2026");
+    press("ArrowRight");
+    expect(focused()).toBe("Friday, January 1, 2027");
+    expect(grid("January 2027")).toBeTruthy();
+    press("ArrowLeft");
+    expect(focused()).toBe("Thursday, December 31, 2026");
+    press("ArrowUp");
+    expect(focused()).toBe("Thursday, December 24, 2026");
+    press("ArrowDown");
+    press("ArrowDown");
+    expect(focused()).toBe("Thursday, January 7, 2027");
+  });
+
+  it("pages by month and, with Shift, by year, keeping the day where it can", () => {
+    render(<Calendar locale={locale} defaultValue="2028-01-31" autoFocus />);
+    press("PageDown");
+    expect(focused()).toBe("Tuesday, February 29, 2028");
+    press("PageUp");
+    expect(focused()).toBe("Saturday, January 29, 2028");
+    press("PageDown", { shiftKey: true });
+    expect(focused()).toBe("Monday, January 29, 2029");
+    press("PageDown");
+    expect(focused()).toBe("Wednesday, February 28, 2029");
+    expect(grid("February 2029")).toBeTruthy();
+  });
+
+  it("goes to the ends of the week with Home and End", () => {
+    render(<Calendar locale={locale} defaultValue="2026-12-10" autoFocus />);
+    press("Home");
+    expect(focused()).toBe("Sunday, December 6, 2026");
+    press("End");
+    expect(focused()).toBe("Saturday, December 12, 2026");
+  });
+
+  it("draws February with 29 days in a leap year and 28 otherwise", () => {
+    const { rerender } = render(<Calendar locale={locale} month="2028-02" />);
+    expect(day("Tuesday, February 29, 2028")).toBeTruthy();
+    rerender(<Calendar locale={locale} month="2027-02" />);
+    expect(day("Sunday, February 28, 2027")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /February 29/ })).toBeNull();
+  });
+
+  it("chooses a date when pressed", () => {
+    const onValueChange = vi.fn();
+    render(<Calendar locale={locale} onValueChange={onValueChange} />);
+    fireEvent.click(day("Tuesday, December 15, 2026"));
+    expect(onValueChange).toHaveBeenCalledWith("2026-12-15");
+    expect(
+      cellOf("Tuesday, December 15, 2026").getAttribute("aria-selected"),
+    ).toBe("true");
+  });
+
+  it("keeps dates outside min and max out of reach", () => {
+    const onValueChange = vi.fn();
+    render(
+      <Calendar
+        locale={locale}
+        min="2026-12-08"
+        max="2026-12-20"
+        defaultValue="2026-12-08"
+        onValueChange={onValueChange}
+        autoFocus
+      />,
+    );
+    const early = day("Monday, December 7, 2026");
+    expect((early as HTMLButtonElement).disabled).toBe(true);
+    expect(
+      cellOf("Monday, December 7, 2026").getAttribute("aria-disabled"),
+    ).toBe("true");
+    fireEvent.click(early);
+    expect(onValueChange).not.toHaveBeenCalled();
+    press("ArrowLeft");
+    expect(focused()).toBe("Tuesday, December 8, 2026");
+    press("PageDown");
+    expect(focused()).toBe("Sunday, December 20, 2026");
+    const previous = screen.getByRole("button", { name: "Previous month" });
+    const next = screen.getByRole("button", { name: "Next month" });
+    expect(previous.hasAttribute("disabled")).toBe(true);
+    expect(next.hasAttribute("disabled")).toBe(true);
+  });
+
+  it("lets unavailable dates be reached but not chosen", () => {
+    const onValueChange = vi.fn();
+    render(
+      <Calendar
+        locale={locale}
+        defaultValue="2026-12-11"
+        isDateUnavailable={(date) => date === "2026-12-12"}
+        onValueChange={onValueChange}
+        autoFocus
+      />,
+    );
+    press("ArrowRight");
+    expect(focused()).toBe("Saturday, December 12, 2026");
+    expect(
+      day("Saturday, December 12, 2026").getAttribute("aria-disabled"),
+    ).toBe("true");
+    fireEvent.click(day("Saturday, December 12, 2026"));
+    expect(onValueChange).not.toHaveBeenCalled();
+  });
+
+  it("names marked dates with what the mark means", () => {
+    render(
+      <Calendar
+        locale={locale}
+        isDateMarked={(date) => date === "2026-12-03"}
+        markLabel="Has entries"
+      />,
+    );
+    expect(day("Thursday, December 3, 2026, Has entries")).toBeTruthy();
+    expect(day("Friday, December 4, 2026")).toBeTruthy();
+  });
+
+  it("shows several months with one tab stop between them", () => {
+    render(
+      <Calendar
+        locale={locale}
+        visibleMonths={2}
+        defaultValue="2026-12-31"
+        autoFocus
+      />,
+    );
+    expect(grid("December 2026")).toBeTruthy();
+    expect(grid("January 2027")).toBeTruthy();
+    expect(document.querySelectorAll('[data-day][tabindex="0"]')).toHaveLength(
+      1,
+    );
+    press("ArrowRight");
+    expect(focused()).toBe("Friday, January 1, 2027");
+    expect(grid("December 2026")).toBeTruthy();
+    expect(screen.getAllByRole("button", { name: "Next month" })).toHaveLength(
+      1,
+    );
+  });
+
+  it("reports paging when the month is controlled", () => {
+    const onMonthChange = vi.fn();
+    render(
+      <Calendar
+        locale={locale}
+        month="2026-12"
+        onMonthChange={onMonthChange}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Next month" }));
+    expect(onMonthChange).toHaveBeenCalledWith("2027-01");
+    expect(grid("December 2026")).toBeTruthy();
+  });
+
+  it("pages with a horizontal swipe, and the swipe chooses nothing", () => {
+    const onValueChange = vi.fn();
+    render(<Calendar locale={locale} onValueChange={onValueChange} />);
+    const target = day("Tuesday, December 15, 2026");
+    fireEvent.pointerDown(target, {
+      pointerType: "touch",
+      pointerId: 1,
+      clientX: 200,
+      clientY: 100,
+    });
+    fireEvent.pointerUp(target, {
+      pointerType: "touch",
+      pointerId: 1,
+      clientX: 120,
+      clientY: 110,
+    });
+    fireEvent.click(target);
+    expect(grid("January 2027")).toBeTruthy();
+    expect(onValueChange).not.toHaveBeenCalled();
+  });
+});
+
+describe("RangeCalendar", () => {
+  it("chooses a range from two presses, in either order", () => {
+    const onValueChange = vi.fn();
+    render(<RangeCalendar locale={locale} onValueChange={onValueChange} />);
+    expect(grid("December 2026").getAttribute("aria-multiselectable")).toBe(
+      "true",
+    );
+    fireEvent.click(day("Friday, December 18, 2026"));
+    expect(onValueChange).not.toHaveBeenCalled();
+    fireEvent.click(day("Monday, December 14, 2026"));
+    expect(onValueChange).toHaveBeenCalledWith({
+      start: "2026-12-14",
+      end: "2026-12-18",
+    });
+    const selected = grid("December 2026").querySelectorAll(
+      '[aria-selected="true"]',
+    );
+    expect(selected).toHaveLength(5);
+  });
+
+  it("previews the range to the focused date while choosing", () => {
+    render(<RangeCalendar locale={locale} />);
+    fireEvent.click(day("Monday, December 14, 2026"));
+    day("Monday, December 14, 2026").focus();
+    press("ArrowRight");
+    press("ArrowRight");
+    expect(
+      grid("December 2026").querySelectorAll('[aria-selected="true"]'),
+    ).toHaveLength(3);
+  });
+
+  it("does not let a range cross an unavailable date", () => {
+    const onValueChange = vi.fn();
+    render(
+      <RangeCalendar
+        locale={locale}
+        isDateUnavailable={(date) => date === "2026-12-16"}
+        onValueChange={onValueChange}
+      />,
+    );
+    fireEvent.click(day("Monday, December 14, 2026"));
+    expect(
+      cellOf("Thursday, December 17, 2026").getAttribute("aria-disabled"),
+    ).toBe("true");
+    fireEvent.click(day("Thursday, December 17, 2026"));
+    expect(onValueChange).not.toHaveBeenCalled();
+    fireEvent.click(day("Tuesday, December 15, 2026"));
+    expect(onValueChange).toHaveBeenCalledWith({
+      start: "2026-12-14",
+      end: "2026-12-15",
+    });
+  });
+
+  it("lets go of a range in progress with Escape", () => {
+    render(<RangeCalendar locale={locale} />);
+    fireEvent.click(day("Monday, December 14, 2026"));
+    day("Monday, December 14, 2026").focus();
+    press("ArrowRight");
+    press("Escape");
+    expect(
+      grid("December 2026").querySelectorAll('[aria-selected="true"]'),
+    ).toHaveLength(0);
+  });
+
+  it("chooses a range across a year boundary", () => {
+    const onValueChange = vi.fn();
+    render(
+      <RangeCalendar
+        locale={locale}
+        visibleMonths={2}
+        onValueChange={onValueChange}
+      />,
+    );
+    fireEvent.click(day("Monday, December 28, 2026"));
+    fireEvent.click(day("Monday, January 4, 2027"));
+    expect(onValueChange).toHaveBeenCalledWith({
+      start: "2026-12-28",
+      end: "2027-01-04",
+    });
+  });
+});
+
+describe("MonthCalendar", () => {
+  it("is a grid of the year's months under the year", () => {
+    render(<MonthCalendar locale={locale} defaultValue="2026-03" />);
+    const year = grid("2026");
+    expect(within(year).getAllByRole("gridcell")).toHaveLength(12);
+    expect(cellOf("March 2026").getAttribute("aria-selected")).toBe("true");
+    expect(day("December 2026").getAttribute("aria-current")).toBe("date");
+    expect(day("December 2026").textContent).toBe("Dec");
+  });
+
+  it("moves through the grid and into the next and previous years", () => {
+    render(<MonthCalendar locale={locale} defaultValue="2026-12" autoFocus />);
+    expect(focused()).toBe("December 2026");
+    press("ArrowRight");
+    expect(focused()).toBe("January 2027");
+    expect(grid("2027")).toBeTruthy();
+    press("ArrowUp");
+    expect(focused()).toBe("October 2026");
+    press("End");
+    expect(focused()).toBe("December 2026");
+    press("Home");
+    expect(focused()).toBe("October 2026");
+    press("PageDown");
+    expect(focused()).toBe("October 2027");
+    press("PageUp", { shiftKey: true });
+    expect(focused()).toBe("October 2017");
+  });
+
+  it("keeps months outside min and max out of reach, and unavailable months unchosen", () => {
+    const onValueChange = vi.fn();
+    render(
+      <MonthCalendar
+        locale={locale}
+        min="2026-03"
+        max="2026-10"
+        defaultValue="2026-03"
+        isMonthUnavailable={(month) => month === "2026-05"}
+        onValueChange={onValueChange}
+        autoFocus
+      />,
+    );
+    expect((day("February 2026") as HTMLButtonElement).disabled).toBe(true);
+    expect(cellOf("February 2026").getAttribute("aria-disabled")).toBe("true");
+    press("ArrowLeft");
+    expect(focused()).toBe("March 2026");
+    fireEvent.click(day("May 2026"));
+    expect(onValueChange).not.toHaveBeenCalled();
+    expect(day("May 2026").getAttribute("aria-disabled")).toBe("true");
+    fireEvent.click(day("June 2026"));
+    expect(onValueChange).toHaveBeenCalledWith("2026-06");
+    expect(
+      screen
+        .getByRole("button", { name: "Previous year" })
+        .hasAttribute("disabled"),
+    ).toBe(true);
+  });
+
+  it("reaches a distant year in two presses from the year heading", () => {
+    const onYearChange = vi.fn();
+    const onValueChange = vi.fn();
+    render(
+      <MonthCalendar
+        locale={locale}
+        min="2015-06"
+        max="2026-12"
+        defaultValue="2026-12"
+        onYearChange={onYearChange}
+        onValueChange={onValueChange}
+      />,
+    );
+    const heading = screen.getByRole("button", { name: "2026" });
+    expect(heading.getAttribute("aria-expanded")).toBe("false");
+    expect(heading.getAttribute("aria-describedby")).toBeTruthy();
+    fireEvent.click(heading);
+    expect(heading.getAttribute("aria-expanded")).toBe("true");
+    const years = grid("Years");
+    expect(heading.getAttribute("aria-controls")).toBe(years.id);
+    // Every year from min to max, the shown one selected and focused.
+    expect(
+      within(years)
+        .getAllByRole("button")
+        .map((year) => year.textContent),
+    ).toEqual(Array.from({ length: 12 }, (_, i) => String(2015 + i)));
+    expect(
+      within(years)
+        .getByRole("button", { name: "2026" })
+        .closest("td")
+        ?.getAttribute("aria-selected"),
+    ).toBe("true");
+    expect(document.activeElement?.textContent).toBe("2026");
+    // The year view steps no year, so its arrows give way.
+    expect(screen.queryByRole("button", { name: "Previous year" })).toBeNull();
+    fireEvent.click(within(years).getByRole("button", { name: "2016" }));
+    expect(onYearChange).toHaveBeenCalledWith(2016);
+    expect(screen.queryByRole("grid", { name: "Years" })).toBeNull();
+    expect(focused()).toBe("December 2016");
+    fireEvent.click(day("March 2016"));
+    expect(onValueChange).toHaveBeenCalledWith("2016-03");
+  });
+
+  it("moves through the years by keyboard and lets go with Escape", () => {
+    const outside = vi.fn();
+    render(
+      // biome-ignore lint/a11y/noStaticElementInteractions: listens for an Escape that should not get out
+      <div onKeyDown={(event) => outside(event.key)}>
+        <MonthCalendar
+          locale={locale}
+          min="2015-06"
+          max="2026-12"
+          defaultValue="2026-12"
+        />
+      </div>,
+    );
+    const heading = screen.getByRole("button", { name: "2026" });
+    heading.focus();
+    fireEvent.click(heading);
+    const year = () => document.activeElement?.textContent;
+    expect(year()).toBe("2026");
+    press("ArrowLeft");
+    expect(year()).toBe("2025");
+    press("ArrowUp");
+    expect(year()).toBe("2022");
+    press("Home");
+    expect(year()).toBe("2021");
+    press("End");
+    expect(year()).toBe("2023");
+    press("ArrowUp");
+    press("ArrowUp");
+    expect(year()).toBe("2017");
+    // Past the first row, it stops at min's year.
+    press("ArrowUp");
+    expect(year()).toBe("2015");
+    press("Escape");
+    expect(outside).not.toHaveBeenCalledWith("Escape");
+    expect(screen.queryByRole("grid", { name: "Years" })).toBeNull();
+    expect(focused()).toBe("December 2026");
+    fireEvent.click(screen.getByRole("button", { name: "2026" }));
+    press("ArrowLeft");
+    // Enter on a year is its button's click.
+    fireEvent.click(document.activeElement as Element);
+    expect(grid("2025")).toBeTruthy();
+    expect(focused()).toBe("December 2025");
+  });
+
+  it("keeps a chosen year's month inside min", () => {
+    render(
+      <MonthCalendar locale={locale} min="2015-06" defaultValue="2026-02" />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "2026" }));
+    fireEvent.click(screen.getByRole("button", { name: "2015" }));
+    expect(focused()).toBe("June 2015");
+  });
+
+  it("annotates months in their names, with a meter drawn only", () => {
+    const counts: Record<string, number> = { "2026-03": 23, "2026-04": 0 };
+    render(
+      <MonthCalendar
+        locale={locale}
+        defaultValue="2026-03"
+        describeMonth={(month) =>
+          month in counts
+            ? {
+                label: `${counts[month]} entries`,
+                meter: (counts[month] ?? 0) / 23,
+              }
+            : null
+        }
+      />,
+    );
+    const march = day("March 2026, 23 entries");
+    expect(march.textContent).toBe("Mar23 entries");
+    expect(day("April 2026, 0 entries")).toBeTruthy();
+    expect(day("May 2026").textContent).toBe("May");
+    // The meter's width is its value; it adds nothing to the name.
+    expect(march.innerHTML).toContain("100%");
+  });
+
+  it("fills its container from a prop, as a sheet makes it", () => {
+    const { container, rerender } = render(<MonthCalendar locale={locale} />);
+    const plain = container.querySelector("fieldset")?.className;
+    rerender(<MonthCalendar locale={locale} fill />);
+    const filled = container.querySelector("fieldset")?.className;
+    rerender(
+      <CalendarFill value>
+        <MonthCalendar locale={locale} />
+      </CalendarFill>,
+    );
+    expect(filled).not.toBe(plain);
+    expect(container.querySelector("fieldset")?.className).toBe(filled);
+    rerender(<Calendar locale={locale} fill aria-label="Day" />);
+    const day = container.querySelector("fieldset")?.className;
+    rerender(
+      <CalendarFill value>
+        <Calendar locale={locale} aria-label="Day" />
+      </CalendarFill>,
+    );
+    expect(container.querySelector("fieldset")?.className).toBe(day);
+  });
+});
+
+describe("MonthPicker", () => {
+  it("opens from a button showing the month and closes on a choice", async () => {
+    const onValueChange = vi.fn();
+    render(
+      <MonthPicker
+        locale={locale}
+        presentation="popover"
+        defaultValue="2026-12"
+        onValueChange={onValueChange}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "December 2026" }));
+    const dialog = await screen.findByRole("dialog", {
+      name: "Choose a month",
+    });
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: "Previous year" }),
+    );
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: "August 2025" }),
+    );
+    expect(onValueChange).toHaveBeenCalledWith("2025-08");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(screen.getByRole("button", { name: "August 2025" })).toBeTruthy();
+  });
+
+  it("reaches a distant year from the year heading", async () => {
+    const onValueChange = vi.fn();
+    render(
+      <MonthPicker
+        locale={locale}
+        presentation="popover"
+        min="2015-06"
+        max="2026-12"
+        value="2026-12"
+        onValueChange={onValueChange}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "December 2026" }));
+    const dialog = await screen.findByRole("dialog", {
+      name: "Choose a month",
+    });
+    fireEvent.click(within(dialog).getByRole("button", { name: "2026" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "2016" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "May 2016" }));
+    expect(onValueChange).toHaveBeenCalledWith("2016-05");
+  });
+
+  it("passes the shown year through, controlled or not", async () => {
+    const onYearChange = vi.fn();
+    const { unmount } = render(
+      <MonthPicker
+        locale={locale}
+        presentation="popover"
+        defaultValue="2026-12"
+        year={2020}
+        onYearChange={onYearChange}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "December 2026" }));
+    let dialog = await screen.findByRole("dialog", { name: "Choose a month" });
+    expect(within(dialog).getByRole("grid", { name: "2020" })).toBeTruthy();
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: "Previous year" }),
+    );
+    expect(onYearChange).toHaveBeenCalledWith(2019);
+    // Controlled: the year waits for the owner.
+    expect(within(dialog).getByRole("grid", { name: "2020" })).toBeTruthy();
+    unmount();
+
+    render(
+      <MonthPicker
+        locale={locale}
+        presentation="popover"
+        defaultValue="2026-12"
+        defaultYear={2018}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "December 2026" }));
+    dialog = await screen.findByRole("dialog", { name: "Choose a month" });
+    expect(within(dialog).getByRole("grid", { name: "2018" })).toBeTruthy();
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: "Previous year" }),
+    );
+    expect(within(dialog).getByRole("grid", { name: "2017" })).toBeTruthy();
+  });
+});
+
+describe("DatePicker", () => {
+  it("is named by its field and described by its date", () => {
+    render(
+      <Field label="Due date" description="Reminders start a week before.">
+        <DatePicker locale={locale} defaultValue="2026-12-18" />
+      </Field>,
+    );
+    const trigger = screen.getByRole("button", { name: "Due date" });
+    const described = (trigger.getAttribute("aria-describedby") ?? "")
+      .split(" ")
+      .map((id) => document.getElementById(id)?.textContent);
+    expect(described).toContain("Dec 18, 2026");
+    expect(described).toContain("Reminders start a week before.");
+  });
+
+  it("is invalid with its field's error", () => {
+    render(
+      <Field label="Due date" error="Choose a date after today.">
+        <DatePicker locale={locale} />
+      </Field>,
+    );
+    expect(
+      screen
+        .getByRole("button", { name: "Due date" })
+        .getAttribute("aria-invalid"),
+    ).toBe("true");
+  });
+
+  it("opens a calendar, chooses a date and closes", async () => {
+    const onValueChange = vi.fn();
+    const { container } = render(
+      <Field label="Due date">
+        <DatePicker
+          locale={locale}
+          presentation="popover"
+          name="due"
+          onValueChange={onValueChange}
+        />
+      </Field>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Due date" }));
+    const dialog = await screen.findByRole("dialog", { name: "Choose a date" });
+    fireEvent.click(
+      within(dialog).getByRole("button", {
+        name: "Tuesday, December 22, 2026",
+      }),
+    );
+    expect(onValueChange).toHaveBeenCalledWith("2026-12-22");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(screen.getByText("Dec 22, 2026")).toBeTruthy();
+    expect(
+      (container.querySelector('input[name="due"]') as HTMLInputElement).value,
+    ).toBe("2026-12-22");
+  });
+
+  it("does not open while disabled by its field", () => {
+    render(
+      <Field label="Due date" disabled>
+        <DatePicker locale={locale} />
+      </Field>,
+    );
+    const trigger = screen.getByRole("button", { name: "Due date" });
+    expect(trigger.hasAttribute("disabled")).toBe(true);
+  });
+});
+
+describe("DateRangePicker", () => {
+  it("chooses a range and shows it as one span", async () => {
+    const onValueChange = vi.fn();
+    render(
+      <Field label="Stay">
+        <DateRangePicker
+          locale={locale}
+          presentation="popover"
+          onValueChange={onValueChange}
+        />
+      </Field>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Stay" }));
+    const dialog = await screen.findByRole("dialog", { name: "Choose dates" });
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: "Friday, December 4, 2026" }),
+    );
+    fireEvent.click(
+      within(dialog).getByRole("button", {
+        name: "Thursday, December 10, 2026",
+      }),
+    );
+    expect(onValueChange).toHaveBeenCalledWith({
+      start: "2026-12-04",
+      end: "2026-12-10",
+    });
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(screen.getByText("Dec 4 – 10, 2026")).toBeTruthy();
+  });
+
+  it("opens in a sheet when asked, with the calendar inside", async () => {
+    render(
+      <DateRangePicker
+        locale={locale}
+        presentation="sheet"
+        aria-label="Stay"
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Stay" }));
+    const sheet = await screen.findByRole("dialog", { name: "Choose dates" });
+    expect(
+      within(sheet).getByRole("grid", { name: "December 2026" }),
+    ).toBeTruthy();
+  });
+});

@@ -1,0 +1,644 @@
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { CodeField } from "./code-field";
+import { Field } from "./field";
+import { Form } from "./form";
+import { InlineEdit } from "./inline-edit";
+import { Input } from "./input";
+import { NumberField } from "./number-field";
+import { Select } from "./select";
+import { Slider } from "./slider";
+import { Textarea } from "./textarea";
+import { ThemeScope } from "./theme-scope";
+
+afterEach(cleanup);
+
+const regions = [
+  { value: "north", label: "North" },
+  { value: "south", label: "South" },
+];
+
+describe("Textarea", () => {
+  it("is a labelled textarea with the rows asked for", () => {
+    render(
+      <Field label="Notes">
+        <Textarea rows={5} />
+      </Field>,
+    );
+    const textarea = screen.getByLabelText("Notes");
+    expect(textarea.tagName).toBe("TEXTAREA");
+    expect(textarea.getAttribute("rows")).toBe("5");
+  });
+
+  it("is invalid with its field's error", () => {
+    render(
+      <Field label="Notes" error="Keep notes under 500 characters.">
+        <Textarea />
+      </Field>,
+    );
+    expect(screen.getByLabelText("Notes").getAttribute("aria-invalid")).toBe(
+      "true",
+    );
+  });
+});
+
+describe("Select", () => {
+  it("is labelled by its field and shows the placeholder", () => {
+    render(
+      <Field label="Region">
+        <Select items={regions} placeholder="Choose a region" />
+      </Field>,
+    );
+    expect(screen.getByRole("combobox", { name: "Region" })).toBeTruthy();
+    expect(screen.getByText("Choose a region")).toBeTruthy();
+  });
+
+  it("shows the label of its value, not the value", () => {
+    render(
+      <Field label="Region">
+        <Select items={regions} defaultValue="south" />
+      </Field>,
+    );
+    expect(
+      screen.getByRole("combobox", { name: "Region" }).textContent,
+    ).toContain("South");
+  });
+});
+
+describe("ThemeScope", () => {
+  it("sets its theme and keeps a select's list inside it", async () => {
+    render(
+      <ThemeScope theme="dark" data-testid="scope">
+        <Field label="Region">
+          <Select items={regions} />
+        </Field>
+      </ThemeScope>,
+    );
+    const scope = screen.getByTestId("scope");
+    expect(scope.getAttribute("data-theme")).toBe("dark");
+    fireEvent.click(screen.getByRole("combobox", { name: "Region" }));
+    const list = await screen.findByRole("listbox");
+    expect(scope.contains(list)).toBe(true);
+  });
+});
+
+describe("Form", () => {
+  it("marks a required field invalid on submit", async () => {
+    render(
+      <Form>
+        <Field label="Contact email">
+          <Input required />
+        </Field>
+        <button type="submit">Submit</button>
+      </Form>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Submit" }));
+    await waitFor(() =>
+      expect(
+        screen.getByLabelText("Contact email").getAttribute("aria-invalid"),
+      ).toBe("true"),
+    );
+  });
+
+  it("shows the field's own message for a failed constraint", async () => {
+    render(
+      <Form>
+        <Field
+          label="Contact email"
+          messages={{ valueMissing: "Enter an email for the digest." }}
+        >
+          <Input type="email" required />
+        </Field>
+        <button type="submit">Submit</button>
+      </Form>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Submit" }));
+    expect(
+      await screen.findByText("Enter an email for the digest."),
+    ).toBeTruthy();
+  });
+});
+
+describe("NumberField", () => {
+  it("is labelled by its field and described by its error", () => {
+    render(
+      <Field label="Guests" error="Invite at most 12.">
+        <NumberField defaultValue={14} />
+      </Field>,
+    );
+    const input = screen.getByLabelText("Guests") as HTMLInputElement;
+    expect(input.value).toBe("14");
+    expect(input.getAttribute("aria-invalid")).toBe("true");
+  });
+
+  it("steps with its buttons and stops at its bounds", () => {
+    const onValueChange = vi.fn();
+    render(
+      <NumberField
+        aria-label="Guests"
+        defaultValue={2}
+        min={1}
+        max={3}
+        onValueChange={onValueChange}
+      />,
+    );
+    const more = screen.getByRole("button", { name: "Increase" });
+    fireEvent.pointerDown(more, { pointerType: "mouse", button: 0 });
+    fireEvent.pointerUp(more, { pointerType: "mouse", button: 0 });
+    expect(onValueChange).toHaveBeenLastCalledWith(3);
+    expect(
+      (screen.getByRole("textbox", { name: "Guests" }) as HTMLInputElement)
+        .value,
+    ).toBe("3");
+    expect(more.hasAttribute("disabled")).toBe(true);
+  });
+
+  it("fills in the text color with a solid thumb when neutral", () => {
+    const drawn = (tone: "accent" | "neutral") => {
+      const { container, unmount } = render(
+        <Slider aria-label="Volume" defaultValue={40} tone={tone} />,
+      );
+      const thumb = container.querySelector("[data-slider-thumb]");
+      // The fill is the track's first child, the thumb its last.
+      const fill = thumb?.parentElement?.firstElementChild;
+      const classes = {
+        fill: fill?.className ?? "",
+        thumb: thumb?.className ?? "",
+      };
+      unmount();
+      return classes;
+    };
+    const accent = drawn("accent");
+    const neutral = drawn("neutral");
+    expect(neutral.fill).not.toBe(accent.fill);
+    expect(neutral.thumb).not.toBe(accent.thumb);
+    // Accent is the default.
+    const { container } = render(
+      <Slider aria-label="Volume" defaultValue={40} />,
+    );
+    expect(container.querySelector("[data-slider-thumb]")?.className).toBe(
+      accent.thumb,
+    );
+  });
+
+  it("steps with the arrow, Page, Home and End keys", () => {
+    const onValueChange = vi.fn();
+    render(
+      <NumberField
+        aria-label="Guests"
+        defaultValue={5}
+        min={0}
+        max={40}
+        onValueChange={onValueChange}
+      />,
+    );
+    const input = screen.getByRole("textbox", { name: "Guests" });
+    fireEvent.keyDown(input, { key: "ArrowUp" });
+    expect(onValueChange).toHaveBeenLastCalledWith(6);
+    fireEvent.keyDown(input, { key: "PageUp" });
+    expect(onValueChange).toHaveBeenLastCalledWith(16);
+    fireEvent.keyDown(input, { key: "PageDown" });
+    expect(onValueChange).toHaveBeenLastCalledWith(6);
+    fireEvent.keyDown(input, { key: "End" });
+    expect(onValueChange).toHaveBeenLastCalledWith(40);
+    fireEvent.keyDown(input, { key: "Home" });
+    expect(onValueChange).toHaveBeenLastCalledWith(0);
+  });
+
+  it("writes the value with Intl options", () => {
+    render(
+      <NumberField
+        aria-label="Offset"
+        defaultValue={0.5}
+        step={0.1}
+        locale="en-US"
+        format={{ signDisplay: "exceptZero", minimumFractionDigits: 1 }}
+      />,
+    );
+    expect(
+      (screen.getByRole("textbox", { name: "Offset" }) as HTMLInputElement)
+        .value,
+    ).toBe("+0.5");
+  });
+
+  it("shows formatValue's text as a spin button that cannot be typed in", () => {
+    const onValueChange = vi.fn();
+    render(
+      <NumberField
+        aria-label="Speed"
+        defaultValue={1}
+        min={0.5}
+        max={2}
+        step={0.25}
+        formatValue={(speed) => `${speed}×`}
+        onValueChange={onValueChange}
+      />,
+    );
+    const input = screen.getByRole("spinbutton", {
+      name: "Speed",
+    }) as HTMLInputElement;
+    expect(input.value).toBe("1×");
+    expect(input.readOnly).toBe(true);
+    expect(input.getAttribute("aria-valuetext")).toBe("1×");
+    expect(input.getAttribute("aria-valuemax")).toBe("2");
+    fireEvent.keyDown(input, { key: "ArrowUp" });
+    expect(onValueChange).toHaveBeenLastCalledWith(1.25);
+    expect(input.value).toBe("1.25×");
+    expect(input.getAttribute("aria-valuenow")).toBe("1.25");
+  });
+
+  it("follows a controlled value", () => {
+    const { rerender } = render(
+      <NumberField aria-label="Guests" value={4} onValueChange={() => {}} />,
+    );
+    const input = screen.getByRole("textbox", {
+      name: "Guests",
+    }) as HTMLInputElement;
+    expect(input.value).toBe("4");
+    rerender(
+      <NumberField aria-label="Guests" value={9} onValueChange={() => {}} />,
+    );
+    expect(input.value).toBe("9");
+  });
+
+  it("does not step when disabled", () => {
+    render(
+      <Field label="Guests" disabled>
+        <NumberField defaultValue={4} />
+      </Field>,
+    );
+    expect(screen.getByLabelText("Guests").hasAttribute("disabled")).toBe(true);
+    expect(
+      screen.getByRole("button", { name: "Increase" }).hasAttribute("disabled"),
+    ).toBe(true);
+  });
+});
+
+describe("Slider", () => {
+  const thumb = (name: string) =>
+    screen.getByRole("slider", { name }) as HTMLInputElement;
+
+  it("is a slider named by its field, with its value", () => {
+    render(
+      <Field label="Volume">
+        <Slider defaultValue={40} />
+      </Field>,
+    );
+    const input = screen.getByRole("slider");
+    expect(input.getAttribute("aria-labelledby")).toBeTruthy();
+    expect(
+      document.getElementById(input.getAttribute("aria-labelledby") ?? "")
+        ?.textContent,
+    ).toBe("Volume");
+    expect(input.getAttribute("aria-valuenow")).toBe("40");
+  });
+
+  it("steps with the arrow, Page, Home and End keys", () => {
+    const onValueChange = vi.fn();
+    render(
+      <Slider
+        aria-label="Volume"
+        defaultValue={40}
+        step={5}
+        largeStep={20}
+        onValueChange={onValueChange}
+      />,
+    );
+    const input = thumb("Volume");
+    fireEvent.keyDown(input, { key: "ArrowRight" });
+    expect(onValueChange).toHaveBeenLastCalledWith(45);
+    fireEvent.keyDown(input, { key: "PageUp" });
+    expect(onValueChange).toHaveBeenLastCalledWith(65);
+    fireEvent.keyDown(input, { key: "PageDown" });
+    expect(onValueChange).toHaveBeenLastCalledWith(45);
+    fireEvent.keyDown(input, { key: "End" });
+    expect(onValueChange).toHaveBeenLastCalledWith(100);
+    fireEvent.keyDown(input, { key: "Home" });
+    expect(onValueChange).toHaveBeenLastCalledWith(0);
+  });
+
+  it("writes the value with formatValue for assistive technology", () => {
+    render(
+      <Slider
+        aria-label="Position"
+        defaultValue={75}
+        max={600}
+        formatValue={(seconds) =>
+          `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`
+        }
+      />,
+    );
+    expect(thumb("Position").getAttribute("aria-valuetext")).toBe("1:15");
+  });
+
+  it("has two named thumbs in range mode that move separately", () => {
+    const onValueChange = vi.fn();
+    render(
+      <Slider
+        aria-label="Price"
+        defaultValue={[20, 80]}
+        onValueChange={onValueChange}
+      />,
+    );
+    const low = thumb("Price, minimum");
+    const high = thumb("Price, maximum");
+    expect(low.getAttribute("aria-valuenow")).toBe("20");
+    expect(high.getAttribute("aria-valuenow")).toBe("80");
+    fireEvent.keyDown(high, { key: "ArrowLeft" });
+    expect(onValueChange).toHaveBeenLastCalledWith([20, 79]);
+  });
+
+  it("is vertical when asked", () => {
+    render(
+      <Slider
+        aria-label="Month"
+        orientation="vertical"
+        defaultValue={3}
+        max={11}
+      />,
+    );
+    expect(thumb("Month").getAttribute("aria-orientation")).toBe("vertical");
+  });
+
+  it("follows a controlled value", () => {
+    const { rerender } = render(<Slider aria-label="Volume" value={10} />);
+    expect(thumb("Volume").getAttribute("aria-valuenow")).toBe("10");
+    rerender(<Slider aria-label="Volume" value={60} />);
+    expect(thumb("Volume").getAttribute("aria-valuenow")).toBe("60");
+  });
+
+  it("labels its marks", () => {
+    render(
+      <Slider
+        aria-label="Year"
+        min={2020}
+        max={2026}
+        defaultValue={2024}
+        marks={[
+          { value: 2020, label: "2020" },
+          2023,
+          { value: 2026, label: "2026" },
+        ]}
+      />,
+    );
+    expect(screen.getByText("2020")).toBeTruthy();
+    expect(screen.getByText("2026")).toBeTruthy();
+  });
+
+  it("leaves a vertical touch swipe to the page, and scrubs along the track", () => {
+    const onValueChange = vi.fn();
+    const onValueCommitted = vi.fn();
+    render(
+      <Slider
+        aria-label="Volume"
+        defaultValue={50}
+        onValueChange={onValueChange}
+        onValueCommitted={onValueCommitted}
+      />,
+    );
+    const track = document.querySelector("[data-slider-thumb]")
+      ?.parentElement as HTMLElement;
+    const control = track.parentElement as HTMLElement;
+    vi.spyOn(control, "getBoundingClientRect").mockReturnValue(
+      DOMRect.fromRect({ x: 0, y: 0, width: 200, height: 44 }),
+    );
+    const touch = { pointerType: "touch", pointerId: 7, button: 0 };
+    // A swipe that turns vertical: the browser scrolls and cancels it.
+    fireEvent.pointerDown(track, { ...touch, clientX: 20, clientY: 20 });
+    fireEvent.pointerMove(track, { ...touch, clientX: 22, clientY: 60 });
+    fireEvent.pointerCancel(track, touch);
+    expect(onValueChange).not.toHaveBeenCalled();
+    // A swipe along the track scrubs from where the finger is.
+    fireEvent.pointerDown(track, { ...touch, clientX: 100, clientY: 20 });
+    expect(onValueChange).not.toHaveBeenCalled();
+    fireEvent.pointerMove(track, { ...touch, clientX: 150, clientY: 22 });
+    expect(onValueChange).toHaveBeenLastCalledWith(75);
+    fireEvent.pointerUp(track, { ...touch, clientX: 150, clientY: 22 });
+    expect(onValueCommitted).toHaveBeenLastCalledWith(75);
+    // A tap lands on release.
+    fireEvent.pointerDown(track, { ...touch, clientX: 40, clientY: 20 });
+    fireEvent.pointerUp(track, { ...touch, clientX: 40, clientY: 20 });
+    expect(onValueChange).toHaveBeenLastCalledWith(20);
+  });
+
+  it("does not move when disabled", () => {
+    const onValueChange = vi.fn();
+    render(
+      <Slider
+        aria-label="Volume"
+        disabled
+        defaultValue={40}
+        onValueChange={onValueChange}
+      />,
+    );
+    const input = thumb("Volume");
+    expect(input.disabled).toBe(true);
+    fireEvent.keyDown(input, { key: "ArrowRight" });
+    expect(onValueChange).not.toHaveBeenCalled();
+  });
+});
+
+describe("CodeField", () => {
+  const slots = () => screen.getAllByRole("textbox") as HTMLInputElement[];
+
+  it("takes its field's label, names each slot and asks for digits", () => {
+    render(
+      <Field label="Code on the screen">
+        <CodeField length={9} groups={[3, 3, 3]} />
+      </Field>,
+    );
+    const [first, second] = slots();
+    expect(slots()).toHaveLength(9);
+    // The group and its first slot both carry the field's name.
+    expect(screen.getAllByLabelText("Code on the screen")).toContain(first);
+    expect(second?.getAttribute("aria-label")).toBe("Digit 2 of 9");
+    expect(first?.getAttribute("inputmode")).toBe("numeric");
+    expect(first?.getAttribute("autocomplete")).toBe("one-time-code");
+  });
+
+  it("is named by aria-label without a field", () => {
+    render(<CodeField length={4} aria-label="Pairing code" />);
+    expect(screen.getAllByLabelText("Pairing code")).toContain(slots()[0]);
+  });
+
+  it("moves to the next slot as each digit is typed", () => {
+    const onValueChange = vi.fn();
+    render(
+      <CodeField length={4} aria-label="Code" onValueChange={onValueChange} />,
+    );
+    const [first, second] = slots();
+    first?.focus();
+    fireEvent.change(first as HTMLInputElement, { target: { value: "4" } });
+    expect(onValueChange).toHaveBeenLastCalledWith("4");
+    return waitFor(() => expect(document.activeElement).toBe(second));
+  });
+
+  it("fills every slot from a code typed as it is printed, and says it is complete", () => {
+    const onValueComplete = vi.fn();
+    render(
+      <CodeField
+        length={9}
+        groups={[3, 3, 3]}
+        aria-label="Code"
+        onValueComplete={onValueComplete}
+      />,
+    );
+    fireEvent.change(slots()[0] as HTMLInputElement, {
+      target: { value: "418 207-935" },
+    });
+    expect(
+      slots()
+        .map((slot) => slot.value)
+        .join(""),
+    ).toBe("418207935");
+    expect(onValueComplete).toHaveBeenCalledWith("418207935");
+  });
+
+  it("drops letters from a numeric code", () => {
+    render(<CodeField length={4} aria-label="Code" />);
+    fireEvent.change(slots()[0] as HTMLInputElement, {
+      target: { value: "a1b2" },
+    });
+    expect(
+      slots()
+        .map((slot) => slot.value)
+        .join(""),
+    ).toBe("12");
+  });
+
+  it("marks its slots invalid with its field's error or its own flag", () => {
+    const { rerender } = render(
+      <Field label="Code" error="No screen is showing this code.">
+        <CodeField length={4} />
+      </Field>,
+    );
+    expect(slots()[0]?.getAttribute("aria-invalid")).toBe("true");
+    rerender(<CodeField length={4} aria-label="Code" invalid />);
+    expect(slots()[3]?.getAttribute("aria-invalid")).toBe("true");
+  });
+});
+
+describe("InlineEdit", () => {
+  it("opens a field with the text from its pencil and saves it on Enter", async () => {
+    const onSave = vi.fn();
+    render(
+      <InlineEdit value="Den screen" label="Device name" onSave={onSave} />,
+    );
+    expect(screen.getByText("Den screen")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Rename" }));
+    const field = screen.getByRole("textbox", { name: "Device name" });
+    expect((field as HTMLInputElement).value).toBe("Den screen");
+    await waitFor(() => expect(document.activeElement).toBe(field));
+    fireEvent.change(field, { target: { value: "  Hall screen " } });
+    fireEvent.keyDown(field, { key: "Enter" });
+    expect(onSave).toHaveBeenCalledWith("Hall screen");
+    await waitFor(() =>
+      expect(screen.queryByRole("textbox", { name: "Device name" })).toBe(null),
+    );
+    expect(document.activeElement).toBe(
+      screen.getByRole("button", { name: "Rename" }),
+    );
+  });
+
+  it("puts the text back on Escape without saving", () => {
+    const onSave = vi.fn();
+    render(
+      <InlineEdit
+        value="Den screen"
+        label="Device name"
+        onSave={onSave}
+        defaultEditing
+      />,
+    );
+    const field = screen.getByRole("textbox", { name: "Device name" });
+    fireEvent.change(field, { target: { value: "Something else" } });
+    fireEvent.keyDown(field, { key: "Escape" });
+    expect(onSave).not.toHaveBeenCalled();
+    expect(screen.getByText("Den screen")).toBeTruthy();
+  });
+
+  it("does not save an empty name, nor call onSave for an unchanged one", () => {
+    const onSave = vi.fn();
+    render(
+      <InlineEdit
+        value="Den screen"
+        label="Device name"
+        onSave={onSave}
+        defaultEditing
+      />,
+    );
+    const field = screen.getByRole("textbox", { name: "Device name" });
+    fireEvent.change(field, { target: { value: "   " } });
+    expect(
+      (screen.getByRole("button", { name: "Save" }) as HTMLButtonElement)
+        .disabled,
+    ).toBe(true);
+    fireEvent.change(field, { target: { value: "Den screen" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(onSave).not.toHaveBeenCalled();
+    expect(screen.queryByRole("textbox")).toBe(null);
+  });
+
+  it("stays open and busy while saving, and shows why a save failed", async () => {
+    let fail: (reason: unknown) => void = () => {};
+    render(
+      <InlineEdit
+        value="Den screen"
+        label="Device name"
+        defaultEditing
+        onSave={() =>
+          new Promise((_, reject) => {
+            fail = reject;
+          })
+        }
+      />,
+    );
+    const field = screen.getByRole("textbox", { name: "Device name" });
+    fireEvent.change(field, { target: { value: "Hall screen" } });
+    fireEvent.keyDown(field, { key: "Enter" });
+    await waitFor(() =>
+      expect(
+        screen.getByRole("button", { name: "Save" }).getAttribute("aria-busy"),
+      ).toBe("true"),
+    );
+    expect(field.hasAttribute("readonly")).toBe(true);
+    fail(new Error("That name is taken."));
+    expect(await screen.findByRole("alert")).toBeTruthy();
+    expect(screen.getByRole("alert").textContent).toBe("That name is taken.");
+    expect(field.getAttribute("aria-invalid")).toBe("true");
+    expect((field as HTMLInputElement).value).toBe("Hall screen");
+  });
+
+  it("follows a controlled editing state, without a pencil", () => {
+    const onEditingChange = vi.fn();
+    const { rerender } = render(
+      <InlineEdit
+        value="Spare key"
+        label="Key name"
+        onSave={() => {}}
+        editing={false}
+        editButton={false}
+        onEditingChange={onEditingChange}
+      />,
+    );
+    expect(screen.queryByRole("button", { name: "Rename" })).toBe(null);
+    rerender(
+      <InlineEdit
+        value="Spare key"
+        label="Key name"
+        onSave={() => {}}
+        editing
+        editButton={false}
+        onEditingChange={onEditingChange}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(onEditingChange).toHaveBeenCalledWith(false);
+  });
+});

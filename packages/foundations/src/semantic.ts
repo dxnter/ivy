@@ -1,0 +1,240 @@
+import {
+  brands,
+  type Choice,
+  type DataPaletteName,
+  type DivergingName,
+  dataPalettes,
+  dataSeries,
+  divergingPairs,
+  neutrals,
+  otherMark,
+  sequentialRamp,
+  statuses,
+} from "./candidates.ts";
+import {
+  chromaticScale,
+  contrast,
+  hex,
+  neutralScale,
+  type Scale,
+  solveLightness,
+  type Theme,
+  textOn,
+} from "./scale.ts";
+
+export const statusNames = ["success", "warning", "danger", "info"] as const;
+export type StatusKind = (typeof statusNames)[number];
+
+const dataSeriesCount = 6;
+
+export interface Palette {
+  readonly neutral: Scale;
+  readonly brand: Scale;
+  readonly status: Readonly<Record<StatusKind, Scale>>;
+}
+
+/** Step `n` (1-based) of a scale. */
+const step = (scale: Scale, n: number): string => scale[n - 1] as string;
+
+export function palette(choice: Choice, theme: Theme): Palette {
+  const status = statuses[choice.status].spec;
+  const neutral = neutralScale(neutrals[choice.neutral].spec, theme);
+  const selected = step(neutral, surfaceSteps[theme].selected);
+  return {
+    neutral,
+    brand: chromaticScale(brands[choice.brand].spec, theme, selected),
+    status: {
+      success: chromaticScale(status.success, theme, selected),
+      warning: chromaticScale(status.warning, theme, selected),
+      danger: chromaticScale(status.danger, theme, selected),
+      info: chromaticScale(status.info, theme, selected),
+    },
+  };
+}
+
+// Which neutral step each surface takes. Light keeps cards on the canvas
+// color and sinks wells below it; dark raises cards and overlays above the
+// canvas, with a well beneath it.
+const surfaceSteps: Record<
+  Theme,
+  Record<
+    "sunken" | "canvas" | "raised" | "overlay" | "hover" | "selected",
+    number
+  >
+> = {
+  light: { sunken: 2, canvas: 1, raised: 1, overlay: 1, hover: 3, selected: 4 },
+  dark: { sunken: 1, canvas: 2, raised: 3, overlay: 4, hover: 5, selected: 6 },
+};
+
+export type Tokens = Readonly<Record<string, string>>;
+
+/**
+ * Semantic tokens for one theme. Each name becomes the CSS custom property
+ * `--ivy-<name>`.
+ */
+export function semanticTokens(choice: Choice, theme: Theme): Tokens {
+  const { neutral, brand, status } = palette(choice, theme);
+  const ink = step(neutralScale(neutrals[choice.neutral].spec, "light"), 12);
+  const surfaces = surfaceSteps[theme];
+  const canvas = step(neutral, surfaces.canvas);
+  const brandSpec = brands[choice.brand].spec;
+
+  const tokens: Record<string, string> = {
+    "surface-sunken": step(neutral, surfaces.sunken),
+    "surface-canvas": canvas,
+    "surface-raised": step(neutral, surfaces.raised),
+    "surface-overlay": step(neutral, surfaces.overlay),
+    "surface-hover": step(neutral, surfaces.hover),
+    "surface-selected": step(neutral, surfaces.selected),
+    "text-primary": step(neutral, 12),
+    "text-secondary": step(neutral, 11),
+    "text-muted": step(neutral, 10),
+    "text-disabled": step(neutral, 8),
+    "stroke-subtle": step(neutral, 6),
+    "stroke-default": step(neutral, 7),
+    "stroke-strong": step(neutral, 8),
+    focus: hex(
+      solveLightness(3.2, canvas, brandSpec.solid.c, brandSpec.hue, theme),
+      brandSpec.solid.c,
+      brandSpec.hue,
+    ),
+    "accent-solid": step(brand, 9),
+    "accent-solid-hover": step(brand, 10),
+    "accent-on-solid": textOn(step(brand, 9), "#ffffff", ink),
+    "accent-subtle": step(brand, 3),
+    "accent-subtle-hover": step(brand, 4),
+    "accent-stroke": step(brand, 7),
+    "accent-text": step(brand, 11),
+  };
+  for (const kind of statusNames) {
+    const scale = status[kind];
+    tokens[`${kind}-solid`] = step(scale, 9);
+    tokens[`${kind}-solid-hover`] = step(scale, 10);
+    tokens[`${kind}-on-solid`] = textOn(step(scale, 9), "#ffffff", ink);
+    tokens[`${kind}-subtle`] = step(scale, 3);
+    tokens[`${kind}-stroke`] = step(scale, 7);
+    tokens[`${kind}-text`] = step(scale, 11);
+  }
+  const markSurfaces = chartSurfaces.map((name) => tokens[name] as string);
+  return {
+    ...tokens,
+    ...dataTokens(choice.data, theme),
+    ...chartTokens(choice.diverging, theme, choice.neutral, markSurfaces),
+  };
+}
+
+// The surfaces a chart's marks are drawn on, each held to 3:1.
+const chartSurfaces = [
+  "surface-canvas",
+  "surface-raised",
+  "surface-sunken",
+] as const;
+
+/** Ivy's sequential ramp has this many steps, `data-ramp-1` to `-5`. */
+export const rampSteps = 5;
+
+export interface ContrastCheck {
+  readonly label: string;
+  readonly foreground: string;
+  readonly background: string;
+  readonly minimum: number;
+}
+
+const textSurfaces = [
+  "surface-sunken",
+  "surface-canvas",
+  "surface-raised",
+  "surface-overlay",
+  "surface-hover",
+  "surface-selected",
+] as const;
+
+/** Every pairing Ivy promises, with its WCAG minimum. */
+export function contrastChecks(): readonly ContrastCheck[] {
+  const checks: ContrastCheck[] = [];
+  const add = (foreground: string, background: string, minimum: number) =>
+    checks.push({
+      label: `${foreground} on ${background}`,
+      foreground,
+      background,
+      minimum,
+    });
+  for (const surface of textSurfaces) {
+    add("text-primary", surface, 4.5);
+    add("text-secondary", surface, 4.5);
+    add("text-muted", surface, 4.5);
+    add("accent-text", surface, 4.5);
+  }
+  add("stroke-strong", "surface-canvas", 3);
+  add("focus", "surface-canvas", 3);
+  add("accent-on-solid", "accent-solid", 4.5);
+  add("accent-on-solid", "accent-solid-hover", 4.5);
+  add("accent-text", "accent-subtle", 4.5);
+  for (const kind of statusNames) {
+    add(`${kind}-text`, `${kind}-subtle`, 4.5);
+    add(`${kind}-text`, "surface-canvas", 4.5);
+    add(`${kind}-on-solid`, `${kind}-solid`, 4.5);
+    add(`${kind}-on-solid`, `${kind}-solid-hover`, 4.5);
+  }
+  // Chart marks are graphical objects: 3:1 against the surfaces charts sit on.
+  // The ramp's lighter steps are fills read against each other, so only its
+  // deepest step is held to it.
+  const marks = [
+    ...Array.from({ length: dataSeriesCount }, (_, i) => `data-${i + 1}`),
+    "data-rise",
+    "data-fall",
+    "data-other",
+    `data-ramp-${rampSteps}`,
+  ];
+  for (const mark of marks)
+    for (const surface of chartSurfaces) add(mark, surface, 3);
+  return checks;
+}
+
+export function ratio(tokens: Tokens, check: ContrastCheck): number {
+  return contrast(
+    tokens[check.foreground] as string,
+    tokens[check.background] as string,
+  );
+}
+
+/** Categorical chart series for one theme, as `data-1` to `data-6`. */
+export function dataTokens(name: DataPaletteName, theme: Theme): Tokens {
+  const { l, c } = dataSeries[theme];
+  return Object.fromEntries(
+    dataPalettes[name].hues.map((hue, i) => [`data-${i + 1}`, hex(l, c, hue)]),
+  );
+}
+
+/**
+ * The chart colors besides the categorical series: the diverging pair
+ * (`data-rise`, `data-fall`), the reserved `data-other`, and the sequential
+ * ramp `data-ramp-1` to `data-ramp-5`. `surfaces` are the colors marks must
+ * clear 3:1 against; `data-other` is solved to just clear them.
+ */
+export function chartTokens(
+  diverging: DivergingName,
+  theme: Theme,
+  neutral: Choice["neutral"],
+  surfaces: readonly string[],
+): Tokens {
+  const { l, c } = dataSeries[theme];
+  const pair = divergingPairs[diverging];
+  const hue = neutrals[neutral].spec.hue;
+  const solved = surfaces.map((surface) =>
+    solveLightness(otherMark.contrast, surface, otherMark.chroma, hue, theme),
+  );
+  const otherL = theme === "light" ? Math.min(...solved) : Math.max(...solved);
+  const ramp = sequentialRamp[theme];
+  return {
+    "data-rise": hex(l, c, pair.rise),
+    "data-fall": hex(l, c, pair.fall),
+    "data-other": hex(otherL, otherMark.chroma, hue),
+    ...Object.fromEntries(
+      ramp.l.map((lightness, i) => [
+        `data-ramp-${i + 1}`,
+        hex(lightness, ramp.c[i] ?? 0, sequentialRamp.hue),
+      ]),
+    ),
+  };
+}
