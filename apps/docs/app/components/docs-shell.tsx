@@ -18,8 +18,6 @@ export interface SearchEntry {
 }
 
 const narrow = "@media (max-width: 720px)";
-// Below this the top bar's tabs need the room the search and version take.
-const medium = "@media (max-width: 1100px)";
 
 /**
  * The frame of every page: the site's areas as tabs in the top bar, the
@@ -72,7 +70,7 @@ export function DocsShell({
               <Kbd>⌘K</Kbd>
             </span>
           </Button>
-          <span {...stylex.props(s.roomy)}>
+          <span {...stylex.props(s.wide)}>
             <Badge variant="outline">{version}</Badge>
           </span>
           <span {...stylex.props(s.wide)}>
@@ -105,10 +103,9 @@ export function DocsShell({
 const s = stylex.create({
   actions: { display: "flex", alignItems: "center", gap: space[3] },
   search: {
-    minWidth: { default: 200, [medium]: 0 },
+    minWidth: { default: 200, [narrow]: 0 },
     justifyContent: "space-between",
   },
   searchLabel: { flexGrow: 1, textAlign: "start", color: color.textMuted },
   wide: { display: { default: "contents", [narrow]: "none" } },
-  roomy: { display: { default: "contents", [medium]: "none" } },
 });

@@ -311,12 +311,13 @@ the phone's navigation sheet, open scrolled to the current page.
 ## Areas
 
 An app whose destinations fall into a few large parts, such as a manual's
-guides and its reference, gives the parts to `areas`. With a sidebar they
-run as links along the top bar, and `nav` lists only the current area's
-pages, so the sidebar stays short. On a phone they head the navigation
-sheet, above the area's pages. Mark the area holding the page being shown
-`current`, and give `nav` that area's pages. This site's own top bar works
-this way.
+guides and its reference, gives the parts to `areas`. With a sidebar, the
+bar then spans the shell: the brand and the actions in one row, and the
+areas beneath them as underline tabs, lined up with the brand. The sidebar
+starts under the bar, and `nav` lists only the current area's pages, so it
+stays short. On a phone the areas head the navigation sheet, above the
+area's pages. Mark the area holding the page being shown `current`, and
+give `nav` that area's pages. This site's own header works this way.
 
 <Example layout="fill">
   <Shell layout="sidebar" areas width="960" />
@@ -338,8 +339,10 @@ this way.
 </AppShell>
 ```
 
-Keep areas to a handful of short names. Where they do not fit beside the
-actions, they narrow and scroll sideways as the header's navigation does.
+The areas look like [Tabs](/components/tabs) but are links in a `<nav>`:
+each leads to a page, where a tab shows a panel. Keep them to a handful of
+short names; where they do not fit, they scroll sideways as the header's
+navigation does.
 
 ## Navigation
 
