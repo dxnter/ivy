@@ -49,6 +49,14 @@ In this order, leaving out what does not apply:
 A family exported from one module, such as `Menu` and `MenuItem` or `Table`
 and `TableRow`, shares one page under the main part's name.
 
+A props table lists Ivy's own props first. The props a part passes through
+from Base UI, and the HTML attributes of the element beneath it, follow it
+folded away on the page and under their own headings in the Markdown. A
+type that names one of Ivy's types links to that type's `<Props>` table, or
+to a heading that is the type's name, such as `### TrendComparison`; without
+either, it links to the declaration on GitHub. To keep a type's link on the
+site, give the type its own `<Props>` table.
+
 ## Examples
 
 `<Example>`, `<Props>`, `<Cards>` and `<Card>` need no import. Import Ivy as

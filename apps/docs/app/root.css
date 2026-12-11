@@ -1,0 +1,10 @@
+/* Pages and themes change in a view transition. A reader who asks for less
+   motion gets the change at once: React still starts the transition, and
+   the browser would cross-fade the whole page in it. */
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none;
+  }
+}

@@ -1,0 +1,174 @@
+---
+title: ScrollArea
+description: A region that scrolls with a thin scrollbar of Ivy's own in place of the browser's.
+---
+
+import { Badge, Kbd, List, ListRow, ScrollArea } from "@dxnter/ui";
+
+export const panel = {
+  display: "grid",
+  gridTemplateRows: "minmax(0, 1fr)",
+  height: 240,
+  borderWidth: 1,
+  borderStyle: "solid",
+  borderColor: "var(--ivy-stroke-subtle)",
+  borderRadius: "var(--ivy-radius-card)",
+};
+
+export const inset = { paddingInline: 16 };
+
+export const strip = {
+  display: "grid",
+  width: "100%",
+};
+
+export const row = {
+  display: "flex",
+  gap: 8,
+  width: "max-content",
+  paddingBlockStart: 4,
+  paddingBlockEnd: 16,
+};
+
+export const releases = [
+  ["2.4.0", "Shared views for every project", "December 8, 2026"],
+  ["2.3.2", "Faster search in long order lists", "November 24, 2026"],
+  ["2.3.1", "Fixes for exports with empty columns", "November 17, 2026"],
+  ["2.3.0", "Reminders on the order timeline", "November 3, 2026"],
+  ["2.2.0", "Bulk edit for tags", "October 20, 2026"],
+  ["2.1.1", "Fixes for invites that expired early", "October 6, 2026"],
+  ["2.1.0", "Dark theme for printed invoices", "September 22, 2026"],
+  ["2.0.0", "A new sidebar and settings page", "September 1, 2026"],
+];
+
+export const tags = [
+  "Wholesale",
+  "Returns",
+  "Priority",
+  "Gift wrap",
+  "Northwind",
+  "Backorder",
+  "Fragile",
+  "Pickup",
+  "International",
+  "Sample",
+];
+
+<Example layout="stack">
+  <div style={panel}>
+    <ScrollArea>
+      <div style={inset}>
+        <List>
+          {releases.map(([version, title, date]) => (
+            <ListRow
+              key={version}
+              title={title}
+              description={`${version} · ${date}`}
+            />
+          ))}
+        </List>
+      </div>
+    </ScrollArea>
+  </div>
+</Example>
+
+```tsx
+import { List, ListRow, ScrollArea } from "@dxnter/ui";
+import * as stylex from "@stylexjs/stylex";
+
+const s = stylex.create({
+  panel: { height: 240 },
+  content: { paddingInline: 16 },
+});
+
+<ScrollArea xstyle={s.panel} viewportXstyle={s.content}>
+  <List>
+    {releases.map(([version, title, date]) => (
+      <ListRow
+        key={version}
+        title={title}
+        description={`${version} · ${date}`}
+      />
+    ))}
+  </List>
+</ScrollArea>;
+```
+
+Reach for a scroll area when a part of the page scrolls on its own: a
+sidebar taller than the window, a side panel, the list inside a popover. The
+browser's scrollbar takes width and shows all the time; Ivy's sits over the
+content's edge and shows only while the pointer is over the region or it is
+scrolling, so a region at rest shows only its content. The page itself keeps
+the browser's scrollbar, which a reader expects to find. The sidebar of an
+[AppShell](/components/app-shell) already scrolls in one.
+
+## Size
+
+A scroll area takes the size of its outer box, and it scrolls only when its
+content is larger. Give the box a height, or put it in a parent that bounds
+one, such as a flex column with a fixed height. `xstyle` styles that outer
+box, and `viewportXstyle` styles the box that scrolls, such as its padding.
+
+## Orientation
+
+`orientation` is `"vertical"` by default. `"horizontal"` scrolls a row
+sideways, and `"both"` scrolls content that is larger both ways, such as a
+wide table in a short panel.
+
+<Example layout="stack">
+  <div style={strip}>
+    <ScrollArea orientation="horizontal">
+      <div style={row}>
+        {tags.map((tag) => (
+          <Badge key={tag} variant="outline">
+            {tag}
+          </Badge>
+        ))}
+      </div>
+    </ScrollArea>
+  </div>
+</Example>
+
+```tsx
+<ScrollArea orientation="horizontal">
+  <div
+    style={{
+      display: "flex",
+      gap: 8,
+      width: "max-content",
+      paddingBlockEnd: 16,
+    }}
+  >
+    {tags.map((tag) => (
+      <Badge key={tag} variant="outline">
+        {tag}
+      </Badge>
+    ))}
+  </div>
+</ScrollArea>
+```
+
+For a row of cards or tiles that a reader swipes and drags through, use a
+[Rail](/components/rail), which snaps to its items.
+
+## Accessibility
+
+The region scrolls natively, so a trackpad, a wheel, a touch and the
+keyboard all scroll it as they would any box. When it can scroll, the box
+that scrolls takes focus, with the focus ring drawn inside it, so a keyboard
+reaches content that holds nothing focusable. The scrollbar is drawn for a
+pointer only and is hidden from assistive technology.
+
+### Keyboard
+
+| Key                                            | Action                                    |
+| ---------------------------------------------- | ----------------------------------------- |
+| <Kbd>Tab</Kbd>                                 | Moves focus to the region when it scrolls |
+| <Kbd>Up Arrow</Kbd> / <Kbd>Down Arrow</Kbd>    | Scrolls a little up or down               |
+| <Kbd>Left Arrow</Kbd> / <Kbd>Right Arrow</Kbd> | Scrolls a little sideways                 |
+| <Kbd>Page Up</Kbd> / <Kbd>Page Down</Kbd>      | Scrolls by a screen                       |
+| <Kbd>Home</Kbd> / <Kbd>End</Kbd>               | Scrolls to the start or the end           |
+
+## Props
+
+<Props name="ScrollAreaProps" />

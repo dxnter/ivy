@@ -1,6 +1,7 @@
 import "@dxnter/ui/fonts";
 import "@dxnter/ui/tokens.css";
 import "@dxnter/ui/base.css";
+import "./root.css";
 import { LinkProvider, ToastProvider, TooltipProvider } from "@dxnter/ui";
 import type { ReactNode } from "react";
 import {
@@ -14,6 +15,7 @@ import {
 } from "react-router";
 
 import type { Route } from "./+types/root.ts";
+import { RouteError } from "./components/not-found.tsx";
 import { themeScript } from "./lib/theme.ts";
 
 export function Layout({ children }: { children: ReactNode }) {
@@ -60,13 +62,9 @@ export default function App() {
 }
 
 export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
-  const title =
-    isRouteErrorResponse(error) && error.status === 404
-      ? "This page does not exist"
-      : "Could not show this page";
   return (
-    <main>
-      <h1>{title}</h1>
-    </main>
+    <RouteError
+      notFound={isRouteErrorResponse(error) && error.status === 404}
+    />
   );
 }

@@ -2,7 +2,7 @@ import { focusRing, useRenderLink } from "@dxnter/ui";
 import { color, font, radius, space, text } from "@dxnter/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import type { MDXComponents } from "mdx/types";
-import { use } from "react";
+import { use, useEffect, useRef, useState } from "react";
 import type { ComponentProps, ReactNode } from "react";
 
 import { isSitePage } from "../lib/links.ts";
@@ -17,6 +17,46 @@ import {
 } from "./code-block.tsx";
 import { Do, DoDont, Dont } from "./do-dont.tsx";
 import { Example, ExampleCode } from "./example.tsx";
+import { Heading } from "./heading.tsx";
+import { InheritedProps } from "./inherited-props.tsx";
+
+// What takes keyboard focus inside a table.
+const focusable =
+  'a[href], button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+/**
+ * Scrolls a table sideways when it is wider than the page, as on a phone.
+ * When it overflows and holds nothing a keyboard can focus, such as a link,
+ * the frame takes focus itself, so the arrow keys can scroll it.
+ */
+function TableFrame({ children }: { children: ReactNode }) {
+  const frame = useRef<HTMLDivElement>(null);
+  const [unreachable, setUnreachable] = useState(false);
+  useEffect(() => {
+    const element = frame.current;
+    if (element === null) {
+      return;
+    }
+    const measure = () =>
+      setUnreachable(
+        element.scrollWidth > element.clientWidth + 1 &&
+          element.querySelector(focusable) === null,
+      );
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+  return (
+    <div
+      ref={frame}
+      // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a table that scrolls with nothing focusable in it takes focus itself, so a keyboard can scroll it (WCAG 2.1.1)
+      tabIndex={unreachable ? 0 : undefined}
+      {...stylex.props(s.tableFrame, focusRing)}
+    >
+      {children}
+    </div>
+  );
+}
 
 /** A link in running text; one to this site moves through the router. */
 function InlineLink({ children, href = "", ...props }: ComponentProps<"a">) {
@@ -44,15 +84,11 @@ function InlineCode(props: ComponentProps<"code">) {
  * elements MDX renders.
  */
 export const mdxComponents = {
-  h2: ({ children, ...props }: ComponentProps<"h2">) => (
-    <h2 {...props} {...stylex.props(s.h2)}>
-      {children}
-    </h2>
+  h2: (props: ComponentProps<"h2">) => (
+    <Heading as="h2" {...props} xstyle={s.h2} />
   ),
-  h3: ({ children, ...props }: ComponentProps<"h3">) => (
-    <h3 {...props} {...stylex.props(s.h3)}>
-      {children}
-    </h3>
+  h3: (props: ComponentProps<"h3">) => (
+    <Heading as="h3" {...props} xstyle={s.h3} />
   ),
   p: (props: ComponentProps<"p">) => <p {...props} {...stylex.props(s.p)} />,
   ul: (props: ComponentProps<"ul">) => (
@@ -68,9 +104,9 @@ export const mdxComponents = {
   code: InlineCode,
   pre: CodeBlock,
   table: (props: ComponentProps<"table">) => (
-    <div {...stylex.props(s.tableFrame)}>
+    <TableFrame>
       <table {...props} {...stylex.props(s.table)} />
-    </div>
+    </TableFrame>
   ),
   th: (props: ComponentProps<"th">) => (
     <th {...props} {...stylex.props(s.th)} />
@@ -89,6 +125,8 @@ export const mdxComponents = {
   Dont,
   Cards,
   Card,
+  InheritedProps,
+  TypeCode: InlineCode,
 } satisfies MDXComponents & Record<string, (props: never) => ReactNode>;
 
 const s = stylex.create({

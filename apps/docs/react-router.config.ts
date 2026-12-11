@@ -1,3 +1,6 @@
+import { copyFile } from "node:fs/promises";
+import path from "node:path";
+
 import type { Config } from "@react-router/dev/config";
 import { runnerImport } from "vite";
 
@@ -19,6 +22,8 @@ export default {
     const paths = new Set(getStaticPaths());
     for (const page of pages.source.getPages()) {
       paths.add(page.url);
+      // The page's social image, from routes/og.tsx.
+      paths.add(`/og${page.url === "/" ? "/index" : page.url}.png`);
     }
     for (const file of await pages.docsLlms.files()) {
       paths.add(
@@ -28,5 +33,14 @@ export default {
       );
     }
     return [...paths];
+  },
+  // Vercel answers an address with no file with 404.html, so it gets the
+  // app's shell: the app starts, finds no page and shows its not-found page.
+  async buildEnd({ reactRouterConfig }) {
+    const client = path.join(reactRouterConfig.buildDirectory, "client");
+    await copyFile(
+      path.join(client, "__spa-fallback.html"),
+      path.join(client, "404.html"),
+    );
   },
 } satisfies Config;
