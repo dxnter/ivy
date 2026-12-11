@@ -397,6 +397,44 @@ describe("Rail", () => {
       expect.objectContaining({ left: 255 }),
     );
   });
+
+  it("pages to the first item cut off, and back to the items before", () => {
+    overflowing();
+    const scrollBy = vi
+      .spyOn(Element.prototype, "scrollBy")
+      .mockImplementation(() => {});
+    // Items 130px wide, 10px apart, in a row 300px wide: the third is cut
+    // off at the far edge.
+    let scrolled = 0;
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(
+      function (this: Element) {
+        const index =
+          this.tagName === "LI"
+            ? [...(this.parentElement?.children ?? [])].indexOf(this)
+            : -1;
+        const left = index < 0 ? 0 : index * 140 - scrolled;
+        const width = index < 0 ? 300 : 130;
+        return DOMRect.fromRect({ x: left, y: 0, width, height: 40 });
+      },
+    );
+    render(<Rail label="Recently added">{items}</Rail>);
+    fireEvent.click(
+      screen.getByRole("button", { name: "Next in Recently added" }),
+    );
+    expect(scrollBy).toHaveBeenLastCalledWith(
+      expect.objectContaining({ left: 280 }),
+    );
+    scrolled = 280;
+    const list = screen.getByRole("list", { name: "Recently added" });
+    list.scrollLeft = 280;
+    fireEvent.scroll(list);
+    fireEvent.click(
+      screen.getByRole("button", { name: "Previous in Recently added" }),
+    );
+    expect(scrollBy).toHaveBeenLastCalledWith(
+      expect.objectContaining({ left: -280 }),
+    );
+  });
 });
 
 describe("EmptyState", () => {

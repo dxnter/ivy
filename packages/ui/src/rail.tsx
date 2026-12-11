@@ -107,13 +107,41 @@ export function Rail({
     };
   }, [measure]);
 
+  // A page turns without cutting an item at the start: forward, the first
+  // item cut off at the far edge leads the next page; back, the items
+  // before the first one shown fill the row. Where nothing can be measured,
+  // it turns most of the row's width.
   const page = (direction: 1 | -1) => {
     const el = scroller.current;
     if (el === null) return;
-    const rtl = getComputedStyle(el).direction === "rtl";
+    const style = getComputedStyle(el);
+    const rtl = style.direction === "rtl";
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const padStart =
+      Number.parseFloat(
+        rtl ? style.scrollPaddingRight : style.scrollPaddingLeft,
+      ) || 0;
+    const padEnd =
+      Number.parseFloat(
+        rtl ? style.scrollPaddingLeft : style.scrollPaddingRight,
+      ) || 0;
+    const shown = el.clientWidth - padStart - padEnd;
+    const box = el.getBoundingClientRect();
+    const start = rtl ? box.right - padStart : box.left + padStart;
+    // Each item's extent along the row, from the start of its shown part.
+    const spans = Array.from(el.children, (child) => {
+      const rect = child.getBoundingClientRect();
+      return rtl
+        ? { from: start - rect.right, to: start - rect.left }
+        : { from: rect.left - start, to: rect.right - start };
+    }).filter(({ from, to }) => to > from);
+    const target =
+      direction === 1
+        ? spans.find(({ from, to }) => from > 1 && to > shown + 1)
+        : spans.find(({ from }) => from < -1 && from >= -shown - 1);
+    const distance = target ? target.from : direction * el.clientWidth * 0.85;
     el.scrollBy({
-      left: direction * (rtl ? -1 : 1) * el.clientWidth * 0.85,
+      left: (rtl ? -1 : 1) * distance,
       behavior: still ? "auto" : "smooth",
     });
   };
