@@ -1,0 +1,47 @@
+---
+title: Button
+description: An action, or with href a link drawn as a button.
+---
+
+import { Button } from "@dxnter/ui";
+import { iconDownload } from "@dxnter/ui/icons";
+
+<Example>
+  <Button variant="primary">Save changes</Button>
+  <Button>Cancel</Button>
+  <Button variant="ghost">Skip</Button>
+  <Button variant="danger">Delete project</Button>
+</Example>
+
+```tsx
+import { Button } from "@dxnter/ui";
+
+<Button variant="primary">Save changes</Button>;
+```
+
+## Variants
+
+Use `primary` for the one main action in a view and `secondary`, the default,
+for the rest. `ghost` is a quiet action beside others, and `danger` is
+destructive.
+
+## States
+
+<Example>
+  <Button loading>Saving</Button>
+  <Button disabled>Unavailable</Button>
+  <Button icon={iconDownload}>Export</Button>
+</Example>
+
+`loading` shows a spinner and blocks activation, keeping focus on the button
+and its width unchanged. `disabled` blocks activation and leaves the tab
+order.
+
+## As a link
+
+With `href`, the button is an `<a>`. Inside a `LinkProvider` it navigates
+through the app's router without reloading.
+
+```tsx
+<Button href="/reports">Open reports</Button>
+```

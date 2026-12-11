@@ -1,0 +1,22 @@
+---
+title: Lint and format presets
+description: Oxlint and Oxfmt presets for any TypeScript repository, and Ivy's interface rules for apps on @dxnter/ui.
+---
+
+`@dxnter/config` ships two Oxlint presets and an Oxfmt preset. An app built
+on `@dxnter/ui` extends `recommended`; any other TypeScript repository
+extends `base`.
+
+```ts title="oxlint.config.ts"
+import { recommended } from "@dxnter/config/oxlint";
+import { defineConfig } from "oxlint";
+
+export default defineConfig({
+  extends: [recommended],
+  env: recommended.env,
+  ignorePatterns: recommended.ignorePatterns,
+});
+```
+
+Every rule is an error. A suppression names its rule and says why after
+`--`, and one that no longer suppresses anything fails the run.

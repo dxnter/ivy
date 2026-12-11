@@ -1,0 +1,22 @@
+---
+title: ivy/color-literal
+description: A hex color or color function in a string or template, where a token belongs.
+---
+
+Colors come from the tokens in `@dxnter/ui/tokens.stylex`, so a theme
+changes every surface at once. The rule flags a hex color, or a color
+function such as `rgb()` or `oklch()`, in a string or a template.
+
+```ts
+// Flagged
+const styles = stylex.create({ title: { color: "#191d21" } });
+
+// Fine
+const styles = stylex.create({ title: { color: color.textPrimary } });
+```
+
+Mark a deliberate exception on the line before it, with the reason:
+
+```ts
+// oxlint-disable-next-line ivy/color-literal -- mask layers take an opaque color, not a token
+```
