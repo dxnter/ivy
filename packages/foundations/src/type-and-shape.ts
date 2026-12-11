@@ -145,6 +145,7 @@ export function typeAndShapeVars(choice: TypeAndShape): Record<string, string> {
   const face = faces[choice.face];
   const density = densities[choice.density];
   const radius = radii[choice.radius];
+  // oxlint-disable-next-line quality/no-known-value-widening -- a custom-property map is open by design: its names are built from scales, and the token writers take any name.
   const vars: Record<string, string> = {
     "font-sans": face.stack,
     "font-mono": monos[choice.mono].stack,
@@ -165,13 +166,16 @@ export function typeAndShapeVars(choice: TypeAndShape): Record<string, string> {
   }
   vars["text-micro-size"] = `${microText.size}px`;
   vars["text-micro-leading"] = `${microText.leading}px`;
-  for (const px of spacing) vars[`space-${px / 4}`] = `${px}px`;
+  for (const px of spacing) {
+    vars[`space-${px / 4}`] = `${px}px`;
+  }
+  // oxlint-disable-next-line quality/no-known-value-widening -- a custom-property map is open by design: its names are built from scales, and the token writers take any name.
   return vars;
 }
 
 /** On coarse pointers every control reaches 44px, whatever the density. */
-export const coarsePointerVars: Readonly<Record<string, string>> = {
+export const coarsePointerVars = {
   "control-sm": "44px",
   "control-md": "44px",
   "control-lg": "44px",
-};
+} as const satisfies Record<string, string>;

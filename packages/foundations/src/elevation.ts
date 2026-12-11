@@ -1,4 +1,4 @@
-// biome-ignore-all lint/plugin: the color engine computes literal colors; it is where tokens come from.
+/* oxlint-disable ivy/color-literal -- the color engine computes literal colors; it is where tokens come from. */
 
 import type { Theme } from "./scale.ts";
 
@@ -20,7 +20,7 @@ export const levelUse: Record<Level, string> = {
 
 /** One shadow layer: y offset, blur and spread in px, then opacity. */
 type Layer = readonly [y: number, blur: number, spread: number, alpha: number];
-type Stack = Readonly<Record<Level, readonly Layer[]>>;
+type Stack = Readonly<Record<Level, ReadonlyArray<Layer>>>;
 
 export interface ElevationSpec {
   label: string;
@@ -162,5 +162,6 @@ export function elevationVars(
   }
   vars.scrim =
     theme === "light" ? `oklch(0.25 0.02 ${hue} / 0.32)` : "oklch(0 0 0 / 0.6)";
+  // oxlint-disable-next-line quality/no-known-value-widening -- a custom-property map is open by design: its names are built from scales, and the token writers take any name.
   return vars;
 }

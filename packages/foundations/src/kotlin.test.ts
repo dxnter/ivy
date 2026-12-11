@@ -1,5 +1,6 @@
-// biome-ignore-all lint/plugin: these tests check literal colors the Kotlin writer produces.
+/* oxlint-disable ivy/color-literal -- these tests check literal colors the Kotlin writer produces. */
 import { describe, expect, it } from "vitest";
+
 import { composeColor, kotlinTokens } from "./kotlin.ts";
 
 const options = { header: "//", packageName: "test", face: "Inter" };

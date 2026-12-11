@@ -6,31 +6,32 @@ import {
   parse,
 } from "culori";
 import { describe, expect, it } from "vitest";
+
 import {
   brands,
-  type Choice,
   chosen,
-  type DivergingName,
   dataPalettes,
   divergingPairs,
   neutrals,
   statuses,
 } from "./candidates.ts";
-import { lightness, type Theme } from "./scale.ts";
+import type { Choice, DivergingName } from "./candidates.ts";
+import { lightness } from "./scale.ts";
+import type { Theme } from "./scale.ts";
 import {
   contrastChecks,
   rampSteps,
   ratio,
   semanticTokens,
-  type Tokens,
 } from "./semantic.ts";
+import type { Tokens } from "./semantic.ts";
 import {
   chosenTypeAndShape,
   ramps,
   typeAndShapeVars,
 } from "./type-and-shape.ts";
 
-const themes: readonly Theme[] = ["light", "dark"];
+const themes: ReadonlyArray<Theme> = ["light", "dark"];
 
 const failuresOf = (tokens: Tokens) =>
   contrastChecks()
@@ -41,11 +42,11 @@ const failuresOf = (tokens: Tokens) =>
         `${check.label}: ${value.toFixed(2)} < ${check.minimum}`,
     );
 
-const choices: Choice[] = [];
-for (const neutral of Object.keys(neutrals) as Choice["neutral"][])
-  for (const brand of Object.keys(brands) as Choice["brand"][])
-    for (const status of Object.keys(statuses) as Choice["status"][])
-      for (const data of Object.keys(dataPalettes) as Choice["data"][])
+const choices: Array<Choice> = [];
+for (const neutral of Object.keys(neutrals) as Array<Choice["neutral"]>) {
+  for (const brand of Object.keys(brands) as Array<Choice["brand"]>) {
+    for (const status of Object.keys(statuses) as Array<Choice["status"]>) {
+      for (const data of Object.keys(dataPalettes) as Array<Choice["data"]>) {
         choices.push({
           neutral,
           brand,
@@ -53,14 +54,19 @@ for (const neutral of Object.keys(neutrals) as Choice["neutral"][])
           data,
           diverging: chosen.diverging,
         });
+      }
+    }
+  }
+}
 
 describe("every candidate combination meets its contrast minimums", () => {
-  for (const choice of choices)
+  for (const choice of choices) {
     for (const theme of themes) {
       it(`${choice.neutral} / ${choice.brand} / ${choice.status} / ${choice.data} / ${theme}`, () => {
         expect(failuresOf(semanticTokens(choice, theme))).toEqual([]);
       });
     }
+  }
 });
 
 const deltaE = differenceCiede2000();
@@ -69,7 +75,7 @@ const protanopia = filterDeficiencyProt(1);
 const oklch = converter("oklch");
 
 describe("chart tokens", () => {
-  for (const name of Object.keys(divergingPairs) as DivergingName[])
+  for (const name of Object.keys(divergingPairs) as Array<DivergingName>) {
     for (const theme of themes) {
       const tokens = semanticTokens({ ...chosen, diverging: name }, theme);
       const rise = tokens["data-rise"] as string;
@@ -82,11 +88,14 @@ describe("chart tokens", () => {
       it(`${name} / ${theme}: rise and fall stay apart with color vision deficiency`, () => {
         for (const simulate of [deuteranopia, protanopia]) {
           const [a, b] = [parse(rise), parse(fall)];
-          if (!a || !b) throw new Error("tokens must parse as colors");
+          if (!a || !b) {
+            throw new Error("tokens must parse as colors");
+          }
           expect(deltaE(simulate(a), simulate(b))).toBeGreaterThan(40);
         }
       });
     }
+  }
 
   for (const theme of themes) {
     const tokens = semanticTokens(chosen, theme);
@@ -100,10 +109,11 @@ describe("chart tokens", () => {
     it(`${theme}: other is a gray, apart from every series`, () => {
       const other = tokens["data-other"] as string;
       expect(oklch(other)?.c ?? 1).toBeLessThan(0.03);
-      for (let n = 1; n <= 6; n++)
+      for (let n = 1; n <= 6; n++) {
         expect(deltaE(other, tokens[`data-${n}`] as string)).toBeGreaterThan(
           15,
         );
+      }
     });
 
     it(`${theme}: the ramp steps away from the canvas, each step distinct`, () => {
@@ -113,13 +123,14 @@ describe("chart tokens", () => {
       );
       const distances = steps.map((l) => Math.abs(l - canvas));
       expect([...distances].sort((a, b) => a - b)).toEqual(distances);
-      for (let i = 1; i < rampSteps; i++)
+      for (let i = 1; i < rampSteps; i++) {
         expect(
           deltaE(
             tokens[`data-ramp-${i}`] as string,
             tokens[`data-ramp-${i + 1}`] as string,
           ),
         ).toBeGreaterThan(8);
+      }
       expect(
         deltaE(
           tokens["data-ramp-1"] as string,

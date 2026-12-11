@@ -1,10 +1,7 @@
-// biome-ignore-all lint/plugin: the color engine computes literal colors; it is where tokens come from.
+/* oxlint-disable ivy/color-literal -- the color engine computes literal colors; it is where tokens come from. */
 
 import {
   brands,
-  type Choice,
-  type DataPaletteName,
-  type DivergingName,
   dataPalettes,
   dataSeries,
   divergingPairs,
@@ -13,16 +10,17 @@ import {
   sequentialRamp,
   statuses,
 } from "./candidates.ts";
+import type { Choice, DataPaletteName, DivergingName } from "./candidates.ts";
 import {
   chromaticScale,
   contrast,
   hex,
   neutralScale,
-  type Scale,
   solveLightness,
-  type Theme,
+  stepOf,
   textOn,
 } from "./scale.ts";
+import type { Scale, Theme } from "./scale.ts";
 
 export const statusNames = ["success", "warning", "danger", "info"] as const;
 export type StatusKind = (typeof statusNames)[number];
@@ -35,13 +33,19 @@ export interface Palette {
   readonly status: Readonly<Record<StatusKind, Scale>>;
 }
 
-/** Step `n` (1-based) of a scale. */
-const step = (scale: Scale, n: number): string => scale[n - 1] as string;
+/** The token named `name`, which the palette always writes. */
+function tokenOf(tokens: Tokens, name: string): string {
+  const value = tokens[name];
+  if (value === undefined) {
+    throw new Error(`No token is named ${name}.`);
+  }
+  return value;
+}
 
 export function palette(choice: Choice, theme: Theme): Palette {
   const status = statuses[choice.status].spec;
   const neutral = neutralScale(neutrals[choice.neutral].spec, theme);
-  const selected = step(neutral, surfaceSteps[theme].selected);
+  const selected = stepOf(neutral, surfaceSteps[theme].selected);
   return {
     neutral,
     brand: chromaticScale(brands[choice.brand].spec, theme, selected),
@@ -76,48 +80,50 @@ export type Tokens = Readonly<Record<string, string>>;
  */
 export function semanticTokens(choice: Choice, theme: Theme): Tokens {
   const { neutral, brand, status } = palette(choice, theme);
-  const ink = step(neutralScale(neutrals[choice.neutral].spec, "light"), 12);
+  const ink = stepOf(neutralScale(neutrals[choice.neutral].spec, "light"), 12);
   const surfaces = surfaceSteps[theme];
-  const canvas = step(neutral, surfaces.canvas);
+  const canvas = stepOf(neutral, surfaces.canvas);
   const brandSpec = brands[choice.brand].spec;
 
+  // oxlint-disable-next-line quality/no-known-value-widening -- a custom-property map is open by design: its names are built from scales, and the token writers take any name.
   const tokens: Record<string, string> = {
-    "surface-sunken": step(neutral, surfaces.sunken),
+    "surface-sunken": stepOf(neutral, surfaces.sunken),
     "surface-canvas": canvas,
-    "surface-raised": step(neutral, surfaces.raised),
-    "surface-overlay": step(neutral, surfaces.overlay),
-    "surface-hover": step(neutral, surfaces.hover),
-    "surface-selected": step(neutral, surfaces.selected),
-    "text-primary": step(neutral, 12),
-    "text-secondary": step(neutral, 11),
-    "text-muted": step(neutral, 10),
-    "text-disabled": step(neutral, 8),
-    "stroke-subtle": step(neutral, 6),
-    "stroke-default": step(neutral, 7),
-    "stroke-strong": step(neutral, 8),
+    "surface-raised": stepOf(neutral, surfaces.raised),
+    "surface-overlay": stepOf(neutral, surfaces.overlay),
+    "surface-hover": stepOf(neutral, surfaces.hover),
+    "surface-selected": stepOf(neutral, surfaces.selected),
+    "text-primary": stepOf(neutral, 12),
+    "text-secondary": stepOf(neutral, 11),
+    "text-muted": stepOf(neutral, 10),
+    "text-disabled": stepOf(neutral, 8),
+    "stroke-subtle": stepOf(neutral, 6),
+    "stroke-default": stepOf(neutral, 7),
+    "stroke-strong": stepOf(neutral, 8),
     focus: hex(
       solveLightness(3.2, canvas, brandSpec.solid.c, brandSpec.hue, theme),
       brandSpec.solid.c,
       brandSpec.hue,
     ),
-    "accent-solid": step(brand, 9),
-    "accent-solid-hover": step(brand, 10),
-    "accent-on-solid": textOn(step(brand, 9), "#ffffff", ink),
-    "accent-subtle": step(brand, 3),
-    "accent-subtle-hover": step(brand, 4),
-    "accent-stroke": step(brand, 7),
-    "accent-text": step(brand, 11),
+    "accent-solid": stepOf(brand, 9),
+    "accent-solid-hover": stepOf(brand, 10),
+    "accent-on-solid": textOn(stepOf(brand, 9), "#ffffff", ink),
+    "accent-subtle": stepOf(brand, 3),
+    "accent-subtle-hover": stepOf(brand, 4),
+    "accent-stroke": stepOf(brand, 7),
+    "accent-text": stepOf(brand, 11),
   };
   for (const kind of statusNames) {
     const scale = status[kind];
-    tokens[`${kind}-solid`] = step(scale, 9);
-    tokens[`${kind}-solid-hover`] = step(scale, 10);
-    tokens[`${kind}-on-solid`] = textOn(step(scale, 9), "#ffffff", ink);
-    tokens[`${kind}-subtle`] = step(scale, 3);
-    tokens[`${kind}-stroke`] = step(scale, 7);
-    tokens[`${kind}-text`] = step(scale, 11);
+    tokens[`${kind}-solid`] = stepOf(scale, 9);
+    tokens[`${kind}-solid-hover`] = stepOf(scale, 10);
+    tokens[`${kind}-on-solid`] = textOn(stepOf(scale, 9), "#ffffff", ink);
+    tokens[`${kind}-subtle`] = stepOf(scale, 3);
+    tokens[`${kind}-stroke`] = stepOf(scale, 7);
+    tokens[`${kind}-text`] = stepOf(scale, 11);
   }
-  const markSurfaces = chartSurfaces.map((name) => tokens[name] as string);
+  const markSurfaces = chartSurfaces.map((name) => tokenOf(tokens, name));
+  // oxlint-disable-next-line quality/no-known-value-widening -- a custom-property map is open by design: its names are built from scales, and the token writers take any name.
   return {
     ...tokens,
     ...dataTokens(choice.data, theme),
@@ -152,8 +158,8 @@ const textSurfaces = [
 ] as const;
 
 /** Every pairing Ivy promises, with its WCAG minimum. */
-export function contrastChecks(): readonly ContrastCheck[] {
-  const checks: ContrastCheck[] = [];
+export function contrastChecks(): ReadonlyArray<ContrastCheck> {
+  const checks: Array<ContrastCheck> = [];
   const add = (foreground: string, background: string, minimum: number) =>
     checks.push({
       label: `${foreground} on ${background}`,
@@ -188,15 +194,18 @@ export function contrastChecks(): readonly ContrastCheck[] {
     "data-other",
     `data-ramp-${rampSteps}`,
   ];
-  for (const mark of marks)
-    for (const surface of chartSurfaces) add(mark, surface, 3);
+  for (const mark of marks) {
+    for (const surface of chartSurfaces) {
+      add(mark, surface, 3);
+    }
+  }
   return checks;
 }
 
 export function ratio(tokens: Tokens, check: ContrastCheck): number {
   return contrast(
-    tokens[check.foreground] as string,
-    tokens[check.background] as string,
+    tokenOf(tokens, check.foreground),
+    tokenOf(tokens, check.background),
   );
 }
 
@@ -218,7 +227,7 @@ export function chartTokens(
   diverging: DivergingName,
   theme: Theme,
   neutral: Choice["neutral"],
-  surfaces: readonly string[],
+  surfaces: ReadonlyArray<string>,
 ): Tokens {
   const { l, c } = dataSeries[theme];
   const pair = divergingPairs[diverging];
@@ -228,6 +237,7 @@ export function chartTokens(
   );
   const otherL = theme === "light" ? Math.min(...solved) : Math.max(...solved);
   const ramp = sequentialRamp[theme];
+  // oxlint-disable-next-line quality/no-known-value-widening -- a custom-property map is open by design: its names are built from scales, and the token writers take any name.
   return {
     "data-rise": hex(l, c, pair.rise),
     "data-fall": hex(l, c, pair.fall),
