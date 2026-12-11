@@ -1,5 +1,12 @@
 # @dxnter/charts
 
+## 0.4.0
+
+### Patch Changes
+
+- Updated dependencies [67a2354]
+  - @dxnter/ui@0.4.0
+
 ## 0.3.0
 
 ### Patch Changes
