@@ -1,9 +1,27 @@
-import { color, font, radius, space, text } from "@dxnter/ui/tokens.stylex";
+import { useRenderLink } from "@dxnter/ui";
+import { color, font, space, text } from "@dxnter/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import type { MDXComponents } from "mdx/types";
 import type { ComponentProps, ReactNode } from "react";
 
+import { isSitePage } from "../lib/links.ts";
+import { Card, Cards } from "./cards.tsx";
+import { CodeBlock } from "./code-block.tsx";
 import { Example } from "./example.tsx";
+import { focus } from "./focus.ts";
+
+/** A link in running text; one to this site moves through the router. */
+function InlineLink({ children, href = "", ...props }: ComponentProps<"a">) {
+  const renderLink = useRenderLink();
+  const style = stylex.props(s.a, focus.ring);
+  return isSitePage(href) ? (
+    renderLink({ ...props, href, ...style, children })
+  ) : (
+    <a {...props} href={href} {...style}>
+      {children}
+    </a>
+  );
+}
 
 /**
  * How Markdown reads on the site: Ivy's type scale and colors, set on the
@@ -30,17 +48,11 @@ export const mdxComponents = {
   li: (props: ComponentProps<"li">) => (
     <li {...props} {...stylex.props(s.li)} />
   ),
-  a: ({ children, ...props }: ComponentProps<"a">) => (
-    <a {...props} {...stylex.props(s.a)}>
-      {children}
-    </a>
-  ),
+  a: InlineLink,
   code: (props: ComponentProps<"code">) => (
     <code {...props} {...stylex.props(s.code)} />
   ),
-  pre: (props: ComponentProps<"pre">) => (
-    <pre {...props} {...stylex.props(s.pre)} />
-  ),
+  pre: CodeBlock,
   table: (props: ComponentProps<"table">) => (
     <div {...stylex.props(s.tableFrame)}>
       <table {...props} {...stylex.props(s.table)} />
@@ -53,6 +65,8 @@ export const mdxComponents = {
     <td {...props} {...stylex.props(s.td)} />
   ),
   Example,
+  Cards,
+  Card,
 } satisfies MDXComponents & Record<string, (props: never) => ReactNode>;
 
 const s = stylex.create({
@@ -92,15 +106,6 @@ const s = stylex.create({
   code: {
     fontFamily: font.mono,
     fontSize: "0.9em",
-  },
-  pre: {
-    marginBlock: space[4],
-    padding: space[4],
-    overflowX: "auto",
-    borderRadius: radius.card,
-    backgroundColor: color.surfaceSunken,
-    fontSize: text.smallSize,
-    lineHeight: text.smallLeading,
   },
   tableFrame: { marginBlock: space[4], overflowX: "auto" },
   table: {

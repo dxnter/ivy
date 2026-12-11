@@ -14,13 +14,17 @@ import {
 } from "react-router";
 
 import type { Route } from "./+types/root.ts";
+import { themeScript } from "./lib/theme.ts";
 
 export function Layout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
+    // The theme script sets data-theme before React hydrates.
+    <html lang="en" suppressHydrationWarning>
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
+        {/* Applies a theme the reader chose before the page paints. */}
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
         <Meta />
         <Links />
         {/* In development StyleX serves its CSS from a virtual module; a
