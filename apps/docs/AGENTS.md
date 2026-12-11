@@ -94,10 +94,17 @@ export function Controlled() {
 </Example>
 ```
 
-Follow an example with its code. In the page's Markdown for agents, an
-example with code after it is left out, since the code shows it; an example
-of components the page defines is written as their source; any other example
-is written as its JSX.
+Follow an example with its code, imports included. The site moves that code
+block into the example, behind its Code tab, and keeps it in the page's
+Markdown in place of the example. An example of components the page defines
+needs no code block after it: its Code tab and its Markdown show their
+source. Any other example without a code block shows its own JSX. Specimens
+of the site's own components have no Code tab and are left out of the
+Markdown.
+
+Every example has a width switch, Desktop and Phone, which narrows its stage
+to a phone's 390 pixels. Layouts built on container queries respond to it;
+ones built on the viewport's media queries do not.
 
 The site is prerendered, so an example renders the same at build time and in
 the reader's browser or it fails to hydrate. Write dates as fixed ISO
@@ -112,6 +119,39 @@ an example or code block exists, and every claim about behavior is one the
 source makes. The doc comments in `packages/ui/src` are the first source;
 `docs/design/decisions` says why things are as they are; `apps/site/src` has
 the old workbench's demos, which show real use.
+
+## Guidelines and keyboard tables
+
+`## Guidelines` sits immediately before `## States`, or before
+`## Accessibility` on a page with no states. It holds one or two pairs of
+the right way and the wrong, which need no import:
+
+```mdx
+<DoDont>
+  <Do caption="Name the action the button takes.">
+    <Button variant="primary">Save changes</Button>
+  </Do>
+  <Dont caption="Don’t use a vague label such as OK.">
+    <Button variant="primary">OK</Button>
+  </Dont>
+</DoDont>
+```
+
+Both sides show the same situation with live Ivy components and real
+props, so the difference is what the reader sees. Each caption is one
+sentence ending in a period. Ground the pair in guidance the repository
+already gives: a doc comment, a decision, the page's own prose or the
+interface-copy rules. Write both sides to read in light and dark, and put no
+code block after a pair.
+
+A component that answers keys gets a `### Keyboard` subsection inside
+`## Accessibility`, with a `| Key | Action |` table. Write each key with
+`Kbd`, imported from `@dxnter/ui`, and its name spelled out:
+`<Kbd>Down Arrow</Kbd>`, `<Kbd>Escape</Kbd>`. A combination is one `Kbd` per key
+joined by " + ", as `<Kbd>Shift</Kbd> + <Kbd>Tab</Kbd>`. Every row is
+something the source does: read the key handlers in `packages/ui/src` and in
+the Base UI it wraps, not what a pattern usually does. A component with no
+keys of its own, such as a link, has no table.
 
 ## Fixtures
 
@@ -130,12 +170,26 @@ rules: a failure starts with "Could not", an ellipsis is one character, and
 
 ## Code blocks
 
-Code blocks are highlighted at build time and get a copy button. Give a
-language, and a `title` when the code is a file:
+Code blocks are highlighted at build time in Ivy's syntax tokens and drawn
+with Ivy's `CodeBlock`, with a copy button. Give a language, and a `title`
+when the code is a file:
 
 ````mdx
 ```ts title="vite.config.ts"
 …
+```
+````
+
+A comment marks a line: `// [!code highlight]` tints it, `// [!code ++]`
+and `// [!code --]` mark it added or removed. The comment is not shown.
+
+An install command is an `npm` block written with npm; the site turns it
+into a tab for each of pnpm, npm, Yarn and Bun, and the reader's choice
+holds across pages:
+
+````mdx
+```npm
+npm install @dxnter/ui
 ```
 ````
 

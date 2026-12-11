@@ -7,8 +7,16 @@ import type { ComponentProps, ReactNode } from "react";
 
 import { isSitePage } from "../lib/links.ts";
 import { Card, Cards } from "./cards.tsx";
-import { CodeBlock, InCodeBlock } from "./code-block.tsx";
-import { Example } from "./example.tsx";
+import {
+  CodeBlock,
+  CodeBlockTab,
+  CodeBlockTabs,
+  CodeBlockTabsList,
+  CodeBlockTabsTrigger,
+  InCodeBlock,
+} from "./code-block.tsx";
+import { Do, DoDont, Dont } from "./do-dont.tsx";
+import { Example, ExampleCode } from "./example.tsx";
 
 /** A link in running text; one to this site moves through the router. */
 function InlineLink({ children, href = "", ...props }: ComponentProps<"a">) {
@@ -70,7 +78,15 @@ export const mdxComponents = {
   td: (props: ComponentProps<"td">) => (
     <td {...props} {...stylex.props(s.td)} />
   ),
+  CodeBlockTabs,
+  CodeBlockTabsList,
+  CodeBlockTabsTrigger,
+  CodeBlockTab,
   Example,
+  ExampleCode,
+  DoDont,
+  Do,
+  Dont,
   Cards,
   Card,
 } satisfies MDXComponents & Record<string, (props: never) => ReactNode>;
