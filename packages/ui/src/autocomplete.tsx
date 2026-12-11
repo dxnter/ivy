@@ -157,6 +157,13 @@ export interface AutocompleteProps<V extends OptionValue = string>
    * @default true
    */
   clearable?: boolean;
+  /**
+   * Names the clear button for what it clears, as `SearchField`'s does.
+   * @default "Clear"
+   */
+  clearLabel?: string;
+  /** Names the suggestion list, such as "Suggestions". */
+  listLabel?: string;
   /** Shown at the start of the field, such as a search icon. */
   leading?: ReactNode;
   /** Draws a suggestion row in place of the icon, label and description. */
@@ -196,6 +203,8 @@ export function Autocomplete<V extends OptionValue = string>({
   loading = false,
   status,
   clearable = true,
+  clearLabel = "Clear",
+  listLabel,
   leading,
   renderOption,
   xstyle,
@@ -354,7 +363,7 @@ export function Autocomplete<V extends OptionValue = string>({
         <span {...stylex.props(s.end)}>
           {clearable && (
             <BaseAutocomplete.Clear
-              aria-label="Clear"
+              aria-label={clearLabel}
               {...stylex.props(
                 controlButton.base,
                 size === "sm" && controlButton.sm,
@@ -394,6 +403,7 @@ export function Autocomplete<V extends OptionValue = string>({
               </BaseAutocomplete.Empty>
             )}
             <BaseAutocomplete.List
+              aria-label={listLabel}
               className={(state) => list(state).className}
               style={(state) => list(state).style}
             >
