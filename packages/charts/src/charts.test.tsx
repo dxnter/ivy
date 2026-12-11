@@ -916,6 +916,26 @@ describe("TrendChart", () => {
     expect(description).toContain(" Last week is drawn as a dashed line.");
   });
 
+  it("names its marks by their key, however the key is phrased", () => {
+    const at = points[2]?.[0] ?? 0;
+    render(
+      <TrendChart
+        title="Queue depth"
+        points={points}
+        annotations={[
+          { start: at, end: at, label: "v1.2" },
+          { start: at + 1, end: at + 1, label: "v1.3" },
+        ]}
+        annotationKey="Releases, last day"
+        format={format}
+        formatTime={formatTime}
+      />,
+    );
+    expect(screen.getByText(/ Scale /).textContent).toContain(
+      " Releases, last day: 2 marks.",
+    );
+  });
+
   it("draws a logarithmic scale before any reading arrives", () => {
     render(
       <TrendChart
