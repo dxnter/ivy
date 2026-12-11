@@ -16,7 +16,7 @@
 | ----------------------------------- | --------------------------------------- |
 | [`@dxnter/ui`](packages/ui)         | Tokens, themes, components and patterns |
 | [`@dxnter/charts`](packages/charts) | Charts built on the same tokens         |
-| [`@dxnter/config`](packages/config) | Biome and TypeScript presets            |
+| [`@dxnter/config`](packages/config) | Oxlint, Oxfmt and TypeScript presets    |
 
 ## Quick start
 

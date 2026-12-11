@@ -15,7 +15,7 @@ second copy of every shared atomic class and fix the hashes at Ivy's build.
 
 - Source imports name their `.ts` and `.tsx` files, and the build rewrites
   them to `.js`, so the published files resolve without a bundler guessing
-  extensions. Biome's `useImportExtensions` keeps the source that way.
+  extensions. Oxlint's `import/extensions` keeps the source that way.
 - `exports` point at `src/` and `publishConfig.exports` at `dist/`. The
   workspace, the site and the tests run from source with no build step;
   `pnpm publish` swaps in `dist/` and rewrites `workspace:` ranges.

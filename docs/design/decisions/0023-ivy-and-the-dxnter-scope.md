@@ -17,14 +17,14 @@ The private package that holds the candidates and the color engine is
 workspace dev dependencies into the published manifest, so `@dxnter/ui` showed
 a scope that exists nowhere on npm.
 
-## Two Biome configs
+## Two lint presets
 
-`@dxnter/config` ships two configs:
+`@dxnter/config` ships two lint presets, on Oxlint since
+[0025](0025-oxlint-and-oxfmt.md):
 
-- **`base`**, for any TypeScript repository: spaces, Biome's recommended rules
-  and import sorting.
+- **`base`**, for any TypeScript repository.
 - **`recommended`**, for apps on `@dxnter/ui`: `base` plus the interface rules
-  (`colorLiteral`, `ellipsis`, `ampersand`, `transitionAll`).
+  (`ivy/color-literal`, `ivy/ellipsis`, `ivy/ampersand` and the rest).
 
 A rule goes in `base` when it would catch the same mistake in a repository with
 no interface, and in `recommended` otherwise.
@@ -44,6 +44,6 @@ the copied code imports or extends.
 ## Consequences
 
 - An app that extends `recommended` changes nothing.
-- A repository without Ivy extends `@dxnter/config/configs/base`.
+- A repository without Ivy extends `base` from `@dxnter/config/oxlint`.
 - `base` releases with the design system's version. When it needs releases of
   its own, it moves into a package of its own.

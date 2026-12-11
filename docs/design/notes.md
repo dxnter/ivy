@@ -31,7 +31,7 @@ Worth keeping:
 
 - **Semantic tokens are the only source of visual values.** Screens consume
   token names and never choose their own colors, sizes or spacing. Ivy keeps
-  this as its first rule and enforces it with the Biome preset.
+  this as its first rule and enforces it with the lint preset.
 - **Base UI primitives** for behavior and accessibility, styled by the kit.
 - **Hover behind a real pointer.** Hover styles sit behind
   `(hover: hover) and (pointer: fine)` so touch never leaves a stuck hover.
