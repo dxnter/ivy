@@ -52,6 +52,11 @@ export interface RailProps {
   previousLabel?: string;
   /** The next button's name. Defaults to "Next in {label}". */
   nextLabel?: string;
+  /**
+   * The items are still loading, as while placeholders stand in for them:
+   * assistive technology waits for them rather than reading the list.
+   */
+  busy?: boolean;
   xstyle?: stylex.StyleXStyles;
 }
 
@@ -67,6 +72,7 @@ export function Rail({
   controlOffset = 0,
   previousLabel = `Previous in ${label}`,
   nextLabel = `Next in ${label}`,
+  busy = false,
   xstyle,
 }: RailProps) {
   const scroller = useRef<HTMLUListElement>(null);
@@ -118,6 +124,7 @@ export function Rail({
       <ul
         ref={scroller}
         aria-label={label}
+        aria-busy={busy || undefined}
         {...stylex.props(
           s.scroller,
           s.spacing(`${gaps[gap]}px`, inset),

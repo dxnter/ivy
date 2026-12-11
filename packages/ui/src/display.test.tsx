@@ -282,6 +282,20 @@ describe("Rail", () => {
     render(<Rail label="Recently added">{items}</Rail>);
     const list = screen.getByRole("list", { name: "Recently added" });
     expect(list.querySelectorAll("li")).toHaveLength(4);
+    expect(list.hasAttribute("aria-busy")).toBe(false);
+  });
+
+  it("says it is busy while its items load", () => {
+    render(
+      <Rail label="Recently added" busy>
+        {items}
+      </Rail>,
+    );
+    expect(
+      screen
+        .getByRole("list", { name: "Recently added" })
+        .getAttribute("aria-busy"),
+    ).toBe("true");
   });
 
   it("names its controls after the rail, out of the tab order", () => {
