@@ -185,7 +185,10 @@ export function StackPage({ label, xstyle, children }: StackPageProps) {
     if (!element || !target) return;
     const { top, opener } = beneath;
     const pop = stack?.push(element, top);
-    element.focus({ preventScroll: true });
+    // Content that took focus as it mounted, such as a field or a player,
+    // keeps it; its layout effects run before the page's own.
+    if (!element.contains(document.activeElement))
+      element.focus({ preventScroll: true });
     return () => {
       pop?.();
       if (opener?.isConnected && !opener.closest("[inert]"))

@@ -824,6 +824,17 @@ describe("StackPage", () => {
     Object.defineProperty(window, "scrollY", { value: 0, configurable: true });
   });
 
+  it("leaves focus with content that took it as the page opened", () => {
+    render(
+      <StackPage label="Search">
+        <input aria-label="Find" ref={(field) => field?.focus()} />
+      </StackPage>,
+    );
+    expect(document.activeElement).toBe(
+      screen.getByRole("textbox", { name: "Find" }),
+    );
+  });
+
   it("covers the shell when the page opens with it, as from a shared link", () => {
     // The page's effects run before the shell's frame is attached, and
     // StrictMode detaches and attaches it again: the shell still ends pinned.
