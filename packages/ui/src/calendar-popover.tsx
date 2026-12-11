@@ -1,6 +1,6 @@
 "use client";
 
-import { Popover as BasePopover } from "@base-ui/react/popover";
+import { Popover as BasePopover } from "@base-ui/react";
 import * as stylex from "@stylexjs/stylex";
 import {
   type ReactElement,

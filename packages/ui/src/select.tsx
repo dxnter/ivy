@@ -1,6 +1,6 @@
 "use client";
 
-import { Select as BaseSelect } from "@base-ui/react/select";
+import { Select as BaseSelect } from "@base-ui/react";
 import * as stylex from "@stylexjs/stylex";
 import { type ComponentProps, type ReactNode, useMemo } from "react";
 import { type ControlSize, control, controlSize } from "./control.ts";

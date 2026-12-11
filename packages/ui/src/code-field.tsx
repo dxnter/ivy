@@ -1,6 +1,6 @@
 "use client";
 
-import { OTPField } from "@base-ui/react/otp-field";
+import { OTPField } from "@base-ui/react";
 import * as stylex from "@stylexjs/stylex";
 import { type ComponentProps, useId } from "react";
 import { media } from "./media.stylex.ts";

@@ -1,6 +1,6 @@
 "use client";
 
-import { Combobox as BaseCombobox } from "@base-ui/react/combobox";
+import { Combobox as BaseCombobox } from "@base-ui/react";
 import * as stylex from "@stylexjs/stylex";
 import {
   type ComponentProps,

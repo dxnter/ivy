@@ -1,7 +1,6 @@
 "use client";
 
-import { Checkbox as BaseCheckbox } from "@base-ui/react/checkbox";
-import { Field as BaseField } from "@base-ui/react/field";
+import { Checkbox as BaseCheckbox, Field as BaseField } from "@base-ui/react";
 import * as stylex from "@stylexjs/stylex";
 import type { ComponentProps, ReactNode } from "react";
 import { choice } from "./choice.ts";

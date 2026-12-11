@@ -1,8 +1,6 @@
 "use client";
 
-import { Toggle } from "@base-ui/react/toggle";
-import { ToggleGroup } from "@base-ui/react/toggle-group";
-import { useRender } from "@base-ui/react/use-render";
+import { Toggle, ToggleGroup, useRender } from "@base-ui/react";
 import * as stylex from "@stylexjs/stylex";
 import {
   Children,

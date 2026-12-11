@@ -1,6 +1,6 @@
 "use client";
 
-import { Drawer as BaseDrawer } from "@base-ui/react/drawer";
+import { Drawer as BaseDrawer } from "@base-ui/react";
 import * as stylex from "@stylexjs/stylex";
 import {
   type ComponentProps,

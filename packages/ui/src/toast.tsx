@@ -1,6 +1,6 @@
 "use client";
 
-import { Toast as BaseToast } from "@base-ui/react/toast";
+import { Toast as BaseToast } from "@base-ui/react";
 import * as stylex from "@stylexjs/stylex";
 import {
   type ReactNode,

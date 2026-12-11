@@ -1,9 +1,11 @@
 "use client";
 
-import { Field as BaseField } from "@base-ui/react/field";
-import { Fieldset as BaseFieldset } from "@base-ui/react/fieldset";
-import { Radio as BaseRadio } from "@base-ui/react/radio";
-import { RadioGroup as BaseRadioGroup } from "@base-ui/react/radio-group";
+import {
+  Field as BaseField,
+  Fieldset as BaseFieldset,
+  Radio as BaseRadio,
+  RadioGroup as BaseRadioGroup,
+} from "@base-ui/react";
 import * as stylex from "@stylexjs/stylex";
 import type { ComponentProps, ReactNode } from "react";
 import { choice } from "./choice.ts";

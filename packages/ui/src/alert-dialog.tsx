@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertDialog as BaseAlertDialog } from "@base-ui/react/alert-dialog";
+import { AlertDialog as BaseAlertDialog } from "@base-ui/react";
 import * as stylex from "@stylexjs/stylex";
 import {
   type ComponentProps,

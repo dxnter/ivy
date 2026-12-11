@@ -1,6 +1,6 @@
 "use client";
 
-import { Autocomplete as BaseAutocomplete } from "@base-ui/react/autocomplete";
+import { Autocomplete as BaseAutocomplete } from "@base-ui/react";
 import * as stylex from "@stylexjs/stylex";
 import {
   type ComponentProps,

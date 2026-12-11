@@ -1,6 +1,6 @@
 "use client";
 
-import { Form as BaseForm } from "@base-ui/react/form";
+import { Form as BaseForm } from "@base-ui/react";
 import * as stylex from "@stylexjs/stylex";
 import type { ComponentProps } from "react";
 

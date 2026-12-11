@@ -1,6 +1,6 @@
 "use client";
 
-import { Progress as BaseProgress } from "@base-ui/react/progress";
+import { Progress as BaseProgress } from "@base-ui/react";
 import * as stylex from "@stylexjs/stylex";
 import type { ReactNode } from "react";
 import { type IconSlot, renderIcon } from "./icon.tsx";

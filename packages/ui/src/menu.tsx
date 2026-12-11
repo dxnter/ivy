@@ -1,6 +1,6 @@
 "use client";
 
-import { Menu as BaseMenu } from "@base-ui/react/menu";
+import { Menu as BaseMenu } from "@base-ui/react";
 import * as stylex from "@stylexjs/stylex";
 import type { ComponentProps, ReactElement, ReactNode } from "react";
 import { Icon, type IconSlot, renderIcon } from "./icon.tsx";

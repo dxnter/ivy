@@ -1,6 +1,6 @@
 "use client";
 
-import { Button as BaseButton } from "@base-ui/react/button";
+import { Button as BaseButton } from "@base-ui/react";
 import * as stylex from "@stylexjs/stylex";
 import type { ComponentProps, MouseEvent, ReactNode } from "react";
 import type { RenderLink } from "./app-shell.tsx";

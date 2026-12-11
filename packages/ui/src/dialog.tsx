@@ -1,7 +1,7 @@
 "use client";
 
-import { Dialog as BaseDialog } from "@base-ui/react/dialog";
-import type { Drawer as BaseDrawer } from "@base-ui/react/drawer";
+import type { Drawer as BaseDrawer } from "@base-ui/react";
+import { Dialog as BaseDialog } from "@base-ui/react";
 import * as stylex from "@stylexjs/stylex";
 import type { ComponentProps, ReactElement, ReactNode } from "react";
 import { IconButton } from "./button.tsx";

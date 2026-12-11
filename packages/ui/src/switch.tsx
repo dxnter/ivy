@@ -1,7 +1,6 @@
 "use client";
 
-import { Field as BaseField } from "@base-ui/react/field";
-import { Switch as BaseSwitch } from "@base-ui/react/switch";
+import { Field as BaseField, Switch as BaseSwitch } from "@base-ui/react";
 import * as stylex from "@stylexjs/stylex";
 import type { ComponentProps, ReactNode } from "react";
 import { choice } from "./choice.ts";

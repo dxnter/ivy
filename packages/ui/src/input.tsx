@@ -1,6 +1,6 @@
 "use client";
 
-import { Input as BaseInput } from "@base-ui/react/input";
+import { Input as BaseInput } from "@base-ui/react";
 import * as stylex from "@stylexjs/stylex";
 import type { ComponentProps, PointerEvent, ReactNode } from "react";
 import { type ControlSize, control, controlSize } from "./control.ts";

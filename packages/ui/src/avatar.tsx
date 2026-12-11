@@ -1,6 +1,6 @@
 "use client";
 
-import { Avatar as BaseAvatar } from "@base-ui/react/avatar";
+import { Avatar as BaseAvatar } from "@base-ui/react";
 import * as stylex from "@stylexjs/stylex";
 import { useState } from "react";
 import { media } from "./media.stylex.ts";

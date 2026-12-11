@@ -1,6 +1,6 @@
 "use client";
 
-import { Field as BaseField } from "@base-ui/react/field";
+import { Field as BaseField } from "@base-ui/react";
 import * as stylex from "@stylexjs/stylex";
 import { type ReactNode, useId, useState } from "react";
 import { Calendar, type CalendarProps, RangeCalendar } from "./calendar.tsx";

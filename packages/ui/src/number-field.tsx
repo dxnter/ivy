@@ -1,6 +1,6 @@
 "use client";
 
-import { NumberField as BaseNumberField } from "@base-ui/react/number-field";
+import { NumberField as BaseNumberField } from "@base-ui/react";
 import * as stylex from "@stylexjs/stylex";
 import type { ComponentProps, KeyboardEvent, Ref } from "react";
 import { type ControlSize, control, controlSize } from "./control.ts";

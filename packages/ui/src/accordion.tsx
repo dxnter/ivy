@@ -1,6 +1,6 @@
 "use client";
 
-import { Accordion as BaseAccordion } from "@base-ui/react/accordion";
+import { Accordion as BaseAccordion } from "@base-ui/react";
 import * as stylex from "@stylexjs/stylex";
 import type { ComponentProps, ReactNode } from "react";
 import { focus } from "./focus.ts";
