@@ -25,9 +25,17 @@ export interface CalendarHeatmapProps extends ChartBaseProps {
   range?: readonly [first: string, last: string];
   /** How values are written. */
   format?: Formatter;
-  /** The day a week starts on: 0 Sunday, 1 Monday. Defaults to Monday. */
+  /**
+   * The day a week starts on: 0 Sunday, 1 Monday.
+   * @default 1
+   */
   weekStart?: 0 | 1;
-  /** How a day is written in the readout. */
+  /**
+   * How a day is written in the readout, the table, the summary and each
+   * cell's name. It is given noon of the day in the reader's time zone, so a
+   * formatter with no `timeZone` writes the right day wherever the reader is.
+   * Defaults to weekday, month, day and year: "Wed, Mar 4, 2026".
+   */
   formatDate?: DateFormatter;
   /** The readout while nothing is inspected. Defaults to the total. */
   idle?: ReactNode;
@@ -51,13 +59,26 @@ const dayOf = (date: string) =>
 const isoOf = (index: number) =>
   new Date(index * day).toISOString().slice(0, 10);
 const weekdayOf = (index: number) => new Date(index * day).getUTCDay();
+/**
+ * Noon of a day in the reader's zone, what `formatDate` is given: midnight
+ * UTC is the day before west of Greenwich, and noon UTC the day after in
+ * New Zealand.
+ */
+const noonOf = (index: number) => {
+  const date = new Date(index * day);
+  return new Date(
+    date.getUTCFullYear(),
+    date.getUTCMonth(),
+    date.getUTCDate(),
+    12,
+  ).getTime();
+};
 
 const formatLongDate = dateFormat({
   weekday: "short",
   month: "short",
   day: "numeric",
   year: "numeric",
-  timeZone: "UTC",
 });
 const formatMonth = dateFormat({ month: "short", timeZone: "UTC" });
 const formatWeekday = dateFormat({ weekday: "short", timeZone: "UTC" });
@@ -163,7 +184,7 @@ export function CalendarHeatmap({
       summary={
         summary ??
         (valid
-          ? `Calendar of ${days.length} days from ${formatDate(first * day)} to ${formatDate(last * day)}, ${format(total)} in all. The busiest day is ${busiest === undefined ? "none" : `${formatDate(busiest * day)}, ${format(most)}`}.`
+          ? `Calendar of ${days.length} days from ${formatDate(noonOf(first))} to ${formatDate(noonOf(last))}, ${format(total)} in all. The busiest day is ${busiest === undefined ? "none" : `${formatDate(noonOf(busiest))}, ${format(most)}`}.`
           : "Calendar with no days.")
       }
       legend={
@@ -183,7 +204,7 @@ export function CalendarHeatmap({
         active !== null ? (
           <Readout
             value={write(valueOn(active))}
-            detail={formatDate(active * day)}
+            detail={formatDate(noonOf(active))}
           />
         ) : (
           <Readout idle={idle ?? `${format(total)} in all`} />
@@ -193,7 +214,7 @@ export function CalendarHeatmap({
         columns: [{ label: "Day" }, { label: "Value", numeric: true }],
         rows: days.map((index) => ({
           key: isoOf(index),
-          cells: [formatDate(index * day), write(valueOn(index))],
+          cells: [formatDate(noonOf(index)), write(valueOn(index))],
         })),
       }}
     >
@@ -282,7 +303,7 @@ export function CalendarHeatmap({
                         key={key}
                         // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a cell of the SVG grid, a mark.
                         role="gridcell"
-                        aria-label={`${formatDate(index * day)}: ${write(value)}`}
+                        aria-label={`${formatDate(noonOf(index))}: ${write(value)}`}
                         {...marks.mark(key)}
                         x={labelColumn + column * pitch}
                         y={monthRow + row * pitch}

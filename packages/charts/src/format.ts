@@ -45,7 +45,11 @@ export function numberFormat(
       : "–";
 }
 
-/** Grouped thousands: 12,480. The default for every chart. */
+/**
+ * Grouped thousands: 12,480. What a chart writes values with when its
+ * `format` is optional and left out. DivergingBarChart writes it signed, and
+ * Meter writes a percentage of its whole instead.
+ */
 export const formatNumber: Formatter = numberFormat({
   maximumFractionDigits: 2,
 });

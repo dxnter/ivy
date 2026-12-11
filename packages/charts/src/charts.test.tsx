@@ -138,6 +138,24 @@ describe("SeriesChart", () => {
     );
     expect(screen.getByText("Nothing to show yet.")).toBeTruthy();
   });
+
+  it("heads the table's first column with xLabel, not the x key", () => {
+    const { rerender } = render(
+      <SeriesChart title="Visits" data={months} x="month" series={series} />,
+    );
+    expect(screen.getByRole("columnheader", { name: "Category" })).toBeTruthy();
+    expect(screen.queryByRole("columnheader", { name: "month" })).toBeNull();
+    rerender(
+      <SeriesChart
+        title="Visits"
+        data={months}
+        x="month"
+        xLabel="Month"
+        series={series}
+      />,
+    );
+    expect(screen.getByRole("columnheader", { name: "Month" })).toBeTruthy();
+  });
 });
 
 const regions = [
@@ -243,6 +261,25 @@ describe("BarChart", () => {
       key: "ArrowRight",
     });
     expect(readout(container)).toBe("Jan200 in all120North80South");
+  });
+
+  it("heads the table's first column with xLabel, not the x key", () => {
+    const orders = [{ key: "orders", label: "Orders" }];
+    const { rerender } = render(
+      <BarChart title="Orders" data={regions} x="region" series={orders} />,
+    );
+    expect(screen.getByRole("columnheader", { name: "Category" })).toBeTruthy();
+    expect(screen.queryByRole("columnheader", { name: "region" })).toBeNull();
+    rerender(
+      <BarChart
+        title="Orders"
+        data={regions}
+        x="region"
+        xLabel="Region"
+        series={orders}
+      />,
+    );
+    expect(screen.getByRole("columnheader", { name: "Region" })).toBeTruthy();
   });
 
   it("names the inspected bar with describe, while the axis keeps formatX", () => {
@@ -554,6 +591,44 @@ describe("CalendarHeatmap", () => {
     render(<CalendarHeatmap title="Activity" data={[]} />);
     expect(screen.getByText("Nothing to show yet.")).toBeTruthy();
   });
+
+  it("writes each day with a formatter in the reader's own zone", () => {
+    const zone = process.env.TZ;
+    try {
+      // West of UTC, where midnight UTC is the day before, and far enough
+      // east that noon UTC is the day after.
+      for (const reader of ["America/Los_Angeles", "Pacific/Auckland"]) {
+        process.env.TZ = reader;
+        const plain = new Intl.DateTimeFormat("en-US", {
+          month: "short",
+          day: "numeric",
+        });
+        const { container, unmount } = render(
+          <CalendarHeatmap
+            title="Activity"
+            data={days}
+            format={format}
+            formatDate={(value) => plain.format(new Date(value))}
+          />,
+        );
+        const stop = screen
+          .getAllByRole("gridcell")
+          .find((cell) => cell.tabIndex === 0);
+        expect(stop?.getAttribute("aria-label")).toBe("Feb 28: 2");
+        expect(screen.getByRole("cell", { name: "Feb 1" })).toBeTruthy();
+        expect(container.textContent).toContain("from Feb 1 to Feb 28");
+        act(() => stop?.focus());
+        expect(readout(container)).toBe("2Feb 28");
+        unmount();
+      }
+    } finally {
+      if (zone === undefined) {
+        delete process.env.TZ;
+      } else {
+        process.env.TZ = zone;
+      }
+    }
+  });
 });
 
 describe("squarify", () => {
@@ -806,6 +881,23 @@ describe("TrendChart", () => {
     fireEvent.keyDown(plot, { key: "ArrowRight" });
     fireEvent.keyDown(plot, { key: "ArrowRight" });
     expect(readout(container)).toBe("No reading11:00");
+  });
+
+  it("stretches the scale to a threshold above every reading", () => {
+    const { container } = render(
+      <TrendChart
+        title="Queue depth"
+        points={points}
+        threshold={{ value: 40, label: "Limit" }}
+        format={format}
+        formatTime={formatTime}
+      />,
+    );
+    expect(screen.getByText("Limit")).toBeTruthy();
+    const labels = [...container.querySelectorAll("svg text")].map(
+      (tick) => tick.textContent,
+    );
+    expect(labels).toContain("40");
   });
 
   it("ticks the value axis in its own unit and form", () => {

@@ -55,7 +55,10 @@ export interface DivergingBarChartProps extends ChartBaseProps {
    * Defaults to the largest change, the same distance either side of zero.
    */
   domain?: readonly [number, number];
-  /** What a rise and a fall are called in the legend. */
+  /**
+   * What a rise and a fall are called in the legend.
+   * @default { rise: "Rose", fall: "Fell" }
+   */
   names?: { rise: string; fall: string };
   /** The plot's height. Defaults to 32 a row. */
   height?: number;

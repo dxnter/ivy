@@ -48,9 +48,15 @@ export interface SmallMultiplesProps {
   formatTime?: DateFormatter;
   /** The span every row is drawn across, epoch milliseconds. */
   timeRange?: readonly [number, number];
-  /** Every row's line color. Defaults to the first data slot. */
+  /**
+   * Every row's line color.
+   * @default 1
+   */
   color?: ChartColor;
-  /** The order given, or the largest change first. */
+  /**
+   * The order given, or the largest change first.
+   * @default "given"
+   */
   order?: "given" | "change";
   /**
    * One scale for every row, such as 0 to 100% of each limit. Without it,
@@ -60,7 +66,10 @@ export interface SmallMultiplesProps {
   valueRange?: readonly [number, number];
   /** A level marked across every row, such as the limit itself. */
   rule?: number;
-  /** Shown when there are no rows. */
+  /**
+   * Shown when there are no rows.
+   * @default "Nothing to show yet."
+   */
   emptyMessage?: ReactNode;
 }
 

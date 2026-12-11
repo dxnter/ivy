@@ -27,7 +27,10 @@ export interface CountStripPart {
    * status reads as a status, not as one of the data slots.
    */
   sentiment?: Sentiment;
-  /** A data color instead, for parts that are kinds rather than outcomes. */
+  /**
+   * A data color instead, for parts that are kinds rather than outcomes.
+   * @default 1
+   */
   color?: ChartColor;
 }
 
@@ -46,9 +49,15 @@ export interface CountStripProps extends ChartBaseProps {
   ends?: readonly [ReactNode, ReactNode];
   /** The readout while nothing is inspected: a total, say. */
   idle?: ReactNode;
-  /** The strip's height in pixels. Defaults to 64. */
+  /**
+   * The strip's height in pixels.
+   * @default 64
+   */
   height?: number;
-  /** The readout for a period with no counts. Defaults to "None". */
+  /**
+   * The readout for a period with no counts.
+   * @default "None"
+   */
   none?: string;
 }
 

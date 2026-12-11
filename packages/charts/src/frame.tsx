@@ -52,11 +52,20 @@ export interface ChartBaseProps {
    * writes one from its data; pass your own to say what matters.
    */
   summary?: string;
-  /** Defaults to `ready`; a chart with nothing to draw reads as `empty`. */
+  /**
+   * A chart with nothing to draw reads as `empty`.
+   * @default "ready"
+   */
   state?: ChartState;
-  /** Shown in place of the plot when there is nothing to draw. */
+  /**
+   * Shown in place of the plot when there is nothing to draw.
+   * @default "Nothing to show yet."
+   */
   emptyMessage?: ReactNode;
-  /** Shown in place of the plot when the data could not load. */
+  /**
+   * Shown in place of the plot when the data could not load.
+   * @default "This chart could not load."
+   */
   errorMessage?: ReactNode;
   xstyle?: stylex.StyleXStyles;
 }

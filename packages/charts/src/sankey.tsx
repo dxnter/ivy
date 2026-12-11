@@ -32,7 +32,10 @@ export interface SankeyProps extends ChartBaseProps {
   links: ReadonlyArray<SankeyLink>;
   /** How values are written. */
   format?: Formatter;
-  /** The plot's height. Defaults to 280. */
+  /**
+   * The plot's height.
+   * @default 280
+   */
   height?: number;
   /** The readout while nothing is inspected. */
   idle?: ReactNode;

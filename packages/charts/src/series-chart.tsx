@@ -31,9 +31,17 @@ export interface SeriesChartProps extends ChartBaseProps {
   data: ReadonlyArray<Datum>;
   /** The key of each datum's x value: a category, or a time already in order. */
   x: string;
+  /**
+   * Heads the x column of the data table: "Month".
+   * @default "Category"
+   */
+  xLabel?: string;
   /** The series to draw, at most six before they share the "other" gray. */
   series: ReadonlyArray<Series>;
-  /** Lines, or areas filled down to the baseline. Defaults to `line`. */
+  /**
+   * Lines, or areas filled down to the baseline.
+   * @default "line"
+   */
   kind?: "line" | "area";
   /** Stacks areas so the top edge is the total. Areas only. */
   stacked?: boolean;
@@ -52,7 +60,10 @@ export interface SeriesChartProps extends ChartBaseProps {
   format?: Formatter;
   /** Fixes the value scale's ends, such as 0 to 1 for shares. */
   domain?: readonly [number, number];
-  /** The plot's height in pixels. Defaults to 200. */
+  /**
+   * The plot's height in pixels.
+   * @default 200
+   */
   height?: number;
   /**
    * The readout while nothing is inspected. Defaults to the latest point's
@@ -87,6 +98,7 @@ const finite = (value: unknown): value is number =>
 export function SeriesChart({
   data,
   x,
+  xLabel = "Category",
   series,
   kind = "line",
   stacked = false,
@@ -142,7 +154,7 @@ export function SeriesChart({
         mark: kind === "line" ? ("line" as const) : ("fill" as const),
       };
     });
-  const xLabel = (index: number) => {
+  const xText = (index: number) => {
     const value = data[index]?.[x];
     return value == null ? "" : formatX(value);
   };
@@ -204,7 +216,7 @@ export function SeriesChart({
       height={height}
       summary={
         summary ??
-        `${kind === "line" ? "Line" : stacked ? "Stacked area" : "Area"} chart of ${series.length === 1 ? "one series" : `${series.length} series`} over ${data.length} points, from ${xLabel(0)} to ${xLabel(last)}. ${series.map(valueRange).join(". ")}.`
+        `${kind === "line" ? "Line" : stacked ? "Stacked area" : "Area"} chart of ${series.length === 1 ? "one series" : `${series.length} series`} over ${data.length} points, from ${xText(0)} to ${xText(last)}. ${series.map(valueRange).join(". ")}.`
       }
       legend={
         series.length > 1 ? (
@@ -225,13 +237,13 @@ export function SeriesChart({
       }
       table={{
         columns: [
-          { label: x },
+          { label: xLabel },
           ...series.map((item) => ({ label: item.label, numeric: true })),
         ],
         rows: data.map((datum, index) => ({
           key: String(index),
           cells: [
-            xLabel(index),
+            xText(index),
             ...series.map((item) => {
               const value = datum[item.key];
               return finite(value) ? writeOf(item)(value) : "No value";

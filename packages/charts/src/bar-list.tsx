@@ -32,9 +32,12 @@ export interface BarListProps {
   format: Formatter;
   /** The value a full bar stands for. Defaults to the largest row's. */
   max?: number;
-  /** Defaults to the first data slot. */
+  /** @default 1 */
   color?: ChartColor;
-  /** Shown when there are no rows. */
+  /**
+   * Shown when there are no rows.
+   * @default "Nothing to show yet."
+   */
   emptyMessage?: ReactNode;
 }
 

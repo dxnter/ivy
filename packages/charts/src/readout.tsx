@@ -17,7 +17,10 @@ export interface ReadoutEntry {
   value: ReactNode;
   /** The series' color, drawn as a key before the value. */
   color?: ChartColor;
-  /** The key's shape, mirroring the series' mark. Defaults to a fill. */
+  /**
+   * The key's shape, mirroring the series' mark.
+   * @default "fill"
+   */
   mark?: KeyMark;
 }
 

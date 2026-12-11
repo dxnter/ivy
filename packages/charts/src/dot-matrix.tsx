@@ -33,7 +33,7 @@ export interface DotMatrixProps extends ChartBaseProps {
    * 9 AM and on.
    */
   showTick?: (column: number) => boolean;
-  /** Defaults to the first data slot. */
+  /** @default 1 */
   color?: ChartColor;
   /** The readout while nothing is inspected: what a dot means. */
   idle?: ReactNode;

@@ -24,7 +24,10 @@ export interface MeterProps {
   label: ReactNode;
   /** The reading, from zero to `max`; null when it is unavailable. */
   value: number | null;
-  /** The whole the reading is measured against. Defaults to 1. */
+  /**
+   * The whole the reading is measured against.
+   * @default 1
+   */
   max?: number;
   /** How the reading is written. Defaults to its share of `max` as a percentage. */
   format?: Formatter;
@@ -33,7 +36,10 @@ export interface MeterProps {
    * `format` says, such as "1.1 / 3.5 GiB". Defaults to `format(value)`.
    */
   reading?: ReactNode;
-  /** Written in place of the reading while the value is null. */
+  /**
+   * Written in place of the reading while the value is null.
+   * @default "Unavailable"
+   */
   unavailable?: ReactNode;
   /** A line under the track: what is left, what it means. */
   description?: ReactNode;
@@ -56,9 +62,15 @@ export interface MeterProps {
    * far: drawn as a fainter run of the fill beyond the reading.
    */
   projected?: MeterMark;
-  /** The fill while the reading is under its levels. Defaults to the first data slot. */
+  /**
+   * The fill while the reading is under its levels.
+   * @default 1
+   */
   color?: ChartColor;
-  /** A track 4px tall, or 6px. Defaults to `md`, 6px. */
+  /**
+   * `sm` is a track 4px tall, `md` 6px.
+   * @default "md"
+   */
   size?: "sm" | "md";
   xstyle?: stylex.StyleXStyles;
 }
