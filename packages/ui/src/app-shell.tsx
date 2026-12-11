@@ -116,6 +116,19 @@ export interface AppShellProps {
   brand: ReactNode | ShellBrand;
   nav: Navigation;
   /**
+   * The app's top-level areas, with a sidebar: links in the top bar, each
+   * to an area whose own pages `nav` lists in the sidebar, as a manual's
+   * guides stand apart from its reference. Mark the area holding the page
+   * being shown `current`. On a narrow shell they head the sheet, above the
+   * area's pages.
+   */
+  areas?: ReadonlyArray<NavItem>;
+  /**
+   * Names the areas' navigation landmark.
+   * @default "Sections"
+   */
+  areasLabel?: string;
+  /**
    * `header` puts navigation in the top bar; `sidebar` in a column.
    * @default "header"
    */
@@ -166,6 +179,8 @@ export interface AppShellProps {
 export function AppShell({
   brand,
   nav,
+  areas,
+  areasLabel = "Sections",
   layout = "header",
   actions,
   sidebarFooter,
@@ -182,6 +197,9 @@ export function AppShell({
   const sidebar = layout === "sidebar";
   const tabs = phoneNav === "tabs";
   const plain = phoneHeader === "plain";
+  const inBar = sidebar
+    ? areas
+    : sectionsOf(nav).flatMap((section) => section.items);
   const drawBrand = (where: "bar" | "aside") =>
     isShellBrand(brand)
       ? renderLink({
@@ -226,11 +244,10 @@ export function AppShell({
   // each end fades while there is more beyond it, and the current
   // destination is kept in view.
   const barNav = useScrollRow<HTMLElement>(
-    !sidebar,
-    sectionsOf(nav)
-      .flatMap((section) => section.items)
-      .find((item) => item.current)?.href ?? "",
+    inBar !== undefined,
+    inBar?.find((item) => item.current)?.href ?? "",
   );
+  const sidebarViewport = useCurrentInView(nav);
 
   const menuButton = (
     <Sheet
@@ -249,7 +266,18 @@ export function AppShell({
       }
     >
       <div {...stylex.props(s.sheetBrand)}>{drawBrand("aside")}</div>
-      <nav aria-label={navLabel}>
+      {sidebar && areas !== undefined && (
+        <nav aria-label={areasLabel} {...stylex.props(s.sheetAreas)}>
+          <NavList
+            nav={areas}
+            vertical
+            area
+            renderLink={renderLink}
+            onNavigate={() => setOpen(false)}
+          />
+        </nav>
+      )}
+      <nav aria-label={navLabel} ref={revealOnOpen}>
         <NavList
           nav={nav}
           vertical
@@ -281,23 +309,21 @@ export function AppShell({
             // The sidebar is the navigation landmark, brand and footer
             // included, so everything in it sits in a landmark. An <aside>
             // around a <nav> would add a second, unnamed landmark around the
-            // same links.
+            // same links. The brand and the footer stay put; the links
+            // scroll between them.
             <nav aria-label={navLabel} {...stylex.props(s.sidebar)}>
-              <ScrollArea xstyle={s.sidebarScroll}>
-                <div {...stylex.props(s.sidebarContent)}>
-                  <div {...stylex.props(s.sidebarBrand)}>
-                    {drawBrand("aside")}
-                  </div>
-                  <div {...stylex.props(s.sidebarNav)}>
-                    <NavList nav={nav} vertical renderLink={renderLink} />
-                  </div>
-                  {sidebarFooter != null && (
-                    <div {...stylex.props(s.sidebarFooter)}>
-                      {sidebarFooter}
-                    </div>
-                  )}
+              <div {...stylex.props(s.sidebarBrand)}>{drawBrand("aside")}</div>
+              <ScrollArea
+                xstyle={s.sidebarScroll}
+                viewportRef={sidebarViewport}
+              >
+                <div {...stylex.props(s.sidebarNav)}>
+                  <NavList nav={nav} vertical renderLink={renderLink} />
                 </div>
               </ScrollArea>
+              {sidebarFooter != null && (
+                <div {...stylex.props(s.sidebarFooter)}>{sidebarFooter}</div>
+              )}
             </nav>
           )}
           <div {...stylex.props(s.column)}>
@@ -321,6 +347,16 @@ export function AppShell({
                   {...stylex.props(s.barNav, barNav.fade)}
                 >
                   <NavList nav={nav} renderLink={renderLink} />
+                </nav>
+              )}
+              {sidebar && areas !== undefined && (
+                <nav
+                  ref={barNav.ref}
+                  aria-label={areasLabel}
+                  {...barNav.handlers}
+                  {...stylex.props(s.barNav, s.barAreas, barNav.fade)}
+                >
+                  <NavList nav={areas} area renderLink={renderLink} />
                 </nav>
               )}
               {actions != null && (
@@ -405,14 +441,78 @@ function useFreshStatusBar(enabled: boolean) {
   return strip;
 }
 
+/**
+ * Keeps the sidebar's current page in view: when the page changes, or the
+ * sidebar first draws, a current link outside the sidebar's view is
+ * scrolled to its middle. A link already in view stays where it is, so
+ * choosing one never moves the list under the pointer.
+ */
+function useCurrentInView(nav: Navigation) {
+  const viewport = useRef<HTMLDivElement>(null);
+  const current = sectionsOf(nav)
+    .flatMap((section) => section.items)
+    .find((item) => item.current)?.href;
+  useLayoutEffect(() => {
+    const box = viewport.current;
+    if (box !== null) {
+      revealCurrent(box, box);
+    }
+  }, [current]);
+  return viewport;
+}
+
+/**
+ * Scrolls the current page's link within `within` to the middle of
+ * `scroller`, or of the nearest box around it that scrolls, when any of the
+ * link is out of view.
+ */
+function revealCurrent(within: Element, scroller?: HTMLElement) {
+  const link = within.querySelector('[aria-current="page"]');
+  const box = scroller ?? (link === null ? null : scrollerOf(link));
+  if (link === null || box === null) {
+    return;
+  }
+  const outer = box.getBoundingClientRect();
+  const inner = link.getBoundingClientRect();
+  if (inner.top >= outer.top && inner.bottom <= outer.bottom) {
+    return;
+  }
+  box.scrollTop +=
+    inner.top + inner.height / 2 - (outer.top + outer.height / 2);
+}
+
+/** The nearest box around `el` that scrolls vertically. */
+function scrollerOf(el: Element): HTMLElement | null {
+  for (let node = el.parentElement; node !== null; node = node.parentElement) {
+    const { overflowY } = getComputedStyle(node);
+    if (
+      (overflowY === "auto" || overflowY === "scroll") &&
+      node.scrollHeight > node.clientHeight
+    ) {
+      return node;
+    }
+  }
+  return null;
+}
+
+/** The sheet's navigation, as it opens: its current page brought into view. */
+const revealOnOpen = (nav: HTMLElement | null) => {
+  if (nav !== null) {
+    revealCurrent(nav);
+  }
+};
+
 function NavList({
   nav,
   vertical = false,
+  area = false,
   renderLink,
   onNavigate,
 }: {
   nav: Navigation;
   vertical?: boolean;
+  /** Links to areas: the current one holds the page, rather than is it. */
+  area?: boolean;
   renderLink: RenderLink;
   onNavigate?: () => void;
 }) {
@@ -420,7 +520,9 @@ function NavList({
   const link = (item: NavItem) =>
     renderLink({
       href: item.href,
-      ...(item.current ? { "aria-current": "page" as const } : {}),
+      ...(item.current
+        ? { "aria-current": area ? ("true" as const) : ("page" as const) }
+        : {}),
       ...(onNavigate === undefined ? {} : { onClick: onNavigate }),
       ...stylex.props(
         s.item,
@@ -514,24 +616,30 @@ const s = stylex.create({
     borderInlineEndColor: color.strokeSubtle,
     backgroundColor: color.surfaceSunken,
   },
-  // The sidebar scrolls with Ivy's thin scrollbar, under the shell's height.
-  sidebarScroll: { flexGrow: 1, height: "100%" },
-  sidebarContent: {
-    display: "flex",
-    flexDirection: "column",
-    gap: 16,
-    minHeight: "100%",
-    padding: 12,
-    boxSizing: "border-box",
-  },
+  // The brand sits level with the top bar, its rule continuing the bar's.
   sidebarBrand: {
     display: "flex",
     alignItems: "center",
-    minHeight: 32,
-    paddingInline: 8,
+    flexShrink: 0,
+    minHeight: "calc(52px + env(safe-area-inset-top))",
+    paddingTop: "env(safe-area-inset-top)",
+    paddingInline: 20,
+    boxSizing: "border-box",
+    borderBottomWidth: 1,
+    borderBottomStyle: "solid",
+    borderBottomColor: color.strokeSubtle,
   },
-  sidebarNav: { flexGrow: 1 },
-  sidebarFooter: { paddingInline: 4 },
+  // The links scroll with Ivy's thin scrollbar, between brand and footer.
+  sidebarScroll: { flexGrow: 1, minHeight: 0 },
+  sidebarNav: { padding: 12 },
+  sidebarFooter: {
+    flexShrink: 0,
+    paddingBlock: 12,
+    paddingInline: 16,
+    borderTopWidth: 1,
+    borderTopStyle: "solid",
+    borderTopColor: color.strokeSubtle,
+  },
   column: { display: "flex", flexDirection: "column", minWidth: 0 },
   bar: {
     position: "sticky",
@@ -670,6 +778,11 @@ const s = stylex.create({
     marginInlineStart: 4,
     marginInlineEnd: -4,
   },
+  // With a sidebar the areas lead the bar, as the brand is in the sidebar.
+  barAreas: {
+    display: { default: "none", [wideSidebar]: "flex" },
+    marginInlineStart: -4,
+  },
   actions: {
     display: "flex",
     alignItems: "center",
@@ -683,6 +796,13 @@ const s = stylex.create({
     minHeight: 32,
     marginBottom: 12,
     paddingInline: 8,
+  },
+  sheetAreas: {
+    marginBottom: 16,
+    paddingBottom: 16,
+    borderBottomWidth: 1,
+    borderBottomStyle: "solid",
+    borderBottomColor: color.strokeSubtle,
   },
   sheetFooter: { marginTop: 16 },
   sections: { display: "flex", flexDirection: "column", gap: 16 },

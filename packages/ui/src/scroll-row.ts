@@ -70,7 +70,8 @@ export function itemOf(el: HTMLElement, node: Element): HTMLElement | null {
   return current instanceof HTMLElement ? current : null;
 }
 
-const chosenSelector = '[aria-pressed="true"], [aria-current="page"]';
+const chosenSelector =
+  '[aria-pressed="true"], [aria-current="page"], [aria-current="true"]';
 
 /** Where the chosen item starts along the row's content, however scrolled. */
 function chosenAt(el: HTMLElement): number | null {

@@ -226,6 +226,50 @@ describe("AppShell", () => {
     expect(current.getAttribute("aria-current")).toBe("page");
   });
 
+  it("puts a sidebar shell's areas in the bar and atop the sheet, marking the current one", async () => {
+    const areas = [
+      { label: "Guides", href: "#guides" },
+      { label: "Reference", href: "#reference", current: true },
+    ];
+    render(
+      <AppShell brand="Northwind" nav={nav} areas={areas} layout="sidebar">
+        Page
+      </AppShell>,
+    );
+    const bar = within(screen.getByRole("banner")).getByRole("navigation", {
+      name: "Sections",
+    });
+    const current = within(bar).getByRole("link", { name: "Reference" });
+    // The area holds the page being shown; it is not that page.
+    expect(current.getAttribute("aria-current")).toBe("true");
+    fireEvent.click(screen.getByRole("button", { name: "Open navigation" }));
+    const sheet = await screen.findByRole("dialog", { name: "Main" });
+    const inSheet = within(sheet).getAllByRole("navigation");
+    expect(inSheet.map((n) => n.getAttribute("aria-label"))).toEqual([
+      "Sections",
+      "Main",
+    ]);
+  });
+
+  it("keeps a sidebar's brand out of the list that scrolls", () => {
+    render(
+      <AppShell brand="Northwind" nav={nav} layout="sidebar">
+        Page
+      </AppShell>,
+    );
+    const sidebar = screen.getAllByRole("navigation", { name: "Main" })[0];
+    if (sidebar === undefined) {
+      throw new Error("no sidebar");
+    }
+    const viewport = within(sidebar)
+      .getByRole("link", { name: "Overview" })
+      .closest('[data-id$="-viewport"]');
+    expect(viewport).not.toBeNull();
+    expect(viewport?.contains(within(sidebar).getByText("Northwind"))).toBe(
+      false,
+    );
+  });
+
   it("opens the navigation in a sheet from the menu button", async () => {
     render(
       <AppShell brand="Northwind" nav={nav}>
