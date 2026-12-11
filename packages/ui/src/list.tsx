@@ -52,7 +52,11 @@ export interface ListRowProps {
    * buttons above it.
    */
   onPress?: () => void;
-  /** Names the row's button, when the title alone does not say enough. */
+  /**
+   * Names the row's button, when the title alone does not say enough. It
+   * holds the title and badges as they read, in their order, so someone who
+   * speaks what they see reaches the button (WCAG 2.5.3).
+   */
   pressLabel?: string;
   /**
    * Marks the row as the one open beside the list, as in a SplitView: it
@@ -96,6 +100,10 @@ export function ListRow({
       >
         {title}
       </span>
+      {/* Drawn as nothing between the flex items, a space keeps the title's
+          last word apart from the first badge's in the button's text, which
+          its name is checked against. */}
+      {badges != null && " "}
       {badges != null && <span {...stylex.props(s.badges)}>{badges}</span>}
     </span>
   );

@@ -618,6 +618,21 @@ describe("ListRow", () => {
     expect(onAction).toHaveBeenCalledOnce();
     expect(onPress).toHaveBeenCalledOnce();
   });
+
+  it("keeps its title and badges apart in its button's text", () => {
+    render(
+      <List aria-label="Devices">
+        <ListRow
+          title="Studio laptop"
+          badges={<Badge size="sm">This device</Badge>}
+          onPress={() => {}}
+        />
+      </List>,
+    );
+    expect(screen.getByRole("button").textContent).toBe(
+      "Studio laptop This device",
+    );
+  });
 });
 
 describe("Card", () => {
