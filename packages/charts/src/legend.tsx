@@ -58,9 +58,15 @@ export interface LegendItem {
 
 export interface LegendProps {
   items: ReadonlyArray<LegendItem>;
-  /** The shape every key takes unless an item says otherwise. */
+  /**
+   * The shape every key takes unless an item says otherwise.
+   * @default "fill"
+   */
   mark?: KeyMark;
-  /** The list's accessible name. */
+  /**
+   * The list's accessible name.
+   * @default "Legend"
+   */
   label?: string;
 }
 

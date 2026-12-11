@@ -1,0 +1,273 @@
+---
+title: MetricCard
+description: One number with its label, change and context, as a tile on an overview.
+---
+
+import { IconButton, MetricCard } from "@dxnter/ui";
+import { Sparkline } from "@dxnter/charts";
+import {
+  iconArrowUpRight,
+  iconReceipt,
+  iconShoppingCart,
+  iconTimer,
+} from "@dxnter/ui/icons";
+
+export const hourly = [12, 18, 15, 22, 30, 28, 35, 41, 38, 44, 40, 47];
+
+export function Tiles({ children }) {
+  return (
+    <div
+      style={{
+        display: "grid",
+        gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
+        gap: 12,
+      }}
+    >
+      {children}
+    </div>
+  );
+}
+
+<Example layout="fill">
+  <Tiles>
+    <MetricCard
+      label="Orders today"
+      value="1,904"
+      change={{ label: "+12%", direction: "up" }}
+      note="Since midnight"
+    />
+    <MetricCard
+      label="Revenue"
+      value="$48,210"
+      change={{ label: "−4.1%", direction: "down" }}
+      note="Last 7 days"
+    />
+    <MetricCard
+      label="Response time"
+      value="182"
+      unit="ms"
+      change={{ label: "−18 ms", direction: "down", sentiment: "positive" }}
+      note="Median, last hour"
+    />
+  </Tiles>
+</Example>
+
+```tsx
+import { MetricCard } from "@dxnter/ui";
+
+<MetricCard
+  label="Orders today"
+  value="1,904"
+  change={{ label: "+12%", direction: "up" }}
+  note="Since midnight"
+/>;
+```
+
+A metric card shows one reading at a glance: its label, the value, how it
+changed and a line of context. Lay cards out in a grid; cards in a row share
+a height. A reading with several values to compare is a chart from
+`@dxnter/charts`, and facts about one record are a
+[DescriptionList](/components/description-list).
+
+## Value, unit and note
+
+`value` is the number, already formatted: "1,904", "61%". `unit` follows it
+in smaller type, such as "ms" or "GB". `note` is a line of context under the
+value, such as the period it covers. A card narrower than 220px, as two to a
+phone's row, sets its value a size down and gives its note two lines.
+
+## Change
+
+`change` shows how the reading moved: a `label` written with its sign, and a
+`direction` of `up`, `down` or `flat`, drawn as an arrow. Up reads as good
+news in green and down as bad in red. For a metric where less is better,
+such as response time or refunds, set `sentiment` to `positive`,
+`negative` or `neutral` to say what the change means.
+
+<Example layout="fill">
+  <Tiles>
+    <MetricCard
+      label="Signups"
+      value="318"
+      change={{ label: "+24", direction: "up" }}
+    />
+    <MetricCard
+      label="Refunds"
+      value="7"
+      change={{ label: "+3", direction: "up", sentiment: "negative" }}
+    />
+    <MetricCard
+      label="Active carts"
+      value="86"
+      change={{ label: "0", direction: "flat" }}
+    />
+  </Tiles>
+</Example>
+
+```tsx
+<MetricCard
+  label="Refunds"
+  value="7"
+  change={{ label: "+3", direction: "up", sentiment: "negative" }}
+/>
+```
+
+## Tone
+
+`tone` colors the value when the reading itself is the news: `warning` or
+`danger` past a threshold. It is `neutral` by default. Say why in the note,
+so the color is not the only signal.
+
+<Example layout="fill">
+  <Tiles>
+    <MetricCard label="Disk used" value="61" unit="%" note="Of 500 GB" />
+    <MetricCard
+      label="Disk used"
+      value="88"
+      unit="%"
+      tone="warning"
+      note="Past the 85% alert"
+    />
+    <MetricCard
+      label="Disk used"
+      value="97"
+      unit="%"
+      tone="danger"
+      note="Uploads stop at 100%"
+    />
+  </Tiles>
+</Example>
+
+```tsx
+<MetricCard
+  label="Disk used"
+  value="88"
+  unit="%"
+  tone="warning"
+  note="Past the 85% alert"
+/>
+```
+
+## Icon, action and chart
+
+`icon` puts a 16px icon beside the label. `action` puts a control at the
+head's end, such as a small [IconButton](/components/button) that opens the
+reading's detail; its target reaches into the card's padding. `chart` puts a
+small chart at the foot, such as a `Sparkline` from `@dxnter/charts`. Charts
+sit at the bottom, so a row of cards lines them up whatever their notes
+take.
+
+<Example layout="fill">
+  <Tiles>
+    <MetricCard
+      label="Orders"
+      value="412"
+      icon={iconShoppingCart}
+      note="Today, 47 an hour at the peak"
+      chart={<Sparkline label="Orders by hour" values={hourly} area />}
+    />
+    <MetricCard
+      label="Average order"
+      value="$86.40"
+      action={
+        <IconButton
+          label="Open average order"
+          icon={iconArrowUpRight}
+          size="sm"
+        />
+      }
+      change={{ label: "+$2.10", direction: "up" }}
+      chart={
+        <Sparkline
+          label="Average order by hour"
+          values={hourly.map((value) => value + 40)}
+          color={2}
+        />
+      }
+    />
+  </Tiles>
+</Example>
+
+```tsx
+import { Sparkline } from "@dxnter/charts";
+import { iconArrowUpRight, iconShoppingCart } from "@dxnter/ui/icons";
+
+<MetricCard
+  label="Orders"
+  value="412"
+  icon={iconShoppingCart}
+  note="Today, 47 an hour at the peak"
+  chart={<Sparkline label="Orders by hour" values={hourly} area />}
+/>
+<MetricCard
+  label="Average order"
+  value="$86.40"
+  action={
+    <IconButton label="Open average order" icon={iconArrowUpRight} size="sm" />
+  }
+  change={{ label: "+$2.10", direction: "up" }}
+/>
+```
+
+## States
+
+`loading` draws skeletons the size of the value and the note, so the card
+keeps its height; the label and icon show at once, and the value fades in
+when it arrives. `stale` marks a reading that cannot be confirmed as current,
+such as one from a device that stopped reporting: the value is muted whatever
+its tone, and the note should say why. Pass `stale` to the chart too.
+
+<Example layout="fill">
+  <Tiles>
+    <MetricCard label="Invoices due" value="—" icon={iconReceipt} loading />
+    <MetricCard
+      label="Queue time"
+      value="4.2"
+      unit="s"
+      icon={iconTimer}
+      tone="danger"
+      stale
+      note="No readings since 9:40"
+      chart={
+        <Sparkline
+          label="Queue time, last readings"
+          values={hourly}
+          area
+          stale
+        />
+      }
+    />
+  </Tiles>
+</Example>
+
+```tsx
+<MetricCard label="Invoices due" value="—" icon={iconReceipt} loading />
+<MetricCard
+  label="Queue time"
+  value="4.2"
+  unit="s"
+  tone="danger"
+  stale
+  note="No readings since 9:40"
+  chart={<Sparkline label="Queue time, last readings" values={values} area stale />}
+/>
+```
+
+## Accessibility
+
+The change is read in words, "Up +12%" or "No change 0", so the arrow and
+its color are not the only signal. A loading card is marked `aria-busy`.
+With `headingLevel`, the label becomes a heading of that level and the card
+a section it names, for a page whose outline lists its tiles:
+
+```tsx
+<MetricCard headingLevel={3} label="Orders today" value="1,904" />
+```
+
+## Props
+
+<Props name="MetricCardProps" />
+
+### MetricChange
+
+<Props name="MetricChange" />

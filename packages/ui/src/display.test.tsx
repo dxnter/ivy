@@ -577,6 +577,19 @@ const spacing = stylex.create({
   },
 });
 
+const bleeds = stylex.create({
+  narrowShell: {
+    borderRadius: {
+      default: null,
+      "@container ivy-shell (max-width: 639px)": 0,
+    },
+    borderInlineWidth: {
+      default: null,
+      "@container ivy-shell (max-width: 639px)": 0,
+    },
+  },
+});
+
 const fades = stylex.create({
   fade: { transitionProperty: "opacity" },
   hidden: { opacity: 0 },
@@ -717,6 +730,20 @@ describe("Card", () => {
     expect(() => render(<CardBody>Alone</CardBody>)).toThrow(
       "CardBody must be inside a Card",
     );
+  });
+
+  it("bleeds by the width of the shell it is in, as the shell lays itself out", () => {
+    const { container } = render(
+      <Card bleed>
+        <CardBody>Runs edge to edge on a narrow shell</CardBody>
+      </Card>,
+    );
+    const card = container.firstElementChild;
+    expect(
+      classesOf(bleeds.narrowShell).every((name) =>
+        card?.classList.contains(name),
+      ),
+    ).toBe(true);
   });
 });
 
@@ -874,6 +901,15 @@ describe("FileRow", () => {
     expect(onRemove).toHaveBeenCalled();
   });
 
+  it("says a failed upload could not upload, in a sentence, by default", () => {
+    render(
+      <FileList>
+        <FileRow name="bed.png" status="error" locale="en-US" />
+      </FileList>,
+    );
+    expect(screen.getByText("Could not upload.")).toBeTruthy();
+  });
+
   it("shows an upload's progress and a way to stop it", () => {
     render(
       <FileList>
@@ -946,8 +982,29 @@ describe("useFileQueue", () => {
     await act(async () => pending[0]?.());
     await waitFor(() => expect(upload).toHaveBeenCalledTimes(2));
     expect(container.querySelector("[aria-live=polite]")?.textContent).toBe(
-      "a.png uploaded",
+      "a.png uploaded.",
     );
+  });
+
+  it("announces a failure with a reason in a sentence", async () => {
+    const upload = vi.fn(() => Promise.reject(new Error("")));
+    const { container, unmount } = render(<Queue upload={upload} />);
+    fireEvent.click(screen.getByRole("button", { name: "Add" }));
+    await waitFor(() =>
+      expect(screen.getAllByText("Could not upload.")).toHaveLength(2),
+    );
+    expect(container.querySelector("[aria-live=polite]")?.textContent).toBe(
+      "b.png failed to upload. Could not upload.",
+    );
+    unmount();
+
+    const offline = vi.fn(() => Promise.reject(new Error("Offline")));
+    const second = render(<Queue upload={offline} />);
+    fireEvent.click(screen.getByRole("button", { name: "Add" }));
+    await waitFor(() => expect(screen.getAllByText("Offline")).toHaveLength(2));
+    expect(
+      second.container.querySelector("[aria-live=polite]")?.textContent,
+    ).toBe("b.png failed to upload. Offline.");
   });
 
   it("marks a failed upload and sends it again on retry", async () => {

@@ -1,0 +1,81 @@
+---
+title: Writing
+description: The rules Ivy's interface copy holds to, from failures that start with "Could not" to one-character ellipses, and which lint rules enforce them.
+---
+
+import { Button, Callout } from "@dxnter/ui";
+
+Interface copy is part of the design system. Ivy's own strings follow these
+rules, and an app built on it holds to the same ones, so a screen reads as
+one voice whoever wrote it. The lint preset in `@dxnter/config` enforces the
+rules a machine can check.
+
+<Example layout="stack">
+  <Callout
+    tone="danger"
+    title="Could not save the invoice"
+    action={<Button size="sm">Try again</Button>}
+  >
+    The connection dropped while Northwind's March invoice was saving. Your
+    changes are still here.
+  </Callout>
+</Example>
+
+| Rule                              | Write                      | Not                                        | Enforced by                                   |
+| --------------------------------- | -------------------------- | ------------------------------------------ | --------------------------------------------- |
+| A failure starts with "Could not" | Could not save the invoice | Unable to save, Cannot save, Export failed | [`ivy/could-not`](/config/could-not)          |
+| A failure names the action        | Could not load the orders  | The orders could not be loaded             | [`ivy/could-not`](/config/could-not)          |
+| An ellipsis is one character      | Saving…                    | Saving...                                  | [`ivy/ellipsis`](/config/ellipsis), fixable   |
+| "and" is written out              | Terms and conditions       | Terms & conditions                         | [`ivy/ampersand`](/config/ampersand), fixable |
+| American spelling                 | color, canceled, gray      | The British forms of the same words        | Review                                        |
+| Sentence case                     | Export as CSV              | Export As CSV                              | Review                                        |
+
+## Failures
+
+A failure says what did not happen, in the active voice, starting with
+"Could not": "Could not save the invoice", "Could not load the orders",
+"Could not show this page". It names the action that did not happen, so the
+reader knows what to try again. "Unable to save", "Cannot save", "The file
+could not be saved" and a title such as "Export failed" all say less.
+
+After the failure, say what the reader can do: a button to try again, or a
+line on what is still safe, as the callout above does.
+
+## Ellipses
+
+An ellipsis is the single character `…`, not three periods. It marks text
+that continues: work in progress ("Saving…", "Searching…"), a placeholder
+("Type a command or search…"), and a command that asks for more before it
+acts ("Assign to…"). [`ivy/ellipsis`](/config/ellipsis) finds three periods
+in visible text, strings and templates and fixes them.
+
+## "And", not "&"
+
+Write "and". Screen readers read a standalone `&` inconsistently.
+[`ivy/ampersand`](/config/ampersand) checks visible text, accessible names
+and labels, and fixes them.
+
+## Spelling and case
+
+Copy is in American English: color, behavior, canceled, gray, center. Ivy
+checks its own repository for British forms; an app's copy holds to the same
+spelling by review.
+
+Headings, titles, buttons, labels, menu items and tabs are in sentence case:
+only the first word and proper nouns take a capital. "Export as CSV",
+"Recent activity", "Delete project".
+
+## Numbers
+
+Figures that sit in columns or update in place use tabular figures, so
+digits line up; Ivy's tables, badges and metric cards set them.
+`@dxnter/charts` writes numbers and dates through one set of formatters
+(`formatNumber`, `formatPercent`, `formatDay` and the rest): a true minus
+sign (−), never a negative zero, and a dash for a missing value.
+
+## Labels and names
+
+A button names its action: "Save changes", "Delete project". When several controls on a screen share a verb, the
+accessible name says what each acts on: "Delete order #1042". The same rules
+hold for text no one sees, such as an `aria-label`, since a screen reader
+reads it aloud.

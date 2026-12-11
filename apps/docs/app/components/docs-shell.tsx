@@ -1,0 +1,106 @@
+import { AppShell, Badge, Button, CommandPalette, Kbd, Link } from "@dxnter/ui";
+import type { Command } from "@dxnter/ui";
+import { iconFileText, iconSearch } from "@dxnter/ui/icons";
+import { color, space } from "@dxnter/ui/tokens.stylex";
+import * as stylex from "@stylexjs/stylex";
+import { useState } from "react";
+import type { ReactNode } from "react";
+
+import type { SidebarSection } from "../lib/navigation.ts";
+import { ThemeToggle } from "./theme-toggle.tsx";
+
+/** A page as search finds it. */
+export interface SearchEntry {
+  title: string;
+  description: string | null;
+  href: string;
+  section: string;
+}
+
+const narrow = "@media (max-width: 720px)";
+
+/**
+ * The frame of every page: the sidebar of every page, and a top bar with
+ * search, the version, the repository and the theme.
+ */
+export function DocsShell({
+  nav,
+  search,
+  version,
+  children,
+}: {
+  nav: Array<SidebarSection>;
+  search: Array<SearchEntry>;
+  version: string;
+  children: ReactNode;
+}) {
+  const [open, setOpen] = useState(false);
+  const commands: Array<Command> = search.map((entry) => ({
+    id: entry.href,
+    label: entry.title,
+    section: entry.section,
+    icon: iconFileText,
+    href: entry.href,
+    ...(entry.description === null ? {} : { subtitle: entry.description }),
+  }));
+  return (
+    <AppShell
+      brand={{
+        mark: <img src="/mark.svg" alt="" width={24} height={24} />,
+        name: "Ivy",
+      }}
+      nav={nav}
+      layout="sidebar"
+      navLabel="Documentation"
+      actions={
+        <div {...stylex.props(s.actions)}>
+          <Button
+            size="sm"
+            icon={iconSearch}
+            onClick={() => setOpen(true)}
+            xstyle={s.search}
+          >
+            <span {...stylex.props(s.searchLabel)}>Search</span>
+            <span {...stylex.props(s.wide)}>
+              <Kbd>⌘K</Kbd>
+            </span>
+          </Button>
+          <span {...stylex.props(s.wide)}>
+            <Badge variant="outline">{version}</Badge>
+          </span>
+          <span {...stylex.props(s.wide)}>
+            <Link
+              href="https://github.com/dxnter/ivy"
+              variant="standalone"
+              tone="muted"
+              size="sm"
+            >
+              GitHub
+            </Link>
+          </span>
+          <ThemeToggle />
+        </div>
+      }
+    >
+      {children}
+      <CommandPalette
+        commands={commands}
+        open={open}
+        onOpenChange={setOpen}
+        label="Search the docs"
+        placeholder="Search pages"
+        emptyMessage={(query) => `No page matches “${query}”`}
+      />
+    </AppShell>
+  );
+}
+
+const s = stylex.create({
+  actions: { display: "flex", alignItems: "center", gap: space[3] },
+  search: {
+    minWidth: { default: 200, [narrow]: 0 },
+    justifyContent: "space-between",
+  },
+  searchLabel: { flexGrow: 1, textAlign: "start", color: color.textMuted },
+  wide: { display: { default: "contents", [narrow]: "none" } },
+});

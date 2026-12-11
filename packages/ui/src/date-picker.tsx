@@ -12,7 +12,7 @@ import type { CalendarProps } from "./calendar.tsx";
 import { control, controlSize } from "./control.ts";
 import type { ControlSize } from "./control.ts";
 import { dateFormatting, parseDay } from "./dates.ts";
-import type { DateRange, IsoDate } from "./dates.ts";
+import type { DateRange, IsoDate, IsoMonth } from "./dates.ts";
 import { focus } from "./focus.ts";
 import { iconCalendar } from "./icon-set.ts";
 import { Icon } from "./icon.tsx";
@@ -38,9 +38,19 @@ type PickerCalendarProps = Pick<
 >;
 
 interface PickerSharedProps extends PickerCalendarProps {
+  /**
+   * The first month the calendar shows when it opens, as `"2026-06"`, in
+   * place of the month of the value, or of today. Give it to a picker whose
+   * dates lie in another month. The calendar opens in the browser, which
+   * knows today, so it is drawn at once with or without it.
+   */
+  defaultMonth?: IsoMonth;
   /** Shown until a date is chosen. */
   placeholder?: string;
-  /** Matches Button's sizes, so controls in a row line up. */
+  /**
+   * Matches Button's sizes, so controls in a row line up.
+   * @default "md"
+   */
   size?: ControlSize;
   disabled?: boolean;
   /** Shows the value but does not open. */
@@ -51,6 +61,7 @@ interface PickerSharedProps extends PickerCalendarProps {
    * How the calendar opens: `popover` below the control, `sheet` from the
    * bottom of the screen, or `auto`, a sheet on phones and a popover
    * elsewhere. A sheet shows one month, at the sheet's full width.
+   * @default "auto"
    */
   presentation?: PickerPresentation;
   xstyle?: stylex.StyleXStyles;

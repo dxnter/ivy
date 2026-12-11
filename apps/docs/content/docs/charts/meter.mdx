@@ -1,0 +1,203 @@
+---
+title: Meter
+description: A reading against the whole it is measured by, such as how full a disk is.
+---
+
+import { Meter, meterStatus, numberFormat } from "@dxnter/charts";
+
+export const tenths = numberFormat({ maximumFractionDigits: 1 });
+export const gib = (value) => `${tenths(value)} GiB`;
+export const dollars = numberFormat({ style: "currency", currency: "USD" });
+export const minutes = (value) => `${Math.round(value)} min`;
+
+<Example layout="stack">
+  <Meter
+    label="System disk"
+    value={1.1}
+    max={3.5}
+    format={gib}
+    reading="1.1 / 3.5 GiB"
+    warning={2.8}
+    description="2.4 GiB free"
+  />
+</Example>
+
+```tsx
+import { Meter, numberFormat } from "@dxnter/charts";
+
+const tenths = numberFormat({ maximumFractionDigits: 1 });
+
+<Meter
+  label="System disk"
+  value={1.1}
+  max={3.5}
+  format={(value) => `${tenths(value)} GiB`}
+  reading="1.1 / 3.5 GiB"
+  warning={2.8}
+  description="2.4 GiB free"
+/>;
+```
+
+A meter shows a reading that is not moving toward done: how full a disk is,
+how much of a budget is spent, how long a task has run against its usual
+length. The reading is written at the track's end and the fill shows its
+share of the whole. Work that finishes, such as an upload, is a
+[Progress](/components/progress) bar instead. Several parts ranked by size
+are a [BarList](/charts/bar-list).
+
+`value` runs from zero to `max`, which defaults to 1, so a fraction needs
+no `max`. `format` writes the reading and its levels, and defaults to the
+reading's share of `max` as a percentage. `reading` replaces the written
+reading where it needs more than `format` says, such as "1.1 / 3.5 GiB".
+`description` is a line under the track: what is left, what it means.
+
+## Levels
+
+`warning` is a level to stay under: a hairline across the track, and past
+it the fill and the reading turn to the warning color. Past `critical` they
+turn to the danger color. Give a meter a level only when crossing it means
+something; a hairline on every track is noise.
+
+<Example layout="stack">
+  <Meter
+    label="Uploads volume"
+    value={0.46}
+    warning={0.8}
+    critical={0.9}
+    description="54% free"
+  />
+  <Meter
+    label="Database volume"
+    value={0.86}
+    warning={0.8}
+    critical={0.9}
+    description="Past 80%. Archive old records within a week."
+  />
+  <Meter
+    label="Log volume"
+    value={0.94}
+    warning={0.8}
+    critical={0.9}
+    description="Past 90%. Writes stop at 100%."
+  />
+</Example>
+
+```tsx
+<Meter label="Uploads volume" value={0.46} warning={0.8} critical={0.9} />
+<Meter label="Database volume" value={0.86} warning={0.8} critical={0.9} />
+<Meter label="Log volume" value={0.94} warning={0.8} critical={0.9} />
+```
+
+`status` overrides what the levels say, where the reading's status is
+decided elsewhere, such as by a service's own thresholds, so the meter and
+the service never disagree. `meterStatus` returns the status a reading has
+against its levels, `normal`, `warning` or `critical`, for a badge or a
+message beside the meter that should agree with it.
+
+```ts
+import { meterStatus } from "@dxnter/charts";
+
+meterStatus(0.86, { warning: 0.8, critical: 0.9 }); // "warning"
+meterStatus(null, { warning: 0.8 }); // "normal"
+```
+
+## Marker and projection
+
+`marker` names a level to compare the reading with, such as a task's usual
+length. `projected` draws where the reading is heading as a fainter run of
+the same fill, only ahead of the reading, such as a month's spend at its
+rate so far. Both are named by a label, which screen readers hear after the
+reading.
+
+<Example layout="stack">
+  <Meter
+    label="Nightly backup"
+    value={52}
+    max={70}
+    format={minutes}
+    marker={{ value: 38, label: "Usual length" }}
+    status="warning"
+    description="14 min over its usual 38 min"
+  />
+  <Meter
+    label="Cloud spend, April"
+    value={1840}
+    max={4000}
+    format={dollars}
+    reading="$1,840.00 of $4,000.00"
+    projected={{ value: 3420, label: "On track for" }}
+    color={4}
+    description="On track for $3,420.00 by the month's end"
+  />
+</Example>
+
+```tsx
+<Meter
+  label="Nightly backup"
+  value={52}
+  max={70}
+  format={(value) => `${Math.round(value)} min`}
+  marker={{ value: 38, label: "Usual length" }}
+  status="warning"
+  description="14 min over its usual 38 min"
+/>
+<Meter
+  label="Cloud spend, April"
+  value={1840}
+  max={4000}
+  format={dollars}
+  reading="$1,840.00 of $4,000.00"
+  projected={{ value: 3420, label: "On track for" }}
+  color={4}
+  description="On track for $3,420.00 by the month's end"
+/>
+```
+
+`color` sets the fill while the reading is under its levels, the first
+data slot by default.
+
+## Sizes
+
+`size` is `md`, a 6-pixel track, by default, or `sm`, 4 pixels, for meters
+in a list or a dense card.
+
+<Example layout="stack">
+  <Meter label="Seats used" value={0.62} size="sm" />
+  <Meter label="Seats used" value={0.62} />
+</Example>
+
+## States
+
+<Example layout="stack">
+  <Meter label="Empty volume" value={0} warning={0.8} />
+  <Meter label="Full volume" value={1} warning={0.8} critical={0.9} />
+  <Meter label="Scratch volume" value={null} warning={0.8} />
+  <Meter
+    label="Backup volume"
+    value={null}
+    unavailable="Not reporting"
+    description="Last reading 3 hours ago"
+  />
+</Example>
+
+A null `value` is a reading that is unavailable: the track is empty, the
+reading says "Unavailable", or what `unavailable` says, and the levels and
+marks are dropped, since a level on an empty track would read as a reading
+of zero. A reading past `max` fills the track and is written as it is.
+
+## Accessibility
+
+A meter with a reading has `role="meter"`, named by its label and described
+by its description. Its `aria-valuetext` is the reading as written, then the
+projection and the marker with their labels, so a screen reader hears "1.1
+/ 3.5 GiB" rather than a bare number. An unavailable reading becomes a group
+named by its label. The warning and danger colors are not announced: say
+what a level means in the description, as the volumes above do.
+
+## Props
+
+<Props name="MeterProps" package="charts" />
+
+### MeterMark
+
+<Props name="MeterMark" package="charts" />

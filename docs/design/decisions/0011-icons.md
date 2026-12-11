@@ -1,7 +1,7 @@
 # Icons
 
 Ivy ships its own icon set and one `Icon` component that draws it and an app's
-own glyphs. The set is 206 glyphs taken from Lucide, the library every app
+own glyphs. The set is 227 glyphs taken from Lucide, the library every app
 already uses, curated to what the apps reach for. Each is its own export from
 `@dxnter/ui/icons`, named after Lucide's name (`trash-2` is `iconTrash2`).
 

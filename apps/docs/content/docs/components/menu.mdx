@@ -1,0 +1,333 @@
+---
+title: Menu
+description: A list of actions behind a button.
+---
+
+import {
+  Button,
+  IconButton,
+  Menu,
+  MenuCheckboxItem,
+  MenuGroup,
+  MenuItem,
+  MenuLinkItem,
+  MenuRadioGroup,
+  MenuRadioItem,
+  MenuSeparator,
+  MenuSubmenu,
+} from "@dxnter/ui";
+import {
+  iconArchive,
+  iconChartColumn,
+  iconCopy,
+  iconEllipsis,
+  iconFolder,
+  iconPencil,
+  iconTrash2,
+} from "@dxnter/ui/icons";
+import { useState } from "react";
+
+export function ViewOptions() {
+  const [columns, setColumns] = useState({
+    owner: true,
+    due: true,
+    id: false,
+  });
+  const [sort, setSort] = useState("name");
+  return (
+    <Menu trigger={<Button>View options</Button>}>
+      <MenuGroup label="Columns">
+        <MenuCheckboxItem
+          checked={columns.owner}
+          onCheckedChange={(owner) => setColumns({ ...columns, owner })}
+        >
+          Owner
+        </MenuCheckboxItem>
+        <MenuCheckboxItem
+          checked={columns.due}
+          onCheckedChange={(due) => setColumns({ ...columns, due })}
+        >
+          Due date
+        </MenuCheckboxItem>
+        <MenuCheckboxItem
+          checked={columns.id}
+          onCheckedChange={(id) => setColumns({ ...columns, id })}
+        >
+          ID
+        </MenuCheckboxItem>
+      </MenuGroup>
+      <MenuSeparator />
+      <MenuRadioGroup label="Sort by" value={sort} onValueChange={setSort}>
+        <MenuRadioItem value="name">Name</MenuRadioItem>
+        <MenuRadioItem value="due">Due date</MenuRadioItem>
+        <MenuRadioItem value="updated">Last updated</MenuRadioItem>
+      </MenuRadioGroup>
+    </Menu>
+  );
+}
+
+<Example>
+  <Menu
+    align="end"
+    trigger={
+      <IconButton
+        label="Project actions"
+        variant="secondary"
+        icon={iconEllipsis}
+      />
+    }
+  >
+    <MenuItem icon={iconPencil}>Rename</MenuItem>
+    <MenuItem icon={iconCopy} shortcut="⌘D">
+      Duplicate
+    </MenuItem>
+    <MenuSubmenu label="Move to" icon={iconFolder}>
+      <MenuItem>Northwind</MenuItem>
+      <MenuItem>Harbor Lane</MenuItem>
+    </MenuSubmenu>
+    <MenuSeparator />
+    <MenuItem icon={iconTrash2} tone="danger">
+      Delete
+    </MenuItem>
+  </Menu>
+</Example>
+
+```tsx
+import {
+  IconButton,
+  Menu,
+  MenuItem,
+  MenuSeparator,
+  MenuSubmenu,
+} from "@dxnter/ui";
+import {
+  iconCopy,
+  iconEllipsis,
+  iconFolder,
+  iconPencil,
+  iconTrash2,
+} from "@dxnter/ui/icons";
+
+<Menu
+  align="end"
+  trigger={
+    <IconButton
+      label="Project actions"
+      variant="secondary"
+      icon={iconEllipsis}
+    />
+  }
+>
+  <MenuItem icon={iconPencil} onClick={rename}>
+    Rename
+  </MenuItem>
+  <MenuItem icon={iconCopy} shortcut="⌘D" onClick={duplicate}>
+    Duplicate
+  </MenuItem>
+  <MenuSubmenu label="Move to" icon={iconFolder}>
+    <MenuItem onClick={() => move("northwind")}>Northwind</MenuItem>
+    <MenuItem onClick={() => move("harbor-lane")}>Harbor Lane</MenuItem>
+  </MenuSubmenu>
+  <MenuSeparator />
+  <MenuItem icon={iconTrash2} tone="danger" onClick={remove}>
+    Delete
+  </MenuItem>
+</Menu>;
+```
+
+A menu holds the actions for one thing behind a single button, so a row or
+a toolbar shows one control rather than five. It is for actions and
+settings of a view; choosing a value for a form is a
+[Select](/components/select). The same items, opened by a long press or a
+right click on the thing itself, are a
+[ContextMenu](/components/context-menu).
+
+## Items
+
+A `MenuItem` runs its `onClick` on a click or Enter and closes the menu.
+`icon` puts a 16px icon before the label and `shortcut` shows the keys for
+the same action at the end; the menu shows the keys but does not bind them.
+`tone="danger"` marks an item that destroys something. Put it last, after a
+separator, and have it ask before it acts, with
+[useConfirm](/components/alert-dialog).
+
+Items are verbs: Rename, Duplicate, Delete.
+
+## Link items
+
+<Example>
+  <Menu trigger={<Button>Reports</Button>}>
+    <MenuLinkItem href="#activity" icon={iconChartColumn}>
+      Activity
+    </MenuLinkItem>
+    <MenuLinkItem href="#archive" icon={iconArchive}>
+      Archive
+    </MenuLinkItem>
+  </Menu>
+</Example>
+
+```tsx
+<Menu trigger={<Button>Reports</Button>}>
+  <MenuLinkItem href="/reports/activity" icon={iconChartColumn}>
+    Activity
+  </MenuLinkItem>
+  <MenuLinkItem href="/reports/archive" icon={iconArchive}>
+    Archive
+  </MenuLinkItem>
+</Menu>
+```
+
+A `MenuLinkItem` goes somewhere. It is an `<a>`, so a modifier click opens
+it in a new tab. Like every link Ivy draws, it goes through the nearest
+[LinkProvider](/components/link#routing-through-linkprovider), so the app's
+router handles it, and it closes the menu when chosen, since a router leaves
+the page in place. `renderLink` draws one item with a different link, and
+`closeOnClick={false}` keeps the menu open.
+
+## Checkbox and radio items
+
+<Example>
+  <ViewOptions />
+</Example>
+
+```tsx
+const [columns, setColumns] = useState({ owner: true, due: true, id: false });
+const [sort, setSort] = useState("name");
+
+<Menu trigger={<Button>View options</Button>}>
+  <MenuGroup label="Columns">
+    <MenuCheckboxItem
+      checked={columns.owner}
+      onCheckedChange={(owner) => setColumns({ ...columns, owner })}
+    >
+      Owner
+    </MenuCheckboxItem>
+    …
+  </MenuGroup>
+  <MenuSeparator />
+  <MenuRadioGroup label="Sort by" value={sort} onValueChange={setSort}>
+    <MenuRadioItem value="name">Name</MenuRadioItem>
+    <MenuRadioItem value="due">Due date</MenuRadioItem>
+    <MenuRadioItem value="updated">Last updated</MenuRadioItem>
+  </MenuRadioGroup>
+</Menu>;
+```
+
+A `MenuCheckboxItem` turns an option on or off, and a `MenuRadioGroup` of
+`MenuRadioItem`s picks one of several. Both keep the menu open, so several
+can be set in one visit. Each takes `checked` and `onCheckedChange`, or
+`value` and `onValueChange` on the group, and works uncontrolled with
+`defaultChecked` and `defaultValue`. The check mark keeps its room while
+unchecked, so labels do not shift. Options are nouns or adjectives, not
+verbs.
+
+## Groups and separators
+
+`MenuGroup` gathers related items under an optional `label`, such as
+"Columns", and `MenuRadioGroup` takes a `label` the same way.
+`MenuSeparator` draws a line between groups, such as before a destructive
+item.
+
+## Submenus
+
+A `MenuSubmenu` nests a menu under an item with a `label` and an optional
+`icon`. It opens on hover, on a click, or with the right arrow key, and
+takes the same items a menu does. Keep menus one level deep where you can:
+a submenu hides its items until it is opened.
+
+## Placement
+
+The menu opens below its trigger, aligned to its start. `side` and `align`
+move it, such as `align="end"` for a trigger at the end of a row; the menu
+moves to stay on screen. `openOnHover` opens it while the trigger is
+hovered, for menus in a menu bar.
+
+## States
+
+<Example>
+  <Menu trigger={<Button>Export</Button>}>
+    <MenuItem>As CSV</MenuItem>
+    <MenuItem disabled>As PDF</MenuItem>
+    <MenuSubmenu label="Send to" disabled>
+      <MenuItem>Ana Lima</MenuItem>
+    </MenuSubmenu>
+  </Menu>
+  <Menu trigger={<Button>Disabled menu</Button>} disabled>
+    <MenuItem>As CSV</MenuItem>
+  </Menu>
+</Example>
+
+```tsx
+<Menu trigger={<Button>Export</Button>}>
+  <MenuItem>As CSV</MenuItem>
+  <MenuItem disabled>As PDF</MenuItem>
+  <MenuSubmenu label="Send to" disabled>
+    …
+  </MenuSubmenu>
+</Menu>
+<Menu trigger={<Button>Disabled menu</Button>} disabled>
+  …
+</Menu>
+```
+
+A disabled item or submenu stays in the list, dimmed, so the person sees
+the action exists, but it does not run. A disabled menu does not open.
+
+## Focus after closing
+
+Focus returns to the trigger when the menu closes. When an item removes
+the trigger, as deleting the row it sits on, `finalFocus` sends focus
+somewhere that remains, such as the list's heading. A function that returns
+`false` leaves focus where the item put it, as when Rename opens a field in
+place:
+
+```tsx
+<Menu trigger={trigger} finalFocus={() => !renaming}>
+  …
+</Menu>
+```
+
+## Accessibility
+
+- The trigger is usually an `IconButton`; its `label` names the menu, so
+  make it specific: "Project actions", not "More".
+- Arrow keys move between items, typing jumps to the item that starts with
+  those letters, Enter runs the highlighted item, and Escape closes
+  the menu.
+- Checkbox and radio items are announced as checked or not.
+
+## Props
+
+<Props name="MenuProps" />
+
+### MenuItem
+
+<Props name="MenuItemProps" />
+
+### MenuLinkItem
+
+<Props name="MenuLinkItemProps" />
+
+### MenuCheckboxItem
+
+<Props name="MenuCheckboxItemProps" />
+
+### MenuRadioGroup
+
+<Props name="MenuRadioGroupProps" />
+
+### MenuRadioItem
+
+<Props name="MenuRadioItemProps" />
+
+### MenuSubmenu
+
+<Props name="MenuSubmenuProps" />
+
+### MenuGroup
+
+<Props name="MenuGroupProps" />
+
+### MenuSeparator
+
+<Props name="MenuSeparatorProps" />

@@ -1,0 +1,205 @@
+---
+title: Lint and format presets
+description: Oxlint and Oxfmt presets for any TypeScript repository, and Ivy's interface rules for apps on @dxnter/ui.
+---
+
+`@dxnter/config` ships two Oxlint presets, an Oxfmt preset and a
+[TypeScript base](/config/typescript). An app built on `@dxnter/ui` extends
+`recommended`; any other TypeScript repository extends `base`. Every rule in
+both is an error, and a suppression names its rule and says why.
+
+## Install
+
+```sh
+pnpm add -D @dxnter/config oxlint oxfmt tsrs
+```
+
+`tsrs` is the TypeScript checker that Oxlint's type-aware rules run on. The
+presets need Oxlint 1.97 or later and Oxfmt 0.82 or later.
+
+## Oxlint
+
+An app built on `@dxnter/ui` extends `recommended`:
+
+```ts title="oxlint.config.ts"
+import { recommended } from "@dxnter/config/oxlint";
+import { defineConfig } from "oxlint";
+
+export default defineConfig({
+  extends: [recommended],
+  env: recommended.env,
+  ignorePatterns: recommended.ignorePatterns,
+});
+```
+
+Any other TypeScript repository imports `base` and extends it the same way.
+Oxlint reads `env` and `ignorePatterns` only from the config it was started
+with, so both are passed on by hand; every other setting comes through
+`extends`. To ignore more, spread the preset's list:
+`ignorePatterns: [...recommended.ignorePatterns, "src/generated/**"]`.
+
+### What base turns on
+
+`base` is [Cloudflare's preset](https://github.com/cloudflare/oxlint-config),
+which builds on
+[`@nkzw/oxlint-config`](https://github.com/nkzw-tech/oxlint-config), with
+these changes:
+
+- Every rule is an error. Rule categories stay off, so an Oxlint upgrade
+  turns no new rule on, and `denyWarnings` fails the run on a rule a
+  repository adds at `warn`.
+- Type-aware rules run, on `tsrs`, so a floating promise or an unsafe
+  assertion is caught with the same types `tsc` sees.
+- A suppression must name its rule, give a reason and still suppress
+  something. See [Suppressions](#suppressions).
+- The `jsx-a11y` rules a screen reader or keyboard user would notice, from
+  `anchor-has-content` to `tabindex-no-positive`.
+- `import/no-cycle`, `react/no-array-index-key`, `typescript/no-deprecated`
+  and `vitest/no-disabled-tests` are added.
+- `eqeqeq` allows `== null`. `@nkzw/no-instanceof` is off, since
+  `instanceof` is how DOM nodes, errors and dates are told apart.
+  `quality/no-conditional-empty-object-spread` is off, since under
+  `exactOptionalPropertyTypes` a conditional spread is how an object leaves a
+  property out.
+- An async function may be a JSX event handler; `no-floating-promises` still
+  catches a promise it drops.
+- Tests may assert types and keep helpers beside the test that uses them.
+- `dist` and the folders coding agents keep (`.agents`, `.claude`, `.codex`,
+  `.cursor`) are ignored.
+
+### What recommended adds
+
+`recommended` is `base` plus Ivy's interface rules, and lets
+`@stylexjs/stylex` be imported as a namespace, as StyleX documents. The
+interface rules enforce conventions of the design system that a component
+cannot enforce itself:
+
+| Rule                                                   | Flags                                               | Autofix |
+| ------------------------------------------------------ | --------------------------------------------------- | ------- |
+| [`ivy/color-literal`](/config/color-literal)           | A hex color or color function in a string           | No      |
+| [`ivy/hover-behind-media`](/config/hover-behind-media) | A StyleX `:hover` style not behind `media.hover`    | No      |
+| [`ivy/transition-all`](/config/transition-all)         | A transition of `all`                               | No      |
+| [`ivy/could-not`](/config/could-not)                   | A failure not written as "Could not …"              | No      |
+| [`ivy/ampersand`](/config/ampersand)                   | A standalone `&` in visible text, a name or a label | Yes     |
+| [`ivy/ellipsis`](/config/ellipsis)                     | Three periods where `…` belongs                     | Yes     |
+
+[`dxnter/require-suppression-reason`](/config/require-suppression-reason) is
+in both presets.
+
+### An interface without Ivy
+
+A React app not on `@dxnter/ui` extends `base` and turns on the interface
+rules that hold without Ivy. `ivy/color-literal` and `ivy/hover-behind-media`
+assume Ivy's tokens and its StyleX `media.hover`, so they wait until the app
+moves to `@dxnter/ui` and `recommended`:
+
+```ts title="oxlint.config.ts"
+import { base } from "@dxnter/config/oxlint";
+import { defineConfig } from "oxlint";
+
+export default defineConfig({
+  extends: [base],
+  env: base.env,
+  ignorePatterns: base.ignorePatterns,
+  jsPlugins: [
+    {
+      name: "ivy",
+      specifier: import.meta.resolve("@dxnter/config/plugins/ivy"),
+    },
+  ],
+  rules: {
+    "ivy/ampersand": "error",
+    "ivy/could-not": "error",
+    "ivy/ellipsis": "error",
+    "ivy/transition-all": "error",
+  },
+});
+```
+
+### Interface code only
+
+The interface rules read every string, so they belong to interface code. In
+a repository that also holds a server, turn them off there with an override:
+
+```ts title="oxlint.config.ts"
+import { recommended } from "@dxnter/config/oxlint";
+import { defineConfig } from "oxlint";
+
+export default defineConfig({
+  extends: [recommended],
+  env: recommended.env,
+  ignorePatterns: recommended.ignorePatterns,
+  overrides: [
+    {
+      files: ["server/**"],
+      rules: { "ivy/could-not": "off", "ivy/color-literal": "off" },
+    },
+  ],
+});
+```
+
+### Type-aware linting
+
+The type-aware rules see a file's types through the `tsconfig.json` that
+includes it, so every linted file must sit in one. A file outside every
+`tsconfig.json` reaches the rules with error types, and the `no-unsafe-*`
+rules flag each use of them.
+Extend the [shared tsconfig](/config/typescript) and list config files and
+scripts in its `include`.
+
+## Oxfmt
+
+```ts title="oxfmt.config.ts"
+import { format } from "@dxnter/config/oxfmt";
+import { defineConfig } from "oxfmt";
+
+export default defineConfig({
+  ...format,
+  ignorePatterns: [...format.ignorePatterns, "src/generated/**"],
+});
+```
+
+`format` keeps Oxfmt's defaults, which match Prettier's, and wraps at 80
+columns with imports sorted. Oxfmt formats JSON, CSS, Markdown and YAML as
+well as code, and reads `.gitignore`. A repository runs both tools,
+formatting first:
+
+```json title="package.json"
+{
+  "scripts": {
+    "check": "oxfmt --check && oxlint",
+    "format": "oxfmt && oxlint --fix && oxfmt"
+  }
+}
+```
+
+## Suppressions
+
+Mark a deliberate exception on the line before it, with the rule and the
+reason after `--`:
+
+```ts
+// oxlint-disable-next-line ivy/color-literal -- mask layers take an opaque color, not a token
+```
+
+Three rules hold a suppression to that form:
+
+- `unicorn/no-abusive-eslint-disable` fails a comment that names no rule,
+  since it turns every rule off.
+- [`dxnter/require-suppression-reason`](/config/require-suppression-reason)
+  fails a comment with no reason after `--`.
+- `reportUnusedDisableDirectives` fails a comment that no longer suppresses
+  anything, so an exception leaves with the code it excused.
+
+In JSX children the comment goes in braces, `{/* … */}`. Oxlint reports most
+JSX findings on the attribute, not the element, so the comment sits above the
+attribute. A whole file that is the exception opens with
+`/* oxlint-disable <rule> -- <reason> */`. A folder that is the exception
+turns the rule off in an override; Ivy's own config does that for the
+plugin's source, whose tests hold the patterns the rules look for.
+
+## Adopting
+
+The package ships an agent skill, `skills/adopt-dxnter-config`, that moves a
+repository onto these presets from Biome, ESLint or Prettier, and carries it
+through a `@dxnter/config` upgrade that brings new findings.

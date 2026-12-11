@@ -13,9 +13,12 @@ const ring = defineIcon({
 });
 
 export interface SpinnerProps {
-  /** Defaults to md, 16px. */
+  /**
+   * `md` is 16px.
+   * @default "md"
+   */
   size?: IconSize | number;
-  /** Defaults to inherit. */
+  /** @default "inherit" */
   tone?: IconTone;
   /**
    * Names the work for a reader, for a spinner that stands alone. Without one

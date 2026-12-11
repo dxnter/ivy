@@ -11,6 +11,7 @@ import { renderIcon } from "./icon.tsx";
 import { media } from "./media.stylex.ts";
 import { scrollToTop } from "./navigation.ts";
 import { color, radius, shadow } from "./tokens.stylex.ts";
+import { visuallyHidden } from "./visually-hidden.ts";
 
 // A phone's navigation, as iOS draws its own: a capsule of glass floating
 // above the home indicator, holding every destination as an icon over its
@@ -91,6 +92,11 @@ export function TabBar({
           <span {...stylex.props(set === "apart" ? s.apartName : s.label)}>
             {item.label}
           </span>
+          {/* The count is drawn on the icon, which assistive technology
+              skips; it is read here, after the name, as the bar's badge is. */}
+          {item.count != null && (
+            <span {...stylex.props(visuallyHidden.text)}> {item.count}</span>
+          )}
         </>
       ),
     });

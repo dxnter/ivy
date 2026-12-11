@@ -48,7 +48,10 @@ interface SelectBaseProps<V extends OptionValue> extends Pick<
   "aria-label"?: string;
   /** Shown until a value is chosen. */
   placeholder?: string;
-  /** Matches Button's sizes, so controls in a row line up. */
+  /**
+   * Matches Button's sizes, so controls in a row line up.
+   * @default "md"
+   */
   size?: ControlSize;
   /** Replaces what the trigger shows for the chosen options. */
   renderValue?: (selected: ReadonlyArray<Option<V>>) => ReactNode;
@@ -88,7 +91,8 @@ const itemStyle = (state: BaseSelect.Item.State) =>
 /**
  * One choice, or several, from a list short enough to scroll. Put it inside a
  * `Field` for its label. For a list long enough to need typing to find
- * things, use `Combobox`.
+ * things, use `Combobox`. A read-only select shows its value but does not
+ * open, as a read-only `DatePicker` does.
  */
 export function Select<V extends OptionValue = string>(props: SelectProps<V>) {
   const {
@@ -101,6 +105,8 @@ export function Select<V extends OptionValue = string>(props: SelectProps<V>) {
     value,
     defaultValue,
     onValueChange,
+    onOpenChange,
+    readOnly = false,
     "aria-label": ariaLabel,
     ...rest
   } = props;
@@ -120,7 +126,7 @@ export function Select<V extends OptionValue = string>(props: SelectProps<V>) {
       controlSize[size],
       s.trigger,
       state.open && s.triggerOpen,
-      state.readOnly && control.readOnly,
+      state.readOnly && [control.readOnly, s.triggerReadOnly],
       state.valid === false && control.invalid,
       state.disabled && [control.disabled, s.triggerDisabled],
       focus.ring,
@@ -162,7 +168,21 @@ export function Select<V extends OptionValue = string>(props: SelectProps<V>) {
   } as Pick<RootProps, "multiple" | "value" | "defaultValue" | "onValueChange">;
 
   return (
-    <BaseSelect.Root {...rest} {...valueProps} items={items}>
+    <BaseSelect.Root
+      {...rest}
+      {...valueProps}
+      readOnly={readOnly}
+      // Read-only locks the value and keeps the list shut: there is nothing
+      // to do in it, as in a read-only DatePicker.
+      onOpenChange={(next, details) => {
+        if (next && readOnly) {
+          details.cancel();
+          return;
+        }
+        onOpenChange?.(next, details);
+      }}
+      items={items}
+    >
       <BaseSelect.Trigger
         {...(ariaLabel === undefined ? {} : { "aria-label": ariaLabel })}
         className={(state) => trigger(state).className}
@@ -272,6 +292,14 @@ const s = stylex.create({
       default: color.surfaceSunken,
       ":hover": color.surfaceSunken,
     },
+  },
+  triggerReadOnly: {
+    backgroundColor: {
+      default: color.surfaceSunken,
+      ":hover": color.surfaceSunken,
+      ":active": color.surfaceSunken,
+    },
+    cursor: "default",
   },
   value: {
     minWidth: 0,

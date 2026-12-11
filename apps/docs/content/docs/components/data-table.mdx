@@ -1,0 +1,459 @@
+---
+title: DataTable
+description: A table of records from column definitions, with sorting, selection, loading and empty states.
+---
+
+import { Badge, Button, DataTable, EmptyState } from "@dxnter/ui";
+import { iconSearchX } from "@dxnter/ui/icons";
+import { useState } from "react";
+
+export const orders = [
+  {
+    id: "1042",
+    customer: "Ana Lima",
+    status: "Shipped",
+    tone: "success",
+    placed: "2026-03-02",
+    items: 3,
+    total: 86.4,
+  },
+  {
+    id: "1043",
+    customer: "Theo Park",
+    status: "Processing",
+    tone: "info",
+    placed: "2026-03-03",
+    items: 1,
+    total: 1240,
+  },
+  {
+    id: "1044",
+    customer: "Mara Quill",
+    status: "On hold",
+    tone: "warning",
+    placed: "2026-03-03",
+    items: 5,
+    total: 318.75,
+  },
+  {
+    id: "1045",
+    customer: "Jonah Reyes",
+    status: "Refunded",
+    tone: "neutral",
+    placed: "2026-03-05",
+    items: 2,
+    total: 57.2,
+  },
+  {
+    id: "1046",
+    customer: "Ines Okafor",
+    status: "Shipped",
+    tone: "success",
+    placed: "2026-03-06",
+    items: 4,
+    total: 412.9,
+  },
+];
+
+export const money = new Intl.NumberFormat("en-US", {
+  style: "currency",
+  currency: "USD",
+});
+
+export const columns = [
+  {
+    key: "id",
+    header: "Order",
+    mono: true,
+    sortable: true,
+    cell: (order) => `#${order.id}`,
+  },
+  { key: "customer", header: "Customer", sortable: true },
+  {
+    key: "status",
+    header: "Status",
+    sortable: true,
+    cell: (order) => (
+      <Badge size="sm" tone={order.tone} dot>
+        {order.status}
+      </Badge>
+    ),
+  },
+  { key: "placed", header: "Placed", muted: true, sortable: true },
+  { key: "items", header: "Items", numeric: true, sortable: true },
+  {
+    key: "total",
+    header: "Total",
+    numeric: true,
+    sortable: true,
+    cell: (order) => money.format(order.total),
+  },
+];
+
+export const withTotal = columns.map((column) =>
+  column.key === "customer"
+    ? { ...column, footer: "5 orders" }
+    : column.key === "total"
+      ? { ...column, footer: money.format(2115.25) }
+      : column,
+);
+
+export function Orders() {
+  return (
+    <DataTable
+      aria-label="Orders"
+      columns={columns}
+      rows={orders}
+      getRowId={(order) => order.id}
+      defaultSort={{ key: "placed", direction: "descending" }}
+    />
+  );
+}
+
+export function Selectable() {
+  const [selected, setSelected] = useState(["1043"]);
+  return (
+    <div style={{ display: "grid", gap: 12 }}>
+      <DataTable
+        aria-label="Orders to fulfill"
+        columns={columns}
+        rows={orders}
+        getRowId={(order) => order.id}
+        selectable
+        selected={selected}
+        onSelectedChange={setSelected}
+        isRowDisabled={(order) => order.status === "Refunded"}
+        rowLabel={(order) => `order #${order.id}`}
+      />
+      <div>
+        <Button size="sm" disabled={selected.length === 0}>
+          Fulfill {selected.length} {selected.length === 1 ? "order" : "orders"}
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+export function Footer() {
+  return (
+    <DataTable
+      aria-label="Orders with totals"
+      columns={withTotal}
+      rows={orders}
+      getRowId={(order) => order.id}
+    />
+  );
+}
+
+export function Compact() {
+  return (
+    <DataTable
+      aria-label="Orders, compact"
+      density="compact"
+      maxHeight={180}
+      stickyHeader
+      columns={columns}
+      rows={orders}
+      getRowId={(order) => order.id}
+    />
+  );
+}
+
+export function Loading() {
+  return (
+    <DataTable
+      aria-label="Orders, loading"
+      columns={columns}
+      rows={[]}
+      getRowId={(order) => order.id}
+      selectable
+      loading
+      loadingRows={4}
+    />
+  );
+}
+
+export function Stale() {
+  return (
+    <DataTable
+      aria-label="Orders, refreshing"
+      columns={columns}
+      rows={orders.slice(0, 3)}
+      getRowId={(order) => order.id}
+      loading
+    />
+  );
+}
+
+export function Empty() {
+  return (
+    <DataTable
+      aria-label="Orders, none"
+      columns={columns}
+      rows={[]}
+      getRowId={(order) => order.id}
+    />
+  );
+}
+
+export function EmptyWithState() {
+  return (
+    <DataTable
+      aria-label="Orders, none found"
+      columns={columns}
+      rows={[]}
+      getRowId={(order) => order.id}
+      empty={
+        <EmptyState
+          size="sm"
+          icon={iconSearchX}
+          title="No orders match"
+          description="Try a different customer or status."
+        />
+      }
+    />
+  );
+}
+
+<Example layout="fill">
+  <Orders />
+</Example>
+
+```tsx
+import { Badge, DataTable } from "@dxnter/ui";
+import type { Column } from "@dxnter/ui";
+
+const columns: Array<Column<Order>> = [
+  {
+    key: "id",
+    header: "Order",
+    mono: true,
+    sortable: true,
+    cell: (order) => `#${order.id}`,
+  },
+  { key: "customer", header: "Customer", sortable: true },
+  {
+    key: "status",
+    header: "Status",
+    sortable: true,
+    cell: (order) => (
+      <Badge size="sm" tone={order.tone} dot>
+        {order.status}
+      </Badge>
+    ),
+  },
+  { key: "placed", header: "Placed", muted: true, sortable: true },
+  { key: "items", header: "Items", numeric: true, sortable: true },
+  {
+    key: "total",
+    header: "Total",
+    numeric: true,
+    sortable: true,
+    cell: (order) => money.format(order.total),
+  },
+];
+
+<DataTable
+  aria-label="Orders"
+  columns={columns}
+  rows={orders}
+  getRowId={(order) => order.id}
+  defaultSort={{ key: "placed", direction: "descending" }}
+/>;
+```
+
+DataTable draws a [Table](/components/table) from a list of columns and a
+list of rows, and adds what records need: sorting by header, selection with
+checkboxes, skeleton rows while loading, an empty state and a footer row.
+Reach for it for any list of records a person scans, compares and acts on
+in bulk. Use the Table parts directly for a layout columns cannot express,
+such as cells that span columns. Records a person acts on one at a time,
+with their own buttons, read better as a [List](/components/list).
+
+## Columns
+
+Each `Column` has a `key` and a `header`. Without `value`, a column reads
+`row[key]`; `value` returns what the column shows and sorts by, and `cell`
+draws it, such as a [Badge](/components/badge) or a formatted amount.
+
+`numeric` aligns a column to the end with tabular figures, and its first
+sort is largest first. `mono` sets identifiers in the mono face, `muted`
+sets supporting text in a quieter color, and `wrap` lets prose wrap. `align`
+and `width` set alignment and width as on a
+[TableCell](/components/table#cells).
+
+## Sorting
+
+`sortable` makes a column's header a sort button. A first press sorts
+ascending, or descending for a `numeric` column; a second reverses it; a
+third returns the rows to the order they were given. Values compare as
+numbers, dates and strings in natural order, so "Order 9" comes before
+"Order 10"; `compare` replaces that for one column.
+
+Leave sorting uncontrolled with `defaultSort`, or hold it with `sort` and
+`onSortChange`. When a server returns the rows already sorted, set
+`manualSort`: the table reports each change and shows the rows as given.
+
+```tsx
+const [sort, setSort] = useState<Sort | null>({
+  key: "total",
+  direction: "descending",
+});
+
+<DataTable
+  columns={columns}
+  rows={rows}
+  getRowId={(order) => order.id}
+  sort={sort}
+  onSortChange={setSort}
+  manualSort
+/>;
+```
+
+## Selection
+
+`selectable` adds a checkbox to each row and one in the header that selects
+every row, or clears them. Shift-click selects the range from the last row
+pressed. `isRowDisabled` holds a row out of selection, and `rowLabel` names
+each checkbox: "Select order #1042". Hold the selected ids with `selected`
+and `onSelectedChange` to act on them, or start from `defaultSelected`.
+
+<Example layout="fill">
+  <Selectable />
+</Example>
+
+```tsx
+const [selected, setSelected] = useState(["1043"]);
+
+<DataTable
+  aria-label="Orders to fulfill"
+  columns={columns}
+  rows={orders}
+  getRowId={(order) => order.id}
+  selectable
+  selected={selected}
+  onSelectedChange={setSelected}
+  isRowDisabled={(order) => order.status === "Refunded"}
+  rowLabel={(order) => `order #${order.id}`}
+/>;
+```
+
+## Footer
+
+A column with `footer` adds a footer row, for totals and counts.
+
+<Example layout="fill">
+  <Footer />
+</Example>
+
+```tsx
+{ key: "total", header: "Total", numeric: true, footer: "$2,115.25" }
+```
+
+## Density and scrolling
+
+DataTable passes `density`, `surface`, `stickyHeader`, `stickyFirstColumn`,
+`maxHeight` and `caption` to the [Table](/components/table), which documents
+them.
+
+<Example layout="fill">
+  <Compact />
+</Example>
+
+```tsx
+<DataTable
+  density="compact"
+  maxHeight={180}
+  stickyHeader
+  columns={columns}
+  rows={orders}
+  getRowId={(order) => order.id}
+/>
+```
+
+## States
+
+### Loading
+
+With `loading` and no rows yet, the table draws `loadingRows` skeleton rows,
+five by default; match the page size so nothing moves when the rows arrive.
+The select-all checkbox is disabled until they do.
+
+<Example layout="fill">
+  <Loading />
+</Example>
+
+```tsx
+<DataTable
+  columns={columns}
+  rows={[]}
+  getRowId={getId}
+  loading
+  loadingRows={4}
+/>
+```
+
+### Stale
+
+With `loading` and rows already shown, as while a new page or filter loads,
+the rows dim to show they are stale, and the table is marked `aria-busy`.
+
+<Example layout="fill">
+  <Stale />
+</Example>
+
+```tsx
+<DataTable columns={columns} rows={previousRows} getRowId={getId} loading />
+```
+
+### Empty
+
+With no rows, one row says so: "No results." by default. `empty` replaces it
+with text or an [EmptyState](/components/empty-state) that says why and what
+to try.
+
+<Example layout="fill">
+  <Empty />
+</Example>
+
+<Example layout="fill">
+  <EmptyWithState />
+</Example>
+
+```tsx
+<DataTable
+  columns={columns}
+  rows={[]}
+  getRowId={getId}
+  empty={
+    <EmptyState
+      size="sm"
+      icon={iconSearchX}
+      title="No orders match"
+      description="Try a different customer or status."
+    />
+  }
+/>
+```
+
+A failure to load is not an empty table: show a
+[Callout](/components/callout) above the table, or an
+[EmptyState](/components/empty-state) in `empty`, that says "Could not load
+orders" and offers a retry.
+
+## Accessibility
+
+Name the table with `caption` or `aria-label`; its scrolling box takes that
+name and keyboard focus. Sort buttons sit in the headers and set
+`aria-sort`. Each row checkbox is named "Select" and the row's `rowLabel`,
+or its id without one, so give `rowLabel` a word a person would say. The
+header checkbox is "Select all rows", and shows mixed while some are
+selected.
+
+## Props
+
+<Props name="DataTableProps" />
+
+### Column
+
+<Props name="Column" />

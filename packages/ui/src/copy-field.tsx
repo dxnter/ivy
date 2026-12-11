@@ -23,10 +23,12 @@ export interface CopyFieldProps {
    * "Copy invite link" and "Share invite link".
    */
   label: string;
+  /** @default "Copy" */
   copyLabel?: string;
   /**
    * The toast a copy shows: its title, or its options. `false` shows none,
    * leaving the button's own "Copied" to say it worked.
+   * @default "Copied"
    */
   toast?: string | ToastOptions | false;
   /**
@@ -36,6 +38,7 @@ export interface CopyFieldProps {
   shareTitle?: string;
   /** Called after the value is on the clipboard. */
   onCopy?: () => void;
+  /** @default "md" */
   size?: "sm" | "md";
   xstyle?: stylex.StyleXStyles;
 }

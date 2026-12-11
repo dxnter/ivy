@@ -121,7 +121,10 @@ export interface FilterBarProps {
   onValueChange?: (state: FilterState) => void;
   /** Hides the search field, for a list filtered by fields alone. */
   noSearch?: boolean;
-  /** Names and hints the search. Defaults to "Search". */
+  /**
+   * Names and hints the search.
+   * @default "Search"
+   */
   searchLabel?: string;
   searchPlaceholder?: string;
   /** Fields to sort by, offered in a Sort menu. */

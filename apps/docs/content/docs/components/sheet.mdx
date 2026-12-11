@@ -1,0 +1,290 @@
+---
+title: Sheet
+description: A panel that slides in from an edge.
+---
+
+import {
+  Button,
+  Checkbox,
+  CopyField,
+  Field,
+  Form,
+  Link,
+  Select,
+  Sheet,
+  useToast,
+} from "@dxnter/ui";
+import { iconListFilter, iconMenu } from "@dxnter/ui/icons";
+
+export function Filters() {
+  const toast = useToast();
+  return (
+    <Sheet
+      trigger={<Button icon={iconListFilter}>Filters</Button>}
+      title="Filters"
+      description="Narrow the tasks shown."
+      footer={
+        <>
+          <Button
+            onClick={() =>
+              toast.add({
+                title: "Filters reset",
+                action: { label: "Undo", onClick: () => {} },
+              })
+            }
+          >
+            Reset
+          </Button>
+          <Button variant="primary">Apply</Button>
+        </>
+      }
+    >
+      <Form>
+        <Field label="Owner">
+          <Select
+            items={[
+              { value: "ana", label: "Ana Lima" },
+              { value: "theo", label: "Theo Park" },
+              { value: "mira", label: "Mira Okafor" },
+            ]}
+            placeholder="Anyone"
+          />
+        </Field>
+        <Checkbox label="Overdue only" />
+        <Checkbox label="Include archived projects" defaultChecked />
+      </Form>
+    </Sheet>
+  );
+}
+
+export function Navigation() {
+  return (
+    <Sheet
+      side="left"
+      size="sm"
+      trigger={<Button icon={iconMenu}>Workspaces</Button>}
+      title="Workspaces"
+    >
+      <nav aria-label="Workspaces">
+        <p>
+          <Link href="#northwind" variant="standalone">
+            Northwind
+          </Link>
+        </p>
+        <p>
+          <Link href="#harbor-lane" variant="standalone">
+            Harbor Lane
+          </Link>
+        </p>
+        <p>
+          <Link href="#field-notes" variant="standalone">
+            Field notes
+          </Link>
+        </p>
+      </nav>
+    </Sheet>
+  );
+}
+
+export function Share() {
+  return (
+    <Sheet
+      side="bottom"
+      trigger={<Button>Share</Button>}
+      title="Share"
+      description="Anyone with the link can view."
+    >
+      <CopyField
+        value="https://example.com/p/7f3a2c"
+        label="share link"
+        toast="Link copied"
+      />
+    </Sheet>
+  );
+}
+
+export function Sizes() {
+  return (
+    <>
+      {["sm", "md", "lg"].map((size) => (
+        <Sheet
+          key={size}
+          size={size}
+          trigger={<Button>{size}</Button>}
+          title={`A ${size} sheet`}
+          description="Small is 320px wide, medium 400px and large 560px."
+        />
+      ))}
+    </>
+  );
+}
+
+export function LongList() {
+  return (
+    <Sheet
+      trigger={<Button>Long list</Button>}
+      title="Choose projects"
+      description="Drag down on the list once it is scrolled to its top to close."
+    >
+      <Form>
+        {Array.from({ length: 30 }, (_, index) => (
+          <Checkbox key={index} label={`Project ${index + 1}`} />
+        ))}
+      </Form>
+    </Sheet>
+  );
+}
+
+export function Required() {
+  return (
+    <Sheet
+      trigger={<Button>Without a close button</Button>}
+      title="Review the import"
+      description="Escape and a swipe still close it."
+      closeButton={false}
+      dismissible={false}
+      footer={<Button variant="primary">Import 42 rows</Button>}
+    />
+  );
+}
+
+<Example>
+  <Filters />
+</Example>
+
+```tsx
+import { Button, Checkbox, Field, Form, Select, Sheet } from "@dxnter/ui";
+import { iconListFilter } from "@dxnter/ui/icons";
+
+<Sheet
+  trigger={<Button icon={iconListFilter}>Filters</Button>}
+  title="Filters"
+  description="Narrow the tasks shown."
+  footer={
+    <>
+      <Button onClick={reset}>Reset</Button>
+      <Button variant="primary" onClick={apply}>
+        Apply
+      </Button>
+    </>
+  }
+>
+  <Form>
+    <Field label="Owner">
+      <Select items={people} placeholder="Anyone" />
+    </Field>
+    <Checkbox label="Overdue only" />
+    <Checkbox label="Include archived projects" defaultChecked />
+  </Form>
+</Sheet>;
+```
+
+A sheet holds content that belongs beside the page rather than over it:
+filters for a list, a record's details next to the list it came from, or
+navigation on a phone. It slides in from an edge and follows a drag back
+toward it. A short task the person should finish before going on is a
+[Dialog](/components/dialog), and a few controls tied to one button are a
+[Popover](/components/popover).
+
+## Sides
+
+<Example>
+  <Filters />
+  <Navigation />
+  <Share />
+</Example>
+
+```tsx
+<Sheet side="right" … />
+<Sheet side="left" size="sm" title="Workspaces" … />
+<Sheet side="bottom" title="Share" … />
+```
+
+`right`, the default, holds details, filters or a form beside the page. On
+a screen under 640px wide it comes up from the bottom instead, as a phone's
+sheets do, with a handle, and is dragged down to close. `left` holds
+navigation and stays at the left on every screen. `bottom` is always a
+bottom sheet.
+
+## Sizes
+
+<Example>
+  <Sizes />
+</Example>
+
+`size` sets a side sheet's width: `sm` is 320px, `md`, the default, 400px,
+and `lg` 560px. A bottom sheet spans a phone's screen and is a centered
+panel up to 640px wide on a wider one.
+
+## Dragging and scrolling
+
+A sheet follows a drag toward its edge. Let go past a short distance, or
+flick, and it closes; otherwise it springs back. Content that scrolls takes
+the drag until it is scrolled to its top, so a long list scrolls before the
+sheet moves:
+
+<Example>
+  <LongList />
+</Example>
+
+Fields inside a sheet stay above the on-screen keyboard, and the sheet
+keeps clear of the notch and the home indicator.
+
+## Title, footer and media
+
+`title` names the sheet; `hideTitle` hides it visually while keeping it as
+the sheet's name, for a sheet whose content already says what it is.
+`description` goes under the title, and `footer` holds the buttons at the
+bottom. Toasts raised while a sheet is open keep clear of its footer: on a
+desktop the stack slides beside a right sheet, and on a phone it rises
+above a bottom sheet, or docks at the top of the screen when the sheet
+leaves no room. Try Reset in the Filters sheet. Decision 0014 has the rules.
+
+`media` puts an image or video across the top, above the title, cropped to
+fill it at `mediaRatio`, 16 / 9 by default. The close button, and a bottom
+sheet's handle, sit over it.
+
+```tsx
+<Sheet
+  trigger={<Button>Details</Button>}
+  media={<img src="/trails/lighthouse.jpg" alt="" />}
+  title="Lighthouse walk"
+  description="4.2 km along the cliffs, about 70 minutes."
+/>
+```
+
+## Closing
+
+A sheet closes on Escape, a swipe toward its edge, its close button, and a
+click outside. `dismissible={false}` keeps it open on a click outside, and
+`closeButton={false}` removes the button in the corner; Escape and a swipe
+always close.
+
+<Example>
+  <Required />
+</Example>
+
+## In a container
+
+`container` opens the sheet inside an element and slides it from that
+element's edge instead of the screen's, as a video player's settings must
+to be seen in fullscreen. The element must be positioned. Menus, selects
+and tooltips opened inside the sheet render there too, and `modal` defaults
+to `"trap-focus"`, so the page keeps scrolling.
+
+## Focus
+
+Focus moves into the sheet when it opens, to the first focusable element
+unless `initialFocus` says otherwise, and returns to the trigger when it
+closes, unless `finalFocus` says otherwise.
+
+## Accessibility
+
+- The sheet is a dialog named by its title, even when `hideTitle` hides it.
+- Tab stays inside the sheet while it is open, and the page behind is
+  inert.
+- The close button in the corner is named "Close".
+
+## Props
+
+<Props name="SheetProps" />

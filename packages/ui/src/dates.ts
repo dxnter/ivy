@@ -279,10 +279,15 @@ export function dateFormatting(locale?: string): DateFormatting {
     dayNumber: (day) => dayNumber.format(utc(day)),
     fullDate: (day) => fullDate.format(utc(day)),
     date: (day) => medium.format(utc(day)),
+    // ICU builds differ in the spaces around a range's dash: Node writes
+    // thin spaces, browsers plain ones. Plain spaces everywhere keep a page
+    // rendered on a server the same once it runs in the browser.
     range: (start, end) =>
       start === end
         ? medium.format(utc(start))
-        : medium.formatRange(utc(start), utc(end)),
+        : medium
+            .formatRange(utc(start), utc(end))
+            .replaceAll(/[\u2009\u202F]/g, " "),
   };
   cache.set(resolved, formatting);
   return formatting;

@@ -20,7 +20,12 @@ export {
   type AutocompleteOptionState,
   type AutocompleteProps,
 } from "./autocomplete.tsx";
-export { Avatar, type AvatarProps, initials } from "./avatar.tsx";
+export {
+  Avatar,
+  type AvatarProps,
+  type AvatarSize,
+  initials,
+} from "./avatar.tsx";
 export { Badge, type BadgeProps } from "./badge.tsx";
 export {
   Button,
@@ -124,6 +129,7 @@ export {
   Dialog,
   type DialogChangeDetails,
   DialogClose,
+  type DialogCloseProps,
   type DialogProps,
 } from "./dialog.tsx";
 export { Disclosure, type DisclosureProps } from "./disclosure.tsx";
@@ -205,6 +211,7 @@ export {
   optionOperators,
   textOperators,
 } from "./filters.ts";
+export { focusRing } from "./focus.ts";
 export { Form, type FormProps } from "./form.tsx";
 export {
   defineIcon,
@@ -255,6 +262,7 @@ export {
   MenuCheckboxItem,
   type MenuCheckboxItemProps,
   MenuGroup,
+  type MenuGroupProps,
   MenuItem,
   type MenuItemProps,
   MenuLinkItem,
@@ -265,6 +273,7 @@ export {
   MenuRadioItem,
   type MenuRadioItemProps,
   MenuSeparator,
+  type MenuSeparatorProps,
   MenuSubmenu,
   type MenuSubmenuProps,
 } from "./menu.tsx";
@@ -393,11 +402,14 @@ export {
   type SortDirection,
   Table,
   TableBody,
+  type TableBodyProps,
   TableCell,
   type TableCellProps,
   TableFooter,
+  type TableFooterProps,
   TableHead,
   TableHeader,
+  type TableHeaderProps,
   type TableHeadProps,
   type TableProps,
   TableRow,
@@ -430,7 +442,12 @@ export {
   useToast,
 } from "./toast.tsx";
 export type { Tone } from "./tone.ts";
-export { Tooltip, type TooltipProps, TooltipProvider } from "./tooltip.tsx";
+export {
+  Tooltip,
+  type TooltipProps,
+  TooltipProvider,
+  type TooltipProviderProps,
+} from "./tooltip.tsx";
 export {
   type AsyncOptions,
   type AsyncOptionsSettings,

@@ -18,16 +18,17 @@ export interface EmptyStateProps extends Omit<
    */
   icon?: IconSlot | undefined;
   /**
-   * The tile's tone. Neutral for nothing yet and no results; danger when
-   * the content could not be loaded. Defaults to neutral.
+   * The tile's tone. Neutral for nothing yet and no results; danger when the
+   * content could not be loaded.
+   * @default "neutral"
    */
   tone?: Tone;
   /** What is missing, in a few words: "No saved views yet". */
   title: ReactNode;
   /**
-   * The title's element. A heading by default so it can be found by
-   * heading; `p` inside a table cell or a list row, where a heading would
-   * break the outline.
+   * The title's element. A heading, so it can be found by heading; `p` inside a
+   * table cell or a list row, where a heading would break the outline.
+   * @default "h2"
    */
   titleAs?: "h2" | "h3" | "h4" | "p";
   /** Why it is empty, or what fills it, in a sentence or two. */
@@ -36,13 +37,15 @@ export interface EmptyStateProps extends Omit<
   actions?: ReactNode;
   /**
    * `sm` inside a table, a list or a small card; `md` in a card or a panel;
-   * `lg` as the whole page. Defaults to md.
+   * `lg` as the whole page.
+   * @default "md"
    */
   size?: EmptyStateSize;
   /**
-   * Centered by default. `start` lines it up with the content around it,
-   * such as a section's heading: it takes no padding of its own, so its
-   * title starts where the heading does.
+   * `start` lines it up with the content around it, such as a section's
+   * heading: it takes no padding of its own, so its title starts where the
+   * heading does.
+   * @default "center"
    */
   align?: "center" | "start";
   xstyle?: stylex.StyleXStyles;

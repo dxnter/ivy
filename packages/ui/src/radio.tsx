@@ -7,9 +7,11 @@ import {
   RadioGroup as BaseRadioGroup,
 } from "@base-ui/react";
 import * as stylex from "@stylexjs/stylex";
+import { createContext, useContext } from "react";
 import type { ComponentProps, ReactNode } from "react";
 
 import { choice } from "./choice.ts";
+import { control } from "./control.ts";
 import { focus } from "./focus.ts";
 import { color, text } from "./tokens.stylex.ts";
 
@@ -26,6 +28,10 @@ export interface RadioGroupProps extends Omit<
   children: ReactNode;
   xstyle?: stylex.StyleXStyles;
 }
+
+// Whether the group is read-only, for its options' labels: Base UI tells
+// each radio, but not the label around it.
+const GroupReadOnly = createContext(false);
 
 /** One choice from a short list, every option visible. */
 export function RadioGroup({
@@ -60,7 +66,9 @@ export function RadioGroup({
             {description}
           </BaseField.Description>
         )}
-        <div {...stylex.props(s.options)}>{children}</div>
+        <GroupReadOnly value={props.readOnly === true}>
+          <div {...stylex.props(s.options)}>{children}</div>
+        </GroupReadOnly>
       </BaseFieldset.Root>
       {invalid ? (
         <BaseField.Error match {...stylex.props(choice.error)}>
@@ -81,30 +89,42 @@ export interface RadioProps extends Omit<
   description?: ReactNode;
 }
 
-const rowStyle = (state: BaseField.Label.State) =>
-  stylex.props(choice.label, state.disabled && choice.labelDisabled);
+const rowStyle = (state: BaseField.Label.State, readOnly: boolean) =>
+  stylex.props(
+    choice.label,
+    readOnly && choice.labelReadOnly,
+    state.disabled && choice.labelDisabled,
+  );
 
 const dotStyle = (state: BaseRadio.Indicator.State) =>
-  stylex.props(s.dot, state.disabled && s.dotDisabled);
+  stylex.props(
+    s.dot,
+    state.readOnly && s.dotReadOnly,
+    state.disabled && s.dotDisabled,
+  );
 
+// Read-only: the sunken box of every read-only control, the dot in the text
+// color, so the choice reads but does not look pressable.
 const circleStyle = (state: BaseRadio.Root.State) =>
   stylex.props(
     s.circle,
     state.checked && s.on,
+    state.readOnly && control.readOnly,
     state.disabled && s.disabled,
     focus.ring,
   );
 
 /** One option in a `RadioGroup`. */
 export function Radio({ label, description, ...props }: RadioProps) {
+  const readOnly = useContext(GroupReadOnly) || props.readOnly === true;
   return (
     <BaseField.Item
       {...(props.disabled === undefined ? {} : { disabled: props.disabled })}
       {...stylex.props(choice.root)}
     >
       <BaseField.Label
-        className={(state) => rowStyle(state).className}
-        style={(state) => rowStyle(state).style}
+        className={(state) => rowStyle(state, readOnly).className}
+        style={(state) => rowStyle(state, readOnly).style}
       >
         <BaseRadio.Root
           {...props}
@@ -119,9 +139,11 @@ export function Radio({ label, description, ...props }: RadioProps) {
         {label}
       </BaseField.Label>
       {description != null && (
-        <span {...stylex.props(choice.description, choice.indentBox)}>
+        <BaseField.Description
+          {...stylex.props(choice.description, choice.indentBox)}
+        >
           {description}
-        </span>
+        </BaseField.Description>
       )}
     </BaseField.Item>
   );
@@ -170,5 +192,6 @@ const s = stylex.create({
     borderRadius: 999,
     backgroundColor: color.accentOnSolid,
   },
+  dotReadOnly: { backgroundColor: color.textPrimary },
   dotDisabled: { backgroundColor: color.textDisabled },
 });

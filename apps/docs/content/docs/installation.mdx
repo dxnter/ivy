@@ -1,0 +1,227 @@
+---
+title: Installation
+description: Install @dxnter/ui, compile its styles with the app's StyleX, import its CSS and fonts, and wrap the app in its providers.
+---
+
+`@dxnter/ui` ships its StyleX uncompiled, so the app's own StyleX compiler
+builds Ivy's styles and the app's into one stylesheet. Setting up an app
+takes four steps: install the packages, add the StyleX plugin, import the
+CSS and fonts once, and wrap the app in the providers it uses.
+
+## Install
+
+```sh
+pnpm add @dxnter/ui @stylexjs/stylex react react-dom
+pnpm add -D @stylexjs/unplugin
+```
+
+`@dxnter/ui` needs React 19.3.1 or later and StyleX 0.19.2 or later. Before 1.0, any
+minor version may break; pin the version and read the changelog when you
+move it.
+
+## Compile its styles
+
+In Vite, add StyleX's plugin before React's:
+
+```ts title="vite.config.ts"
+import { unplugin as stylex } from "@stylexjs/unplugin";
+import react from "@vitejs/plugin-react";
+import { defineConfig } from "vite";
+
+export default defineConfig({
+  plugins: [
+    stylex.vite({
+      useCSSLayers: true,
+      runtimeInjection: false,
+      unstable_moduleResolution: { type: "commonJS" },
+    }),
+    react(),
+  ],
+  optimizeDeps: { include: ["@dxnter/ui > @base-ui/react"] },
+});
+```
+
+The StyleX plugin finds `@dxnter/ui` through its peer dependency on StyleX
+and keeps it out of the dev server's dependency pre-bundling, so its styles
+compile. The `include` pre-bundles Base UI in its place, since some of Base
+UI's own dependencies are CommonJS.
+
+### With React Router
+
+An app on React Router's framework mode puts the StyleX plugin before
+`reactRouter()`. Its client build writes a stylesheet per route module, so
+`cssInjectionTarget` sends StyleX's rules to the root's, which every page
+links. This site uses the same settings:
+
+```ts title="vite.config.ts"
+import { reactRouter } from "@react-router/dev/vite";
+import { unplugin as stylex } from "@stylexjs/unplugin";
+import { defineConfig } from "vite";
+
+export default defineConfig({
+  plugins: [
+    stylex.vite({
+      useCSSLayers: true,
+      runtimeInjection: false,
+      unstable_moduleResolution: { type: "commonJS" },
+      cssInjectionTarget: (fileName: string) =>
+        /(?:^|\/)root-[\w-]+\.css$/.test(fileName),
+    }),
+    reactRouter(),
+  ],
+  optimizeDeps: { include: ["@dxnter/ui > @base-ui/react"] },
+});
+```
+
+In development StyleX serves its CSS from a virtual module, which the root
+layout links while the dev server runs:
+
+```tsx title="app/root.tsx"
+<head>
+  <Meta />
+  <Links />
+  {import.meta.env.DEV && (
+    <>
+      <link rel="stylesheet" href="/virtual:stylex.css" />
+      <script type="module" src="/@id/virtual:stylex:runtime" />
+    </>
+  )}
+</head>
+```
+
+## Import the CSS and fonts
+
+Once, at the app's root, in this order:
+
+```ts title="app/root.tsx"
+import "@dxnter/ui/fonts";
+import "@dxnter/ui/tokens.css";
+import "@dxnter/ui/base.css";
+```
+
+| Import                  | What it does                                                                                                      |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `@dxnter/ui/fonts`      | Self-hosts Inter and Geist Mono. Nothing loads from a font CDN.                                                   |
+| `@dxnter/ui/tokens.css` | Defines every token as a CSS custom property for light and dark, following the system theme.                      |
+| `@dxnter/ui/base.css`   | Sets the page's text and canvas and how it behaves on touch screens, in a cascade layer the app's rules override. |
+
+[Theming](/theming) covers light and dark, and
+[Touch and phones](/foundations/touch) what `base.css` does under a finger.
+
+## Wrap the app
+
+A few components share state across the app through a provider. Wrap the
+app once, at its root, in the ones it uses:
+
+```tsx title="app/root.tsx"
+import {
+  CommandPalette,
+  CommandProvider,
+  LinkProvider,
+  ToastProvider,
+  TooltipProvider,
+} from "@dxnter/ui";
+import { Outlet, useNavigate } from "react-router";
+
+export default function App() {
+  const navigate = useNavigate();
+  return (
+    <LinkProvider navigate={(href) => void navigate(href)}>
+      <TooltipProvider>
+        <ToastProvider>
+          <CommandProvider>
+            <Outlet />
+            <CommandPalette />
+          </CommandProvider>
+        </ToastProvider>
+      </TooltipProvider>
+    </LinkProvider>
+  );
+}
+```
+
+| Provider          | What it does                                                                                                                                                                                                     |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `LinkProvider`    | Hands every link Ivy draws to the app's router, so a `Button` or `Link` with `href` navigates without a reload. Without it, links are plain `<a>` elements.                                                      |
+| `TooltipProvider` | Shares one delay across tooltips, so moving from one trigger to the next opens the next at once.                                                                                                                 |
+| `ToastProvider`   | Renders the stack where toasts appear. `useToast` shows one from any component inside it.                                                                                                                        |
+| `CommandProvider` | Holds the commands every part of the app registers with `useRegisterCommands`, opens the `CommandPalette` with ⌘K or Ctrl+K, and binds each command's own shortcut. Only an app with a command palette needs it. |
+
+`LinkProvider` takes either `navigate`, a function given the `href` of a
+plain click on a link to the same origin, or `renderLink`, which draws every
+link with the router's own link component:
+
+```tsx
+import { Link as RouterLink } from "react-router";
+
+<LinkProvider
+  renderLink={({ href = "", ...props }) => <RouterLink to={href} {...props} />}
+>
+  …
+</LinkProvider>;
+```
+
+With `navigate`, a click with a modifier key, a middle click, a `target` or
+a `download` is left to the browser, so opening a link in a new tab still
+works.
+
+## Use the tokens
+
+An app styles its own elements from the same tokens, with StyleX:
+
+```ts
+import { color, space } from "@dxnter/ui/tokens.stylex";
+import * as stylex from "@stylexjs/stylex";
+
+const styles = stylex.create({
+  note: { color: color.textMuted, padding: space[4] },
+});
+```
+
+[Foundations](/foundations/color) lists every token.
+
+## Charts
+
+Charts are a separate package, so an app without them never installs
+Recharts. Set up `@dxnter/ui` first, then:
+
+```sh
+pnpm add @dxnter/charts
+```
+
+and pre-bundle Recharts for Vite's dev server beside Base UI:
+
+```ts title="vite.config.ts"
+optimizeDeps: {
+  include: ["@dxnter/ui > @base-ui/react", "@dxnter/charts > recharts"],
+},
+```
+
+## Lint and format
+
+`@dxnter/config` holds the Oxlint and Oxfmt presets and a TypeScript base.
+The `recommended` preset adds Ivy's interface rules, which keep an app on
+the tokens and on Ivy's copy rules.
+
+```sh
+pnpm add -D @dxnter/config oxlint oxfmt tsrs
+```
+
+```ts title="oxlint.config.ts"
+import { recommended } from "@dxnter/config/oxlint";
+import { defineConfig } from "oxlint";
+
+export default defineConfig({
+  extends: [recommended],
+  env: recommended.env,
+  ignorePatterns: recommended.ignorePatterns,
+});
+```
+
+```json title="tsconfig.json"
+{
+  "extends": "@dxnter/config/tsconfig"
+}
+```
+
+[Config](/config) covers the presets, the Oxfmt setup and every rule.

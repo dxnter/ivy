@@ -1,0 +1,15 @@
+{
+  "title": "Config",
+  "pages": [
+    "index",
+    "typescript",
+    "---Rules---",
+    "color-literal",
+    "hover-behind-media",
+    "transition-all",
+    "could-not",
+    "ampersand",
+    "ellipsis",
+    "require-suppression-reason"
+  ]
+}

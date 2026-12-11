@@ -1,0 +1,267 @@
+---
+title: EventTimeline
+description: What happened, newest first, grouped by day or by kind.
+---
+
+import { Avatar, Button, EmptyState, EventTimeline } from "@dxnter/ui";
+import {
+  iconCircleCheck,
+  iconCreditCard,
+  iconHistory,
+  iconMail,
+  iconPackage,
+  iconPencil,
+  iconRotateCcw,
+  iconTruck,
+} from "@dxnter/ui/icons";
+
+export const history = [
+  {
+    label: "Today",
+    events: [
+      {
+        key: "delivered",
+        title: "Delivered to the front desk",
+        description: "Signed for by T. Park",
+        icon: iconCircleCheck,
+        tone: "success",
+        time: "10:42",
+      },
+      {
+        key: "out",
+        title: "Out for delivery",
+        description: "Bluepine Express, van 14",
+        icon: iconTruck,
+        tone: "info",
+        time: "07:15",
+      },
+    ],
+  },
+  {
+    label: "March 3, 2026",
+    events: [
+      {
+        key: "shipped",
+        title: "Shipped from Port Vela",
+        description: "3 items in 1 box",
+        icon: iconPackage,
+        time: "16:20",
+      },
+      {
+        key: "paid",
+        title: "Payment of $86.40 captured",
+        description: "Visa ending 4242",
+        icon: iconCreditCard,
+        time: "16:02",
+      },
+      {
+        key: "placed",
+        title: "Order #1042 placed",
+        description: "By Ana Lima",
+        time: "15:58",
+      },
+    ],
+  },
+];
+
+export const waiting = [
+  {
+    label: "Waiting",
+    events: [
+      {
+        key: "approve",
+        title: "Refund needs approval",
+        description: "Requested by Mara Quill",
+        tone: "warning",
+        action: <Button size="sm">Review</Button>,
+      },
+    ],
+  },
+  {
+    label: "Yesterday",
+    events: [
+      {
+        key: "failed",
+        title: "Could not send the receipt",
+        description: "The address bounced; check it and send again.",
+        icon: iconMail,
+        tone: "danger",
+        action: (
+          <Button size="sm" icon={iconRotateCcw}>
+            Retry
+          </Button>
+        ),
+      },
+      {
+        key: "edited",
+        title: "Shipping address changed",
+        description: "By Theo Park",
+        icon: <Avatar name="Theo Park" size={14} decorative />,
+        time: "18:05",
+      },
+      {
+        key: "note",
+        title: "Note added",
+        icon: iconPencil,
+        tone: "accent",
+        time: "11:30",
+      },
+    ],
+  },
+];
+
+export function Order() {
+  return <EventTimeline label="Order history" groups={history} />;
+}
+
+export function Kinds() {
+  return <EventTimeline label="Order activity" groups={waiting} />;
+}
+
+<Example layout="fill">
+  <Order />
+</Example>
+
+```tsx
+import { EventTimeline } from "@dxnter/ui";
+import { iconCircleCheck, iconTruck } from "@dxnter/ui/icons";
+
+<EventTimeline
+  label="Order history"
+  groups={[
+    {
+      label: "Today",
+      events: [
+        {
+          key: "delivered",
+          title: "Delivered to the front desk",
+          description: "Signed for by T. Park",
+          icon: iconCircleCheck,
+          tone: "success",
+          time: "10:42",
+        },
+        {
+          key: "out",
+          title: "Out for delivery",
+          description: "Bluepine Express, van 14",
+          icon: iconTruck,
+          tone: "info",
+          time: "07:15",
+        },
+      ],
+    },
+  ]}
+/>;
+```
+
+An event timeline shows the changes to one record over time, such as an
+order, an invoice or a deployment: each event a mark in its tone, a title and
+a line of detail, with its time or a control at the end. A rail joins a
+group's marks into one line of time. A log a person searches, filters or
+sorts is a [DataTable](/components/data-table), and the stages of a fixed
+process are a [StageStepper](/components/stage-stepper).
+
+## Groups
+
+`groups` are in order, newest first, each with a `label` for its heading,
+such as "Today", a date, or "Waiting", and its `events` in order too. A
+group with no events is left out. `headingLevel` sets the headings' level:
+3 by default, for a timeline under a card's title, or 2 or 4.
+
+## Events
+
+Each event has a stable `key` and a `title` in one line. `description` adds
+a line of detail: who, how it went, what to do. `time` sits at the end,
+written as the page writes times, such as "10:42" or "2 h ago"; `action`
+puts a control there instead, such as a button that opens or retries it.
+
+`icon` is the event's mark: an icon from the set, drawn in the event's
+`tone`, or an element such as a 14px image or an
+[Avatar](/components/avatar), which keeps its own colors inside a ring in the
+tone. Without one the mark is a dot. `tone` is `neutral` by default, or any
+of the [Badge](/components/badge) tones, to say how it went.
+
+<Example layout="fill">
+  <Kinds />
+</Example>
+
+```tsx
+{
+  key: "failed",
+  title: "Could not send the receipt",
+  description: "The address bounced; check it and send again.",
+  icon: iconMail,
+  tone: "danger",
+  action: <Button size="sm" icon={iconRotateCcw}>Retry</Button>,
+}
+```
+
+## States
+
+### Loading
+
+`loading` draws placeholder rows that hold the room the events will take:
+three, or the number given.
+
+<Example layout="fill">
+  <EventTimeline label="Order history" groups={[]} loading={4} />
+</Example>
+
+```tsx
+<EventTimeline label="Order history" groups={[]} loading={4} />
+```
+
+### Empty
+
+When no group has an event, the timeline shows `empty`, or nothing without
+it.
+
+<Example layout="fill">
+  <EventTimeline
+    label="Order history"
+    groups={[{ label: "Today", events: [] }]}
+    empty={
+      <EmptyState
+        size="sm"
+        icon={iconHistory}
+        title="No activity yet"
+        description="Changes to this order show here as they happen."
+      />
+    }
+  />
+</Example>
+
+```tsx
+<EventTimeline
+  label="Order history"
+  groups={groups}
+  empty={
+    <EmptyState
+      size="sm"
+      icon={iconHistory}
+      title="No activity yet"
+      description="Changes to this order show here as they happen."
+    />
+  }
+/>
+```
+
+## Accessibility
+
+The timeline is an ordered list named by `label`, with each group an ordered
+list named by its heading, so a screen reader announces how many events a
+day holds. Marks are decorative: say how an event went in its title or
+description, not by its tone alone. While loading, the list is marked
+`aria-busy` and named "Loading order history".
+
+## Props
+
+<Props name="EventTimelineProps" />
+
+### TimelineGroup
+
+<Props name="TimelineGroup" />
+
+### TimelineEvent
+
+<Props name="TimelineEvent" />

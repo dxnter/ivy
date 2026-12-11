@@ -24,17 +24,24 @@ export interface TreemapProps extends ChartBaseProps {
   data: ReadonlyArray<TreemapDatum>;
   /** How values are written. */
   format?: Formatter;
-  /** The plot's height. Defaults to 240. */
+  /**
+   * The plot's height.
+   * @default 240
+   */
   height?: number;
   /** The readout while nothing is inspected. Defaults to the total. */
   idle?: ReactNode;
   /**
-   * Parts under this share of the total, from 0 to 1, are drawn as one tile
-   * in the reserved `data-other` gray, last, when there are two or more of
-   * them. A part on its own keeps its tile. Defaults to 0, grouping none.
+   * Parts under this share of the total, from 0 to 1, are drawn as one tile in
+   * the reserved `data-other` gray, last, when there are two or more of them. A
+   * part on its own keeps its tile. 0 groups none.
+   * @default 0
    */
   minShare?: number;
-  /** What the tile of grouped parts is called. Defaults to "Other". */
+  /**
+   * What the tile of grouped parts is called.
+   * @default "Other"
+   */
   otherLabel?: string;
 }
 

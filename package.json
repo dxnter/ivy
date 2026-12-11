@@ -6,7 +6,7 @@
     "prepare": "git config core.hooksPath .githooks",
     "site": "pnpm --filter site dev",
     "build": "pnpm -r --filter \"./packages/*\" build",
-    "check": "oxfmt --check && oxlint && node scripts/check-conventions.ts && tsc --noEmit && pnpm -r typecheck && pnpm -r test",
+    "check": "pnpm -r --if-present typegen && oxfmt --check && oxlint && node scripts/check-conventions.ts && tsc --noEmit && pnpm -r typecheck && pnpm -r test",
     "format": "oxfmt && oxlint --fix && oxfmt",
     "changeset": "changeset"
   },

@@ -1,0 +1,272 @@
+---
+title: Overview
+description: Ivy's charts for React, drawn with the same tokens as @dxnter/ui.
+---
+
+import { BarChart, formatNumber } from "@dxnter/charts";
+
+export const tickets = [
+  { day: "Mon", opened: 48, closed: 41 },
+  { day: "Tue", opened: 52, closed: 55 },
+  { day: "Wed", opened: 44, closed: 47 },
+  { day: "Thu", opened: 57, closed: 50 },
+  { day: "Fri", opened: 39, closed: 46 },
+];
+
+<Example layout="fill">
+  <BarChart
+    title="Tickets by weekday"
+    description="Opened and closed, the week of April 6, 2026"
+    data={tickets}
+    x="day"
+    xLabel="Day"
+    series={[
+      { key: "opened", label: "Opened" },
+      { key: "closed", label: "Closed" },
+    ]}
+    idle="Point at a day, or tab to the chart and use the arrow keys."
+  />
+</Example>
+
+`@dxnter/charts` draws charts with the colors, type and sizes of
+`@dxnter/ui`, so a chart, a badge and a legend that name the same series
+share one color. It is a separate package because most screens never draw
+a chart: an app without charts does not install it or its one dependency,
+[Recharts](https://recharts.org), which draws the cartesian charts and the
+sankey. Ivy draws the rest itself.
+
+Every framed chart has the parts above: a title and description, a legend
+when there is more than one series, the plot at its container's width, a
+readout line under it for the inspected mark, and "View as table" for
+anyone who cannot see the plot.
+
+## Install
+
+Set up `@dxnter/ui` first, as [Installation](/installation) describes, then
+add the package:
+
+```sh
+pnpm add @dxnter/charts
+```
+
+and pre-bundle Recharts for Vite's dev server beside Base UI:
+
+```ts title="vite.config.ts"
+optimizeDeps: {
+  include: ["@dxnter/ui > @base-ui/react", "@dxnter/charts > recharts"],
+},
+```
+
+`@dxnter/ui`, `@stylexjs/stylex`, `react` and `react-dom` are peer
+dependencies, and the package releases with `@dxnter/ui`.
+
+## Choosing a chart
+
+| The question                                                          | The chart                                              |
+| --------------------------------------------------------------------- | ------------------------------------------------------ |
+| How has one reading moved, and what explains it?                      | [TrendChart](/charts/trend-chart)                      |
+| How have a few readings moved against each other?                     | [TrendComparison](/charts/trend-chart#trendcomparison) |
+| How do values run across ordered categories, such as months?          | [SeriesChart](/charts/series-chart)                    |
+| Which way is this number heading, beside the number?                  | [Sparkline](/charts/sparkline)                         |
+| How do many series compare, each on its own?                          | [SmallMultiples](/charts/small-multiples)              |
+| How many, and how many failed, in each short period?                  | [CountStrip](/charts/count-strip)                      |
+| Which days were busy across months?                                   | [CalendarHeatmap](/charts/calendar-heatmap)            |
+| How do values compare across categories?                              | [BarChart](/charts/bar-chart)                          |
+| Which parts are largest, with long names and exact values?            | [BarList](/charts/bar-list)                            |
+| What rose and what fell?                                              | [DivergingBarChart](/charts/diverging-bar-chart)       |
+| How wide is each row's spread, on one scale?                          | [RangeRows](/charts/range-rows)                        |
+| How does a value vary across two categories, such as weekday by hour? | [DotMatrix](/charts/dot-matrix)                        |
+| What are a few parts of one whole?                                    | [DonutChart](/charts/donut-chart)                      |
+| What are many parts of one whole?                                     | [Treemap](/charts/treemap)                             |
+| Where does a quantity go through stages?                              | [Sankey](/charts/sankey)                               |
+| How full is it against its whole?                                     | [Meter](/charts/meter)                                 |
+
+A timeline of events, such as deploys or alerts in time order, has no scale
+to read, so it is not a chart: it is an
+[EventTimeline](/components/event-timeline). Instants that sit on a trend's
+scale are its `annotations`.
+
+## What every chart shares
+
+Charts that take a `title` share `ChartBaseProps`: `title` and
+`description` above the plot, `hideTitle` to keep them as the figure's
+name without showing them, `summary` for screen readers, and `state` with
+`emptyMessage` and `errorMessage`. Each chart writes its own summary from
+its data; pass `summary` to say what matters instead.
+
+`state` is `ready` by default; a chart with nothing to draw reads as
+`empty` without being told. `loading` draws a [Skeleton](/components/skeleton)
+at the plot's height, `empty` a note, and `error` an alert. Every state
+holds the plot's height, so nothing below a chart moves when its data
+arrives, and the readout's line is held while loading.
+
+```tsx
+<TrendChart title="Response time" points={[]} format={ms} state="loading" />
+<TrendChart title="Response time" points={points} format={ms} state="error" errorMessage="Could not load response times." />
+```
+
+The list charts, [BarList](/charts/bar-list),
+[SmallMultiples](/charts/small-multiples) and [RangeRows](/charts/range-rows),
+and the small forms, [Sparkline](/charts/sparkline) and
+[Meter](/charts/meter), are not framed: they take a `label` for their
+accessible name and sit inside a card or a section that titles them.
+
+Numbers and dates go through one set of formatters, described in
+[Formatting](/charts/formatting). Each chart has one scale, with round
+ticks, and no zoom or toggles.
+
+## Readout, not tooltip
+
+Each chart reports the inspected mark in one line under the plot rather
+than in a floating tooltip. A tooltip covers the neighbors a reader
+compares against, clips at a card's edge and leaves a finger nowhere to
+rest. The line under the plot holds its height, so nothing jumps. While
+nothing is inspected it shows a resting reading: the latest point, a total,
+or how many rose and fell. The readout names the mark in full while the
+axis stays terse: charts with a `describe` prop take the readout's name
+from it, so an axis tick of "7 PM" reads out as "Mondays at 7 PM".
+
+## Colors
+
+Chart colors come only from Ivy's tokens. A `ChartColor` is one of:
+
+- a data slot, `1` to `6`: the six categorical series colors, used in
+  order and never cycled;
+- `"other"`: the reserved gray for whatever does not get a slot of its own,
+  quieter than every series;
+- `"rise"` and `"fall"`: the diverging pair, blue and gold, for a change
+  that is neither good nor bad;
+- `"muted"` for context, such as a previous period, and `"warning"` for a
+  level readings should stay under.
+
+Series take slots by position. Past the sixth they share `"other"`, so two
+series never share a color by accident. A heatmap shades on the sequential
+ramp, five steps of one hue stepping away from the surface. Status, such as
+a failure, takes the status colors, never a data slot.
+
+For a mark drawn by hand, three functions return the CSS color as a `var()`
+reference:
+
+```ts
+import { chartColor, rampColor, slotAt, slotCount } from "@dxnter/charts";
+
+chartColor(2); // "var(--ivy-data-2)"
+chartColor("other"); // "var(--ivy-data-other)"
+slotAt(0); // 1, the slot for the first item; slotAt(6) is "other"
+rampColor(3); // "var(--ivy-data-ramp-3)", a step from 1 to 5
+slotCount; // 6
+```
+
+## Parts for a chart of your own
+
+The parts the charts are built from are exported, so a drawing of your own
+reads and behaves like the rest.
+
+`ChartFrame` gives a plot its title, legend, readout, states, summary and
+table. `height` is the plot's height in pixels in every state, or a
+function of its width; `children` is a function that draws the plot at the
+width it is given.
+
+```tsx
+import { ChartFrame, Legend, Readout } from "@dxnter/charts";
+
+<ChartFrame
+  title="Hours open"
+  description="By weekday"
+  height={120}
+  legend={<Legend items={[{ label: "Hours open", color: 2 }]} />}
+  readout={<Readout value="9 h" detail="Monday" />}
+  table={{
+    columns: [{ label: "Day" }, { label: "Hours", numeric: true }],
+    rows: [{ key: "mon", cells: ["Monday", "9 h"] }],
+  }}
+>
+  {(width) => (
+    <svg width={width} height={120}>
+      {/* … */}
+    </svg>
+  )}
+</ChartFrame>;
+```
+
+`Legend` lists a chart's series or categories, each beside a key in its
+color; a chart of one series needs none, since its title names it. A key's
+`mark` mirrors the mark it names: `fill` for a bar, area or slice, `line`,
+`dashed` for a comparison line, `dot` for a point, and `gap` for a hatched
+stretch with no readings. `Key` is the swatch alone, hidden from assistive
+technology.
+
+`Readout` is the line under the plot: a `value` in strong text and a
+`detail` after it, `entries` for several series read at once, and `idle`
+while nothing is inspected. `announce` makes changes polite live-region
+updates; turn it on only when the keyboard moved the reading, since a
+pointer's would chatter.
+
+`useWidth` returns a ref and its element's content width in whole pixels,
+kept current by a `ResizeObserver`. Charts draw to the width they are
+given rather than scaling a fixed drawing, so text and strokes keep their
+size at every width. It is zero until the element is measured, so draw
+nothing until then.
+
+## Interaction
+
+A mouse reads what it hovers and lets go as it leaves. A touch reads where
+it lands and keeps the reading, since a finger has no hover; a sideways
+drag scrubs across marks with the pointer captured, while a vertical drag
+scrolls the page, because chart surfaces set `touch-action: pan-y`. The
+keyboard reaches each chart with one tab stop. The focus ring follows
+`:focus-visible`, so a tap never leaves one.
+
+Two hooks carry this to a chart of your own. `useMarks` is for discrete
+marks, such as dots, cells and tiles, inspected one at a time with a roving
+tab index: spread `container` on the element around the marks and
+`mark(key)` on each. `active` is the mark the readout reports and `ring`
+the mark focused from the keyboard. `move` decides where a key press goes;
+by default the arrow keys step through `keys` in order and Home and End go
+to the ends.
+
+```tsx
+const marks = useMarks({ keys: days.map((day) => day.name) });
+
+<ul aria-label="Hours open" {...marks.container}>
+  {days.map((day) => (
+    <li
+      key={day.name}
+      aria-label={`${day.name}: ${day.hours} hours`}
+      {...marks.mark(day.name)}
+    />
+  ))}
+</ul>;
+```
+
+`useInspection` is for a continuous plot, such as a line over time,
+inspected at any point along it. `pick` names what is under the pointer and
+`step` where a key moves the selection; the arrow keys, Home and End move
+it while the plot has focus, and Escape lets go. It returns the `selected`
+value, whether the `keyboard` chose it, whether to show the focus `ring`,
+and the `handlers` to spread on the plot. Pass `vertical` for a plot that
+runs down the page, so up and down move along it.
+
+## Accessibility
+
+Every chart can be read without seeing it and without telling colors
+apart.
+
+- Each framed chart is a figure named by its title and described by a
+  summary written from its data, hidden from view.
+- "View as table" under each framed chart opens its readings in a
+  [Table](/components/table), inside a [Disclosure](/components/disclosure).
+  A native `<details>` holds it, so the browser's find opens it to a match.
+- Each chart is one tab stop. Continuous plots move with the arrow keys,
+  Home, End and Escape; the calendar and the dot matrix are ARIA grids moved
+  in two directions; discrete marks carry their reading in their own
+  accessible name, so focus reads them out.
+- A readout is announced only when the keyboard chose the reading, so
+  pointer movement never floods a screen reader.
+- Nothing rests on color alone. Legend keys mirror the shape of their
+  marks, readouts and tables name every series, rise and fall run in
+  opposite directions, and missing readings are hatched rather than left to
+  look like a dip.
+
+Dense marks, such as calendar days, are smaller than a 44-pixel touch
+target; scrubbing along a row reaches them without a precise tap.

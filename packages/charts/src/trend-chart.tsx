@@ -29,8 +29,14 @@ export type TrendBand = readonly [
 
 /** A span of time, or an instant where `start` equals `end`, such as a release. */
 export interface TrendAnnotation {
+  /** When it starts, epoch milliseconds. */
   start: number;
+  /** When it ends, epoch milliseconds: the same as `start` for an instant. */
   end: number;
+  /**
+   * What it is, named in the readout at the times it covers: "Release 4.2".
+   * An instant is named with its time.
+   */
   label: string;
 }
 
@@ -57,20 +63,33 @@ export interface TrendBaseProps extends ChartBaseProps {
    */
   formatAxis?: Formatter;
   /**
-   * The size the value axis is round in, where readings are stored in one
-   * unit and written in another: `1024 ** 3` for bytes written as GiB,
-   * `0.01` for fractions written as percents. Defaults to 1.
+   * The size the value axis is round in, where readings are stored in one unit
+   * and written in another: `1024 ** 3` for bytes written as GiB, `0.01` for
+   * fractions written as percents.
+   * @default 1
    */
   unit?: number;
-  /** The least the scale starts at. Defaults to zero. */
+  /**
+   * The least the scale starts at.
+   * @default 0
+   */
   minimum?: number;
-  /** The least the scale reaches, so a quiet window does not look loud. */
+  /**
+   * The least the scale reaches, so a quiet window does not look loud.
+   * @default 0
+   */
   floorMaximum?: number;
-  /** `log` for readings orders of magnitude apart. Defaults to `linear`. */
+  /**
+   * `log` for readings orders of magnitude apart.
+   * @default "linear"
+   */
   scale?: "linear" | "log";
   /** Spans and instants to mark, such as releases and incidents. */
   annotations?: ReadonlyArray<TrendAnnotation>;
-  /** What the instants are, for the key: "Release". */
+  /**
+   * What the instants are, for the key: "Release".
+   * @default "Marked"
+   */
   annotationKey?: string;
   /**
    * When the record of instants starts, epoch milliseconds, for a window
@@ -79,7 +98,10 @@ export interface TrendBaseProps extends ChartBaseProps {
    * Say so in `annotationKey`: "Releases, last day".
    */
   annotationsSince?: number;
-  /** A level the readings should stay under, as a hairline across the plot. */
+  /**
+   * A level the readings should stay under, as a hairline across the plot.
+   * The scale stretches to hold it, so it shows before the readings reach it.
+   */
   threshold?: { value: number; label: string };
   /**
    * Shades the stretches of the window with no readings, so a gap reads as
@@ -98,14 +120,17 @@ export interface TrendBaseProps extends ChartBaseProps {
    * Defaults to "Latest", or "Last reading" when `stale`.
    */
   latestLabel?: string;
-  /** The plot's height. Defaults to 180. */
+  /**
+   * The plot's height.
+   * @default 180
+   */
   height?: number;
 }
 
 export interface TrendChartProps extends TrendBaseProps {
   /** The readings in time order; a null value is a gap. */
   points: ReadonlyArray<TrendPoint>;
-  /** Defaults to the first data slot. */
+  /** @default 1 */
   color?: ChartColor;
   /** A spread around the line, such as the low and high of each hour. */
   band?: ReadonlyArray<TrendBand>;
@@ -114,13 +139,21 @@ export interface TrendChartProps extends TrendBaseProps {
    * dashed gray line behind this one.
    */
   previous?: ReadonlyArray<TrendPoint>;
-  /** What the previous period is called: "Last week". */
+  /**
+   * What the previous period is called: "Last week".
+   * @default "Period before"
+   */
   previousLabel?: string;
 }
 
 /** A line of a TrendComparison. */
 export interface TrendSeries {
+  /**
+   * What the line is called: beside its value in the readout, in the
+   * summary, and heading its column in the table.
+   */
   name: string;
+  /** Its readings in time order; a null value is a gap. */
   points: ReadonlyArray<TrendPoint>;
   /** Defaults to the series' position. */
   color?: ChartColor;
@@ -132,6 +165,10 @@ export interface TrendSeries {
 }
 
 export interface TrendComparisonProps extends TrendBaseProps {
+  /**
+   * The lines, on one scale and read at one time. Each takes the data slot
+   * of its position unless it names a color.
+   */
   series: ReadonlyArray<TrendSeries>;
   /**
    * Parts of one whole: each series is drawn on the ones before it, so the
@@ -283,10 +320,13 @@ function TrendFigure({
         ]),
       }))
     : lines;
+  // What the scale holds: every value drawn, and the threshold, so a level
+  // the readings have not reached still shows.
   const readings = [
     ...drawn.flatMap((line) => line.points.map(([, value]) => value)),
     ...envelope.flatMap(([, low, high]) => [low, high]),
     ...earlier.map(([, value]) => value),
+    threshold?.value,
   ].filter(finite);
   const positive = readings.filter((value) => value > 0);
   const scale: Scale =

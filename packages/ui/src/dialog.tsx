@@ -40,7 +40,10 @@ export interface DialogProps extends Pick<
    * close button sits over it.
    */
   media?: ReactNode;
-  /** The media's width over its height. Defaults to 16 / 9. */
+  /**
+   * The media's width over its height.
+   * @default 16 / 9
+   */
   mediaRatio?: number;
   /** Names the dialog. Required: a dialog without a name is announced as nothing. */
   title: ReactNode;
@@ -48,11 +51,20 @@ export interface DialogProps extends Pick<
   description?: ReactNode;
   /** The buttons at the bottom. Wrap one in `DialogClose` to close on click. */
   footer?: ReactNode;
-  /** Width: 400px, 520px or 720px, always 16px clear of the screen's edge. */
+  /**
+   * Width: 400px, 520px or 720px, always 16px clear of the screen's edge.
+   * @default "md"
+   */
   size?: "sm" | "md" | "lg";
-  /** Closes on a click outside. Escape always closes. */
+  /**
+   * Closes on a click outside. Escape always closes.
+   * @default true
+   */
   dismissible?: boolean;
-  /** Shows the close button in the corner. */
+  /**
+   * Shows the close button in the corner.
+   * @default true
+   */
   closeButton?: boolean;
   /** Where focus goes on open. Defaults to the first focusable element. */
   initialFocus?: PopupProps["initialFocus"];
@@ -228,7 +240,12 @@ export function Dialog({
   );
 }
 
+export interface DialogCloseProps {
+  /** The one element that closes the dialog, usually a Button. */
+  children: ReactElement;
+}
+
 /** Closes the dialog it is inside when its child is clicked. */
-export function DialogClose({ children }: { children: ReactElement }) {
+export function DialogClose({ children }: DialogCloseProps) {
   return <BaseDialog.Close render={children} />;
 }

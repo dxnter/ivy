@@ -42,9 +42,15 @@ import { visuallyHidden } from "./visually-hidden.ts";
 export type DragState = "idle" | "page" | "accept" | "reject" | "unknown";
 
 export interface DropZoneOptions extends FileRules {
-  /** Takes more than one file at a time. Defaults to true. */
+  /**
+   * Takes more than one file at a time.
+   * @default true
+   */
   multiple?: boolean;
-  /** How many files are already held, counted against `maxFiles`. */
+  /**
+   * How many files are already held, counted against `maxFiles`.
+   * @default 0
+   */
   held?: number;
   disabled?: boolean;
   /** Chooses a folder from the dialog, and takes every file in it. */
@@ -388,22 +394,30 @@ export interface DropZoneProps extends Omit<DropZoneOptions, "noClick"> {
    * a document or a receipt.
    */
   camera?: boolean;
-  /** Names the camera button. Defaults to "Take photo". */
+  /**
+   * Names the camera button.
+   * @default "Take photo"
+   */
   cameraLabel?: string;
   /** Defaults to an upload arrow. */
   icon?: IconSlot;
-  /** `md` stacks the zone's content; `sm` lays it in one row. */
+  /**
+   * `md` stacks the zone's content; `sm` lays it in one row.
+   * @default "md"
+   */
   size?: "sm" | "md";
   /**
-   * Lists the reasons files were turned away inside the zone until the
-   * next drop or choice. Defaults to true; set false to show them yourself.
+   * Lists the reasons files were turned away inside the zone until the next
+   * drop or choice. Set false to show them yourself.
+   * @default true
    */
   showRejections?: boolean;
   /** An error of the app's own, such as a failed upload. */
   error?: ReactNode;
   /**
-   * What is announced after files arrive. Defaults to "Added 2 files" and
-   * the reason each one turned away was.
+   * What is announced after files arrive. Defaults to "Added 2 files.",
+   * or "Added plan.pdf." for one, then the reason for each file turned
+   * away.
    */
   announce?: (accepted: Array<File>, rejected: Array<FileRejection>) => string;
   /** Replaces the zone's content, given the drag's state. */
@@ -421,9 +435,11 @@ function defaultAnnouncement(
       : accepted.length === 1
         ? `Added ${accepted[0]?.name}.`
         : `Added ${accepted.length} files.`;
-  return [added, ...rejected.map((r) => `${r.message}.`)]
-    .filter(Boolean)
-    .join(" ");
+  // A reason from `validate` or `messages` may end without a period.
+  const reasons = rejected.map(({ message }) =>
+    /[.!?]$/.test(message) ? message : `${message}.`,
+  );
+  return [added, ...reasons].filter(Boolean).join(" ");
 }
 
 /**

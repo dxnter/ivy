@@ -1,0 +1,340 @@
+---
+title: DropZone
+description: A place to drop files, with a button for choosing them, that says whether a dragged file will be taken before the drop.
+---
+
+import {
+  DropZone,
+  FileList,
+  FileRow,
+  useDropZone,
+  useFileQueue,
+} from "@dxnter/ui";
+import { useState } from "react";
+
+export function Photos() {
+  const [taken, setTaken] = useState([]);
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+      <DropZone
+        accept="image/png,image/jpeg"
+        maxSize={5_000_000}
+        maxFiles={6}
+        held={taken.length}
+        camera
+        onFiles={(accepted) => setTaken((list) => [...list, ...accepted])}
+      />
+      {taken.length > 0 && (
+        <FileList aria-label="Photos">
+          {taken.map((file, index) => (
+            <FileRow
+              key={`${file.name}-${index}`}
+              file={file}
+              onRemove={() =>
+                setTaken((list) => list.filter((_, i) => i !== index))
+              }
+            />
+          ))}
+        </FileList>
+      )}
+    </div>
+  );
+}
+
+export function fakeUpload(file, { signal, onProgress }) {
+  return new Promise((resolve, reject) => {
+    let done = 0;
+    const timer = setInterval(() => {
+      done += 0.1;
+      if (file.name.startsWith("fail")) {
+        if (done > 0.4) {
+          clearInterval(timer);
+          reject(new Error("Could not upload the file. Try again."));
+          return;
+        }
+      }
+      if (done >= 1) {
+        clearInterval(timer);
+        resolve();
+        return;
+      }
+      onProgress(done < 0.15 ? null : done);
+    }, 200);
+    signal.addEventListener("abort", () => clearInterval(timer));
+  });
+}
+
+export function Uploads() {
+  const queue = useFileQueue({ concurrency: 2, upload: fakeUpload });
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+      <DropZone
+        accept="image/*,.pdf"
+        maxSize={10_000_000}
+        description="Images or PDFs, up to 10 MB. A file named fail… fails."
+        onFiles={(accepted) => queue.add(accepted)}
+      />
+      {queue.items.length > 0 && (
+        <FileList aria-label="Uploads" announcement={queue.announcement}>
+          {queue.items.map((item) => (
+            <FileRow
+              key={item.id}
+              file={item.file}
+              status={item.status}
+              progress={item.progress}
+              error={item.error}
+              onCancel={() => queue.cancel(item.id)}
+              onRetry={() => queue.retry(item.id)}
+              onRemove={() => queue.remove(item.id)}
+            />
+          ))}
+        </FileList>
+      )}
+    </div>
+  );
+}
+
+export function CustomTarget() {
+  const [names, setNames] = useState([]);
+  const zone = useDropZone({
+    accept: ".csv",
+    onFiles: (accepted) => setNames(accepted.map((file) => file.name)),
+  });
+  return (
+    <div
+      {...zone.rootProps}
+      style={{
+        padding: 24,
+        borderRadius: 12,
+        border: "1px dashed currentColor",
+        textAlign: "center",
+      }}
+    >
+      {zone.drag === "reject"
+        ? zone.dragProblem
+        : zone.drag === "accept" || zone.drag === "unknown"
+          ? "Drop to import"
+          : names.length > 0
+            ? `Imported ${names.join(", ")}`
+            : "Drop a CSV here, or click to choose one"}
+      {zone.input}
+    </div>
+  );
+}
+
+<Example layout="stack">
+  <DropZone
+    accept="image/png,image/jpeg"
+    maxSize={5_000_000}
+    onFiles={() => {}}
+  />
+</Example>
+
+```tsx
+import { DropZone } from "@dxnter/ui";
+
+<DropZone
+  accept="image/png,image/jpeg"
+  maxSize={5_000_000}
+  onFiles={(accepted, rejected) => add(accepted)}
+/>;
+```
+
+A drop zone takes files dragged onto it, and has a button for choosing them
+from the dialog. While a file is dragged over it, the zone says whether that
+file will be taken, before the drop. On a touch screen, where nothing is
+dragged, it is the button alone. It holds no files itself: it hands them to
+`onFiles`, and a [FileList](/components/file-list) lists them.
+
+Use a drop zone where people add several files, or bring them from a folder
+or a desktop already open beside the page. One file that belongs to a form
+is a [FileInput](/components/file-input), and a button that attaches files
+without a target is a `FileTrigger`.
+
+## Rules
+
+A drop zone takes the same rules as [FileInput](/components/file-input#rules):
+`accept`, `maxSize`, `minSize`, `maxFiles`, `validate` and `messages`. They
+are written under the title, "PNG or JPG, up to 5 MB", unless `description`
+says otherwise, or `null` hides them. `held` is how many files are already
+held, counted against `maxFiles`.
+
+`onFiles` is called after a drop, a paste or a choice, with the files taken
+and the ones turned away, each with a sentence saying why. The zone lists
+those sentences inside itself until the next drop or choice; set
+`showRejections={false}` to show them yourself.
+
+<Example layout="stack">
+  <Photos />
+</Example>
+
+```tsx
+const [taken, setTaken] = useState<Array<File>>([]);
+
+<DropZone
+  accept="image/png,image/jpeg"
+  maxSize={5_000_000}
+  maxFiles={6}
+  held={taken.length}
+  camera
+  onFiles={(accepted) => setTaken((list) => [...list, ...accepted])}
+/>
+<FileList aria-label="Photos">
+  {taken.map((file, index) => (
+    <FileRow
+      key={index}
+      file={file}
+      onRemove={() => setTaken((list) => list.filter((_, i) => i !== index))}
+    />
+  ))}
+</FileList>;
+```
+
+`camera` adds a second button on a touch screen that opens the back camera,
+for a photo of a document or a receipt; `cameraLabel` names it, "Take photo"
+by default. `paste` takes files pasted anywhere on the page, such as a
+screenshot, while no text field has focus. `directory` chooses a folder from
+the dialog and takes every file in it.
+
+## Uploading
+
+`useFileQueue` sends what the zone hands back, a few files at a time, with
+progress, canceling and retrying. Each `FileRow` shows its file queued,
+uploading with its progress, done, or failed with the reason and a retry
+button. Removing a file stops its upload. Drop any file in the example, and
+one whose name starts with "fail" to see a failure.
+
+<Example layout="stack">
+  <Uploads />
+</Example>
+
+```tsx
+import { DropZone, FileList, FileRow, useFileQueue } from "@dxnter/ui";
+
+const queue = useFileQueue({
+  concurrency: 2,
+  upload: (file, { signal, onProgress }) => send(file, { signal, onProgress }),
+});
+
+<DropZone accept="image/*,.pdf" onFiles={(accepted) => queue.add(accepted)} />
+<FileList aria-label="Uploads" announcement={queue.announcement}>
+  {queue.items.map((item) => (
+    <FileRow
+      key={item.id}
+      file={item.file}
+      status={item.status}
+      progress={item.progress}
+      error={item.error}
+      onCancel={() => queue.cancel(item.id)}
+      onRetry={() => queue.retry(item.id)}
+      onRemove={() => queue.remove(item.id)}
+    />
+  ))}
+</FileList>;
+```
+
+The rows on their own, in every state, are on the
+[FileList](/components/file-list) page.
+
+## Sizes and words
+
+`md`, the default, stacks the icon, the words and the button. `sm` lays them
+in one row, for a zone in a form or a side panel. `title` replaces "Drag
+files here", or "Drag a file here" without `multiple`, and is hidden on a
+touch screen; `touchTitle` shows there instead. `buttonLabel` and `icon`
+change the button's words and the zone's icon.
+
+<Example layout="stack">
+  <DropZone
+    size="sm"
+    multiple={false}
+    accept=".csv,.pdf"
+    title="Drag a planting plan here"
+    touchTitle="Add a planting plan"
+    buttonLabel="Choose plan"
+    onFiles={() => {}}
+  />
+</Example>
+
+```tsx
+<DropZone
+  size="sm"
+  multiple={false}
+  accept=".csv,.pdf"
+  title="Drag a planting plan here"
+  touchTitle="Add a planting plan"
+  buttonLabel="Choose plan"
+  onFiles={add}
+/>
+```
+
+## States
+
+<Example layout="stack">
+  <DropZone size="sm" onFiles={() => {}} />
+  <DropZone
+    size="sm"
+    error="Could not reach the upload service. Try again in a few minutes."
+    onFiles={() => {}}
+  />
+  <DropZone
+    size="sm"
+    disabled
+    title="Uploads are paused"
+    touchTitle="Uploads are paused"
+    onFiles={() => {}}
+  />
+</Example>
+
+While files are dragged anywhere on the page, every zone shows that it can
+take them. Over the zone, it turns to "Drop to add" when they will be taken,
+or names the problem in the danger tone when they will not. Safari keeps a
+dragged file's kind to itself until the drop, so there the zone says "Drop to
+add" and the rules sort the files after. `error` shows an error of the app's
+own, such as a failed upload service, and marks the zone invalid.
+`disabled` mutes it and turns away drops and presses.
+
+A drop beside a zone does not replace the page with the dropped file: while
+any zone is mounted, the document refuses drops outside it.
+
+## A zone of your own
+
+`children` replaces the zone's content, given the drag's state and `open`.
+`useDropZone` gives the same behavior with no look at all: spread `rootProps`
+on the target, render `input` once, and read `drag`, `dragCount` and
+`dragProblem` to draw it. `take` hands it files as if they were dropped.
+
+<Example layout="stack">
+  <CustomTarget />
+</Example>
+
+```tsx
+import { useDropZone } from "@dxnter/ui";
+
+const zone = useDropZone({ accept: ".csv", onFiles: importFiles });
+
+<div {...zone.rootProps}>
+  {zone.drag === "reject" ? zone.dragProblem : "Drop a CSV here"}
+  {zone.input}
+</div>;
+```
+
+## Accessibility
+
+The button is the way in for a keyboard and a screen reader, and it is
+described by the rules and any error. After files arrive, the zone announces
+"Added 2 files.", or "Added plan.pdf." for one, then the sentence saying why
+each file was turned away, such as "notes.txt must be a PNG or JPG.";
+`announce` writes other words.
+
+## Props
+
+<Props name="DropZoneProps" />
+
+### useDropZone
+
+<Props name="DropZoneOptions" />
+
+### DropZoneState
+
+<Props name="DropZoneState" />

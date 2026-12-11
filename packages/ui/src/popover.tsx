@@ -24,12 +24,25 @@ export interface PopoverProps extends Pick<
   /** A heading that names the popover for assistive tech. */
   title?: ReactNode;
   description?: ReactNode;
+  /**
+   * The side of the trigger it opens on. It moves to stay on screen.
+   * @default "bottom"
+   */
   side?: PositionerProps["side"];
+  /**
+   * How it lines up with the trigger along that side.
+   * @default "center"
+   */
   align?: PositionerProps["align"];
   /** Opens while the trigger is hovered, as well as on click. */
   openOnHover?: boolean;
   /** Shows a close button in the corner. */
   closeButton?: boolean;
+  /**
+   * Where focus goes on open. Defaults to the first focusable element, or
+   * the popover itself when a touch opened it, so no keyboard comes up.
+   * `false` leaves focus on the trigger.
+   */
   initialFocus?: PopupProps["initialFocus"];
   xstyle?: stylex.StyleXStyles;
   children?: ReactNode;

@@ -1,0 +1,163 @@
+---
+title: Treemap
+description: Parts of one whole as tiles whose areas are their shares.
+---
+
+import { Treemap, formatNumber } from "@dxnter/charts";
+
+export const gb = (value) => `${formatNumber(value)} GB`;
+
+export const storage = [
+  { label: "Videos", value: 412 },
+  { label: "Photos", value: 238 },
+  { label: "Backups", value: 164 },
+  { label: "Documents", value: 71 },
+  { label: "Design files", value: 52 },
+  { label: "Audio", value: 33 },
+  { label: "Archives", value: 18 },
+];
+
+export const workspaces = [
+  { label: "Northwind", value: 1840 },
+  { label: "Bluebell", value: 420 },
+  { label: "Harbor Lane", value: 96 },
+  { label: "Juniper", value: 14 },
+  { label: "Old projects", value: 9 },
+  { label: "Sandbox", value: 4 },
+];
+
+<Example layout="fill">
+  <Treemap
+    title="Storage by kind"
+    description="Gigabytes, all workspaces"
+    data={storage}
+    format={gb}
+  />
+</Example>
+
+```tsx
+import { Treemap, formatNumber } from "@dxnter/charts";
+
+<Treemap
+  title="Storage by kind"
+  description="Gigabytes, all workspaces"
+  data={[
+    { label: "Videos", value: 412 },
+    { label: "Photos", value: 238 },
+    { label: "Backups", value: 164 },
+    { label: "Documents", value: 71 },
+    { label: "Design files", value: 52 },
+    { label: "Audio", value: 33 },
+    { label: "Archives", value: 18 },
+  ]}
+  format={(value) => `${formatNumber(value)} GB`}
+/>;
+```
+
+A treemap divides a rectangle into tiles whose areas are the parts' shares
+of the whole, largest at the top left, each as close to square as the order
+allows. It holds more parts than a ring and shows at once which few make up
+most of the whole. A tile names its part and share where it has room, and
+every tile reads out on hover, a tap or focus. A few parts with a total in
+the middle are a [DonutChart](/charts/donut-chart); parts where exact values
+and long names matter more than area are a [BarList](/charts/bar-list).
+
+Tiles are sorted largest first and take the data slots by rank, six before
+the rest share the reserved gray, as Archives does above. A part's `color`
+sets its own. Parts of zero or less are left out. `format` writes the
+values; the readout shows the total until a tile is inspected, and `idle`
+replaces it. `height` sets the plot's height, 240 pixels by default.
+
+## Small parts
+
+Slivers too thin to read still keep their true size and are reached with
+the arrow keys. `minShare` groups the parts under a share of the total, from
+0 to 1, into one tile in the reserved gray, drawn last, when there are two
+or more of them; a part on its own keeps its tile. `otherLabel` names that
+tile, "Other" by default, and its readout counts the parts it holds.
+
+<Example layout="fill">
+  <Treemap
+    title="Storage by workspace"
+    description="Every part at its true size"
+    data={workspaces}
+    format={gb}
+    height={160}
+  />
+  <Treemap
+    title="Storage by workspace"
+    description="Parts under 1% grouped"
+    data={workspaces}
+    format={gb}
+    minShare={0.01}
+    otherLabel="Smaller workspaces"
+    height={160}
+  />
+</Example>
+
+```tsx
+<Treemap
+  title="Storage by workspace"
+  description="Parts under 1% grouped"
+  data={workspaces}
+  format={(value) => `${formatNumber(value)} GB`}
+  minShare={0.01}
+  otherLabel="Smaller workspaces"
+  height={160}
+/>
+```
+
+## Layout on its own
+
+`squarify` is the layout the treemap uses (Bruls, Huizing and van Wijk),
+exported for a drawing of your own. It takes values, largest first, and a
+width and a height, and returns one `Tile` per value, in order: its `x`,
+`y`, `width` and `height` in pixels.
+
+```ts
+import { squarify } from "@dxnter/charts";
+
+const tiles = squarify([412, 238, 164, 71], 480, 240);
+// The first tile is a column down the left: x 0, y 0, about 223 by 240.
+```
+
+## States
+
+<Example layout="fill">
+  <Treemap
+    title="Storage by kind, loading"
+    data={storage}
+    state="loading"
+    height={120}
+  />
+  <Treemap
+    title="Storage by kind, nothing stored"
+    data={[]}
+    emptyMessage="Nothing stored yet."
+    height={120}
+  />
+  <Treemap
+    title="Storage by kind, failed"
+    data={storage}
+    state="error"
+    errorMessage="Could not load storage."
+    height={120}
+  />
+</Example>
+
+A treemap whose parts total zero is empty without being told.
+
+## Accessibility
+
+The tiles are a list named by the title, each tile a list item named by its
+part, value and share: "Videos: 412 GB, 42%". The list is one tab stop; the
+arrow keys move through the tiles by size, and Home and End go to the
+largest and smallest. "View as table" lists every part's value and share.
+
+## Props
+
+<Props name="TreemapProps" package="charts" />
+
+### TreemapDatum
+
+<Props name="TreemapDatum" package="charts" />

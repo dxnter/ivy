@@ -39,8 +39,10 @@ export interface TabsProps extends Omit<
    * compact switch between a few views, such as list and grid, each with its
    * panel. To choose a value with no panels, such as a filter, use
    * `SegmentedControl` (decision 0012).
+   * @default "underline"
    */
   variant?: Variant;
+  /** @default "md" */
   size?: Size;
   /** Tabs share the list's width equally. */
   stretch?: boolean;

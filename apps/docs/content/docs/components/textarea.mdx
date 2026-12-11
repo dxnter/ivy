@@ -1,0 +1,110 @@
+---
+title: Textarea
+description: Multi-line text.
+---
+
+import { Field, Textarea } from "@dxnter/ui";
+
+<Example layout="stack">
+  <Field label="Notes" description="Shown to everyone on the project.">
+    <Textarea placeholder="What changed and why" />
+  </Field>
+</Example>
+
+```tsx
+import { Field, Textarea } from "@dxnter/ui";
+
+<Field label="Notes" description="Shown to everyone on the project.">
+  <Textarea placeholder="What changed and why" />
+</Field>;
+```
+
+A textarea is for text that runs past one line: a note, a summary, a
+message. Inside a [Field](/components/field) it takes the field's label,
+description, disabled state and validity, as an [Input](/components/input)
+does. A name, an email address or anything else that fits on one line is an
+`Input`.
+
+## Rows
+
+`rows` sets how many lines show before the text scrolls, three by default.
+The person can drag the corner to make it taller, never wider. Pick a height
+that fits a typical answer, so most people never scroll.
+
+<Example layout="stack">
+  <Field label="Delivery instructions">
+    <Textarea rows={2} placeholder="e.g. Leave it at the side door" />
+  </Field>
+  <Field label="Release notes">
+    <Textarea
+      rows={6}
+      defaultValue={
+        "Adds export to CSV.\nFixes the date filter on the orders page.\nOrder #1042 now shows its refund."
+      }
+    />
+  </Field>
+</Example>
+
+```tsx
+<Field label="Delivery instructions">
+  <Textarea rows={2} placeholder="e.g. Leave it at the side door" />
+</Field>
+<Field label="Release notes">
+  <Textarea rows={6} defaultValue="Adds export to CSV." />
+</Field>
+```
+
+## States
+
+<Example layout="stack">
+  <Field label="Empty">
+    <Textarea placeholder="What changed and why" />
+  </Field>
+  <Field label="Required" description="Checked when the form is submitted.">
+    <Textarea required />
+  </Field>
+  <Field label="Invalid" error="Keep the summary under 280 characters.">
+    <Textarea defaultValue="Moved the spring launch to the north region, updated the owners, and wrote up the plan for the next quarter so the team can review it before Friday's meeting with Ana Lima and Theo Park, who join from the Northwind side and want the numbers in advance." />
+  </Field>
+  <Field label="Disabled" disabled>
+    <Textarea defaultValue="Closed after the spring review." />
+  </Field>
+  <Field label="Read-only">
+    <Textarea defaultValue="Imported from the March 2026 archive." readOnly />
+  </Field>
+</Example>
+
+A disabled textarea dims, leaves the tab order and can no longer be resized.
+An invalid one draws a red border, with its message from the `Field`.
+`readOnly` keeps the text focusable and selectable but unchangeable, and
+sits on a sunken background, as a read-only [Input](/components/input)
+does.
+
+## Constraints
+
+`required` and `minLength` are checked inside a [Form](/components/form) like
+any native constraint, and `Field`'s `messages` replaces the browser's
+wording for them. `maxLength` stops typing at the limit instead of showing
+an error.
+
+```tsx
+<Field
+  label="Reason for the refund"
+  messages={{
+    valueMissing: "Say why the order is refunded.",
+    tooShort: "Write at least 20 characters.",
+  }}
+>
+  <Textarea name="reason" required minLength={20} />
+</Field>
+```
+
+## Accessibility
+
+Name it with a `Field` label. A placeholder disappears once there is text and
+is not a label. Enter adds a line, so a form with a textarea needs a submit
+button.
+
+## Props
+
+<Props name="TextareaProps" />

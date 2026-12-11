@@ -90,9 +90,15 @@ export interface DataTableProps<T> extends Pick<
    * stale while new ones load.
    */
   loading?: boolean;
-  /** How many skeleton rows to draw. Match the page size. */
+  /**
+   * How many skeleton rows to draw. Match the page size.
+   * @default 5
+   */
   loadingRows?: number;
-  /** Shown in place of rows when there are none. */
+  /**
+   * Shown in place of rows when there are none.
+   * @default "No results."
+   */
   empty?: ReactNode;
 }
 

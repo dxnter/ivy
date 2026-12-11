@@ -7,6 +7,8 @@ import type { ComponentProps, ReactElement, ReactNode } from "react";
 import { iconCheck, iconChevronRight } from "./icon-set.ts";
 import { Icon, renderIcon } from "./icon.tsx";
 import type { IconSlot } from "./icon.tsx";
+import { useRenderLink } from "./link.tsx";
+import type { RenderLink } from "./link.tsx";
 import { offstage, popup } from "./popup.ts";
 import { usePortalContainer } from "./theme-scope.tsx";
 import { color, text } from "./tokens.stylex.ts";
@@ -26,7 +28,9 @@ export interface MenuProps extends Pick<
 > {
   /** The element that opens the menu: a Button or IconButton. */
   trigger: ReactElement;
+  /** @default "bottom" */
   side?: PositionerProps["side"];
+  /** @default "start" */
   align?: PositionerProps["align"];
   /** Opens while the trigger is hovered, for menus in a menu bar. */
   openOnHover?: boolean;
@@ -39,6 +43,11 @@ export interface MenuProps extends Pick<
   children: ReactNode;
 }
 
+/**
+ * A list of actions behind a button, for the actions on one thing or the
+ * settings of a view. It opens below the trigger, moves to stay on screen,
+ * and returns focus to the trigger when it closes.
+ */
 export function Menu({
   trigger,
   side = "bottom",
@@ -124,7 +133,10 @@ interface ItemLook {
   icon?: IconSlot | undefined;
   /** The keys for the same action, shown at the end: "⌘D". */
   shortcut?: ReactNode;
-  /** `danger` for an item that destroys something. */
+  /**
+   * `danger` for an item that destroys something.
+   * @default "default"
+   */
   tone?: "default" | "danger";
   xstyle?: stylex.StyleXStyles;
 }
@@ -209,23 +221,41 @@ export interface MenuLinkItemProps
     Omit<ItemLook, "tone">,
     Omit<
       ComponentProps<typeof BaseMenu.LinkItem>,
-      "className" | "style" | "children"
+      "className" | "style" | "render" | "children" | "closeOnClick"
     > {
+  /**
+   * Closes the menu when the link is chosen, since a router that navigates
+   * without reloading leaves the page, and the menu, in place.
+   * @default true
+   */
+  closeOnClick?: boolean;
+  /** Draws this one link, in place of the LinkProvider's. */
+  renderLink?: RenderLink;
   children: ReactNode;
 }
 
-/** A link: it navigates, opens in a new tab with a modifier, and is an `<a>`. */
+/**
+ * A link: it navigates, opens in a new tab with a modifier, and is an `<a>`.
+ * It goes through the nearest LinkProvider, so the app's router handles it.
+ */
 export function MenuLinkItem({
   icon,
   shortcut,
+  closeOnClick = true,
+  renderLink,
   xstyle,
   children,
   ...props
 }: MenuLinkItemProps) {
+  const draw = useRenderLink(renderLink);
   const look = itemLook("default", xstyle, s.link);
   return (
     <BaseMenu.LinkItem
       {...props}
+      closeOnClick={closeOnClick}
+      // The menu's props, its keys and its closing included, go onto the
+      // router's link, which draws the one anchor.
+      render={(linkProps) => <>{draw(linkProps)}</>}
       className={(state) => look(state).className}
       style={(state) => look(state).style}
     >
@@ -309,6 +339,10 @@ export interface MenuRadioItemProps
   children: ReactNode;
 }
 
+/**
+ * One option in a MenuRadioGroup. Choosing it sets the group's value, and
+ * the menu stays open.
+ */
 export function MenuRadioItem({
   shortcut,
   xstyle,
@@ -341,15 +375,19 @@ function CheckMark() {
   return <Icon icon={iconCheck} size="sm" />;
 }
 
-export function MenuGroup({
-  label,
-  children,
-}: {
+export interface MenuGroupProps extends Omit<
+  ComponentProps<typeof BaseMenu.Group>,
+  "className" | "style" | "render"
+> {
+  /** A heading above the items, such as "Columns". */
   label?: ReactNode;
   children: ReactNode;
-}) {
+}
+
+/** Related items gathered under an optional heading. */
+export function MenuGroup({ label, children, ...props }: MenuGroupProps) {
   return (
-    <BaseMenu.Group {...stylex.props(popup.group)}>
+    <BaseMenu.Group {...props} {...stylex.props(popup.group)}>
       {label != null && (
         <BaseMenu.GroupLabel {...stylex.props(popup.groupLabel)}>
           {label}
@@ -360,14 +398,24 @@ export function MenuGroup({
   );
 }
 
-export function MenuSeparator() {
-  return <BaseMenu.Separator {...stylex.props(popup.separator)} />;
+export type MenuSeparatorProps = Omit<
+  ComponentProps<typeof BaseMenu.Separator>,
+  "className" | "style" | "render"
+>;
+
+/** A line between groups of items, such as before a destructive item. */
+export function MenuSeparator(props: MenuSeparatorProps) {
+  return <BaseMenu.Separator {...props} {...stylex.props(popup.separator)} />;
 }
 
 export interface MenuSubmenuProps {
+  /** The item that opens the submenu, such as "Move to". */
   label: ReactNode;
+  /** A 16px icon before the label: an icon from the set, or an element. */
   icon?: IconSlot | undefined;
+  /** Keeps the item in the list, dimmed, and the submenu closed. */
   disabled?: boolean;
+  /** The submenu's items: the same items a menu takes. */
   children: ReactNode;
 }
 

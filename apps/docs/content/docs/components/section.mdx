@@ -1,0 +1,165 @@
+---
+title: Section
+description: A titled part of a page, a step down from its PageHeader.
+---
+
+import {
+  Button,
+  DescriptionItem,
+  DescriptionList,
+  PageHeader,
+  Section,
+  Switch,
+} from "@dxnter/ui";
+import { iconPencil } from "@dxnter/ui/icons";
+
+<Example layout="fill">
+  <Section
+    title="Billing"
+    description="Invoices are sent to the account owner."
+    actions={
+      <Button size="sm" icon={iconPencil}>
+        Edit
+      </Button>
+    }
+  >
+    <DescriptionList>
+      <DescriptionItem label="Plan">Team, yearly</DescriptionItem>
+      <DescriptionItem label="Next invoice">June 1, 2026</DescriptionItem>
+      <DescriptionItem label="Card">Ending 4242</DescriptionItem>
+    </DescriptionList>
+  </Section>
+</Example>
+
+```tsx
+import { Button, DescriptionItem, DescriptionList, Section } from "@dxnter/ui";
+import { iconPencil } from "@dxnter/ui/icons";
+
+<Section
+  title="Billing"
+  description="Invoices are sent to the account owner."
+  actions={
+    <Button size="sm" icon={iconPencil}>
+      Edit
+    </Button>
+  }
+>
+  <DescriptionList>
+    <DescriptionItem label="Plan">Team, yearly</DescriptionItem>
+    <DescriptionItem label="Next invoice">June 1, 2026</DescriptionItem>
+    <DescriptionItem label="Card">Ending 4242</DescriptionItem>
+  </DescriptionList>
+</Section>;
+```
+
+A [PageHeader](/components/page-header) is the top of a page; a Section is
+each titled part below it, with a heading a level down, so the page reads as
+one outline. Its actions apply to that part alone. A part that holds one
+record and sits on a surface of its own is a [Card](/components/card); a part
+that opens and closes is a [Disclosure](/components/disclosure) or an
+[Accordion](/components/accordion).
+
+## Size and level
+
+`size="md"`, the default, sets the title at title size. `size="sm"` sets it
+at body size, for a section inside a card or a dense settings page. `level`
+is the heading's level, 2 by default under a page's 1; set it to 3 or 4 for
+a section inside another.
+
+<Example layout="fill">
+  <Section
+    title="Notifications"
+    size="sm"
+    description="Sent to ana.lima@example.com."
+  >
+    <Switch label="Weekly summary" defaultChecked />
+    <Switch label="Mentions" />
+  </Section>
+</Example>
+
+```tsx
+<Section
+  title="Notifications"
+  size="sm"
+  description="Sent to ana.lima@example.com."
+>
+  <Switch label="Weekly summary" defaultChecked />
+  <Switch label="Mentions" />
+</Section>
+```
+
+## Gap and divider
+
+`gap` is the room between the heading and the content: `sm` 8px, `md` 16px,
+the default, or `lg` 24px. `divider` draws a line above the section with
+24px of room under it, to set it apart from the one before.
+
+<Example layout="fill">
+  <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
+    <PageHeader level={2} title="Northwind" description="Project settings." />
+    <Section title="General" level={3} gap="sm">
+      <Switch label="Archive finished tasks" defaultChecked />
+    </Section>
+    <Section title="Danger zone" level={3} gap="lg" divider>
+      <div>
+        <Button variant="danger">Delete project</Button>
+      </div>
+    </Section>
+  </div>
+</Example>
+
+```tsx
+<PageHeader title="Northwind" description="Project settings." />
+<Section title="General" gap="sm">
+  <Switch label="Archive finished tasks" defaultChecked />
+</Section>
+<Section title="Danger zone" gap="lg" divider>
+  <div>
+    <Button variant="danger">Delete project</Button>
+  </div>
+</Section>
+```
+
+A section lays its content out in a column that stretches each child to its
+width; wrap a lone button to keep it at its own size.
+
+## Hidden title
+
+`hideTitle` keeps the heading in the outline for assistive technology but
+does not draw it, for a part whose content already says what it is. Its
+actions still show, at the end of the row.
+
+<Example layout="fill">
+  <Section
+    title="Recent activity"
+    hideTitle
+    actions={
+      <Button size="sm" variant="ghost">
+        View all
+      </Button>
+    }
+  >
+    <DescriptionList>
+      <DescriptionItem label="Theo Park">Closed task #1042</DescriptionItem>
+      <DescriptionItem label="Ana Lima">Added two members</DescriptionItem>
+    </DescriptionList>
+  </Section>
+</Example>
+
+## Accessibility
+
+A section is a `<section>` with its heading at `level`. It is not a
+landmark unless `landmark` is set, which names the region by its title so
+assistive technology lists it. Set it on a part someone would jump to, such
+as the results of a search, and leave it off the rest: a page where every
+section is a landmark has none worth finding.
+
+```tsx
+<Section title="Results" landmark>
+  …
+</Section>
+```
+
+## Props
+
+<Props name="SectionProps" />

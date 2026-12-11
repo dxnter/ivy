@@ -41,16 +41,20 @@ export interface RangeRowsProps {
   tickFormat?: Formatter;
   /**
    * `log` compares readings orders of magnitude apart, such as milliseconds
-   * beside seconds; `linear` compares readings of one size. Defaults to `log`.
+   * beside seconds; `linear` compares readings of one size.
+   * @default "log"
    */
   scale?: "log" | "linear";
   /** The scale's ends. Defaults to round values around every row. */
   domain?: readonly [number, number];
   /** What the low end, the high end and the previous tick are called. */
   names: { low: string; high: string; previous: string };
-  /** Defaults to the first data slot. */
+  /** @default 1 */
   color?: ChartColor;
-  /** Shown when there are no rows. */
+  /**
+   * Shown when there are no rows.
+   * @default "Nothing to show yet."
+   */
   emptyMessage?: ReactNode;
 }
 

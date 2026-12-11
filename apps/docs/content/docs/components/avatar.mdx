@@ -1,0 +1,138 @@
+---
+title: Avatar
+description: A person or an account at a glance, by photo or by initials.
+---
+
+import { Avatar } from "@dxnter/ui";
+
+<Example>
+  <Avatar name="Ana Lima" />
+  <Avatar name="Theo Park" tone="accent" />
+  <Avatar name="Mara Quill" tone="info" />
+  <Avatar name="Northwind" shape="square" tone="success" />
+</Example>
+
+```tsx
+import { Avatar } from "@dxnter/ui";
+
+<Avatar name="Ana Lima" src="/people/ana.jpg" />
+<Avatar name="Northwind" shape="square" />
+```
+
+An avatar shows whose something is: the author of a comment, the members of
+a team, the account that is signed in. It shows the photo at `src`, or the
+initials of `name` on a quiet tile while the photo loads, when it fails, or
+when there is none. A photo that has to load fades in over the initials;
+one already in the browser's cache is there from the first frame. For what
+kind of thing a record is, rather than who, use an
+[IconTile](/components/icon#icontile).
+
+## Sizes
+
+`size` is `xs` 20px, `sm` 24px, `md` 32px (the default), `lg` 40px or `xl`
+56px, or any number of pixels. It sets the width; the initials scale with
+it. `AvatarSize` is the type of the named sizes, for an app's own component
+that passes one through.
+
+<Example>
+  <Avatar name="Ana Lima" size="xs" />
+  <Avatar name="Ana Lima" size="sm" />
+  <Avatar name="Ana Lima" size="md" />
+  <Avatar name="Ana Lima" size="lg" />
+  <Avatar name="Ana Lima" size="xl" />
+  <Avatar name="Ana Lima" size={72} />
+</Example>
+
+```tsx
+<Avatar name="Ana Lima" size="xs" />
+<Avatar name="Ana Lima" size="xl" />
+<Avatar name="Ana Lima" size={72} />
+```
+
+## Shapes
+
+`circle`, the default, is for a person. `square` suits an organization or a
+service, its corners in proportion to its size. `portrait` is a 2:3 photo
+of a person, half as tall again as it is wide, for a credit or a profile
+where the face is the subject and the avatar is large.
+
+<Example>
+  <Avatar name="Theo Park" size="xl" />
+  <Avatar name="Northwind Supply" shape="square" size="xl" />
+  <Avatar name="Mara Quill" shape="portrait" size={80} />
+</Example>
+
+```tsx
+<Avatar name="Theo Park" size="xl" />
+<Avatar name="Northwind Supply" shape="square" size="xl" />
+<Avatar name="Mara Quill" shape="portrait" size={80} />
+```
+
+## Tones
+
+`tone` colors the initials' tile with one of the [Badge](/components/badge)
+tones: `neutral` by default, `accent`, `info`, `success`, `warning` or
+`danger`. Give a person the same tone everywhere they appear, such as one
+picked from their id, so a reader learns it.
+
+<Example>
+  <Avatar name="Ana Lima" />
+  <Avatar name="Ana Lima" tone="accent" />
+  <Avatar name="Ana Lima" tone="info" />
+  <Avatar name="Ana Lima" tone="success" />
+  <Avatar name="Ana Lima" tone="warning" />
+  <Avatar name="Ana Lima" tone="danger" />
+</Example>
+
+## Initials
+
+`initials(name)` returns the first letters of the first and last words, in
+capitals: "Mara Quill" is MQ, "Ana de la Cruz" is AC, and a single word
+gives one letter. Use it where the initials are needed outside an avatar.
+
+<Example>
+  <Avatar name="Ana de la Cruz" />
+  <Avatar name="theo" />
+  <Avatar name="Élodie Brandt" />
+</Example>
+
+```tsx
+import { initials } from "@dxnter/ui";
+
+initials("Mara Quill"); // "MQ"
+initials("Ana de la Cruz"); // "AC"
+initials("theo"); // "T"
+```
+
+## States
+
+With no `src`, an empty one, or one that fails to load, the avatar shows the
+initials. While a photo loads, the initials hold its place.
+
+<Example>
+  <Avatar name="Ana Lima" size="lg" />
+  <Avatar name="Theo Park" size="lg" src="/missing/theo-park.jpg" />
+  <Avatar name="Mara Quill" size="lg" src={null} />
+</Example>
+
+```tsx
+<Avatar name="Ana Lima" size="lg" />
+<Avatar name="Theo Park" size="lg" src="/missing/theo-park.jpg" />
+<Avatar name="Mara Quill" size="lg" src={null} />
+```
+
+## Accessibility
+
+An avatar is an image named by `name`. Beside the name it shows, as in a
+row with the person's name as its title, set `decorative` so the name is
+not read twice:
+
+```tsx
+<span>
+  <Avatar name="Ana Lima" size="sm" decorative /> Ana Lima
+</span>
+```
+
+## Props
+
+<Props name="AvatarProps" />

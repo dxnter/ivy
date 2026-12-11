@@ -1,0 +1,178 @@
+---
+title: SearchField
+description: "A text field for searching: a search icon, the text, and a clear button once there is text."
+---
+
+import { Field, SearchField } from "@dxnter/ui";
+import { useEffect, useState } from "react";
+
+export function Submitted() {
+  const [searched, setSearched] = useState(null);
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        const value = new FormData(event.currentTarget).get("q");
+        setSearched(typeof value === "string" ? value : null);
+      }}
+    >
+      <Field
+        label="Search orders"
+        description={
+          searched === null
+            ? "Press Enter to search."
+            : `Searched for “${searched}”.`
+        }
+      >
+        <SearchField name="q" placeholder="Order number or customer" />
+      </Field>
+    </form>
+  );
+}
+
+export function Live() {
+  const [query, setQuery] = useState("");
+  const [loading, setLoading] = useState(false);
+  useEffect(() => {
+    if (query === "") {
+      return;
+    }
+    const timer = setTimeout(() => setLoading(false), 900);
+    return () => clearTimeout(timer);
+  }, [query]);
+  return (
+    <Field label="Search people" description="Searches as you type.">
+      <SearchField
+        value={query}
+        onValueChange={(next) => {
+          setQuery(next);
+          setLoading(next !== "");
+        }}
+        loading={loading}
+        placeholder="Type a name"
+      />
+    </Field>
+  );
+}
+
+<Example layout="stack">
+  <Field label="Search projects">
+    <SearchField placeholder="Name, owner or tag" />
+  </Field>
+</Example>
+
+```tsx
+import { Field, SearchField } from "@dxnter/ui";
+
+<Field label="Search projects">
+  <SearchField placeholder="Name, owner or tag" />
+</Field>;
+```
+
+A search field is an [Input](/components/input) with a search icon at the
+start and, once there is text, a clear button at the end. Escape clears it
+too, and on a phone the keyboard's return key reads Search. To suggest
+searches or results under the field as the person types, use an
+[Autocomplete](/components/autocomplete) with `type="search"`.
+
+## Searching on submit
+
+Inside a `form`, Enter or a phone keyboard's Search key submits the form. On
+a touch screen the keyboard then goes away, and it also goes away when a
+finger drags anywhere else on the page, so the results it covered can be
+read. Turn that off with `dismissKeyboard={false}`.
+
+<Example layout="stack">
+  <Submitted />
+</Example>
+
+```tsx
+<form onSubmit={search}>
+  <Field label="Search orders">
+    <SearchField name="q" placeholder="Order number or customer" />
+  </Field>
+</form>
+```
+
+## Searching as you type
+
+Control the text with `value` and `onValueChange`, which is also called with
+`""` when the field is cleared. `loading` shows a spinner at the end of the
+field and marks it busy while results are on their way; keep the old results
+in place until the new ones arrive. `onClear` is called after the clear
+button or Escape empties the field.
+
+<Example layout="stack">
+  <Live />
+</Example>
+
+```tsx
+const [query, setQuery] = useState("");
+
+<Field label="Search people" description="Searches as you type.">
+  <SearchField
+    value={query}
+    onValueChange={setQuery}
+    loading={loading}
+    placeholder="Type a name"
+  />
+</Field>;
+```
+
+## Sizes
+
+`sm`, `md` (the default) and `lg` match [Button](/components/button)'s
+heights; the icon and the clear button shrink with `sm`.
+
+<Example layout="stack">
+  <SearchField size="sm" aria-label="Search, small" placeholder="Search" />
+  <SearchField aria-label="Search, medium" placeholder="Search" />
+  <SearchField size="lg" aria-label="Search, large" placeholder="Search" />
+</Example>
+
+```tsx
+<SearchField size="sm" aria-label="Search projects" placeholder="Search" />
+```
+
+## States
+
+<Example layout="stack">
+  <Field label="Empty">
+    <SearchField placeholder="Name, owner or tag" />
+  </Field>
+  <Field label="With text">
+    <SearchField defaultValue="spring launch" />
+  </Field>
+  <Field label="Loading">
+    <SearchField defaultValue="Ana" loading />
+  </Field>
+  <Field
+    label="Invalid"
+    error="Could not reach the archive. Try again shortly."
+  >
+    <SearchField defaultValue="March invoices" />
+  </Field>
+  <Field label="Disabled" disabled>
+    <SearchField defaultValue="March" />
+  </Field>
+  <Field label="Read-only">
+    <SearchField defaultValue="Northwind" readOnly />
+  </Field>
+</Example>
+
+The clear button shows only while there is text and the field can be
+edited, so a disabled or read-only field has none. Escape does nothing in
+them.
+
+## Accessibility
+
+Name it for what it searches, "Search projects" rather than "Search", with a
+`Field` label or an `aria-label`. The clear button is named "Clear search"
+(change it with `clearLabel`) and stays out of the tab order, since Escape
+does the same from the field. Escape on an empty field passes on, so it can
+still close a dialog around the field. While `loading`, the field has
+`aria-busy`.
+
+## Props
+
+<Props name="SearchFieldProps" />

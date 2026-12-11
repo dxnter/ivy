@@ -32,12 +32,12 @@ export interface DescriptionListProps extends Omit<
   "className" | "style"
 > {
   /**
-   * `horizontal` puts the labels in a column beside their values, and
-   * stacks each label over its value once the list is narrower than 400px,
-   * as on a phone. `inline` keeps the labels beside their values at every
-   * width, for short labels in a details sheet on a phone; a long value
-   * wraps within its own column. `stacked` puts each label above its value,
-   * in `columns`. Defaults to horizontal.
+   * `horizontal` puts the labels in a column beside their values, and stacks
+   * each label over its value once the list is narrower than 400px, as on a
+   * phone. `inline` keeps the labels beside their values at every width, for
+   * short labels in a details sheet on a phone; a long value wraps within its
+   * own column. `stacked` puts each label above its value, in `columns`.
+   * @default "horizontal"
    */
   layout?: DescriptionListLayout;
   /**
@@ -46,14 +46,17 @@ export interface DescriptionListProps extends Omit<
    */
   labelWidth?: number | string;
   /**
-   * Stacked only: how many columns the items flow into on a wide list. A
-   * list narrower than 640px takes two at most, and one below 400px.
-   * Defaults to 1.
+   * Stacked only: how many columns the items flow into on a wide list. A list
+   * narrower than 640px takes two at most, and one below 400px.
+   * @default 1
    */
   columns?: number;
   /** A rule between items, for a long list of facts. */
   divided?: boolean;
-  /** `sm` for a side panel or a card's footer. Defaults to md. */
+  /**
+   * `sm` for a side panel or a card's footer.
+   * @default "md"
+   */
   size?: Size;
   xstyle?: stylex.StyleXStyles;
   /** DescriptionItems. */

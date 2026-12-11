@@ -3,7 +3,7 @@
   "baseBranch": "main",
   "access": "public",
   "format": false,
-  "changelog": "@changesets/cli/changelog",
+  "changelog": "./changelog.ts",
   "commit": false,
   "ignore": [],
   "fixed": [["@dxnter/ui", "@dxnter/charts", "@dxnter/config"]],

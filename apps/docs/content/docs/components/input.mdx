@@ -1,0 +1,179 @@
+---
+title: Input
+description: A single-line text input.
+---
+
+import { Field, Icon, Input, Button } from "@dxnter/ui";
+import { iconLock, iconMail, iconSearch } from "@dxnter/ui/icons";
+
+<Example layout="stack">
+  <Field label="Project name">
+    <Input placeholder="e.g. Northwind" />
+  </Field>
+</Example>
+
+```tsx
+import { Field, Input } from "@dxnter/ui";
+
+<Field label="Project name">
+  <Input placeholder="e.g. Northwind" />
+</Field>;
+```
+
+An input holds one line of text: a name, an email address, a code. Inside a
+[Field](/components/field) it takes the field's label, description, disabled
+state and validity. Text that runs to several lines is a
+[Textarea](/components/textarea), a number with limits is a
+[NumberField](/components/number-field), and a search box is a
+[SearchField](/components/search-field), which adds the icon, a clear button
+and a loading state.
+
+## Leading and trailing
+
+`leading` sits inside the box before the text, and `trailing` after it: an
+icon, a unit, a fixed prefix or a small button. Pressing either slot, outside
+any button in it, moves focus to the text, and the focus ring goes around the
+whole box.
+
+<Example layout="stack">
+  <Field label="Contact email">
+    <Input
+      type="email"
+      leading={<Icon icon={iconMail} />}
+      placeholder="name@example.com"
+    />
+  </Field>
+  <Field label="Address" description="Where the project's pages are served.">
+    <Input leading="example.com/" defaultValue="spring-launch" />
+  </Field>
+  <Field label="Weight">
+    <Input inputMode="decimal" defaultValue="2.4" trailing="kg" />
+  </Field>
+</Example>
+
+```tsx
+import { Field, Icon, Input } from "@dxnter/ui";
+import { iconMail } from "@dxnter/ui/icons";
+
+<Field label="Contact email">
+  <Input type="email" leading={<Icon icon={iconMail} />} placeholder="name@example.com" />
+</Field>
+<Field label="Address" description="Where the project's pages are served.">
+  <Input leading="example.com/" defaultValue="spring-launch" />
+</Field>
+<Field label="Weight">
+  <Input inputMode="decimal" defaultValue="2.4" trailing="kg" />
+</Field>
+```
+
+A slot can be a function of the field's state, `{ disabled, readOnly }`, so
+it can follow a state the input did not set itself, such as `disabled` from
+the surrounding `Field`. Here a lock shows while the value cannot be edited:
+
+<Example layout="stack">
+  <Field
+    label="Account ID"
+    description="Assigned when the account was created."
+  >
+    <Input
+      defaultValue="acct_4242"
+      readOnly
+      trailing={({ readOnly, disabled }) =>
+        readOnly || disabled ? <Icon icon={iconLock} size="sm" /> : null
+      }
+    />
+  </Field>
+</Example>
+
+```tsx
+<Input
+  defaultValue="acct_4242"
+  readOnly
+  trailing={({ readOnly, disabled }) =>
+    readOnly || disabled ? <Icon icon={iconLock} size="sm" /> : null
+  }
+/>
+```
+
+## Sizes
+
+`sm`, `md` (the default) and `lg` match [Button](/components/button)'s
+heights, so an input and a button in one row line up. On a touch screen
+every size reaches 44px, and the text is 16px so the browser does not zoom
+into the field on focus.
+
+<Example layout="stack">
+  <div style={{ display: "flex", gap: 8 }}>
+    <Input
+      size="sm"
+      aria-label="Filter, small"
+      placeholder="Filter"
+      leading={<Icon icon={iconSearch} size="sm" />}
+    />
+    <Button size="sm">Apply</Button>
+  </div>
+  <div style={{ display: "flex", gap: 8 }}>
+    <Input
+      aria-label="Filter, medium"
+      placeholder="Filter"
+      leading={<Icon icon={iconSearch} />}
+    />
+    <Button>Apply</Button>
+  </div>
+  <div style={{ display: "flex", gap: 8 }}>
+    <Input
+      size="lg"
+      aria-label="Filter, large"
+      placeholder="Filter"
+      leading={<Icon icon={iconSearch} />}
+    />
+    <Button size="lg">Apply</Button>
+  </div>
+</Example>
+
+```tsx
+<Input size="sm" aria-label="Filter" placeholder="Filter" />
+<Button size="sm">Apply</Button>
+```
+
+## States
+
+<Example layout="stack">
+  <Field label="Empty">
+    <Input placeholder="e.g. Northwind" />
+  </Field>
+  <Field label="Filled">
+    <Input defaultValue="Northwind" />
+  </Field>
+  <Field label="Required" description="Checked when the form is submitted.">
+    <Input required />
+  </Field>
+  <Field label="Invalid" error="Use lowercase letters, numbers and dashes.">
+    <Input defaultValue="Spring Launch" />
+  </Field>
+  <Field label="Disabled" disabled>
+    <Input defaultValue="North" />
+  </Field>
+  <Field label="Read-only">
+    <Input defaultValue="prj_1042" readOnly />
+  </Field>
+</Example>
+
+A disabled input dims and leaves the tab order. A read-only one sits on a
+sunken background, stays focusable and its text can be selected and copied.
+An invalid one draws a red border; its message comes from the `Field`.
+`required` marks the input for assistive technology, and inside a
+[Form](/components/form) an empty one stops the submit and shows its
+message.
+
+## Accessibility
+
+Give every input a visible label through `Field`. A placeholder is an example
+of the value, not its name. An input with no visible label, such as a filter
+in a toolbar, takes an `aria-label`. Set `type`, `inputMode` and
+`autoComplete` for what the field holds, so a phone shows the right keyboard
+and the browser can fill it in.
+
+## Props
+
+<Props name="InputProps" />

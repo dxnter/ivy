@@ -1,0 +1,490 @@
+---
+title: TrendChart
+description: One reading over time, with what explains it.
+---
+
+import {
+  TrendChart,
+  TrendComparison,
+  formatDay,
+  formatNumber,
+  numberFormat,
+} from "@dxnter/charts";
+
+export const day = 86_400_000;
+export const march = Date.UTC(2026, 2, 1, 12);
+export const at = (i) => march + i * day;
+
+export const p95 = [
+  212, 205, 231, 248, 239, 198, 190, 221, 214, 236, 262, 251, 204, 196, 228,
+  219, 245, 388, 274, 210, 201, 226, 218, 240, 259, 247, 207, 199,
+];
+export const p95Before = [
+  220, 214, 238, 255, 244, 207, 199, 230, 222, 241, 266, 258, 213, 204, 233,
+  226, 250, 262, 270, 219, 208, 231, 224, 246, 263, 252, 214, 206,
+];
+
+export const responseTime = p95.map((value, i) => [at(i), value]);
+export const fourWeeksBefore = p95Before.map((value, i) => [at(i), value]);
+export const spread = p95.map((value, i) => [
+  at(i),
+  Math.round(value * 0.82),
+  Math.round(value * 1.24),
+]);
+export const marks = [
+  { start: at(17), end: at(17), label: "Release 4.2" },
+  { start: at(17), end: at(18), label: "Slow checkout" },
+];
+
+export const ms = (value) => `${formatNumber(value)} ms`;
+
+export const gib = 1024 ** 3;
+export const tenths = numberFormat({ maximumFractionDigits: 1 });
+export const storageGiB = [
+  2.1,
+  2.2,
+  2.2,
+  2.3,
+  2.4,
+  2.4,
+  2.5,
+  null,
+  null,
+  null,
+  2.8,
+  2.9,
+  2.9,
+  3.0,
+  3.1,
+  3.1,
+  3.2,
+  3.3,
+  3.4,
+  3.4,
+];
+export const storage = storageGiB.map((value, i) => [
+  at(i),
+  value === null ? null : Math.round(value * gib),
+]);
+export const formatStorage = (value) => `${tenths(value / gib)} GiB`;
+export const formatStorageAxis = (value) => `${formatNumber(value / gib)} GiB`;
+
+export const waits = [
+  14, 18, 22, 16, 12, 35, 140, 920, 2400, 610, 85, 30, 19, 15,
+].map((value, i) => [at(i), value]);
+
+export const plans = [
+  {
+    name: "Free",
+    points: [42, 38, 45, 51, 47, 33, 30, 48, 52, 55, 49, 46, 36, 34].map(
+      (value, i) => [at(i), value],
+    ),
+  },
+  {
+    name: "Team",
+    points: [12, 14, 13, 17, 15, 8, 7, 16, 18, 17, 19, 16, 9, 8].map(
+      (value, i) => [at(i), value],
+    ),
+  },
+  {
+    name: "Business",
+    points: [3, 4, 2, 5, 4, 1, 1, 4, 6, 5, 4, 5, 2, 1].map((value, i) => [
+      at(i),
+      value,
+    ]),
+  },
+];
+
+<Example layout="fill">
+  <TrendChart
+    title="Response time"
+    description="95th percentile, daily, March 2026"
+    points={responseTime}
+    format={ms}
+    formatTime={formatDay}
+  />
+</Example>
+
+```tsx
+import { TrendChart, formatDay, formatNumber } from "@dxnter/charts";
+import type { TrendPoint } from "@dxnter/charts";
+
+// [epoch milliseconds, value], in time order; null is a gap.
+const responseTime: Array<TrendPoint> = [
+  [Date.UTC(2026, 2, 1, 12), 212],
+  [Date.UTC(2026, 2, 2, 12), 205],
+  // …
+];
+
+<TrendChart
+  title="Response time"
+  description="95th percentile, daily, March 2026"
+  points={responseTime}
+  format={(value) => `${formatNumber(value)} ms`}
+  formatTime={formatDay}
+/>;
+```
+
+A trend chart draws one reading over time on a time axis that spaces the
+readings by when they were taken, and lays beside it what explains the
+line: a spread, the period before, a level to stay under, and marked spans
+and instants. Several readings on one scale are a
+[TrendComparison](#trendcomparison), on this page. Values over a run of
+categories, such as months named on the axis, are a
+[SeriesChart](/charts/series-chart); a trend in the space of a line of text
+is a [Sparkline](/charts/sparkline); many trends compared down a list are
+[SmallMultiples](/charts/small-multiples).
+
+Each point is a `TrendPoint`, a pair of epoch milliseconds and a value.
+`format` writes the readings everywhere: axis, readout and table.
+`formatTime` writes an inspected time and defaults to a day and a time;
+`formatTick` writes the time axis and defaults to days over a window longer
+than a day, else times of day. Pass `formatDay` for daily readings, as
+here, so the readout does not name an hour.
+
+## Period before
+
+`previous` draws the period before as a dashed gray line behind this one,
+its times moved onto this window's. `previousLabel` names it in the key and
+the readout, which reads it beside the line at the inspected time.
+
+<Example layout="fill">
+  <TrendChart
+    title="Response time"
+    description="95th percentile, daily"
+    points={responseTime}
+    previous={fourWeeksBefore}
+    previousLabel="Four weeks before"
+    format={ms}
+    formatTime={formatDay}
+  />
+</Example>
+
+```tsx
+<TrendChart
+  title="Response time"
+  description="95th percentile, daily"
+  points={responseTime}
+  previous={fourWeeksBefore}
+  previousLabel="Four weeks before"
+  format={ms}
+  formatTime={formatDay}
+/>
+```
+
+## Spread
+
+`band` shades a spread around the line: a low and a high end at each time,
+such as the fastest and slowest region. The readout reads it as a range.
+
+<Example layout="fill">
+  <TrendChart
+    title="Response time"
+    description="95th percentile, shaded across regions"
+    points={responseTime}
+    band={spread}
+    format={ms}
+    formatTime={formatDay}
+  />
+</Example>
+
+```tsx
+// [epoch milliseconds, low, high]
+const spread: Array<TrendBand> = [
+  [Date.UTC(2026, 2, 1, 12), 174, 263],
+  // …
+];
+
+<TrendChart
+  title="Response time"
+  points={responseTime}
+  band={spread}
+  format={ms}
+  formatTime={formatDay}
+/>;
+```
+
+## Threshold and annotations
+
+`threshold` marks a level the readings should stay under with a hairline in
+the warning color, named in the key. The scale stretches to hold it, so a
+level the readings have not reached still shows.
+
+`annotations` mark spans of time, shaded, and instants, where `start`
+equals `end`, as dots along the time axis. `annotationKey` names the
+instants in the key. The readout names any mark at the inspected time.
+
+<Example layout="fill">
+  <TrendChart
+    title="Response time"
+    description="95th percentile, daily"
+    points={responseTime}
+    threshold={{ value: 350, label: "Target" }}
+    annotations={marks}
+    annotationKey="Release"
+    format={ms}
+    formatTime={formatDay}
+  />
+</Example>
+
+```tsx
+<TrendChart
+  title="Response time"
+  points={responseTime}
+  threshold={{ value: 350, label: "Target" }}
+  annotations={[
+    { start: march18, end: march18, label: "Release 4.2" },
+    { start: march18, end: march19, label: "Slow checkout" },
+  ]}
+  annotationKey="Release"
+  format={ms}
+  formatTime={formatDay}
+/>
+```
+
+When the record of instants covers less than the window, such as releases
+kept for the last day of a 30-day window, pass `annotationsSince` with the
+record's start. The part of the plot it covers is shaded, so marks bunched
+at the end do not read as a quiet month, and `annotationKey` should say so:
+"Releases, last day".
+
+## Units and the axis
+
+Readings stored in one unit and written in another take `unit`, the size
+the value axis is round in: `1024 ** 3` for bytes written as GiB, `0.01`
+for fractions written as percents. `formatAxis` gives the axis a shorter
+form than the readout: "3 GiB" on the axis, "2.9 GiB" read out.
+
+`minimum` sets where the scale starts, zero by default. `floorMaximum` is
+the least the scale reaches, so a quiet window is not drawn as loud.
+
+<Example layout="fill">
+  <TrendChart
+    title="Storage used"
+    description="Daily. No readings from March 8 to 10."
+    points={storage}
+    format={formatStorage}
+    formatAxis={formatStorageAxis}
+    unit={1024 ** 3}
+    markGaps
+    formatTime={formatDay}
+  />
+</Example>
+
+```tsx
+const gib = 1024 ** 3;
+const tenths = numberFormat({ maximumFractionDigits: 1 });
+
+<TrendChart
+  title="Storage used"
+  description="Daily. No readings from March 8 to 10."
+  points={storage}
+  format={(value) => `${tenths(value / gib)} GiB`}
+  formatAxis={(value) => `${formatNumber(value / gib)} GiB`}
+  unit={gib}
+  markGaps
+  formatTime={formatDay}
+/>;
+```
+
+## Gaps
+
+A null value, or readings further apart than `gap` milliseconds, break the
+line: a gap is missing data, not a slope. `gap` defaults to one and a half
+times the usual spacing. `markGaps`, above, also hatches each stretch with
+no readings and adds "No readings" to the key, so a gap reads as missing at
+a glance. Leave it off where gaps are expected, such as the hours a shop is
+closed.
+
+## Log scale
+
+`scale="log"` compares readings orders of magnitude apart, such as a queue
+wait that runs from milliseconds into seconds. With no reading above zero,
+the scale falls back to a decade under its least top rather than failing.
+
+<Example layout="fill">
+  <TrendChart
+    title="Queue wait"
+    description="Longest wait each day"
+    points={waits}
+    scale="log"
+    format={ms}
+    formatTime={formatDay}
+  />
+</Example>
+
+```tsx
+<TrendChart
+  title="Queue wait"
+  description="Longest wait each day"
+  points={waits}
+  scale="log"
+  format={ms}
+  formatTime={formatDay}
+/>
+```
+
+## Window
+
+The chart spans its readings unless `window` sets the start and end in
+epoch milliseconds. Readings outside the window are left out, and a window
+the readings do not reach shows the empty stretch, hatched with `markGaps`.
+A fixed window keeps charts side by side on one time axis.
+
+```tsx
+<TrendChart
+  title="Response time"
+  points={responseTime}
+  window={[Date.UTC(2026, 2, 1), Date.UTC(2026, 3, 1)]}
+  format={ms}
+/>
+```
+
+## Inside a card
+
+`hideTitle` hides the title and description from view while they still
+name and describe the chart, for a card whose own heading already says what
+the chart is. `height` sets the plot's height, 180 pixels by default.
+
+```tsx
+<TrendChart title="Response time" hideTitle height={140} … />
+```
+
+## TrendComparison
+
+Several readings over time on one scale. Each series is a `TrendSeries`
+with a `name` and its `points`, colored by its position unless `color` says
+otherwise. The readout reads every series at the inspected time, and the
+latest reading of each while nothing is inspected.
+
+<Example layout="fill">
+  <TrendComparison
+    title="Sign-ups by plan"
+    description="Daily, first two weeks of March"
+    series={plans}
+    format={formatNumber}
+    formatTime={formatDay}
+  />
+</Example>
+
+```tsx
+import { TrendComparison, formatDay, formatNumber } from "@dxnter/charts";
+
+<TrendComparison
+  title="Sign-ups by plan"
+  description="Daily, first two weeks of March"
+  series={[
+    { name: "Free", points: free },
+    { name: "Team", points: team },
+    { name: "Business", points: business },
+  ]}
+  format={formatNumber}
+  formatTime={formatDay}
+/>;
+```
+
+`stacked` draws parts of one whole: each series sits on the ones before it,
+so the top line is the total. The readout still reads each series' own
+value.
+
+<Example layout="fill">
+  <TrendComparison
+    title="Sign-ups by plan"
+    description="Stacked, so the top line is every sign-up"
+    series={plans}
+    stacked
+    format={formatNumber}
+    formatTime={formatDay}
+  />
+</Example>
+
+```tsx
+<TrendComparison title="Sign-ups by plan" series={plans} stacked … />
+```
+
+A series' `latest` overrides the reading shown while nothing is inspected;
+pass null when its last reading is not current. TrendComparison takes every
+option on this page except `points`, `color`, `band`, `previous` and
+`previousLabel`, which belong to a single line.
+
+## States
+
+<Example layout="fill">
+  <TrendChart
+    title="Response time, loading"
+    points={[]}
+    format={ms}
+    state="loading"
+    height={120}
+  />
+  <TrendChart
+    title="Response time, no readings"
+    points={[]}
+    format={ms}
+    emptyMessage="No requests yet."
+    height={120}
+  />
+  <TrendChart
+    title="Response time, failed"
+    points={responseTime}
+    format={ms}
+    state="error"
+    errorMessage="Could not load response times."
+    height={120}
+  />
+  <TrendChart
+    title="Response time, one reading"
+    points={[[at(0), 212]]}
+    format={ms}
+    formatTime={formatDay}
+    height={120}
+  />
+  <TrendChart
+    title="Storage used, sensor unreachable"
+    description="The line is the last readings kept."
+    points={storage.slice(0, 16)}
+    window={[at(0), at(19)]}
+    format={formatStorage}
+    formatAxis={formatStorageAxis}
+    unit={1024 ** 3}
+    markGaps
+    stale
+    formatTime={formatDay}
+    height={120}
+  />
+</Example>
+
+Every state holds the plot's height. `state="loading"` draws a skeleton,
+`"error"` an alert with `errorMessage`, and a chart with no readings is
+empty and shows `emptyMessage`. A single reading draws as a point.
+
+`stale` draws readings that are no longer current, such as the last ones
+kept while a source is unreachable: the line fades, the latest marker is
+hollow, and the resting readout says "Last reading" instead of "Latest".
+`latestLabel` overrides either word. The readout and marks keep working,
+since an old reading is still worth inspecting.
+
+## Accessibility
+
+The plot is one tab stop named by the title. The arrow keys move from
+reading to reading, Home and End go to the first and last, and Escape lets
+go. The readout is announced only when the keyboard moved it, so a pointer
+never floods a screen reader. The chart writes a summary for screen
+readers, such as its scale, window and marks; pass `summary` to say what
+matters instead. "View as table" under the chart lists every reading.
+
+## Props
+
+<Props name="TrendChartProps" package="charts" />
+
+### TrendComparison
+
+<Props name="TrendComparisonProps" package="charts" />
+
+### TrendSeries
+
+<Props name="TrendSeries" package="charts" />
+
+### TrendAnnotation
+
+<Props name="TrendAnnotation" package="charts" />

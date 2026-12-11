@@ -25,9 +25,15 @@ export interface DonutChartProps extends ChartBaseProps {
   data: ReadonlyArray<DonutDatum>;
   /** How values are written. */
   format?: Formatter;
-  /** The word under the total in the middle. Defaults to "Total". */
+  /**
+   * The word under the total in the middle.
+   * @default "Total"
+   */
   totalLabel?: string;
-  /** The donut's diameter. Defaults to 160. */
+  /**
+   * The donut's diameter.
+   * @default 160
+   */
   size?: number;
 }
 

@@ -1,0 +1,178 @@
+---
+title: Sparkline
+description: A small line with no axes, for a trend beside a number.
+---
+
+import { Sparkline, formatNumber } from "@dxnter/charts";
+import { MetricCard } from "@dxnter/ui";
+import { useState } from "react";
+
+export const orders = [
+  4, 2, 1, 1, 0, 2, 6, 14, 22, 31, 38, 35, 41, 44, 39, 33, 29, 34, 40, 36, 27,
+  19, 12, 7,
+];
+
+export const hours = orders.map((_, hour) => `${hour}:00`);
+
+export const signups = [12, 15, 14, 18, 17, 21, 19, 24, 23, 26, 25, 29, 31, 30];
+
+export const storage = [41, 43, 44, 47, 52, 55, 57, 61, 64, 68, 71, 74, 78, 83];
+
+export function InspectedCard() {
+  const [index, setIndex] = useState(null);
+  const at = index ?? orders.length - 1;
+  return (
+    <MetricCard
+      label="Orders"
+      value={formatNumber(orders[at])}
+      note={index === null ? "Last hour" : `Hour starting ${hours[at]}`}
+      chart={
+        <Sparkline
+          label="Orders by hour, today"
+          values={orders}
+          onInspect={(next) => setIndex(next)}
+        />
+      }
+    />
+  );
+}
+
+<Example layout="stack">
+  <Sparkline label="Orders by hour, today" values={orders} />
+</Example>
+
+```tsx
+import { Sparkline } from "@dxnter/charts";
+
+const orders = [4, 2, 1, 1, 0, 2, 6, 14, 22, 31, 38, 35, 41, 44 /* … */];
+
+<Sparkline label="Orders by hour, today" values={orders} />;
+```
+
+A sparkline shows the shape of a trend in the space of a line of text: in a
+[MetricCard](/components/metric-card), a table row, or a row of
+[SmallMultiples](/charts/small-multiples). It has no axes, title or readout
+of its own, so the number it explains sits beside it. When the values
+themselves need reading, use a [TrendChart](/charts/trend-chart), which has
+a scale, a readout and a table.
+
+The line stretches to its container's width and is 40 pixels tall unless
+`height` says otherwise. Its strokes keep their weight at any width.
+
+## Area and scale
+
+`area` shades beneath the line. Without `valueRange` the line fills its
+height from its lowest reading to its highest and the shade fades out; with
+one, such as 0 to 100 for a share of a limit, the shade runs down to the
+scale's start, so the filled height is the reading's share of the whole.
+
+<Example layout="stack">
+  <Sparkline label="Sign-ups by day" values={signups} color={2} area />
+  <Sparkline
+    label="Storage used, percent of plan"
+    values={storage}
+    valueRange={[0, 100]}
+    rule={80}
+    color={3}
+    area
+  />
+</Example>
+
+```tsx
+<Sparkline label="Sign-ups by day" values={signups} color={2} area />
+<Sparkline
+  label="Storage used, percent of plan"
+  values={storage}
+  valueRange={[0, 100]}
+  rule={80}
+  color={3}
+  area
+/>
+```
+
+`rule` draws a dashed hairline across the line at a level, such as a limit.
+`color` takes any [chart color](/charts#colors); the default is the first
+data slot.
+
+## Spaced by time
+
+Readings that are not evenly spaced take `timestamps`, one per reading in
+epoch milliseconds, and `timeRange`, the span the line is drawn across. A
+reading taken late in the span then sits late along the line, rather than
+next to the one before it.
+
+```tsx
+<Sparkline
+  label="Response time, last six hours"
+  values={[182, 176, 240, 191]}
+  timestamps={[
+    Date.UTC(2026, 3, 14, 9),
+    Date.UTC(2026, 3, 14, 10),
+    Date.UTC(2026, 3, 14, 13),
+    Date.UTC(2026, 3, 14, 14),
+  ]}
+  timeRange={[Date.UTC(2026, 3, 14, 9), Date.UTC(2026, 3, 14, 15)]}
+/>
+```
+
+## Inspecting
+
+With `onInspect`, the line takes focus and reports the reading under the
+pointer, a finger or the keyboard's selection: its index, or null once it
+clears, and whether the keyboard chose it. Show that reading beside the
+line, as the card's value here does. Point at the line or tab to it and use
+the arrow keys.
+
+<Example layout="stack">
+  <InspectedCard />
+</Example>
+
+```tsx
+const [index, setIndex] = useState<number | null>(null);
+const at = index ?? orders.length - 1;
+
+<MetricCard
+  label="Orders"
+  value={formatNumber(orders[at])}
+  note={index === null ? "Last hour" : `Hour starting ${hours[at]}`}
+  chart={
+    <Sparkline
+      label="Orders by hour, today"
+      values={orders}
+      onInspect={(next) => setIndex(next)}
+    />
+  }
+/>;
+```
+
+## States
+
+<Example layout="stack">
+  <Sparkline
+    label="Sign-ups by day, with a missing day"
+    values={[12, 15, 14, null, 17, 21, 19, 24]}
+  />
+  <Sparkline label="Sign-ups by day, last readings" values={signups} stale />
+  <Sparkline label="Sign-ups by day, one reading" values={[18]} />
+  <Sparkline label="Sign-ups by day, none yet" values={[null, null]} />
+</Example>
+
+A null value is a gap: the line breaks there rather than drawing a slope
+across missing data. `stale` fades and dashes the line for readings that
+are no longer current; say so beside it as well. A reading with no
+neighbor, such as the only one, draws as a dot, and a line with no readings
+draws "No readings" at its height, so nothing around it moves when readings
+arrive.
+
+## Accessibility
+
+`label` names the line for screen readers, which read it as an image:
+"Requests, last 24 hours". Write the label to say what and over when.
+Without `onInspect` the line is not focusable, and the number beside it
+carries the reading. With `onInspect` it is one tab stop: the arrow keys
+move between readings, Home and End go to the first and last, and Escape
+lets go.
+
+## Props
+
+<Props name="SparklineProps" package="charts" />

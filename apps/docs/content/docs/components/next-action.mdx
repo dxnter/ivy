@@ -1,0 +1,231 @@
+---
+title: NextAction
+description: The one thing a person should do next, set apart at the top of a page.
+---
+
+import { Button, Link, NextAction, Progress } from "@dxnter/ui";
+import {
+  iconCalendarDays,
+  iconCircleCheck,
+  iconCloud,
+  iconListChecks,
+  iconTriangleAlert,
+} from "@dxnter/ui/icons";
+import { useState } from "react";
+
+export function Setup() {
+  return (
+    <NextAction
+      level={2}
+      eyebrow="Step 2 of 4"
+      title="Invite your team"
+      description="Projects are easier to share once everyone has an account."
+      icon={iconListChecks}
+      primaryAction={<Button variant="primary">Invite people</Button>}
+      secondaryAction={<Button variant="ghost">Remind me later</Button>}
+    >
+      <Progress value={50} label="Workspace setup" showValue size="sm" />
+    </NextAction>
+  );
+}
+
+export function Dismissible() {
+  const [dismissed, setDismissed] = useState(false);
+  return dismissed ? (
+    <Button size="sm" onClick={() => setDismissed(false)}>
+      Show it again
+    </Button>
+  ) : (
+    <NextAction
+      tone="neutral"
+      icon={iconCalendarDays}
+      title="Add a release calendar"
+      description="See what ships each week across every project."
+      primaryAction={<Button size="sm">Add calendar</Button>}
+      onDismiss={() => setDismissed(true)}
+    />
+  );
+}
+
+export function Statuses() {
+  return (
+    <>
+      <NextAction
+        tone="warning"
+        icon={iconCloud}
+        eyebrow="Due Friday"
+        title="Storage is 92% full"
+        description="Photos stop syncing at 100%."
+        primaryAction={<Button size="sm">Free up space</Button>}
+      />
+      <NextAction
+        tone="danger"
+        icon={iconTriangleAlert}
+        title="Could not finish the last sync"
+        description="Three projects have changes that are not saved."
+        primaryAction={
+          <Button size="sm" variant="danger">
+            Retry sync
+          </Button>
+        }
+        secondaryAction={
+          <Link href="#sync-help" variant="standalone" size="sm">
+            Why?
+          </Link>
+        }
+      />
+      <NextAction
+        tone="success"
+        icon={iconCircleCheck}
+        title="Everyone has joined"
+        primaryAction={<Button size="sm">Share the plan</Button>}
+      />
+      <NextAction
+        tone="info"
+        title="Northwind moves to the new plan on May 1"
+        description="Nothing changes for your projects."
+        primaryAction={<Button size="sm">Compare plans</Button>}
+      />
+    </>
+  );
+}
+
+export function NoIcon() {
+  return (
+    <NextAction
+      icon={false}
+      title="Confirm the delivery window"
+      description="The courier needs it by Thursday."
+      primaryAction={
+        <Button size="sm" variant="primary">
+          Confirm
+        </Button>
+      }
+      secondaryAction={
+        <Button size="sm" variant="ghost">
+          Later
+        </Button>
+      }
+      onDismiss={() => {}}
+    />
+  );
+}
+
+<Example layout="fill">
+  <Setup />
+</Example>
+
+```tsx
+import { Button, NextAction, Progress } from "@dxnter/ui";
+import { iconListChecks } from "@dxnter/ui/icons";
+
+<NextAction
+  level={2}
+  eyebrow="Step 2 of 4"
+  title="Invite your team"
+  description="Projects are easier to share once everyone has an account."
+  icon={iconListChecks}
+  primaryAction={<Button variant="primary">Invite people</Button>}
+  secondaryAction={<Button variant="ghost">Remind me later</Button>}
+>
+  <Progress value={50} label="Workspace setup" showValue size="sm" />
+</NextAction>;
+```
+
+A next action puts the one thing a person should do now at the top of a
+page: a title that says what, a line on why, and the button that does it.
+It is there when the page loads, not a response to something just done,
+so it does not announce itself. Show one per page at most; two next actions
+are a to-do list. News about the page that asks for nothing is a
+[Callout](/components/callout), and a notice of something that just
+happened is a [toast](/components/toast).
+
+## Content
+
+`title` is a short imperative, "Confirm your delivery address", or for a
+status, what is wrong. `description` says why it matters or what happens
+once it is done. `eyebrow` places the action above the title, such as "Step
+2 of 4" or "Due Friday". `children` goes under the description, such as a
+[Progress](/components/progress) bar for a setup checklist.
+
+`primaryAction` is the action itself, one `Button` or a link drawn as one.
+`secondaryAction` is a quieter choice beside it, such as "Remind me later",
+a ghost button or a standalone [Link](/components/link). `level` makes the
+title a heading at that level, so it appears in the page's outline; without
+it the title is a paragraph.
+
+## Tones
+
+<Example layout="stack">
+  <Statuses />
+</Example>
+
+```tsx
+<NextAction
+  tone="warning"
+  icon={iconCloud}
+  eyebrow="Due Friday"
+  title="Storage is 92% full"
+  description="Photos stop syncing at 100%."
+  primaryAction={<Button size="sm">Free up space</Button>}
+/>
+```
+
+`accent`, the default, is for the one thing to do now. `neutral` is a
+suggestion the person can ignore. `info`, `success`, `warning` and `danger`
+are for an action a status calls for, such as freeing space or retrying a
+failed sync. A failure's title starts with "Could not".
+
+## Icon
+
+`icon` puts an icon on a tile at the start; it defaults to an arrow. Pick
+one that names the subject, such as a checklist for setup, or pass `false`
+for none.
+
+## Dismissing
+
+<Example layout="stack">
+  <Dismissible />
+</Example>
+
+```tsx
+const [dismissed, setDismissed] = useState(false);
+
+{
+  !dismissed && (
+    <NextAction
+      tone="neutral"
+      icon={iconCalendarDays}
+      title="Add a release calendar"
+      description="See what ships each week across every project."
+      primaryAction={<Button size="sm">Add calendar</Button>}
+      onDismiss={() => setDismissed(true)}
+    />
+  );
+}
+```
+
+`onDismiss` shows a close button in the corner that calls it; removing the
+next action is up to the page. `dismissLabel` names the button, "Dismiss"
+by default. Leave it off an action the person must take.
+
+## Narrow containers
+
+<Example layout="stack">
+  <NoIcon />
+</Example>
+
+The actions sit beside the text while there is room and move under it when
+the next action itself is narrower than 520px, whatever the screen's width,
+so it fits a sidebar as well as a phone.
+
+## Accessibility
+
+- The next action is a region named by its title, so it can be found from
+  the landmarks list.
+- It does not announce itself when the page loads; a change the person
+  should hear about as it happens is a toast or a Callout with a live role.
+
+## Props
+
+<Props name="NextActionProps" />

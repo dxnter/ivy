@@ -38,9 +38,14 @@ export interface ContextMenuProps {
    * long press, a right click or the keyboard's menu key reach it.
    */
   trigger?: ReactElement;
+  /** @default "bottom" */
   side?: PositionerProps["side"];
+  /** @default "end" */
   align?: PositionerProps["align"];
-  /** How long a finger is held, in milliseconds. Defaults to 500. */
+  /**
+   * How long a finger is held, in milliseconds.
+   * @default 500
+   */
   delay?: number;
   /** Turns the long press and right click off; the trigger still opens. */
   disabled?: boolean;

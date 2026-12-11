@@ -3,6 +3,11 @@ node_modules/
 dist/
 .turbo/
 *.tsbuildinfo
+# the docs site: React Router's build and generated route types, and the
+# Vercel CLI's project link
+apps/docs/build/
+apps/docs/.react-router/
+.vercel/
 
 # test output
 coverage/

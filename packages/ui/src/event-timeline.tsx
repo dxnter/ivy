@@ -23,7 +23,10 @@ export interface TimelineEvent {
    * a ring in the tone. Without one the mark is a dot in the tone.
    */
   icon?: IconSlot;
-  /** How it went. Defaults to neutral. */
+  /**
+   * How it went.
+   * @default "neutral"
+   */
   tone?: Tone;
   /** When it happened, at the end of the row: a time, or "2 h ago". */
   time?: ReactNode;
@@ -45,7 +48,10 @@ export interface EventTimelineProps {
   groups: ReadonlyArray<TimelineGroup>;
   /** The list's accessible name, such as "Activity". */
   label?: string;
-  /** The level of each group's heading. Defaults to 3, under a card's title. */
+  /**
+   * The level of each group's heading: 3 sits under a card's title.
+   * @default 3
+   */
   headingLevel?: 2 | 3 | 4;
   /**
    * Draws placeholder rows, this many or three, holding the room the events

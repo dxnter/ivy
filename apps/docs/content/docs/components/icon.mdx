@@ -1,0 +1,242 @@
+---
+title: Icon
+description: Draws an icon from Ivy's set, or an app's own glyph from defineIcon.
+---
+
+import { Icon, IconTile, defineIcon } from "@dxnter/ui";
+import {
+  iconArrowRight,
+  iconBell,
+  iconCircleAlert,
+  iconCircleCheck,
+  iconFolder,
+  iconLoaderCircle,
+  iconPackage,
+  iconReceipt,
+  iconRefreshCw,
+  iconTriangleAlert,
+  iconUserRound,
+  iconWallet,
+} from "@dxnter/ui/icons";
+
+export const sprout = defineIcon({
+  name: "sprout",
+  nodes: [
+    ["path", { d: "M12 21v-9" }],
+    ["path", { d: "M12 12c0-4.5 3-7.5 8-7.5 0 5-3 7.5-8 7.5Z" }],
+    ["path", { d: "M12 15c0-3.5-2.5-6-7-6 0 4 2.5 6 7 6Z" }],
+  ],
+});
+
+export const northwind = defineIcon({
+  name: "northwind",
+  filled: true,
+  path: "M12 2 20 21 12 17 4 21Z",
+});
+
+<Example>
+  <Icon icon={iconBell} />
+  <Icon icon={iconPackage} size="lg" />
+  <Icon icon={iconCircleCheck} size="lg" tone="success" />
+  <Icon icon={iconTriangleAlert} size="lg" tone="warning" label="Warning" />
+</Example>
+
+```tsx
+import { Icon } from "@dxnter/ui";
+import { iconBell, iconCircleCheck } from "@dxnter/ui/icons";
+
+<Icon icon={iconBell} />
+<Icon icon={iconCircleCheck} size="lg" tone="success" />
+```
+
+`Icon` draws one glyph as an inline SVG that takes the color of the text
+around it. Every icon in the set is its own export from `@dxnter/ui/icons`,
+so a bundle carries only the icons it imports;
+[Icons](/foundations/icons) lists the set and how it is drawn. Most
+components take an icon in a slot, such as a
+[Button](/components/button)'s or a [Badge](/components/badge)'s `icon`,
+and draw it at the right size themselves; use `Icon` directly where no
+component does.
+
+## Sizes
+
+`size` is `xs` 12px, `sm` 14px, `md` 16px (the default), `lg` 20px or `xl`
+24px, or any number of pixels. The stroke is set in pixels for the size the
+icon renders at, so a 12px and a 24px icon read as the same weight beside
+text of their size, rather than one being a scaled copy of the other.
+
+<Example>
+  <Icon icon={iconFolder} size="xs" />
+  <Icon icon={iconFolder} size="sm" />
+  <Icon icon={iconFolder} size="md" />
+  <Icon icon={iconFolder} size="lg" />
+  <Icon icon={iconFolder} size="xl" />
+  <Icon icon={iconFolder} size={32} />
+</Example>
+
+```tsx
+<Icon icon={iconFolder} size="xs" />
+<Icon icon={iconFolder} size="xl" />
+<Icon icon={iconFolder} size={32} />
+```
+
+## Weights
+
+`weight` sets the stroke relative to the size's own: `light`, `regular`
+(the default) or `bold`. Bold suits a glyph on a filled mark, light a large
+icon that would otherwise read heavy.
+
+<Example>
+  <Icon icon={iconWallet} size="xl" weight="light" />
+  <Icon icon={iconWallet} size="xl" />
+  <Icon icon={iconWallet} size="xl" weight="bold" />
+</Example>
+
+```tsx
+<Icon icon={iconWallet} size="xl" weight="light" />
+<Icon icon={iconWallet} size="xl" weight="bold" />
+```
+
+## Tones
+
+`tone` is `inherit` by default: the icon takes the surrounding text color.
+`neutral` and `muted` draw it in secondary and muted text; `accent`,
+`info`, `success`, `warning` and `danger` in the text color of each.
+
+<Example>
+  <Icon icon={iconCircleAlert} size="lg" tone="neutral" />
+  <Icon icon={iconCircleAlert} size="lg" tone="muted" />
+  <Icon icon={iconCircleAlert} size="lg" tone="accent" />
+  <Icon icon={iconCircleAlert} size="lg" tone="info" />
+  <Icon icon={iconCircleAlert} size="lg" tone="success" />
+  <Icon icon={iconCircleAlert} size="lg" tone="warning" />
+  <Icon icon={iconCircleAlert} size="lg" tone="danger" />
+</Example>
+
+```tsx
+<Icon icon={iconCircleAlert} tone="muted" />
+<Icon icon={iconCircleAlert} tone="danger" />
+```
+
+## Motion and orientation
+
+`spin` turns the icon continuously, for work in progress; it slows under
+reduced motion. `rotate` turns it a quarter, half or three-quarter turn
+clockwise, and `flip` mirrors it `horizontal`, `vertical` or `both`.
+
+<Example>
+  <Icon icon={iconLoaderCircle} size="lg" spin label="Loading" />
+  <Icon icon={iconRefreshCw} size="lg" spin />
+  <Icon icon={iconArrowRight} size="lg" />
+  <Icon icon={iconArrowRight} size="lg" rotate={90} />
+  <Icon icon={iconArrowRight} size="lg" rotate={180} />
+  <Icon icon={iconReceipt} size="lg" flip="horizontal" />
+  <Icon icon={iconReceipt} size="lg" flip="vertical" />
+</Example>
+
+```tsx
+<Icon icon={iconLoaderCircle} spin label="Loading" />
+<Icon icon={iconArrowRight} rotate={90} />
+<Icon icon={iconReceipt} flip="horizontal" />
+```
+
+Arrows and chevrons that point along the reading direction mirror
+themselves in right-to-left text. `mirrorInRtl` turns that on or off for one
+icon.
+
+## Your own glyphs
+
+`defineIcon` declares an app's own glyph so `Icon` draws it as it draws the
+set's, with the same sizes, weights, tones and labeling, and every icon slot
+takes it. Pass `path` for a one-path glyph or `nodes` for several shapes,
+drawn on a 24 grid with round caps and joins to sit with the set; `grid`
+sets another size. A solid mark, such as a brand's logo, is `filled`: it is
+drawn in the tone's color, and any `fill` attributes of its own are kept. `directional` marks a glyph that points along the reading
+direction, so it mirrors in right-to-left text.
+
+<Example>
+  <Icon icon={sprout} size="xl" />
+  <Icon icon={sprout} size="xl" tone="success" weight="bold" />
+  <Icon icon={northwind} size="xl" />
+  <IconTile icon={sprout} tone="success" size="lg" />
+</Example>
+
+```tsx
+import { defineIcon } from "@dxnter/ui";
+
+const sprout = defineIcon({
+  name: "sprout",
+  nodes: [
+    ["path", { d: "M12 21v-9" }],
+    ["path", { d: "M12 12c0-4.5 3-7.5 8-7.5 0 5-3 7.5-8 7.5Z" }],
+    ["path", { d: "M12 15c0-3.5-2.5-6-7-6 0 4 2.5 6 7 6Z" }],
+  ],
+});
+
+const northwind = defineIcon({
+  name: "northwind",
+  filled: true,
+  path: "M12 2 20 21 12 17 4 21Z",
+});
+
+<Icon icon={sprout} tone="success" />;
+```
+
+## IconTile
+
+`IconTile` puts an icon on a tile that gives marks of every shape one size:
+what a record, a service or a metric is at a glance, as at the start of a
+[ListRow](/components/list). For a person, use an
+[Avatar](/components/avatar).
+
+`size` is `sm` 24px, `md` 32px (the default), `lg` 40px or `xl` 48px.
+`variant` is `subtle` (the default), a tinted fill with the icon in the
+tone, `solid` or `outline`, with the same `tone`s as a
+[Badge](/components/badge). `shape` is `square` or `circle`. Without an
+`icon`, the tile holds its `children`, such as a brand's image.
+
+<Example>
+  <IconTile icon={iconFolder} size="sm" />
+  <IconTile icon={iconFolder} />
+  <IconTile icon={iconFolder} size="lg" />
+  <IconTile icon={iconFolder} size="xl" />
+  <IconTile icon={iconReceipt} tone="accent" size="lg" />
+  <IconTile icon={iconCircleCheck} tone="success" variant="solid" size="lg" />
+  <IconTile icon={iconBell} tone="info" variant="outline" size="lg" />
+  <IconTile icon={iconUserRound} shape="circle" size="lg" />
+  <IconTile size="lg" variant="outline">
+    <Icon icon={northwind} size="lg" />
+  </IconTile>
+</Example>
+
+```tsx
+import { IconTile } from "@dxnter/ui";
+
+<IconTile icon={iconReceipt} tone="accent" size="lg" />
+<IconTile icon={iconCircleCheck} tone="success" variant="solid" size="lg" />
+<IconTile icon={iconUserRound} shape="circle" size="lg" />
+<IconTile size="lg" variant="outline">
+  <Icon icon={northwind} size="lg" />
+</IconTile>
+```
+
+## Accessibility
+
+An icon without `label` is decorative and hidden from assistive technology,
+as it should be beside a text label or inside a named button. Give `label`
+to an icon that stands alone and means something, such as a status with no
+words beside it; it becomes an image with that name. An `IconTile` is
+decorative too unless it has a `label`.
+
+```tsx
+<Icon icon={iconTriangleAlert} tone="warning" label="Warning" />
+<IconTile icon={iconReceipt} label="Invoice" />
+```
+
+## Props
+
+<Props name="IconProps" />
+
+### IconTile
+
+<Props name="IconTileProps" />

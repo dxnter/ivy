@@ -1,0 +1,204 @@
+---
+title: CodeField
+description: A one-time code, a slot per character, such as a code a TV or an email shows.
+---
+
+import { Button, CodeField, Field } from "@dxnter/ui";
+import { useState } from "react";
+
+export function Verify() {
+  const [code, setCode] = useState("");
+  const [state, setState] = useState("idle");
+  const send = (value) => setState(value === "418207935" ? "done" : "wrong");
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+      <Field
+        label="Code from your TV"
+        description={
+          state === "done"
+            ? "Signed in."
+            : "Try 418 207 935, or any other code."
+        }
+        error={
+          state === "wrong"
+            ? "Could not sign in with that code. Check the TV and try again."
+            : undefined
+        }
+      >
+        <CodeField
+          length={9}
+          groups={[3, 3, 3]}
+          size="lg"
+          value={code}
+          invalid={state === "wrong"}
+          onValueChange={(value) => {
+            setCode(value);
+            setState("idle");
+          }}
+          onValueComplete={send}
+        />
+      </Field>
+      <div>
+        <Button
+          variant="primary"
+          disabled={code.length < 9}
+          onClick={() => send(code)}
+        >
+          Sign in
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+<Example layout="stack">
+  <Field label="Verification code" description="Sent to ana.lima@example.com.">
+    <CodeField length={6} />
+  </Field>
+</Example>
+
+```tsx
+import { CodeField, Field } from "@dxnter/ui";
+
+<Field label="Verification code" description="Sent to ana.lima@example.com.">
+  <CodeField length={6} />
+</Field>;
+```
+
+A code field takes a short code read off another screen or a message, one
+slot per character. Typing moves to the next slot and Backspace to the one
+before. A paste or an autofill anywhere fills every slot, after spaces and
+dashes are dropped, since those are how a code is printed rather than part of
+it. A numeric code brings up the number pad on a phone and offers the code
+the phone read from a message (`autocomplete="one-time-code"`).
+
+On a phone, nine separate slots come to about 30px each, and joined in
+groups about 35px. A code longer than that is better in a plain
+[Input](/components/input), and so is anything that is not a short code,
+such as a password.
+
+## Groups
+
+`groups` joins the slots the way the code is printed where the person reads
+it: `[3, 3, 3]` for "418 207 935". Each group's slots share their borders,
+with a gap between groups. The groups add up to `length`; one group is the
+default.
+
+<Example layout="stack">
+  <Field label="Pairing code">
+    <CodeField length={9} groups={[3, 3, 3]} />
+  </Field>
+</Example>
+
+```tsx
+<CodeField length={9} groups={[3, 3, 3]} />
+```
+
+## Sending the code
+
+`onValueChange` is called on each keystroke, paste and autofill.
+`onValueComplete` is called once every slot is filled, so a typed code can
+send itself. Keep a submit button anyway, for a code that was pasted or
+filled in before the page was ready, and for anyone who expects one. When the
+code is refused, set `invalid` and say why in the `Field`'s `error`, and
+clear both on the next edit, as here.
+
+<Example layout="stack">
+  <Verify />
+</Example>
+
+```tsx
+<Field
+  label="Code from your TV"
+  error={wrong ? "Could not sign in with that code." : undefined}
+>
+  <CodeField
+    length={9}
+    groups={[3, 3, 3]}
+    size="lg"
+    value={code}
+    invalid={wrong}
+    onValueChange={(value) => {
+      setCode(value);
+      setWrong(false);
+    }}
+    onValueComplete={send}
+  />
+</Field>
+```
+
+`autoSubmit` submits the form around the field once the code is complete.
+
+## Characters
+
+`validationType` sets what a slot takes: `numeric`, the default, `alpha`,
+`alphanumeric` or `none`. Anything else typed or pasted is dropped. The slots
+after the first are named "Digit 2 of 6" for a numeric code and "Character 2
+of 6" otherwise; `slotLabel` writes other names. `mask` hides the characters
+as they are typed.
+
+<Example layout="stack">
+  <Field label="Recovery code">
+    <CodeField length={8} groups={[4, 4]} validationType="alphanumeric" />
+  </Field>
+</Example>
+
+```tsx
+<CodeField length={8} groups={[4, 4]} validationType="alphanumeric" />
+```
+
+## Sizes
+
+`md`, the default, sits in a form among other fields. `lg` is for a page that
+exists to take the code. Both keep the text at 16px or more, so iOS does not
+zoom in on a slot. `autoFocus` focuses the first slot on such a page.
+
+<Example layout="stack">
+  <CodeField aria-label="Code, medium" length={6} />
+  <CodeField aria-label="Code, large" length={6} size="lg" />
+</Example>
+
+## States
+
+<Example layout="stack">
+  <Field label="Empty">
+    <CodeField length={6} />
+  </Field>
+  <Field label="Filled">
+    <CodeField length={6} defaultValue="582914" />
+  </Field>
+  <Field label="Invalid" error="Could not verify that code. Request a new one.">
+    <CodeField length={6} defaultValue="582913" invalid />
+  </Field>
+  <Field label="Disabled" disabled>
+    <CodeField length={6} defaultValue="582914" disabled />
+  </Field>
+  <Field label="Read-only">
+    <CodeField length={6} defaultValue="582914" readOnly />
+  </Field>
+</Example>
+
+`invalid` marks every slot, as an `error` on the `Field` does. `disabled` and
+`readOnly` keep the code from changing; a read-only field stays focusable.
+
+## In a form
+
+With `name`, the code is submitted as one value. `required` holds the form
+back until a code is entered.
+
+```tsx
+<Field label="Verification code" name="code">
+  <CodeField length={6} required />
+</Field>
+```
+
+## Accessibility
+
+Name the field with a `Field` label, or `aria-label` when it stands alone.
+The first slot takes that name, and each slot after it says where it is,
+"Digit 2 of 6". `aria-describedby` points at further help when there is no
+`Field`.
+
+## Props
+
+<Props name="CodeFieldProps" />

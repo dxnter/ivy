@@ -1,0 +1,342 @@
+---
+title: List
+description: A list of records a person owns and acts on, one ListRow each.
+---
+
+import {
+  Avatar,
+  Badge,
+  Button,
+  EmptyState,
+  IconButton,
+  List,
+  ListRow,
+  Menu,
+  MenuItem,
+  Skeleton,
+} from "@dxnter/ui";
+import {
+  iconEllipsis,
+  iconKeyRound,
+  iconLaptop,
+  iconPencil,
+  iconSmartphone,
+  iconTablet,
+  iconTrash2,
+} from "@dxnter/ui/icons";
+import { useState } from "react";
+
+export const devices = [
+  {
+    id: "d1",
+    name: "Studio laptop",
+    icon: iconLaptop,
+    detail: "Firefox on Linux · Port Vela",
+    active: "Active now",
+    current: true,
+  },
+  {
+    id: "d2",
+    name: "Pocket phone",
+    icon: iconSmartphone,
+    detail: "Safari on iOS · Port Vela",
+    active: "2 h ago",
+  },
+  {
+    id: "d3",
+    name: "Kitchen tablet",
+    icon: iconTablet,
+    detail: "Chrome on Android · Easton Ridge",
+    active: "Mar 2, 2026",
+  },
+];
+
+export function DeviceActions({ name }) {
+  return (
+    <Menu
+      align="end"
+      trigger={<IconButton label={`${name} actions`} icon={iconEllipsis} />}
+    >
+      <MenuItem icon={iconPencil}>Rename</MenuItem>
+      <MenuItem icon={iconTrash2} tone="danger">
+        Sign out
+      </MenuItem>
+    </Menu>
+  );
+}
+
+export function Devices() {
+  return (
+    <List aria-label="Signed-in devices">
+      {devices.map((device) => (
+        <ListRow
+          key={device.id}
+          icon={device.icon}
+          title={device.name}
+          badges={
+            device.current ? (
+              <Badge size="sm" tone="success">
+                This device
+              </Badge>
+            ) : null
+          }
+          description={device.detail}
+          meta={device.active}
+          actions={<DeviceActions name={device.name} />}
+        />
+      ))}
+    </List>
+  );
+}
+
+export const members = [
+  {
+    id: "m1",
+    name: "Ana Lima",
+    email: "ana@northwind.test",
+    role: "Owner",
+  },
+  {
+    id: "m2",
+    name: "Theo Park",
+    email: "theo@northwind.test",
+    role: "Editor",
+  },
+  {
+    id: "m3",
+    name: "Mara Quill",
+    email: "mara@northwind.test",
+    role: "Viewer",
+    invited: true,
+  },
+];
+
+export function Members() {
+  const [open, setOpen] = useState("m2");
+  return (
+    <List aria-label="Members">
+      {members.map((member) => (
+        <ListRow
+          key={member.id}
+          leading={<Avatar name={member.name} size="lg" decorative />}
+          title={member.name}
+          badges={
+            member.invited ? (
+              <Badge size="sm" variant="outline">
+                Invited
+              </Badge>
+            ) : null
+          }
+          description={member.email}
+          meta={member.role}
+          onPress={() => setOpen(member.id)}
+          current={open === member.id}
+        />
+      ))}
+    </List>
+  );
+}
+
+export function Plain() {
+  return (
+    <List aria-label="Access keys">
+      <ListRow
+        title="Deploy key"
+        description="Read and write · Created Jan 14, 2026"
+        meta="Used 3 d ago"
+      />
+      <ListRow
+        title="Read-only key"
+        description="Read only · Created Feb 9, 2026"
+        meta="Never used"
+      />
+    </List>
+  );
+}
+
+export function Loading() {
+  return (
+    <List aria-label="Signed-in devices" aria-busy="true">
+      {[0, 1, 2].map((row) => (
+        <ListRow
+          key={row}
+          leading={<Skeleton shape="circle" width={40} height={40} />}
+          title={<Skeleton width={row === 1 ? 140 : 180} height={12} />}
+          description={<Skeleton width={row === 1 ? 220 : 180} height={10} />}
+        />
+      ))}
+    </List>
+  );
+}
+
+<Example layout="fill">
+  <Devices />
+</Example>
+
+```tsx
+import { Badge, IconButton, List, ListRow, Menu, MenuItem } from "@dxnter/ui";
+import { iconEllipsis, iconLaptop, iconTrash2 } from "@dxnter/ui/icons";
+
+<List aria-label="Signed-in devices">
+  <ListRow
+    icon={iconLaptop}
+    title="Studio laptop"
+    badges={
+      <Badge size="sm" tone="success">
+        This device
+      </Badge>
+    }
+    description="Firefox on Linux · Port Vela"
+    meta="Active now"
+    actions={
+      <Menu
+        align="end"
+        trigger={
+          <IconButton label="Studio laptop actions" icon={iconEllipsis} />
+        }
+      >
+        <MenuItem icon={iconTrash2} tone="danger">
+          Sign out
+        </MenuItem>
+      </Menu>
+    }
+  />
+</List>;
+```
+
+A list holds records a person owns and acts on one at a time, such as their
+devices, keys or the members of a team: each row says what the record is
+and carries its own actions. Records a person scans and compares across
+columns, sorts or selects in bulk are a [DataTable](/components/data-table).
+Facts about a single record are a
+[DescriptionList](/components/description-list), and files on their way up
+are a [FileList](/components/file-list).
+
+## Row parts
+
+A `ListRow` lays out, in order:
+
+- `icon`, an icon from the set drawn on a 40px
+  [IconTile](/components/icon#icontile), or `leading`, anything else at the
+  start, such as an [Avatar](/components/avatar);
+- `title`, with `badges` after it for short labels such as "This device" or
+  "Invited";
+- `description`, one line under the title;
+- `meta`, quiet text at the end such as when it was last used;
+- `actions`, controls at the end: an
+  [IconButton](/components/button), a [Menu](/components/menu).
+
+Every part but the title is optional. A row without `icon` or `leading`
+starts with its title.
+
+<Example layout="fill">
+  <Plain />
+</Example>
+
+```tsx
+<List aria-label="Access keys">
+  <ListRow
+    title="Deploy key"
+    description="Read and write · Created Jan 14, 2026"
+    meta="Used 3 d ago"
+  />
+</List>
+```
+
+## Pressable rows
+
+`onPress` makes the whole row a button that opens the record, such as its
+details in a [Sheet](/components/sheet), and adds a chevron at the end. The
+row answers a tap anywhere across it, while its `actions` stay their own
+buttons above it. `current` marks the row open beside the list, as in a
+[SplitView](/components/split-view): it stays tinted and its button is
+`aria-current`.
+
+<Example layout="fill">
+  <Members />
+</Example>
+
+```tsx
+<ListRow
+  leading={<Avatar name="Theo Park" size="lg" decorative />}
+  title="Theo Park"
+  description="theo@northwind.test"
+  meta="Editor"
+  onPress={() => setOpen("m2")}
+  current={open === "m2"}
+/>
+```
+
+## Narrow lists
+
+A list lays its rows out by its own width, not the screen's. Below 480px
+the description wraps and the meta moves under it, so a list in a narrow
+side panel reads as it would on a phone. On a touch screen every target is
+44px tall.
+
+## States
+
+A row is highlighted under a mouse pointer only when it is pressable, and
+tinted while `current`. A list has no empty or loading state of its own.
+With no records, show an [EmptyState](/components/empty-state) in its place
+that says what goes here and how to add one:
+
+<Example>
+  <EmptyState
+    size="sm"
+    icon={iconKeyRound}
+    title="No access keys"
+    description="Keys let a script read or change this project."
+    actions={<Button size="sm">Create key</Button>}
+  />
+</Example>
+
+```tsx
+{
+  keys.length === 0 ? (
+    <EmptyState
+      size="sm"
+      icon={iconKeyRound}
+      title="No access keys"
+      description="Keys let a script read or change this project."
+      actions={<Button size="sm">Create key</Button>}
+    />
+  ) : (
+    <List aria-label="Access keys">…</List>
+  );
+}
+```
+
+While records load, rows of [Skeleton](/components/skeleton) hold their
+place:
+
+<Example layout="fill">
+  <Loading />
+</Example>
+
+```tsx
+<List aria-label="Signed-in devices" aria-busy="true">
+  <ListRow
+    leading={<Skeleton shape="circle" width={40} height={40} />}
+    title={<Skeleton width={180} height={12} />}
+    description={<Skeleton width={180} height={10} />}
+  />
+</List>
+```
+
+## Accessibility
+
+`List` is a `<ul>`; name it with `aria-label` or `aria-labelledby`. Name
+each action for its row, as "Studio laptop actions", so a list of them
+reads clearly. A pressable row's button holds the title and badges as they
+read; `pressLabel` names it when they do not say enough, and should start
+with the words a person sees, so someone who speaks what they see reaches
+it.
+
+## Props
+
+<Props name="ListProps" />
+
+### ListRow
+
+<Props name="ListRowProps" />

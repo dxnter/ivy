@@ -1,0 +1,245 @@
+---
+title: Form
+description: "A form that validates its fields: on submit, each invalid field shows its message and the first one takes focus."
+---
+
+import { Button, Checkbox, Field, Form, Input, Select } from "@dxnter/ui";
+import { useState } from "react";
+
+export const regions = [
+  { value: "north", label: "North" },
+  { value: "south", label: "South" },
+  { value: "east", label: "East" },
+  { value: "west", label: "West" },
+];
+
+export function CreateProject() {
+  const [sent, setSent] = useState(null);
+  return (
+    <Form onFormSubmit={(values) => setSent(values.project)}>
+      <Field
+        label="Project name"
+        messages={{ valueMissing: "Enter a project name." }}
+      >
+        <Input name="project" required />
+      </Field>
+      <Field
+        label="Contact email"
+        description="Gets the weekly summary."
+        messages={{
+          valueMissing: "Enter an email for the summary.",
+          typeMismatch: "Enter an email address, like name@example.com.",
+        }}
+      >
+        <Input name="email" type="email" required />
+      </Field>
+      <Field
+        label="Region"
+        messages={{ valueMissing: "Choose where the data lives." }}
+      >
+        <Select
+          name="region"
+          items={regions}
+          required
+          placeholder="Choose a region"
+        />
+      </Field>
+      <Checkbox name="notify" label="Notify the team" />
+      <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+        <Button type="submit" variant="primary">
+          Create project
+        </Button>
+        {sent !== null && (
+          <span>Created {sent}. Nothing was sent anywhere.</span>
+        )}
+      </div>
+    </Form>
+  );
+}
+
+export function ServerErrors() {
+  const [errors, setErrors] = useState({});
+  const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(null);
+  return (
+    <Form
+      errors={errors}
+      onFormSubmit={async (values) => {
+        setSaving(true);
+        setSaved(null);
+        await new Promise((resolve) => setTimeout(resolve, 600));
+        setSaving(false);
+        if (String(values.slug).trim().toLowerCase() === "northwind") {
+          setErrors({ slug: "Another project already uses northwind." });
+        } else {
+          setErrors({});
+          setSaved(values.slug);
+        }
+      }}
+    >
+      <Field
+        label="Address"
+        description={'Try "northwind" to see the server refuse it.'}
+        messages={{ valueMissing: "Enter an address for the project." }}
+      >
+        <Input
+          name="slug"
+          leading="example.com/"
+          defaultValue="northwind"
+          required
+        />
+      </Field>
+      <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+        <Button type="submit" variant="primary" loading={saving}>
+          Save address
+        </Button>
+        {saved !== null && <span>Saved {saved}.</span>}
+      </div>
+    </Form>
+  );
+}
+
+<Example layout="stack">
+  <CreateProject />
+</Example>
+
+```tsx
+import { Button, Checkbox, Field, Form, Input, Select } from "@dxnter/ui";
+
+<Form onFormSubmit={(values) => createProject(values)}>
+  <Field
+    label="Project name"
+    messages={{ valueMissing: "Enter a project name." }}
+  >
+    <Input name="project" required />
+  </Field>
+  <Field
+    label="Contact email"
+    description="Gets the weekly summary."
+    messages={{
+      valueMissing: "Enter an email for the summary.",
+      typeMismatch: "Enter an email address, like name@example.com.",
+    }}
+  >
+    <Input name="email" type="email" required />
+  </Field>
+  <Field
+    label="Region"
+    messages={{ valueMissing: "Choose where the data lives." }}
+  >
+    <Select
+      name="region"
+      items={regions}
+      required
+      placeholder="Choose a region"
+    />
+  </Field>
+  <Checkbox name="notify" label="Notify the team" />
+  <Button type="submit" variant="primary">
+    Create project
+  </Button>
+</Form>;
+```
+
+Submit the form above with its fields empty: each required field shows its
+message and the first one takes focus. A form is a `<form>` that validates
+every [Field](/components/field) inside it before it submits, and stacks
+them 16px apart. Use it for anything the person fills in and then saves. A
+setting that applies the moment it changes needs no form; it is a
+[Switch](/components/switch) on its own.
+
+## Validation
+
+On submit, each field checks its control's native constraints: `required`,
+`type="email"`, `minLength`, `pattern`, `min` and `max`, and the like. If any
+fails, nothing is submitted, each invalid field shows its message under the
+control, and the first invalid control takes focus. After the first submit,
+fields check again as the person edits, so a message clears as soon as the
+value is fixed.
+
+The message is the browser's unless the field's `messages` gives one for that
+constraint. Browsers word these differently and not always helpfully, so give
+a message for each constraint a field can fail, written as what to do.
+
+`validationMode` moves the first check earlier: `onBlur` checks a field when
+focus leaves it, and `onChange` on every change. `onSubmit` is the default,
+and the gentlest: nobody is told a field is wrong before they have finished
+it.
+
+## Submitting
+
+`onFormSubmit` is called only once every field is valid, with the values by
+field `name`, and the browser's own submission is prevented. Without it, the
+form submits as a native form does, to its `action`, once valid.
+
+```tsx
+<Form onFormSubmit={(values) => save(values)}>…</Form>
+```
+
+The submit button is a [Button](/components/button) with `type="submit"`.
+While saving, set its `loading`, so it keeps its place and cannot be pressed
+twice.
+
+## Errors from the server
+
+Some errors are known only after the server answers: an address already
+taken, a code that expired. Pass them in `errors`, an object from field
+`name` to message. The field with that name turns invalid and shows the
+message, as it would for a failed constraint, and when the errors arrive
+after a submit the first invalid field takes focus. A field's `messages`
+reword only its native constraints, so the server's message shows as sent.
+Typing in a text field clears its server error, and passing an object
+without that name clears it too.
+
+<Example layout="stack">
+  <ServerErrors />
+</Example>
+
+```tsx
+const [errors, setErrors] = useState({});
+
+<Form
+  errors={errors}
+  onFormSubmit={async (values) => {
+    const result = await saveAddress(values.slug);
+    setErrors(result.ok ? {} : { slug: result.message });
+  }}
+>
+  <Field
+    label="Address"
+    messages={{ valueMissing: "Enter an address for the project." }}
+  >
+    <Input name="slug" leading="example.com/" required />
+  </Field>
+  <Button type="submit" variant="primary">
+    Save address
+  </Button>
+</Form>;
+```
+
+An error that depends on the app's own logic rather than the server, such as
+two fields that must agree, goes on the field directly as `error`.
+
+## Validating from code
+
+`actionsRef` gives a `validate` action, to check every field, or one by
+name, without submitting:
+
+```tsx
+const actions = useRef(null);
+
+<Form actionsRef={actions}>…</Form>;
+
+actions.current?.validate("email");
+```
+
+## Accessibility
+
+Every message is attached to its control with `aria-describedby`, and each
+invalid control has `aria-invalid`, so a screen reader hears the message when
+focus moves to the first invalid field. Keep a visible submit button even
+when Enter submits, for anyone who expects one.
+
+## Props
+
+<Props name="FormProps" />

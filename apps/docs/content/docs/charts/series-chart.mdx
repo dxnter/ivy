@@ -1,0 +1,265 @@
+---
+title: SeriesChart
+description: Values over a run of categories or times, as lines or areas, on one scale.
+---
+
+import { SeriesChart, formatNumber, formatPercent } from "@dxnter/charts";
+
+export const orders = [
+  { month: "Jan", web: 1240, app: 860, phone: 210 },
+  { month: "Feb", web: 1180, app: 910, phone: 190 },
+  { month: "Mar", web: 1390, app: 1020, phone: 205 },
+  { month: "Apr", web: 1450, app: 1130, phone: 180 },
+  { month: "May", web: 1520, app: 1260, phone: 172 },
+  { month: "Jun", web: 1480, app: 1340, phone: 160 },
+  { month: "Jul", web: 1610, app: 1420, phone: null },
+  { month: "Aug", web: 1700, app: 1510, phone: 148 },
+];
+
+export const channels = [
+  { key: "web", label: "Web" },
+  { key: "app", label: "App" },
+  { key: "phone", label: "Phone" },
+];
+
+export const storage = [
+  { week: "Mar 2", files: 182, backups: 96, logs: 41 },
+  { week: "Mar 9", files: 190, backups: 101, logs: 44 },
+  { week: "Mar 16", files: 204, backups: 108, logs: 39 },
+  { week: "Mar 23", files: 211, backups: 115, logs: 47 },
+  { week: "Mar 30", files: 226, backups: 119, logs: 52 },
+  { week: "Apr 6", files: 238, backups: 126, logs: 49 },
+];
+
+export const kinds = [
+  { key: "files", label: "Files" },
+  { key: "backups", label: "Backups" },
+  { key: "logs", label: "Logs" },
+];
+
+export const retention = [
+  { month: "Jan", kept: 0.82 },
+  { month: "Feb", kept: 0.79 },
+  { month: "Mar", kept: 0.84 },
+  { month: "Apr", kept: 0.86 },
+  { month: "May", kept: 0.83 },
+  { month: "Jun", kept: 0.88 },
+];
+
+export const seats = [
+  { month: "Jan", net: 14 },
+  { month: "Feb", net: 6 },
+  { month: "Mar", net: -9 },
+  { month: "Apr", net: -3 },
+  { month: "May", net: 11 },
+  { month: "Jun", net: 18 },
+];
+
+export const gigabytes = (value) => `${formatNumber(value)} GB`;
+
+<Example layout="fill">
+  <SeriesChart
+    title="Orders by channel"
+    description="January to August 2026. Phone orders were not counted in July."
+    data={orders}
+    x="month"
+    xLabel="Month"
+    series={channels}
+  />
+</Example>
+
+```tsx
+import { SeriesChart } from "@dxnter/charts";
+
+const orders = [
+  { month: "Jan", web: 1240, app: 860, phone: 210 },
+  { month: "Feb", web: 1180, app: 910, phone: 190 },
+  // …
+  { month: "Jul", web: 1610, app: 1420, phone: null },
+  { month: "Aug", web: 1700, app: 1510, phone: 148 },
+];
+
+<SeriesChart
+  title="Orders by channel"
+  description="January to August 2026. Phone orders were not counted in July."
+  data={orders}
+  x="month"
+  xLabel="Month"
+  series={[
+    { key: "web", label: "Web" },
+    { key: "app", label: "App" },
+    { key: "phone", label: "Phone" },
+  ]}
+/>;
+```
+
+A series chart draws values along a run of categories or evenly spaced
+times, one datum per point, as lines or areas on one scale. Every series
+shares the scale and the readout, which reads all of them at the inspected
+point and the latest point while nothing is inspected. Reach for it when the
+x values are labels in order, such as months or weeks. Readings taken at
+times, spaced by when they were taken, with a spread, the period before or
+marked releases, are a [TrendChart](/charts/trend-chart). Values compared
+across categories with no order between them are a
+[BarChart](/charts/bar-chart).
+
+Each datum holds its x value at `x` and each series' value at the series'
+`key`. A null value is a gap, and the line breaks there. Series take the
+data slots in order unless a series gives its own `color`; past six they
+share the reserved gray, so keep to six. A chart of one series has no
+legend, since its title names it.
+
+## Areas
+
+`kind="area"` fills each series down to the baseline. `stacked` piles the
+areas so the top edge is the total, for parts of one whole; the scale then
+runs to the largest total.
+
+<Example layout="fill">
+  <SeriesChart
+    title="Storage by kind"
+    description="Gigabytes, weekly"
+    kind="area"
+    stacked
+    data={storage}
+    x="week"
+    xLabel="Week"
+    series={kinds}
+    format={gigabytes}
+    describe={(week) => `Week of ${week}`}
+  />
+</Example>
+
+```tsx
+<SeriesChart
+  title="Storage by kind"
+  description="Gigabytes, weekly"
+  kind="area"
+  stacked
+  data={storage}
+  x="week"
+  xLabel="Week"
+  series={[
+    { key: "files", label: "Files" },
+    { key: "backups", label: "Backups" },
+    { key: "logs", label: "Logs" },
+  ]}
+  format={(value) => `${formatNumber(value)} GB`}
+  describe={(week) => `Week of ${week}`}
+/>
+```
+
+## Writing values and points
+
+`format` writes values on the axis, in the readout and in the table; a
+series' own `format` wins for that series. `formatX` writes x values on the
+axis. `describe` names the inspected point in the readout where the axis
+label is too terse, as "Week of Mar 2" above names a tick that reads
+"Mar 2". `xLabel` heads the x column of the table, "Category" unless
+given. `idle` replaces the readout while nothing is inspected.
+
+## Fixed scale
+
+The scale starts at zero and rounds up past the largest value. `domain`
+fixes its ends instead, such as 0 to 1 for shares, so a line near the top
+is not drawn as reaching it.
+
+<Example layout="fill">
+  <SeriesChart
+    title="Customers kept"
+    description="Share still active 90 days after sign-up"
+    data={retention}
+    x="month"
+    xLabel="Month"
+    series={[{ key: "kept", label: "Kept" }]}
+    format={formatPercent}
+    domain={[0, 1]}
+    height={160}
+  />
+</Example>
+
+```tsx
+<SeriesChart
+  title="Customers kept"
+  data={retention}
+  x="month"
+  xLabel="Month"
+  series={[{ key: "kept", label: "Kept" }]}
+  format={formatPercent}
+  domain={[0, 1]}
+  height={160}
+/>
+```
+
+## Negative values
+
+Values below zero take the scale below zero with them; zero stays on it.
+
+<Example layout="fill">
+  <SeriesChart
+    title="Net seats"
+    description="Seats added less seats removed, by month"
+    data={seats}
+    x="month"
+    xLabel="Month"
+    series={[{ key: "net", label: "Net seats" }]}
+    height={160}
+  />
+</Example>
+
+## States
+
+<Example layout="fill">
+  <SeriesChart
+    title="Orders, loading"
+    data={orders}
+    x="month"
+    series={channels}
+    state="loading"
+    height={120}
+  />
+  <SeriesChart
+    title="Orders, no data"
+    data={[]}
+    x="month"
+    series={channels}
+    emptyMessage="No orders yet."
+    height={120}
+  />
+  <SeriesChart
+    title="Orders, failed"
+    data={orders}
+    x="month"
+    series={channels}
+    state="error"
+    errorMessage="Could not load orders."
+    height={120}
+  />
+</Example>
+
+```tsx
+<SeriesChart title="Orders" state="loading" … />
+<SeriesChart title="Orders" data={[]} emptyMessage="No orders yet." … />
+<SeriesChart title="Orders" state="error" errorMessage="Could not load orders." … />
+```
+
+Every state holds the plot's height, 200 pixels unless `height` says
+otherwise. A chart with no values is empty without being told. The readout
+and the table wait until there is data.
+
+## Accessibility
+
+The plot is one tab stop named by the title. The arrow keys move from point
+to point, Home and End go to the first and last, and Escape lets go. A
+finger reads where it lands and scrubs as it drags sideways, while a
+vertical drag scrolls the page. The readout is announced only when the
+keyboard moved it. The chart writes a summary for screen readers, naming
+each series' range, and "View as table" lists every value.
+
+## Props
+
+<Props name="SeriesChartProps" package="charts" />
+
+### Series
+
+<Props name="Series" package="charts" />

@@ -8,6 +8,7 @@ import {
   useId,
   useRef,
   useState,
+  useSyncExternalStore,
 } from "react";
 import type { KeyboardEvent, PointerEvent, ReactNode } from "react";
 
@@ -61,7 +62,12 @@ interface CalendarSharedProps {
    * value, or of today.
    */
   month?: IsoMonth;
-  /** The first month shown at first, when paging is not controlled. */
+  /**
+   * The first month shown at first, when paging is not controlled. A server
+   * cannot know the person's today, so on a page rendered there a calendar
+   * with no value and no month stays hidden until it runs in the browser;
+   * give it a month to draw it from the first paint.
+   */
   defaultMonth?: IsoMonth;
   /** Called with the first month shown whenever the calendar pages. */
   onMonthChange?: (month: IsoMonth) => void;
@@ -80,8 +86,8 @@ interface CalendarSharedProps {
    */
   isDateMarked?: (date: IsoDate) => boolean;
   /**
-   * What a mark means, added to a marked date's accessible name: "Has
-   * entries". Defaults to "Marked".
+   * What a mark means, added to a marked date's accessible name: "Has entries".
+   * @default "Marked"
    */
   markLabel?: string;
   /**
@@ -90,7 +96,10 @@ interface CalendarSharedProps {
    * calendar.
    */
   fill?: boolean;
-  /** How many months to show side by side. They wrap on narrow screens. */
+  /**
+   * How many months to show side by side. They wrap on narrow screens.
+   * @default 1
+   */
   visibleMonths?: number;
   /** 0 is Sunday. Defaults to the locale's first day of the week. */
   firstDayOfWeek?: Weekday;
@@ -250,13 +259,24 @@ function CalendarView({
   const maxDay = parseDay(max) ?? Number.POSITIVE_INFINITY;
   const bound = (day: Day) => clamp(day, minDay, maxDay);
 
-  const [focused, setFocused] = useState<Day>(() =>
-    bound(anchor ?? selection?.start ?? parseDay(today()) ?? 0),
-  );
-  const [start, setOwnStart] = useControlled(
+  // With no value and no month to open on, the calendar opens on today's
+  // month. On a server, and while hydrating, today is not known yet: the
+  // calendar draws a stand-in month, hidden, and settles on today's month
+  // once it runs in the browser. Until the person pages, it follows today.
+  const now = useToday();
+  const home = now === null ? null : bound(now);
+  const [ownFocused, setFocused] = useState<Day | null>(() => {
+    const initial = anchor ?? selection?.start ?? null;
+    return initial === null ? null : bound(initial);
+  });
+  const [ownStart, setOwnStart] = useControlled<Month | null>(
     parseMonth(monthProp) ?? undefined,
-    parseMonth(defaultMonth) ?? monthOf(focused),
+    parseMonth(defaultMonth) ??
+      (ownFocused === null ? null : monthOf(ownFocused)),
   );
+  const pending = ownStart === null && home === null;
+  const start = ownStart ?? monthOf(home ?? bound(0));
+  const focused = ownFocused ?? home ?? bound(firstDayOf(start));
   const setStart = (next: Month) => {
     if (next === start) {
       return;
@@ -422,7 +442,12 @@ function CalendarView({
     <fieldset
       ref={root}
       aria-label={ariaLabel}
-      {...stylex.props(s.root, fill && s.rootFill, xstyle)}
+      {...stylex.props(
+        s.root,
+        fill && s.rootFill,
+        pending && s.pending,
+        xstyle,
+      )}
     >
       <div {...stylex.props(s.months)}>
         {Array.from({ length: count }, (_, index) => {
@@ -457,6 +482,7 @@ function CalendarView({
                 format={format}
                 weekStart={weekStart}
                 range={range}
+                now={now}
                 active={active}
                 shown={shown}
                 isOutOfBounds={(day) =>
@@ -505,6 +531,8 @@ interface MonthGridProps {
   format: DateFormatting;
   weekStart: Weekday;
   range: boolean;
+  /** Today, once known. */
+  now: Day | null;
   active: Day;
   shown: { start: Day; end: Day } | null;
   isOutOfBounds: (day: Day) => boolean;
@@ -530,6 +558,7 @@ function MonthGrid({
   format,
   weekStart,
   range,
+  now,
   active,
   shown,
   isOutOfBounds,
@@ -548,7 +577,6 @@ function MonthGrid({
   const first = firstDayOf(month);
   const last = lastDayOf(month);
   const gridStart = first - ((weekdayOf(first) - weekStart + 7) % 7);
-  const now = parseDay(today());
   const spans = shown !== null && shown.start !== shown.end;
   return (
     <table
@@ -671,6 +699,21 @@ function MonthGrid({
       </tbody>
     </table>
   );
+}
+
+const noSubscription = () => () => {};
+const unknown = () => null;
+
+/**
+ * Today, as a day, for the calendars, or null where it is not known yet. A
+ * server cannot know the person's today, and the render that hydrates its
+ * page must match it, so both see null; React renders again with today as
+ * soon as the page has hydrated. A calendar that mounts in the browser, as
+ * in a client-only app or a picker opened later, knows today from its first
+ * render.
+ */
+export function useToday(): Day | null {
+  return parseDay(useSyncExternalStore(noSubscription, today, unknown));
 }
 
 /** Events a calendar's grid listens to. */
@@ -835,6 +878,8 @@ const s = stylex.create({
     WebkitTouchCallout: "none",
   },
   rootFill: { display: "flex", width: "100%" },
+  // Drawn hidden, at its full size, until it knows which month to show.
+  pending: { visibility: "hidden" },
   months: {
     display: "flex",
     flexWrap: "wrap",

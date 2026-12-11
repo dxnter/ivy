@@ -1,0 +1,151 @@
+import { focusRing, useRenderLink } from "@dxnter/ui";
+import { color, font, radius, space, text } from "@dxnter/ui/tokens.stylex";
+import * as stylex from "@stylexjs/stylex";
+import type { MDXComponents } from "mdx/types";
+import { use } from "react";
+import type { ComponentProps, ReactNode } from "react";
+
+import { isSitePage } from "../lib/links.ts";
+import { Card, Cards } from "./cards.tsx";
+import { CodeBlock, InCodeBlock } from "./code-block.tsx";
+import { Example } from "./example.tsx";
+
+/** A link in running text; one to this site moves through the router. */
+function InlineLink({ children, href = "", ...props }: ComponentProps<"a">) {
+  const renderLink = useRenderLink();
+  const style = stylex.props(s.a, focusRing);
+  return isSitePage(href) ? (
+    renderLink({ ...props, href, ...style, children })
+  ) : (
+    <a {...props} href={href} {...style}>
+      {children}
+    </a>
+  );
+}
+
+/** Code in running text, on a chip so it stands apart from a link. */
+function InlineCode(props: ComponentProps<"code">) {
+  const inBlock = use(InCodeBlock);
+  return (
+    <code {...props} {...stylex.props(s.code, !inBlock && s.inlineCode)} />
+  );
+}
+
+/**
+ * How Markdown reads on the site: Ivy's type scale and colors, set on the
+ * elements MDX renders.
+ */
+export const mdxComponents = {
+  h2: ({ children, ...props }: ComponentProps<"h2">) => (
+    <h2 {...props} {...stylex.props(s.h2)}>
+      {children}
+    </h2>
+  ),
+  h3: ({ children, ...props }: ComponentProps<"h3">) => (
+    <h3 {...props} {...stylex.props(s.h3)}>
+      {children}
+    </h3>
+  ),
+  p: (props: ComponentProps<"p">) => <p {...props} {...stylex.props(s.p)} />,
+  ul: (props: ComponentProps<"ul">) => (
+    <ul {...props} {...stylex.props(s.list)} />
+  ),
+  ol: (props: ComponentProps<"ol">) => (
+    <ol {...props} {...stylex.props(s.list)} />
+  ),
+  li: (props: ComponentProps<"li">) => (
+    <li {...props} {...stylex.props(s.li)} />
+  ),
+  a: InlineLink,
+  code: InlineCode,
+  pre: CodeBlock,
+  table: (props: ComponentProps<"table">) => (
+    <div {...stylex.props(s.tableFrame)}>
+      <table {...props} {...stylex.props(s.table)} />
+    </div>
+  ),
+  th: (props: ComponentProps<"th">) => (
+    <th {...props} {...stylex.props(s.th)} />
+  ),
+  td: (props: ComponentProps<"td">) => (
+    <td {...props} {...stylex.props(s.td)} />
+  ),
+  Example,
+  Cards,
+  Card,
+} satisfies MDXComponents & Record<string, (props: never) => ReactNode>;
+
+const s = stylex.create({
+  h2: {
+    marginBlock: `${space[10]} ${space[3]}`,
+    fontSize: text.titleSize,
+    lineHeight: text.titleLeading,
+    fontWeight: 600,
+    color: color.textPrimary,
+  },
+  h3: {
+    marginBlock: `${space[8]} ${space[2]}`,
+    fontSize: text.bodySize,
+    lineHeight: text.bodyLeading,
+    fontWeight: 600,
+    color: color.textPrimary,
+  },
+  p: {
+    marginBlock: space[3],
+    fontSize: text.readingSize,
+    lineHeight: text.readingLeading,
+    color: color.textSecondary,
+  },
+  list: {
+    marginBlock: space[3],
+    paddingInlineStart: space[6],
+    fontSize: text.readingSize,
+    lineHeight: text.readingLeading,
+    color: color.textSecondary,
+  },
+  li: { marginBlock: space[1] },
+  a: {
+    color: color.accentText,
+    textDecorationLine: "underline",
+    textUnderlineOffset: "0.2em",
+  },
+  code: {
+    fontFamily: font.mono,
+    fontSize: "0.9em",
+  },
+  inlineCode: {
+    paddingBlock: "0.1em",
+    paddingInline: "0.35em",
+    borderRadius: radius.control,
+    color: color.accentText,
+    backgroundColor: color.surfaceSunken,
+    boxShadow: `inset 0 0 0 1px ${color.strokeSubtle}`,
+    boxDecorationBreak: "clone",
+  },
+  tableFrame: { marginBlock: space[4], overflowX: "auto" },
+  table: {
+    width: "100%",
+    borderCollapse: "collapse",
+    fontSize: text.smallSize,
+    lineHeight: text.smallLeading,
+  },
+  th: {
+    paddingBlock: space[2],
+    paddingInlineEnd: space[4],
+    textAlign: "start",
+    fontWeight: 600,
+    color: color.textPrimary,
+    borderBottomWidth: 1,
+    borderBottomStyle: "solid",
+    borderBottomColor: color.strokeDefault,
+  },
+  td: {
+    paddingBlock: space[2],
+    paddingInlineEnd: space[4],
+    verticalAlign: "top",
+    color: color.textSecondary,
+    borderBottomWidth: 1,
+    borderBottomStyle: "solid",
+    borderBottomColor: color.strokeSubtle,
+  },
+});

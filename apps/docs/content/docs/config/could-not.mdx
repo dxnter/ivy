@@ -1,0 +1,72 @@
+---
+title: ivy/could-not
+description: A failure written passively or as a title, where "Could not" and the action belong.
+---
+
+A failure message in Ivy starts with "Could not" and names the action that
+did not happen: "Could not save the draft." Every failure then reads the
+same way, with the action first. "Unable to" and "Cannot" say the same thing
+in other words, "The file could not be saved" puts the action last, and
+"Upload failed" is a title rather than a sentence. The rule flags a string,
+template or JSX text that:
+
+- starts with "Unable to", "Cannot" or "Failed to";
+- says "could not be" and a past participle: one ending in "-ed", or a
+  common irregular one such as "sent", "found", "read", "made" or
+  "written", with or without a prefix such as "re" or "un";
+- is a capitalized phrase ending in "failed", "failed." or "failed!".
+
+```tsx
+// Flagged
+const message = "Unable to load the table.";
+const node = <p>Cannot save</p>;
+const message = "Failed to save";
+const message = `Failed to load ${name}.`;
+const message = "The file could not be uploaded.";
+const message = "The invite could not be sent.";
+const message = "The page could not be found.";
+const message = "The draft could not be rewritten.";
+const title = "Upload failed";
+const title = "Upload failed!";
+const message = `Cannot reach ${host}.`;
+
+// Fine
+const message = "Could not load the table.";
+const node = <p>Could not save</p>;
+const message = "Could not send the invite.";
+const note = "The run failed because the disk was full.";
+const note = "It could not be more different.";
+const message = `Could not reach ${host}.`;
+```
+
+The rule takes no options and has no autofix, since the rewrite needs the
+action's verb.
+
+## What it does not catch
+
+- A failure that starts another way: "Error saving the file", "Save
+  failed: the disk is full", or "unable to" and "failed to" in lower case.
+- A passive with an irregular verb outside its list, such as "could not be
+  forgiven", or with a word between, as in "could not be fully saved".
+- A template that ends in "failed", or a title that ends in "failed" and
+  other punctuation, as in "Upload failed…".
+
+It reads every string outside an import, so it also flags a thrown error or
+a log line that starts with "Cannot" or "Failed to". Turn it off for code no one reads in
+the interface, such as a server, with an override, as
+[Interface code only](/config#interface-code-only) shows.
+
+## Suppressing it
+
+Mark a deliberate exception on the line before it, with the reason after
+`--`:
+
+```ts
+// oxlint-disable-next-line ivy/could-not -- matches the error text the API returns, which tests compare against
+```
+
+## Presets
+
+`recommended` turns the rule on as an error. `base` leaves it off; a React
+app not on `@dxnter/ui` can turn it on alone, as
+[An interface without Ivy](/config#an-interface-without-ivy) shows.

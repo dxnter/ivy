@@ -18,6 +18,7 @@ export interface DisclosureProps {
   /**
    * `sm` is a caption-sized line under a chart or a card, `md` a line of
    * small text among other content.
+   * @default "md"
    */
   size?: "sm" | "md";
   /**
@@ -126,6 +127,8 @@ const s = stylex.create({
   framedContent: { paddingTop: 0, paddingInline: 12, paddingBottom: 12 },
 });
 
+// The summary's words step up a shade on hover with a fine pointer, and the
+// same on press, so a tap answers too (decision 0017).
 const sizes = stylex.create({
   sm: {
     gap: 4,
@@ -134,6 +137,7 @@ const sizes = stylex.create({
     color: {
       default: color.textMuted,
       ":hover": { default: null, [media.hover]: color.textSecondary },
+      ":active": color.textSecondary,
     },
   },
   md: {
@@ -145,6 +149,7 @@ const sizes = stylex.create({
     color: {
       default: color.textSecondary,
       ":hover": { default: null, [media.hover]: color.textPrimary },
+      ":active": color.textPrimary,
     },
   },
 });

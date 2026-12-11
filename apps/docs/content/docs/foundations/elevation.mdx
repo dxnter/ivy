@@ -1,0 +1,74 @@
+---
+title: Elevation
+description: Three shadow levels for what stands off the page, and a scrim for what sits behind a dialog.
+---
+
+import {
+  Levels,
+  Scrim,
+} from "../../../app/components/foundations/elevation.tsx";
+
+Three levels stand off the page: `raised`, `overlay` and `modal`. Each is a
+shadow token with a light and a dark value. Everything else is flat, set
+apart by its surface and border.
+
+<Example layout="fill">
+  <Levels />
+</Example>
+
+```ts
+import { color, radius, shadow } from "@dxnter/ui/tokens.stylex";
+import * as stylex from "@stylexjs/stylex";
+
+const styles = stylex.create({
+  menu: {
+    borderRadius: radius.frame,
+    borderWidth: 1,
+    borderStyle: "solid",
+    borderColor: color.strokeDefault,
+    backgroundColor: color.surfaceOverlay,
+    boxShadow: shadow.overlay,
+  },
+});
+```
+
+| Token            | Custom property        | Use                                                            |
+| ---------------- | ---------------------- | -------------------------------------------------------------- |
+| `shadow.raised`  | `--ivy-shadow-raised`  | Something picked up or in motion, such as a card being dragged |
+| `shadow.overlay` | `--ivy-shadow-overlay` | Menus, select lists, popovers, tooltips and toasts             |
+| `shadow.modal`   | `--ivy-shadow-modal`   | Dialogs, sheets and the command palette                        |
+| `color.scrim`    | `--ivy-scrim`          | The dim over the page behind a dialog or sheet                 |
+
+## Rules
+
+- Name a level; never write a box shadow of your own.
+- Cards at rest are flat, with a border. `raised` is for something in motion
+  or picked up, not for decoration.
+- Every level keeps its border. In dark, a shadow has little to darken on a
+  near-black page, so the lighter overlay surface does most of the
+  separating and the border finishes the edge.
+- Three levels cover cards, popups and dialogs. A fourth would need a design
+  decision of its own.
+
+## Light and dark
+
+Each level is two or three faint layers that spread wider as the level
+rises. In light they are tinted with the neutral's blue, so a shadow reads as
+the same material as the surfaces. In dark they are black and several times
+stronger.
+
+| Token            | Light                                                                                                                     | Dark                                                                                            |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `shadow.raised`  | `0 1px 1px oklch(0.25 0.02 255 / 0.03), 0 2px 4px oklch(0.25 0.02 255 / 0.04), 0 4px 10px oklch(0.25 0.02 255 / 0.04)`    | `0 1px 2px oklch(0 0 0 / 0.3), 0 4px 10px oklch(0 0 0 / 0.3)`                                   |
+| `shadow.overlay` | `0 1px 2px oklch(0.25 0.02 255 / 0.04), 0 4px 8px oklch(0.25 0.02 255 / 0.05), 0 12px 28px oklch(0.25 0.02 255 / 0.1)`    | `0 2px 4px oklch(0 0 0 / 0.3), 0 12px 28px oklch(0 0 0 / 0.45), 0 24px 48px oklch(0 0 0 / 0.3)` |
+| `shadow.modal`   | `0 2px 4px oklch(0.25 0.02 255 / 0.04), 0 12px 24px oklch(0.25 0.02 255 / 0.07), 0 32px 72px oklch(0.25 0.02 255 / 0.18)` | `0 4px 8px oklch(0 0 0 / 0.3), 0 24px 56px oklch(0 0 0 / 0.5), 0 48px 96px oklch(0 0 0 / 0.4)`  |
+| `color.scrim`    | `oklch(0.25 0.02 255 / 0.32)`                                                                                             | `oklch(0 0 0 / 0.6)`                                                                            |
+
+## Scrim
+
+A dialog or sheet dims the page behind it with `color.scrim`. Ivy's
+`Dialog`, `AlertDialog` and `Sheet` draw it themselves.
+
+<Example layout="fill">
+  <Scrim />
+</Example>

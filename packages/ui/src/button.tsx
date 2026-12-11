@@ -21,12 +21,14 @@ interface ButtonLook {
    * `ghost` for quiet actions beside others, `danger` for destructive ones.
    * `danger-subtle` is a destructive action that asks before it acts, such
    * as Sign out in a sheet whose confirmation carries the solid `danger`.
+   * @default "secondary"
    */
   variant?: "primary" | "secondary" | "ghost" | "danger" | "danger-subtle";
   /**
    * sm, md and lg match the other controls (28, 32 and 36px, 44px on touch
    * screens). xl is 48px, for media controls such as a play button over
    * artwork.
+   * @default "md"
    */
   size?: Size;
   /** Fully rounded ends: a pill, or a circle on an IconButton. */
@@ -179,7 +181,10 @@ export function Button(props: ButtonProps) {
 interface IconButtonLook {
   /** The accessible name. Icon buttons have no visible label. */
   label: string;
-  /** Defaults to `ghost`: icon buttons are usually quiet. */
+  /**
+   * Icon buttons are usually quiet.
+   * @default "ghost"
+   */
   variant?: ButtonLook["variant"];
   /** The one icon, at the size the button's label would have. */
   icon: IconSlot;

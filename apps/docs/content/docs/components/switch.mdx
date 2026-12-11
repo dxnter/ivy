@@ -1,0 +1,99 @@
+---
+title: Switch
+description: An on/off setting that takes effect immediately.
+---
+
+import { Switch } from "@dxnter/ui";
+import { useState } from "react";
+
+export function Controlled() {
+  const [on, setOn] = useState(true);
+  return (
+    <Switch
+      label="Weekly summary"
+      description={on ? "Sent every Monday at 8:00." : "Paused."}
+      checked={on}
+      onCheckedChange={setOn}
+    />
+  );
+}
+
+<Example layout="stack">
+  <Switch label="Email alerts" defaultChecked />
+  <Switch label="Mentions" description="When someone names you in a comment." />
+</Example>
+
+```tsx
+import { Switch } from "@dxnter/ui";
+
+<Switch label="Email alerts" defaultChecked />
+<Switch label="Mentions" description="When someone names you in a comment." />
+```
+
+A switch changes a setting the moment it flips, with nothing to save. A
+choice that only applies when a form is submitted is a
+[Checkbox](/components/checkbox), and one of several options is a
+[RadioGroup](/components/radio-group) or a
+[SegmentedControl](/components/segmented-control).
+
+## Label and description
+
+`label` names the setting and is required; clicking it flips the switch.
+`description` sits under the label for what the setting does or when it
+applies, and is read out with it.
+
+## Controlled
+
+Leave the switch uncontrolled with `defaultChecked`, or hold its state with
+`checked` and `onCheckedChange`, as when the description follows the setting:
+
+<Example layout="stack">
+  <Controlled />
+</Example>
+
+```tsx
+const [on, setOn] = useState(true);
+
+<Switch
+  label="Weekly summary"
+  description={on ? "Sent every Monday at 8:00." : "Paused."}
+  checked={on}
+  onCheckedChange={setOn}
+/>;
+```
+
+## States
+
+<Example layout="stack">
+  <Switch label="Off" />
+  <Switch label="On" defaultChecked />
+  <Switch label="Disabled while off" disabled />
+  <Switch label="Disabled while on" disabled defaultChecked />
+  <Switch label="Read-only" readOnly defaultChecked />
+</Example>
+
+`disabled` dims the switch and its label and takes it out of the tab order.
+`readOnly` keeps it focusable and announced but unchangeable, for a setting
+the person can see but someone else controls. The track sits on the sunken
+background of a read-only [Input](/components/input), as a read-only
+[Checkbox](/components/checkbox) does, and the thumb is drawn in the text
+color while on.
+
+## In a form
+
+With `name`, the switch submits `on` while checked, or its `value`, and
+nothing while off unless `uncheckedValue` is set.
+
+```tsx
+<Switch label="Two-step sign-in" name="twoStep" uncheckedValue="off" />
+```
+
+## Accessibility
+
+The switch has `role="switch"` and sits inside its label, so the label names
+it and Space toggles it. The description is attached with
+`aria-describedby`.
+
+## Props
+
+<Props name="SwitchProps" />

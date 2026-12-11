@@ -1,0 +1,107 @@
+---
+title: Kbd
+description: A key or key combination, such as ⌘K.
+---
+
+import { Button, Kbd, Tooltip, formatShortcut } from "@dxnter/ui";
+
+export function Keys({ shortcut, apple }) {
+  return (
+    <span style={{ display: "inline-flex", gap: 4 }}>
+      {formatShortcut(shortcut, apple).map((key) => (
+        <Kbd key={key}>{key}</Kbd>
+      ))}
+    </span>
+  );
+}
+
+<Example>
+  <Kbd>⌘</Kbd>
+  <Kbd>K</Kbd>
+  <Kbd>Esc</Kbd>
+  <Kbd>⇧</Kbd>
+  <Kbd>↵</Kbd>
+</Example>
+
+```tsx
+import { Kbd } from "@dxnter/ui";
+
+<Kbd>⌘</Kbd>
+<Kbd>K</Kbd>
+```
+
+Kbd draws a key as it reads on a keyboard, for a shortcut written in running
+text, a hint at the foot of a panel, or beside a command. A
+[Tooltip](/components/tooltip) and a [MenuItem](/components/menu) take a
+`shortcut` and draw it with Kbd themselves, so reach for Kbd directly only
+where neither fits.
+
+## Combinations
+
+Write each key as its own Kbd, or the symbols of a combination together in
+one: "⌘ K" with a space reads as two keys, "⌘K" as one combination.
+
+<Example>
+  <span>
+    Press <Kbd>⌘</Kbd> <Kbd>K</Kbd> to search
+  </span>
+  <span>
+    Press <Kbd>⌘K</Kbd> to search
+  </span>
+</Example>
+
+```tsx
+<span>
+  Press <Kbd>⌘</Kbd> <Kbd>K</Kbd> to search
+</span>
+```
+
+## Shortcuts on every platform
+
+Write a shortcut once, with `$mod` for Command on Apple platforms and Control
+elsewhere, and let `formatShortcut` spell its keys for the platform, one
+entry per key. Render each in a Kbd. Its second argument picks the platform,
+which it otherwise detects in the browser:
+
+<Example>
+  <Keys shortcut="$mod+shift+K" apple={true} />
+  <Keys shortcut="$mod+shift+K" apple={false} />
+</Example>
+
+```tsx
+import { Kbd, formatShortcut } from "@dxnter/ui";
+
+// ["⌘", "⇧", "K"] on a Mac, ["Ctrl", "Shift", "K"] elsewhere
+formatShortcut("$mod+shift+K").map((key) => <Kbd key={key}>{key}</Kbd>);
+```
+
+In a tooltip, pass the formatted keys as its `shortcut`:
+
+<Example>
+  <Tooltip content="Search" shortcut={formatShortcut("$mod+K", true)}>
+    <Button>Search</Button>
+  </Tooltip>
+</Example>
+
+```tsx
+<Tooltip content="Search" shortcut={formatShortcut("$mod+K")}>
+  <Button>Search</Button>
+</Tooltip>
+```
+
+## Accessibility
+
+Kbd is a `<kbd>`, read as its text. A symbol may be read by its name or not
+at all, so give a Kbd that holds only symbols an `aria-label` in words:
+
+```tsx
+<Kbd aria-label="Enter">↵</Kbd>
+<Kbd aria-label="Up and down arrows">↑↓</Kbd>
+```
+
+A control with a shortcut also says so with `aria-keyshortcuts`;
+`ariaShortcut("$mod+K")` writes the value, "Meta+K" or "Control+K".
+
+## Props
+
+<Props name="KbdProps" />

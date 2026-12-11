@@ -1,4 +1,3 @@
-/* oxlint-disable ivy/color-literal -- the Kotlin writer turns tokens into literal colors. */
 import { converter, parse } from "culori";
 
 import type { Tokens } from "./semantic.ts";

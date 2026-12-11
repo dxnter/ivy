@@ -1,0 +1,200 @@
+---
+title: Accordion
+description: Rows that each open to show more beneath them.
+---
+
+import { Accordion, AccordionItem, Badge } from "@dxnter/ui";
+import { useState } from "react";
+
+export const text = {
+  margin: 0,
+  fontSize: "var(--ivy-text-small-size)",
+  lineHeight: "var(--ivy-text-small-leading)",
+  color: "var(--ivy-text-secondary)",
+};
+
+export const row = {
+  display: "flex",
+  alignItems: "center",
+  gap: 12,
+  minWidth: 0,
+};
+
+export const grow = { flexGrow: 1, minWidth: 0 };
+
+export function Controlled() {
+  const [open, setOpen] = useState(["build"]);
+  return (
+    <>
+      <Accordion value={open} onValueChange={setOpen}>
+        <AccordionItem value="build" title="Build">
+          <p style={text}>Compile and bundle Northwind 2.4.</p>
+        </AccordionItem>
+        <AccordionItem value="test" title="Test">
+          <p style={text}>Run the suite on every supported browser.</p>
+        </AccordionItem>
+      </Accordion>
+      <p style={text}>Open: {open.length === 0 ? "none" : open.join(", ")}</p>
+    </>
+  );
+}
+
+<Example layout="fill">
+  <Accordion defaultValue={["build"]}>
+    <AccordionItem
+      value="build"
+      title={
+        <span style={row}>
+          <span style={grow}>Build</span>
+          <Badge tone="success">Done</Badge>
+        </span>
+      }
+    >
+      <p style={text}>Compiled and bundled Northwind 2.4 in 3 minutes.</p>
+    </AccordionItem>
+    <AccordionItem
+      value="test"
+      title={
+        <span style={row}>
+          <span style={grow}>Test</span>
+          <Badge tone="info">Running</Badge>
+        </span>
+      }
+    >
+      <p style={text}>Running 412 tests; 388 have passed so far.</p>
+    </AccordionItem>
+    <AccordionItem
+      value="ship"
+      title={
+        <span style={row}>
+          <span style={grow}>Ship</span>
+          <Badge>Waiting</Badge>
+        </span>
+      }
+    >
+      <p style={text}>Publish the release once the tests pass.</p>
+    </AccordionItem>
+  </Accordion>
+</Example>
+
+```tsx
+import { Accordion, AccordionItem, Badge } from "@dxnter/ui";
+
+<Accordion defaultValue={["build"]}>
+  <AccordionItem
+    value="build"
+    title={
+      <span className="row">
+        <span>Build</span>
+        <Badge tone="success">Done</Badge>
+      </span>
+    }
+  >
+    <p>Compiled and bundled Northwind 2.4 in 3 minutes.</p>
+  </AccordionItem>
+  <AccordionItem value="test" title="Test">
+    …
+  </AccordionItem>
+  <AccordionItem value="ship" title="Ship">
+    …
+  </AccordionItem>
+</Accordion>;
+```
+
+An accordion is a list whose details are a press away: a list of steps
+whose output opens beneath each one, or questions whose answers do. Put what
+opening a row will tell in its title, such as a state, a duration or a count,
+so a closed row is still worth reading. A single thing folded away is a
+[Disclosure](/components/disclosure). Views of one place, one at a time, are
+[Tabs](/components/tabs).
+
+## One or several open
+
+One row opens at a time: opening another closes the first. Set `multiple`
+to let rows stay open together.
+
+<Example layout="fill">
+  <Accordion multiple defaultValue={["shipping", "returns"]}>
+    <AccordionItem value="shipping" title="When will order #1042 arrive?">
+      <p style={text}>
+        It left the warehouse on May 4, 2026 and arrives in two to three days.
+      </p>
+    </AccordionItem>
+    <AccordionItem value="returns" title="Can I return part of an order?">
+      <p style={text}>
+        Yes. Each item can be returned on its own within 30 days.
+      </p>
+    </AccordionItem>
+    <AccordionItem value="billing" title="Which card was charged?">
+      <p style={text}>The card ending 4242, for $86.40.</p>
+    </AccordionItem>
+  </Accordion>
+</Example>
+
+```tsx
+<Accordion multiple defaultValue={["shipping", "returns"]}>
+  …
+</Accordion>
+```
+
+## States
+
+A row is closed, open, or disabled. A disabled row is quieter, has no hover
+or press, and cannot open. `disabled` on the `Accordion` disables every row.
+
+<Example layout="fill">
+  <Accordion defaultValue={["open"]}>
+    <AccordionItem value="closed" title="Closed">
+      <p style={text}>Shown once opened.</p>
+    </AccordionItem>
+    <AccordionItem value="open" title="Open">
+      <p style={text}>The panel sits beneath its row.</p>
+    </AccordionItem>
+    <AccordionItem value="disabled" title="Disabled" disabled>
+      <p style={text}>Never shown.</p>
+    </AccordionItem>
+  </Accordion>
+</Example>
+
+```tsx
+<AccordionItem value="ship" title="Ship" disabled>
+  …
+</AccordionItem>
+```
+
+## Controlled
+
+`value` is an array of the open rows' values, even when one row opens at a
+time. Hold it with `value` and `onValueChange`:
+
+<Example layout="fill">
+  <Controlled />
+</Example>
+
+```tsx
+const [open, setOpen] = useState(["build"]);
+
+<Accordion value={open} onValueChange={setOpen}>
+  <AccordionItem value="build" title="Build">
+    …
+  </AccordionItem>
+  <AccordionItem value="test" title="Test">
+    …
+  </AccordionItem>
+</Accordion>;
+```
+
+## Accessibility
+
+Each row's title is a button inside a heading, the full width of the row, so
+a finger can open it anywhere. It announces whether it is expanded and
+controls the panel beneath it. Tab moves between rows, and Enter or Space
+opens and closes one.
+
+## Props
+
+<Props name="AccordionProps" />
+
+### AccordionItem
+
+<Props name="AccordionItemProps" />

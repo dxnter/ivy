@@ -128,7 +128,10 @@ export interface FileInputProps extends RuleProps {
   form?: string;
   required?: boolean;
   disabled?: boolean;
-  /** Matches Button's sizes, so controls in a row line up. */
+  /**
+   * Matches Button's sizes, so controls in a row line up.
+   * @default "md"
+   */
   size?: ControlSize;
   /** Shown before anything is chosen. Defaults to "No file chosen" or "No files chosen". */
   placeholder?: ReactNode;
@@ -136,7 +139,10 @@ export interface FileInputProps extends RuleProps {
   buttonLabel?: ReactNode;
   /** An icon on the button inside, such as `iconPaperclip`. */
   icon?: IconSlot;
-  /** Shows a button that clears the choice. Defaults to true. */
+  /**
+   * Shows a button that clears the choice.
+   * @default true
+   */
   clearable?: boolean;
   /** Names the clear button. Defaults to "Remove file" or "Remove files". */
   clearLabel?: string;

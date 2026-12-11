@@ -49,14 +49,16 @@ export interface StageStepperProps {
    * stages after it upcoming, unless a stage sets its own `status`.
    */
   current?: string;
-  /** Defaults to horizontal. */
+  /** @default "horizontal" */
   orientation?: "horizontal" | "vertical";
   /**
    * A horizontal stepper turns into one line, "Stage 3 of 5: Review" over
    * a segmented bar, in a container narrower than 480px. `never` keeps
    * every stage; `always` shows the one line at any width.
+   * @default "auto"
    */
   collapse?: "auto" | "never" | "always";
+  /** @default "md" */
   size?: "sm" | "md";
   /**
    * Makes the stages a person can go back to into buttons: complete ones,
@@ -64,10 +66,16 @@ export interface StageStepperProps {
    * off, upcoming ones too.
    */
   onStageSelect?: (id: string) => void;
-  /** Upcoming stages cannot be chosen. Defaults to true. */
+  /**
+   * Upcoming stages cannot be chosen.
+   * @default true
+   */
   linear?: boolean;
   renderLink?: RenderLink;
-  /** Names the stepper. Defaults to "Progress". */
+  /**
+   * Names the stepper.
+   * @default "Progress"
+   */
   label?: string;
   /** Read after each stage's label, so status is not carried by color. */
   statusLabels?: Partial<Record<StageStatus, string>>;

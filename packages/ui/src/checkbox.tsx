@@ -5,6 +5,7 @@ import * as stylex from "@stylexjs/stylex";
 import type { ComponentProps, ReactNode } from "react";
 
 import { choice } from "./choice.ts";
+import { control } from "./control.ts";
 import { focus } from "./focus.ts";
 import { iconCheck, iconMinus } from "./icon-set.ts";
 import { Icon } from "./icon.tsx";
@@ -16,29 +17,39 @@ export interface CheckboxProps extends Omit<
 > {
   label: ReactNode;
   description?: ReactNode;
+  /** An error from the app's own validation. */
+  error?: ReactNode;
   xstyle?: stylex.StyleXStyles;
 }
 
 /**
  * A checkbox with its own label. It is a complete field: put it straight in a
- * form or a stack, not inside `Field`.
+ * form or a stack, not inside `Field`. It shows its `error`, or the message
+ * for a failed `required` once a `Form` validates it.
  */
 export function Checkbox({
   label,
   description,
+  error,
   disabled = false,
   name,
   xstyle,
   ...props
 }: CheckboxProps) {
+  const invalid = error != null && error !== false;
   return (
     <BaseField.Root
       {...(name === undefined ? {} : { name })}
       disabled={disabled}
+      {...(invalid ? { invalid: true } : {})}
       {...stylex.props(choice.root, xstyle)}
     >
       <BaseField.Label
-        {...stylex.props(choice.label, disabled && choice.labelDisabled)}
+        {...stylex.props(
+          choice.label,
+          props.readOnly === true && choice.labelReadOnly,
+          disabled && choice.labelDisabled,
+        )}
       >
         <CheckboxBox {...props} />
         {label}
@@ -49,6 +60,16 @@ export function Checkbox({
         >
           {description}
         </BaseField.Description>
+      )}
+      {invalid ? (
+        <BaseField.Error
+          match
+          {...stylex.props(choice.error, choice.indentBox)}
+        >
+          {error}
+        </BaseField.Error>
+      ) : (
+        <BaseField.Error {...stylex.props(choice.error, choice.indentBox)} />
       )}
     </BaseField.Root>
   );
@@ -63,6 +84,9 @@ const boxStyle = (state: BaseCheckbox.Root.State) =>
   stylex.props(
     s.box,
     (state.checked || state.indeterminate) && s.on,
+    // Read-only: the sunken box of every read-only control, the mark in
+    // the text color, so the value reads but does not look pressable.
+    state.readOnly && [control.readOnly, s.readOnlyOn],
     state.disabled && s.disabled,
     state.disabled && (state.checked || state.indeterminate) && s.disabledOn,
     focus.ring,
@@ -116,6 +140,7 @@ const s = stylex.create({
     borderColor: color.strokeSubtle,
     backgroundColor: color.surfaceSunken,
   },
+  readOnlyOn: { color: color.textPrimary },
   disabledOn: { color: color.textDisabled },
   indicator: { display: "grid", placeItems: "center", width: 12, height: 12 },
 });

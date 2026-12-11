@@ -1,0 +1,456 @@
+---
+title: AppShell
+description: The frame around every screen, with the brand, the navigation, the actions and the page.
+---
+
+import {
+  AppShell,
+  Avatar,
+  Badge,
+  IconButton,
+  IconTile,
+  List,
+  ListRow,
+  PageHeader,
+  Segment,
+  SegmentedControl,
+} from "@dxnter/ui";
+import {
+  iconBell,
+  iconCalendar,
+  iconChartColumn,
+  iconCompass,
+  iconHouse,
+  iconInbox,
+  iconListChecks,
+  iconSearch,
+} from "@dxnter/ui/icons";
+import { useState } from "react";
+
+export const frame = {
+  height: 440,
+  overflow: "auto",
+  borderRadius: "var(--ivy-radius-card)",
+  borderWidth: 1,
+  borderStyle: "solid",
+  borderColor: "var(--ivy-stroke-default)",
+};
+
+export const tasks = [
+  { id: "1042", title: "Ship order #1042", owner: "Ana Lima", due: "May 4" },
+  { id: "launch", title: "Launch checklist", owner: "Theo Park", due: "Jun 1" },
+  {
+    id: "copy",
+    title: "Review onboarding copy",
+    owner: "Mira Osei",
+    due: "May 8",
+  },
+  {
+    id: "pricing",
+    title: "Update the pricing page",
+    owner: "Ana Lima",
+    due: "May 12",
+  },
+  {
+    id: "notes",
+    title: "Write the release notes",
+    owner: "Theo Park",
+    due: "May 15",
+  },
+  {
+    id: "handover",
+    title: "Support handover",
+    owner: "Mira Osei",
+    due: "May 20",
+  },
+];
+
+export function Page({ title }) {
+  return (
+    <div
+      style={{ padding: 20, display: "flex", flexDirection: "column", gap: 16 }}
+    >
+      <PageHeader
+        level={2}
+        title={title}
+        description="Northwind, six open tasks."
+      />
+      <List aria-label={title}>
+        {tasks.map((task) => (
+          <ListRow
+            key={task.id}
+            leading={<Avatar name={task.owner} size="md" />}
+            title={task.title}
+            description={task.owner}
+            meta={task.due}
+          />
+        ))}
+      </List>
+    </div>
+  );
+}
+
+export function Shell({
+  layout = "header",
+  phoneNav = "sheet",
+  phoneHeader = "bar",
+  sectioned = false,
+  footer = false,
+  apart = false,
+  width: initialWidth = "fill",
+}) {
+  const [here, setHere] = useState("/tasks");
+  const [width, setWidth] = useState(initialWidth);
+  const items = [
+    { label: "Home", href: "/home", icon: iconHouse },
+    { label: "Inbox", href: "/inbox", icon: iconInbox, count: 3 },
+    { label: "Tasks", href: "/tasks", icon: iconListChecks },
+    { label: "Calendar", href: "/calendar", icon: iconCalendar },
+    ...(apart
+      ? [{ label: "Search", href: "/search", icon: iconSearch, apart: true }]
+      : [{ label: "Reports", href: "/reports", icon: iconChartColumn }]),
+  ].map((item) => ({ ...item, current: item.href === here }));
+  const nav = sectioned
+    ? [
+        { items: items.slice(0, 2) },
+        { label: "Workspace", items: items.slice(2) },
+      ]
+    : items;
+  const go = ({ href, onClick, children, ...props }) => (
+    <a
+      href={href}
+      {...props}
+      onClick={(event) => {
+        onClick?.(event);
+        event.preventDefault();
+        setHere(href);
+      }}
+    >
+      {children}
+    </a>
+  );
+  const page = items.find((item) => item.current);
+  return (
+    <div
+      style={{ display: "flex", flexDirection: "column", gap: 12, minWidth: 0 }}
+    >
+      <div>
+        <SegmentedControl
+          label="Shell width"
+          size="sm"
+          value={width}
+          onValueChange={setWidth}
+        >
+          <Segment value="fill">Fill</Segment>
+          <Segment value="390">390px</Segment>
+          <Segment value="640">640px</Segment>
+          <Segment value="960">960px</Segment>
+        </SegmentedControl>
+      </div>
+      <div style={{ overflowX: "auto", minWidth: 0 }}>
+        <div
+          style={{
+            ...frame,
+            width: width === "fill" ? "100%" : Number(width),
+            boxSizing: "border-box",
+            marginInline: "auto",
+          }}
+        >
+          <AppShell
+            fullHeight={false}
+            layout={layout}
+            phoneNav={phoneNav}
+            phoneHeader={phoneHeader}
+            brand={{
+              mark: (
+                <IconTile
+                  icon={iconCompass}
+                  tone="accent"
+                  variant="solid"
+                  size="sm"
+                />
+              ),
+              name: "Northwind",
+            }}
+            nav={nav}
+            renderLink={go}
+            actions={
+              <>
+                <IconButton
+                  label="Notifications"
+                  icon={iconBell}
+                  variant="ghost"
+                />
+                <Avatar name="Ana Lima" size="sm" />
+              </>
+            }
+            sidebarFooter={
+              footer ? <Badge>Team plan, 4 of 10 seats</Badge> : undefined
+            }
+          >
+            <Page title={page?.label ?? "Tasks"} />
+          </AppShell>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+<Example layout="fill">
+  <Shell />
+</Example>
+
+```tsx
+import { AppShell, Avatar, IconButton, IconTile } from "@dxnter/ui";
+import {
+  iconBell,
+  iconCompass,
+  iconHouse,
+  iconInbox,
+  iconListChecks,
+} from "@dxnter/ui/icons";
+
+<AppShell
+  brand={{
+    mark: (
+      <IconTile icon={iconCompass} tone="accent" variant="solid" size="sm" />
+    ),
+    name: "Northwind",
+  }}
+  nav={[
+    { label: "Home", href: "/home", icon: iconHouse },
+    { label: "Inbox", href: "/inbox", icon: iconInbox, count: 3 },
+    { label: "Tasks", href: "/tasks", icon: iconListChecks, current: true },
+  ]}
+  actions={
+    <>
+      <IconButton label="Notifications" icon={iconBell} variant="ghost" />
+      <Avatar name="Ana Lima" size="sm" />
+    </>
+  }
+>
+  <TasksPage />
+</AppShell>;
+```
+
+Every app has one AppShell, around every screen. It draws the app's brand
+as a link home, its navigation, a few actions such as search, notifications
+and the account, and the page in its `<main>`. On a phone it moves the
+navigation into a sheet or a tab bar, and, filling the screen, it owns the
+document's phone behavior. Inside the page, a
+[PageHeader](/components/page-header) names it and
+[Sections](/components/section) divide it. This site is an AppShell with a
+sidebar, a search button, the version and a theme switch among its actions.
+
+The examples on this page are shells embedded in the page with
+`fullHeight={false}`, each in a box 440px tall that scrolls; choose a width
+to see each one as a phone or a desktop would.
+
+## Layout
+
+`layout="header"`, the default, puts the brand, the navigation and the
+actions in one bar across the top, for an app with a few destinations.
+`layout="sidebar"` moves the navigation into a 240px column down the start
+edge, with the brand at its top, and leaves the bar to the actions, for an
+app with more destinations or with groups of them.
+
+<Example layout="fill">
+  <Shell layout="sidebar" sectioned footer width="960" />
+</Example>
+
+```tsx
+<AppShell
+  layout="sidebar"
+  brand={brand}
+  nav={[
+    { items: [home, inbox] },
+    { label: "Workspace", items: [tasks, calendar, reports] },
+  ]}
+  actions={actions}
+  sidebarFooter={<Badge>Team plan, 4 of 10 seats</Badge>}
+>
+  …
+</AppShell>
+```
+
+The sidebar sticks as the page scrolls and scrolls on its own when its
+navigation is long. `sidebarFooter` sits at its bottom, for the account or a
+plan notice, and at the end of the phone's navigation sheet.
+
+## Navigation
+
+`nav` is a list of `NavItem`s, or of `NavSection`s, each with its own
+`items` and an optional `label`. A section's label is a heading in the
+sidebar and the sheet; the header bar runs the sections together in one
+row.
+
+Where that row does not fit beside the brand and the actions, as in a
+header shell a little over 600px wide, it gives way to them: it narrows and
+scrolls sideways, with no scrollbar, and never runs under the actions. Each
+end fades while there is more beyond it, as a row of
+[Chips](/components/chips) does. The current item is kept in view as the
+shell opens and whenever the current page changes. A finger or a trackpad
+scrolls it, a mouse drags it, and Tab brings each link out from under a
+fade. Choose 640px in the first example to see it. An app with more
+destinations than a bar holds comfortably takes `layout="sidebar"`.
+
+Each item has a `label` and an `href`, and may have a 16px `icon` and a
+`count` drawn after the label, such as unread items. Mark the page being
+shown with `current`: it is tinted and set `aria-current="page"`. Read it
+from the router's location, so it follows navigation by any means.
+
+The shell draws its links, the brand's included, with `renderLink`, or the
+nearest [LinkProvider](/components/link)'s, else a plain `<a>`. Give the
+app's router to a LinkProvider once, at the root, and every link Ivy draws
+moves through it.
+
+```tsx
+<LinkProvider navigate={(href) => router.push(href)}>
+  <AppShell brand={brand} nav={nav}>
+    …
+  </AppShell>
+</LinkProvider>
+```
+
+## Brand
+
+`brand` is the app's mark and name as one link home. Give it a
+`ShellBrand`, `{ mark, name, href }`, and the shell lays it out: the mark,
+the app's own artwork at 24 to 32px, beside the name, and the mark alone in
+a phone's plain header, the name still the link's name. `href` defaults to
+`/`. Or pass any element, which the shell places as it is and lays out
+nowhere.
+
+## Actions
+
+`actions` sit at the end of the top bar in every layout: a search button,
+notifications, the account menu. On a phone the bar keeps them, so keep them
+to a few icon buttons and an avatar, and drop what a phone can do without,
+as this site's bar drops its version and repository link on a narrow
+screen.
+
+## On a phone
+
+The shell measures its own width, not the window's (decision 0017). Under
+600px of its width, or 860px with a sidebar, the navigation leaves the bar
+or the column. A shell in a narrow panel therefore behaves as it would on a
+phone, and the 390px setting of each example here is a phone's layout at any
+window size.
+
+`phoneNav="sheet"`, the default, puts the navigation behind a menu button at
+the start of the bar, opening a sheet from the start edge with the brand,
+the navigation and the sidebar footer. Choosing an item closes it.
+
+`phoneNav="tabs"` puts the navigation in a tab bar of frosted glass floating
+at the bottom, each destination an icon over its label, for an app used
+mostly on a phone with three to five destinations. One item marked `apart`,
+usually Search, sits beside the bar as its own round button, its label
+spoken but not shown; elsewhere it is an item like any other. Holding the
+bar, or sliding along it, raises a lens that follows the finger and opens
+the tab it is let go over. With tabs the header scrolls away on a phone, as
+the tab bar holds the navigation.
+
+<Example layout="fill">
+  <Shell phoneNav="tabs" apart width="390" />
+</Example>
+
+```tsx
+<AppShell
+  brand={brand}
+  phoneNav="tabs"
+  nav={[
+    { label: "Home", href: "/home", icon: iconHouse },
+    { label: "Inbox", href: "/inbox", icon: iconInbox, count: 3 },
+    { label: "Tasks", href: "/tasks", icon: iconListChecks },
+    { label: "Calendar", href: "/calendar", icon: iconCalendar },
+    { label: "Search", href: "/search", icon: iconSearch, apart: true },
+  ]}
+>
+  …
+</AppShell>
+```
+
+`phoneHeader="plain"` drops the bar on a narrow shell: the brand's mark at
+the start and the actions at the end, on the canvas under the status bar,
+scrolling away with the page above its own large title, as an app's home
+screen does on a phone. It needs a `ShellBrand` to show the mark alone. A
+wide shell keeps its bar either way.
+
+<Example layout="fill">
+  <Shell phoneNav="tabs" phoneHeader="plain" apart width="390" />
+</Example>
+
+```tsx
+<AppShell
+  brand={brand}
+  nav={nav}
+  phoneNav="tabs"
+  phoneHeader="plain"
+  actions={<Avatar name="Ana Lima" />}
+>
+  …
+</AppShell>
+```
+
+## Full height
+
+`fullHeight`, on by default, is for the shell that is the app: it fills the
+viewport's height and owns the document. It draws a blurred strip under an
+installed app's status bar, keeps the `theme-color` meta on the shell's
+canvas, turns off zoom in the installed app (a browser tab keeps it), fixes
+the tab bar to the screen, and lets a [StackPage](/components/stack-page)
+push pages over it. An app needs `@dxnter/ui/base.css` and a viewport with
+`viewport-fit=cover` as well; [Touch](/foundations/touch) lists the
+rest.
+
+Set `fullHeight={false}` for a shell inside a page, such as a preview or
+the examples here. It is then as tall as its content, its tab bar sticks to
+the bottom of its own scrolling box, and it leaves the document alone.
+Inside a box of fixed height that scrolls, its bar and sidebar stick to the
+box's top.
+
+```tsx
+<div style={{ height: 440, overflow: "auto" }}>
+  <AppShell fullHeight={false} brand={brand} nav={nav}>
+    …
+  </AppShell>
+</div>
+```
+
+## States
+
+Each item is at rest, hovered (with a fine pointer), pressed, focused or
+current. In the bar, the sidebar and the sheet, the current item is tinted
+and set in a heavier weight, and a count is a small badge after the label.
+In the tab bar, the current tab is drawn in the accent on the accent's
+subtle surface, a count is a small accent badge on the tab's icon, and
+pressing the current tab again returns its page to the top. Choose an item
+in any example above to move the current page.
+
+## Accessibility
+
+The navigation is a `<nav>` landmark named by `navLabel`, "Main" by
+default; the sidebar, the bar, the sheet and the tab bar each use it. The
+page is the document's `<main>`. The current item carries
+`aria-current="page"`. A count is read after the item's name, "Inbox 3", in
+the tab bar as in the bar and the sidebar, though the tab bar draws it on
+the icon. The menu button is named "Open navigation" and opens a sheet
+titled by `navLabel`. An `apart` tab is named by its label though it shows
+only its icon. Under a coarse pointer, sidebar and sheet items are
+44px tall.
+
+## Props
+
+<Props name="AppShellProps" />
+
+### NavItem
+
+<Props name="NavItem" />
+
+### NavSection
+
+<Props name="NavSection" />
+
+### ShellBrand
+
+<Props name="ShellBrand" />

@@ -11,7 +11,10 @@ import { color, text } from "./tokens.stylex.ts";
 // every step.
 
 export interface SeparatorProps {
-  /** Defaults to horizontal. A vertical separator fills its row's height. */
+  /**
+   * A vertical separator fills its row's height.
+   * @default "horizontal"
+   */
   orientation?: "horizontal" | "vertical";
   /**
    * Draws the line without telling assistive technology about it, for a
@@ -24,9 +27,15 @@ export interface SeparatorProps {
    * `{ start, end }`, such as a start past a list's icons.
    */
   inset?: number | { start?: number; end?: number };
-  /** Room on either side of the line, across it. Defaults to `md`, 12px. */
+  /**
+   * Room on either side of the line, across it. `md` is 12px.
+   * @default "md"
+   */
   spacing?: "none" | "sm" | "md" | "lg";
-  /** Defaults to `subtle`, the quietest stroke. */
+  /**
+   * `subtle` is the quietest stroke.
+   * @default "subtle"
+   */
   strength?: "subtle" | "default" | "strong";
   /**
    * Words in the middle of a horizontal line, such as "or" between two ways

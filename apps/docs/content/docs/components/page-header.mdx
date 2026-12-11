@@ -1,0 +1,158 @@
+---
+title: PageHeader
+description: "The top of a page: its title, a line of context and its actions."
+---
+
+import { Badge, Button, Link, LinkProvider, PageHeader } from "@dxnter/ui";
+import { iconChevronLeft, iconDownload, iconPlus } from "@dxnter/ui/icons";
+
+export const stay = ({ children, onClick, ...props }) => (
+  <a
+    {...props}
+    onClick={(event) => {
+      onClick?.(event);
+      event.preventDefault();
+    }}
+  >
+    {children}
+  </a>
+);
+
+<Example layout="fill">
+  <LinkProvider renderLink={stay}>
+    <PageHeader
+      title="Northwind"
+      description="Updated May 4, 2026 by Theo Park."
+      eyebrow={
+        <Link
+          href="/projects"
+          variant="standalone"
+          tone="muted"
+          size="sm"
+          icon={iconChevronLeft}
+        >
+          Projects
+        </Link>
+      }
+      actions={
+        <>
+          <Button icon={iconDownload}>Export</Button>
+          <Button variant="primary" icon={iconPlus}>
+            New task
+          </Button>
+        </>
+      }
+    />
+  </LinkProvider>
+</Example>
+
+```tsx
+import { Button, Link, PageHeader } from "@dxnter/ui";
+import { iconChevronLeft, iconDownload, iconPlus } from "@dxnter/ui/icons";
+
+<PageHeader
+  title="Northwind"
+  description="Updated May 4, 2026 by Theo Park."
+  eyebrow={
+    <Link
+      href="/projects"
+      variant="standalone"
+      tone="muted"
+      size="sm"
+      icon={iconChevronLeft}
+    >
+      Projects
+    </Link>
+  }
+  actions={
+    <>
+      <Button icon={iconDownload}>Export</Button>
+      <Button variant="primary" icon={iconPlus}>
+        New task
+      </Button>
+    </>
+  }
+/>;
+```
+
+Every page opens with one PageHeader, inside the shell's main area. It names
+the page and holds the actions that apply to the whole page. Each titled part
+below it is a [Section](/components/section), a step down in size, so the
+page reads as one outline. The pages of this site open with a PageHeader:
+the title above is one.
+
+## Title and level
+
+`title` is the page's name, an `h1` by default. Set `level` to 2 or 3 for a
+header inside a page, such as the top of a panel or a dialog's body, so the
+outline stays in order.
+
+<Example layout="fill">
+  <PageHeader
+    level={2}
+    title={
+      <>
+        Order #1042 <Badge tone="success">Paid</Badge>
+      </>
+    }
+    description="$86.40, paid with the card ending 4242."
+  />
+</Example>
+
+```tsx
+<PageHeader
+  level={2}
+  title={
+    <>
+      Order #1042 <Badge tone="success">Paid</Badge>
+    </>
+  }
+  description="$86.40, paid with the card ending 4242."
+/>
+```
+
+## Eyebrow and description
+
+`eyebrow` sits above the title for breadcrumbs or a link back. `description`
+is one line under it: what the page is, or when it last changed. Leave out
+either and the header closes up around the title.
+
+<Example layout="fill">
+  <PageHeader title="Settings" />
+</Example>
+
+```tsx
+<PageHeader title="Settings" />
+```
+
+## Actions
+
+`actions` takes the page's buttons, with the primary action last. They sit
+beside the title while there is room and wrap under it when there is not, as
+on a phone, without a breakpoint: the title keeps at least 240px.
+
+<Example layout="fill">
+  <div style={{ maxWidth: 360 }}>
+    <PageHeader
+      title="Members"
+      description="Six people can see this project."
+      actions={
+        <>
+          <Button>Copy link</Button>
+          <Button variant="primary" icon={iconPlus}>
+            Invite
+          </Button>
+        </>
+      }
+    />
+  </div>
+</Example>
+
+## Accessibility
+
+The header is a `<header>` holding the heading at its `level`. Keep one
+`h1` per page; a PageHeader at level 1 is that heading.
+
+## Props
+
+<Props name="PageHeaderProps" />

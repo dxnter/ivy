@@ -1,0 +1,238 @@
+---
+title: Callout
+description: A message that sits in the page, such as a status, a warning before an action, or a note.
+---
+
+import { Button, Callout } from "@dxnter/ui";
+import { iconLightbulb } from "@dxnter/ui/icons";
+import { useState } from "react";
+
+export function Dismissible() {
+  const [shown, setShown] = useState(true);
+  return shown ? (
+    <Callout
+      tone="accent"
+      title="Saved views are here."
+      onDismiss={() => setShown(false)}
+      dismissLabel="Dismiss saved views notice"
+    >
+      Save a set of filters and open it from the sidebar.
+    </Callout>
+  ) : (
+    <div>
+      <Button size="sm" variant="ghost" onClick={() => setShown(true)}>
+        Show the notice again
+      </Button>
+    </div>
+  );
+}
+
+<Example layout="stack">
+  <Callout tone="warning" title="Exports pause on Sunday.">
+    Maintenance runs from 2:00 to 3:00 in the morning. Exports started then
+    resume afterward.
+  </Callout>
+</Example>
+
+```tsx
+import { Callout } from "@dxnter/ui";
+
+<Callout tone="warning" title="Exports pause on Sunday.">
+  Maintenance runs from 2:00 to 3:00 in the morning. Exports started then resume
+  afterward.
+</Callout>;
+```
+
+A callout is a message about content that is still on the screen: a status,
+a warning before an action, or a note. When the content is not there at all,
+because there is nothing yet, nothing matches or it could not load, put an
+[EmptyState](/components/empty-state) in its place. A message that comes and
+goes after something the person did is a [Toast](/components/toast), and one
+that needs an answer before anything else is an
+[AlertDialog](/components/alert-dialog).
+
+## Tones
+
+`tone` says what the message means. `info`, the default, is for a fact worth
+knowing; `success` for something that finished; `warning` for something to
+look at before going on; and `danger` for what failed. `neutral` carries no
+meaning, and `accent` is the brand color for something new. Each status tone
+has its own icon, so color is never the only signal.
+
+<Example layout="stack">
+  <Callout tone="info" title="Invoices are sent on the first of the month." />
+  <Callout tone="success" title="Backup finished." />
+  <Callout tone="warning" title="Two builds are waiting for approval." />
+  <Callout tone="danger" title="Could not run the billing export." />
+  <Callout
+    tone="neutral"
+    title="Archived projects keep their history for 90 days."
+  />
+  <Callout tone="accent" title="New: saved views." />
+</Example>
+
+```tsx
+<Callout tone="success" title="Backup finished." />
+```
+
+Danger is for what failed, not for emphasis.
+
+## Title and text
+
+`title` is one short sentence that says what happened. The children say what
+to do about it, or why. Either can stand alone.
+
+<Example layout="stack">
+  <Callout tone="danger" title="Could not run the billing export.">
+    The destination refused the upload. Check its credentials, then run the
+    export again.
+  </Callout>
+  <Callout tone="info">
+    Changes to the price list apply to new orders only.
+  </Callout>
+</Example>
+
+```tsx
+<Callout tone="danger" title="Could not run the billing export.">
+  The destination refused the upload. Check its credentials, then run the export
+  again.
+</Callout>
+```
+
+## Variants
+
+`subtle`, the default, fills the box with the tone. `outline` draws only its
+edge, for a quieter message, or one that sits on a surface already tinted.
+
+<Example layout="stack">
+  <Callout tone="info" title="Subtle, filled with the tone." />
+  <Callout tone="info" variant="outline" title="Outline, only the edge." />
+</Example>
+
+```tsx
+<Callout tone="info" variant="outline" title="Outline, only the edge." />
+```
+
+## Sizes
+
+`md`, the default, suits a page or a card. `sm` is tighter, for a message
+inside a form or beside a field.
+
+<Example layout="stack">
+  <Callout tone="warning" size="sm">
+    Changing the owner moves every alert.
+  </Callout>
+  <Callout tone="warning">Changing the owner moves every alert.</Callout>
+</Example>
+
+```tsx
+<Callout tone="warning" size="sm">
+  Changing the owner moves every alert.
+</Callout>
+```
+
+## Icon
+
+`icon` replaces the tone's icon with one from the set or an element, and
+`icon={false}` shows none.
+
+<Example layout="stack">
+  <Callout
+    tone="neutral"
+    icon={iconLightbulb}
+    title="Press / to search from anywhere."
+  />
+  <Callout tone="neutral" icon={false} title="No icon, for a plain note." />
+</Example>
+
+```tsx
+<Callout
+  tone="neutral"
+  icon={iconLightbulb}
+  title="Press / to search from anywhere."
+/>
+```
+
+## Action
+
+`action` puts what to do about the message after its text: one small
+secondary button, or a link.
+
+<Example layout="stack">
+  <Callout
+    tone="warning"
+    title="Two builds are waiting for approval."
+    action={
+      <Button size="sm" variant="secondary">
+        Review builds
+      </Button>
+    }
+  >
+    They stay queued until someone reviews them.
+  </Callout>
+</Example>
+
+```tsx
+<Callout
+  tone="warning"
+  title="Two builds are waiting for approval."
+  action={
+    <Button size="sm" variant="secondary">
+      Review builds
+    </Button>
+  }
+>
+  They stay queued until someone reviews them.
+</Callout>
+```
+
+## Dismissing
+
+`onDismiss` shows a button that closes the callout; the page removes it.
+`dismissLabel` names the button, "Dismiss" by default. Remember the
+dismissal, so the callout does not return on every visit.
+
+<Example layout="stack">
+  <Dismissible />
+</Example>
+
+```tsx
+const [shown, setShown] = useState(true);
+
+{
+  shown && (
+    <Callout
+      tone="accent"
+      title="Saved views are here."
+      onDismiss={() => setShown(false)}
+      dismissLabel="Dismiss saved views notice"
+    >
+      Save a set of filters and open it from the sidebar.
+    </Callout>
+  );
+}
+```
+
+## States
+
+A callout has no disabled, loading or empty state of its own: it is itself
+the message about a state. It shows the states of the content around it, a
+failure in `danger` or a finished task in `success`, and it disappears when
+there is nothing to say.
+
+## Accessibility
+
+- Each status tone is read before the title, "Warning:", "Error:",
+  "Success:" or "Information:", so the meaning does not rest on color and the
+  icon alone.
+- A callout does not announce itself. When it appears in response to
+  something the person did, give it `role="alert"` for an error or
+  `role="status"` for anything else, and it is read out as it appears.
+
+```tsx
+<Callout tone="danger" role="alert" title="Could not save the price list." />
+```
+
+## Props
+
+<Props name="CalloutProps" />

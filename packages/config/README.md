@@ -184,8 +184,8 @@ readers read it inconsistently; write "and". Fixable.
 ### `ivy/could-not`
 
 A failure written passively or as a title: "Unable to save", "Cannot save",
-"The file could not be saved", "Export failed". Write "Could not save", which
-names the action that did not happen.
+"Failed to save", "The file could not be saved", "Export failed". Write "Could
+not save", which names the action that did not happen.
 
 ### `ivy/transition-all`
 

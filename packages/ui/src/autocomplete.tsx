@@ -127,7 +127,10 @@ export interface AutocompleteProps<V extends OptionValue = string>
   /** Names the control when no `Field` label does. */
   "aria-label"?: string;
   placeholder?: string;
-  /** Matches Button's sizes, so controls in a row line up. */
+  /**
+   * Matches Button's sizes, so controls in a row line up.
+   * @default "md"
+   */
   size?: ControlSize;
   /**
    * Whether a suggestion matches the typed text. The default matches the
@@ -163,13 +166,6 @@ export interface AutocompleteProps<V extends OptionValue = string>
   xstyle?: stylex.StyleXStyles;
 }
 
-/**
- * Free text with suggestions: the person can take one or keep typing their
- * own. Use it for search boxes and fields where most answers repeat. When the
- * value must be one of the options, use `Combobox`. Put it inside a `Field`
- * for its label. Inside a form, Enter with no suggestion highlighted submits
- * the form.
- */
 // Groups made here to hold top-level options, told apart from an app's own
 // group that happens to have an empty label.
 const unlabeled = new WeakSet<object>();
@@ -185,6 +181,14 @@ const itemStyle = (state: BaseAutocomplete.Item.State) =>
 const listStyle = (state: BaseAutocomplete.List.State) =>
   stylex.props(popup.list, state.empty && popup.listEmpty);
 
+/**
+ * Free text with suggestions: the person can take one or keep typing their
+ * own. Use it for search boxes and fields where most answers repeat. When the
+ * value must be one of the options, use `Combobox`. Put it inside a `Field`
+ * for its label. Inside a form, Enter with no suggestion highlighted submits
+ * the form. A read-only autocomplete shows its text but does not open, as a
+ * read-only `Select` does.
+ */
 export function Autocomplete<V extends OptionValue = string>({
   items,
   value,
@@ -215,7 +219,8 @@ export function Autocomplete<V extends OptionValue = string>({
   ...rest
 }: AutocompleteProps<V>) {
   const container = usePortalContainer();
-  const [root, input] = splitProps(rest);
+  const [{ onOpenChange, ...root }, input] = splitProps(rest);
+  const readOnly = root.readOnly === true;
   const keyboard = useDismissKeyboard(dismissKeyboard && type === "search");
   const { contains } = BaseAutocomplete.useFilter();
   const [text, setText] = useControlled(value, defaultValue);
@@ -316,6 +321,15 @@ export function Autocomplete<V extends OptionValue = string>({
   return (
     <BaseAutocomplete.Root
       {...root}
+      // Read-only locks the text and keeps the suggestions shut, as in a
+      // read-only Select: Base UI would open them to be browsed.
+      onOpenChange={(next, details) => {
+        if (next && readOnly) {
+          details.cancel();
+          return;
+        }
+        onOpenChange?.(next, details);
+      }}
       // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- entries are all options or all groups, and Base UI takes either; its type wants one or the other
       items={entries as Array<Option<V>>}
       itemToStringValue={(option: Option<V>) => option.label}
@@ -367,7 +381,7 @@ export function Autocomplete<V extends OptionValue = string>({
           {...stylex.props(control.bareInput, s.input)}
         />
         <span {...stylex.props(s.end)}>
-          {clearable && (
+          {clearable && !readOnly && root.disabled !== true && (
             <BaseAutocomplete.Clear
               aria-label={clearLabel}
               {...stylex.props(

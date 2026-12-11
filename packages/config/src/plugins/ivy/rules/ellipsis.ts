@@ -11,7 +11,7 @@ export const ellipsis = defineRule({
     type: "suggestion",
     docs: {
       description: "An ellipsis is one character, not three periods.",
-      url: docsUrl("ivy", "ellipsis"),
+      url: docsUrl("ellipsis"),
     },
     fixable: "code",
     messages: {

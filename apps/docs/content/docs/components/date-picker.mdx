@@ -1,0 +1,213 @@
+---
+title: DatePicker
+description: One date, or a range of dates, chosen from a calendar that opens below the control.
+---
+
+import { DatePicker, DateRangePicker, Field } from "@dxnter/ui";
+import { useState } from "react";
+
+export const booked = new Set(["2026-06-17", "2026-06-18", "2026-06-24"]);
+
+export const isWeekend = (date) => {
+  const weekday = new Date(`${date}T00:00`).getDay();
+  return weekday === 0 || weekday === 6;
+};
+
+export function Controlled() {
+  const [due, setDue] = useState("2026-05-14");
+  return (
+    <Field label="Due date" description={`Stored as ${due}.`}>
+      <DatePicker value={due} onValueChange={setDue} />
+    </Field>
+  );
+}
+
+<Example layout="stack">
+  <Field label="Start date">
+    <DatePicker defaultValue="2026-05-04" />
+  </Field>
+  <Field label="Stay">
+    <DateRangePicker
+      visibleMonths={2}
+      defaultValue={{ start: "2026-06-08", end: "2026-06-12" }}
+    />
+  </Field>
+</Example>
+
+```tsx
+import { DatePicker, DateRangePicker, Field } from "@dxnter/ui";
+
+<Field label="Start date">
+  <DatePicker defaultValue="2026-05-04" />
+</Field>
+<Field label="Stay">
+  <DateRangePicker
+    visibleMonths={2}
+    defaultValue={{ start: "2026-06-08", end: "2026-06-12" }}
+  />
+</Field>
+```
+
+A date picker is a control box, the height of an [Input](/components/input),
+that opens a [Calendar](/components/calendar) below it, or in a sheet from
+the bottom of the screen on a phone. Choosing a date closes it and returns
+focus to the control. `DateRangePicker` takes two presses: the first starts
+the range, the second ends it and closes the calendar.
+
+Use a picker where the weekday or the nearby dates matter to the choice, such
+as a due date or a booking. Show a [Calendar](/components/calendar) on the
+page itself when choosing a date is the point of the screen. A month rather
+than a day is a [MonthPicker](/components/month-picker).
+
+## Dates are strings
+
+Values are ISO strings: `"2026-05-14"` for a date and
+`{ start, end }` of two for a range. `min`, `max` and the functions that mark
+or disable a date take the same strings. A calendar date has no time and no
+time zone, so a string cannot move a day when it is read somewhere else, and
+it is what a native `<input type="date">` holds. Ivy exports `today()`, the
+date in the person's own time zone as a string. Call it in an event handler
+or an effect rather than while rendering a page a server renders: the
+server's today can differ from the reader's, and the page then fails to
+hydrate. The calendars mark today on their own, after hydrating. A string
+that does not parse is treated as no date.
+
+<Example layout="stack">
+  <Controlled />
+</Example>
+
+```tsx
+const [due, setDue] = useState("2026-05-14");
+
+<Field label="Due date" description={`Stored as ${due}.`}>
+  <DatePicker value={due} onValueChange={setDue} />
+</Field>;
+```
+
+`DateRangePicker` calls `onValueChange` once both ends are chosen, with
+`start` on or before `end`.
+
+## Limits, unavailable and marked dates
+
+`min` and `max` bound what can be chosen or reached. `isDateUnavailable`
+strikes through dates that can be reached but not chosen, such as weekends or
+booked days, and a range never spans one. `isDateMarked` draws a dot under
+dates that have something on them; `markLabel` says what a dot means to a
+screen reader. Set `min` and `max` when dates outside them would be refused
+anyway. `defaultMonth` is the month the calendar opens on, such as the month
+the bookings are in; without it the calendar opens on the month of the
+value, or of today.
+
+<Example layout="stack">
+  <Field label="Delivery day" description="Weekdays in June.">
+    <DatePicker
+      placeholder="Choose a day"
+      min="2026-06-01"
+      max="2026-06-30"
+      isDateUnavailable={isWeekend}
+    />
+  </Field>
+  <Field label="Room booking">
+    <DateRangePicker
+      placeholder="Choose dates"
+      defaultMonth="2026-06"
+      isDateUnavailable={(date) => booked.has(date)}
+      isDateMarked={(date) => date === "2026-06-20"}
+      markLabel="Has an event"
+    />
+  </Field>
+</Example>
+
+```tsx
+<DatePicker
+  placeholder="Choose a day"
+  min="2026-06-01"
+  max="2026-06-30"
+  isDateUnavailable={(date) => {
+    const weekday = new Date(`${date}T00:00`).getDay();
+    return weekday === 0 || weekday === 6;
+  }}
+/>
+<DateRangePicker
+  defaultMonth="2026-06"
+  isDateUnavailable={(date) => booked.has(date)}
+  isDateMarked={(date) => events.has(date)}
+  markLabel="Has an event"
+/>
+```
+
+## Sizes
+
+`size` matches [Button](/components/button)'s `sm`, `md` and `lg`, so a
+picker lines up with the buttons beside it in a toolbar.
+
+<Example>
+  <DatePicker aria-label="From" size="sm" defaultValue="2026-07-01" />
+  <DatePicker aria-label="From" defaultValue="2026-07-01" />
+  <DatePicker aria-label="From" size="lg" defaultValue="2026-07-01" />
+</Example>
+
+## Where the calendar opens
+
+`presentation="auto"`, the default, opens a sheet on a phone and a popover
+everywhere else. `popover` and `sheet` force one. A sheet shows one month at
+the sheet's full width, and a swipe pages it. `visibleMonths={2}` shows two
+months side by side in a popover, which suits ranges on wide screens.
+
+## States
+
+<Example layout="stack">
+  <Field label="Empty">
+    <DatePicker placeholder="Choose a date" />
+  </Field>
+  <Field label="Review date" error="Choose a date after the start date.">
+    <DatePicker defaultValue="2026-04-27" />
+  </Field>
+  <Field label="Created" disabled>
+    <DatePicker defaultValue="2026-03-09" />
+  </Field>
+  <Field label="Closed on" description="Set when the case closed.">
+    <DatePicker defaultValue="2026-08-21" readOnly />
+  </Field>
+  <Field label="Trip, read-only">
+    <DateRangePicker
+      defaultValue={{ start: "2026-09-14", end: "2026-09-18" }}
+      readOnly
+    />
+  </Field>
+</Example>
+
+`placeholder` shows until a date is chosen. Inside a `Field` the picker takes
+the field's label, description, disabled state and error; say why a date is
+wrong in the error, in a sentence. `disabled` blocks the control and takes it
+out of the tab order. `readOnly` shows the value and stays focusable, but the
+calendar does not open.
+
+## In a form
+
+With `name`, a `DatePicker` submits its date as `2026-05-14`, as a native
+date input would. A `DateRangePicker` submits each end under its own name,
+`startName` and `endName`.
+
+```tsx
+<Field label="Stay">
+  <DateRangePicker startName="checkIn" endName="checkOut" />
+</Field>
+```
+
+## Accessibility
+
+The control is a button named by the `Field` label, or `aria-label` when it
+stands alone, and the chosen date is read as its description. In the open
+calendar, arrow keys move by day and week, Page Up and Page Down by month,
+and with Shift by year. Escape closes it and returns focus to the control.
+Month and weekday names come from the locale; set `locale` and
+`firstDayOfWeek` to override them.
+
+## Props
+
+<Props name="DatePickerProps" />
+
+### DateRangePicker
+
+<Props name="DateRangePickerProps" />

@@ -1,0 +1,233 @@
+---
+title: MonthPicker
+description: A month chosen from a popover that opens a year of months, or the grid itself with MonthCalendar.
+---
+
+import { Button, Icon, MonthCalendar, MonthPicker } from "@dxnter/ui";
+import { iconChevronDown } from "@dxnter/ui/icons";
+import { useState } from "react";
+
+export const quiet = new Set(["2026-02", "2025-09", "2025-08"]);
+
+export const counts = new Map([
+  ["2026-01", 14],
+  ["2026-02", 0],
+  ["2026-03", 23],
+  ["2026-04", 9],
+  ["2026-05", 31],
+  ["2026-06", 18],
+  ["2026-07", 6],
+  ["2026-08", 26],
+  ["2026-09", 12],
+]);
+
+export const describeMonth = (month) => {
+  const count = counts.get(month);
+  if (count === undefined) {
+    return null;
+  }
+  return {
+    label: count === 1 ? "1 entry" : `${count} entries`,
+    meter: count / 31,
+  };
+};
+
+export function HeadingPicker() {
+  const [month, setMonth] = useState("2026-09");
+  const label = new Date(`${month}-01T00:00`).toLocaleDateString("en-US", {
+    month: "long",
+    year: "numeric",
+  });
+  return (
+    <h3 style={{ margin: 0 }}>
+      <MonthPicker
+        value={month}
+        onValueChange={setMonth}
+        max="2026-09"
+        trigger={
+          <Button variant="ghost">
+            {label}
+            <Icon icon={iconChevronDown} size="sm" />
+          </Button>
+        }
+      />
+    </h3>
+  );
+}
+
+<Example>
+  <MonthPicker defaultValue="2026-09" max="2026-09" />
+</Example>
+
+```tsx
+import { MonthPicker } from "@dxnter/ui";
+
+<MonthPicker defaultValue="2026-09" max="2026-09" />;
+```
+
+A month picker moves a long, dated list to a month: a history, a journal, a
+statement archive. Its button shows the chosen month and opens a
+`MonthCalendar`, a year of months in a grid under the year; choosing one
+closes it and returns focus. The year heading opens a grid of every year in
+reach, so a month ten years back is two presses away.
+
+It is not a form field: it has no `name` and submits nothing. To pick a
+day, use a [DatePicker](/components/date-picker) or a
+[Calendar](/components/calendar).
+
+Values are ISO month strings, `"2026-09"`, the value a native
+`<input type="month">` holds. With no value, the grid opens on the year of
+today. Only the browser knows the reader's today, so on a page rendered on a
+server a `MonthCalendar` with no value and no `defaultYear` stays hidden
+until the page hydrates, then opens on today's year; give it a
+`defaultYear` to draw it from the first paint. A picker's grid opens in the
+browser, so it always knows today.
+
+## MonthCalendar
+
+`MonthCalendar` is the grid on its own, to set in a page, a panel or a
+dialog.
+
+<Example>
+  <MonthCalendar
+    aria-label="Archive month"
+    defaultValue="2026-06"
+    min="2025-01"
+    max="2026-09"
+    isMonthUnavailable={(month) => quiet.has(month)}
+  />
+</Example>
+
+```tsx
+import { MonthCalendar } from "@dxnter/ui";
+
+<MonthCalendar
+  aria-label="Archive month"
+  defaultValue="2026-06"
+  min="2025-01"
+  max="2026-09"
+  isMonthUnavailable={(month) => quiet.has(month)}
+/>;
+```
+
+`min` and `max` bound the months that can be chosen or reached.
+`isMonthUnavailable` marks months that can be reached but not chosen, such as
+months with nothing in them: they are drawn muted and announced as
+unavailable. Disable empty months rather than leaving them out, so the year
+keeps its shape.
+
+## Describing months
+
+`describeMonth` puts a short line and a meter under a month's name, such as
+how many entries it holds. The line is added to the month's accessible name,
+so it reads aloud; the meter, from 0 to 1, is drawn only. Every month grows
+taller to make room once it is given.
+
+<Example>
+  <MonthCalendar
+    aria-label="Journal month"
+    defaultValue="2026-08"
+    min="2026-01"
+    max="2026-09"
+    isMonthUnavailable={(month) => counts.get(month) === 0}
+    describeMonth={describeMonth}
+  />
+</Example>
+
+```tsx
+<MonthCalendar
+  aria-label="Journal month"
+  defaultValue="2026-08"
+  min="2026-01"
+  max="2026-09"
+  isMonthUnavailable={(month) => counts.get(month) === 0}
+  describeMonth={(month) => {
+    const count = counts.get(month);
+    return count === undefined
+      ? null
+      : { label: `${count} entries`, meter: count / busiest };
+  }}
+/>
+```
+
+## A trigger of your own
+
+`trigger` replaces the default button, such as a heading that names the
+month on screen and opens the picker.
+
+<Example>
+  <HeadingPicker />
+</Example>
+
+```tsx
+<h3>
+  <MonthPicker
+    value={month}
+    onValueChange={setMonth}
+    max="2026-09"
+    trigger={
+      <Button variant="ghost">
+        {label}
+        <Icon icon={iconChevronDown} size="sm" />
+      </Button>
+    }
+  />
+</h3>
+```
+
+## Sizes and presentation
+
+The default trigger takes `size`, `sm`, `md` or `lg`, and a `placeholder`
+until a month is chosen, "Choose a month" by default.
+`presentation="auto"`, the default, opens a sheet on a phone and a popover
+elsewhere; `popover` and `sheet` force one. `fill` stretches a
+`MonthCalendar` to its container's width, as in a sheet or a dialog of your
+own; a picker's sheet sets it for its grid.
+
+<Example>
+  <MonthPicker size="sm" placeholder="Any month" />
+  <MonthPicker placeholder="Any month" />
+  <MonthPicker size="lg" placeholder="Any month" />
+</Example>
+
+## States
+
+<Example>
+  <MonthPicker placeholder="Choose a month" />
+  <MonthPicker defaultValue="2026-04" disabled />
+  <MonthPicker defaultValue="2026-04" readOnly />
+</Example>
+
+<Example>
+  <MonthCalendar aria-label="Empty" />
+  <MonthCalendar aria-label="Disabled" defaultValue="2026-04" disabled />
+  <MonthCalendar aria-label="Read-only" defaultValue="2026-04" readOnly />
+</Example>
+
+A picker with no value shows its placeholder, and a `MonthCalendar` with
+none opens on the year of today with no month chosen. `disabled` disables the
+trigger, or on a `MonthCalendar` lets nothing be focused or chosen and draws
+the grid muted. `readOnly` on a picker shows its month on a sunken
+background and stays focusable, but the grid does not open, as with a
+read-only [DatePicker](/components/date-picker). On a `MonthCalendar` it
+lets months be focused and read, but not chosen.
+
+## Accessibility
+
+- Name a `MonthCalendar` with `aria-label`.
+- The grid is one tab stop. Arrow keys move by month and by row, crossing
+  into the next or previous year. Page Up and Page Down move a year, ten with
+  Shift. Home and End go to the ends of a row.
+- The year heading is a button that opens the grid of years.
+
+## Props
+
+<Props name="MonthPickerProps" />
+
+### MonthCalendar
+
+<Props name="MonthCalendarProps" />
+
+### MonthDescription
+
+<Props name="MonthDescription" />

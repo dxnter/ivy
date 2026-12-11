@@ -28,10 +28,12 @@ import { CopyField } from "./copy-field.tsx";
 import { Dialog, DialogClose } from "./dialog.tsx";
 import { focus } from "./focus.ts";
 import { iconSearch } from "./icon-set.ts";
+import { LinkProvider } from "./link.tsx";
 import {
   Menu,
   MenuCheckboxItem,
   MenuItem,
+  MenuLinkItem,
   MenuRadioGroup,
   MenuRadioItem,
   MenuSeparator,
@@ -345,6 +347,40 @@ describe("Menu", () => {
     fireEvent.click(await screen.findByRole("menuitem", { name: "Delete" }));
     const heading = screen.getByRole("heading", { name: "Jobs" });
     await waitFor(() => expect(document.activeElement).toBe(heading));
+  });
+
+  it("draws a link item with the router's link, and closes on navigating", async () => {
+    const visited: Array<string> = [];
+    render(
+      <LinkProvider
+        renderLink={({ children, href, onClick, ...props }) => (
+          <a
+            data-router=""
+            {...props}
+            href={href}
+            onClick={(event) => {
+              onClick?.(event);
+              event.preventDefault();
+              visited.push(href ?? "");
+            }}
+          >
+            {children}
+          </a>
+        )}
+      >
+        <Menu trigger={<Button>Reports</Button>}>
+          <MenuLinkItem href="/reports/activity">Activity</MenuLinkItem>
+        </Menu>
+      </LinkProvider>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Reports" }));
+    const item = await screen.findByRole("menuitem", { name: "Activity" });
+    expect(item.tagName).toBe("A");
+    expect(item.hasAttribute("data-router")).toBe(true);
+    expect(item.getAttribute("href")).toBe("/reports/activity");
+    fireEvent.click(item);
+    expect(visited).toEqual(["/reports/activity"]);
+    await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
   });
 });
 

@@ -1,0 +1,278 @@
+---
+title: SplitView
+description: A list beside the detail of what is chosen in it.
+---
+
+import {
+  Avatar,
+  Button,
+  EmptyState,
+  List,
+  ListRow,
+  PageHeader,
+  SplitView,
+  useSplitView,
+} from "@dxnter/ui";
+import { iconInbox, iconPanelLeft } from "@dxnter/ui/icons";
+import { useState } from "react";
+
+export const threads = [
+  {
+    id: "1042",
+    from: "Ana Lima",
+    subject: "Order #1042 has shipped",
+    body: "Your order of $86.40 left the warehouse on May 4, 2026 and arrives in two to three days.",
+    when: "9:41",
+  },
+  {
+    id: "launch",
+    from: "Theo Park",
+    subject: "Northwind launch checklist",
+    body: "Three items are left before June 1: the release notes, the pricing page and the support handover.",
+    when: "Yesterday",
+  },
+  {
+    id: "review",
+    from: "Mira Osei",
+    subject: "Review requested",
+    body: "Could you look over the new onboarding copy before Friday?",
+    when: "May 2",
+  },
+  {
+    id: "invoice",
+    from: "Billing",
+    subject: "Invoice for May 2026",
+    body: "$240.00 was charged to the card ending 4242.",
+    when: "May 1",
+  },
+];
+
+export const frame = {
+  height: 380,
+  overflow: "hidden",
+  borderRadius: "var(--ivy-radius-card)",
+  borderWidth: 1,
+  borderStyle: "solid",
+  borderColor: "var(--ivy-stroke-default)",
+  backgroundColor: "var(--ivy-surface-canvas)",
+};
+
+export const pad = { padding: 20 };
+
+export const body = {
+  margin: "16px 0 0",
+  fontSize: "var(--ivy-text-small-size)",
+  lineHeight: "var(--ivy-text-small-leading)",
+  color: "var(--ivy-text-secondary)",
+};
+
+export function ShowList() {
+  const { collapsed, setCollapsed, stacked } = useSplitView();
+  return collapsed && !stacked ? (
+    <Button
+      size="sm"
+      variant="ghost"
+      icon={iconPanelLeft}
+      onClick={() => setCollapsed(false)}
+    >
+      Show list
+    </Button>
+  ) : null;
+}
+
+export function Mail({ width, collapsible = false }) {
+  const [chosen, setChosen] = useState(width === undefined ? "1042" : null);
+  const thread = threads.find((each) => each.id === chosen);
+  return (
+    <div style={{ ...frame, maxWidth: width, marginInline: "auto" }}>
+      <SplitView
+        listLabel="Messages"
+        detailLabel="Message"
+        detailOpen={thread !== undefined}
+        onBack={() => setChosen(null)}
+        defaultSize={260}
+        minDetailSize={240}
+        collapsible={collapsible}
+        list={
+          <List aria-label="Messages">
+            {threads.map((each) => (
+              <ListRow
+                key={each.id}
+                leading={<Avatar name={each.from} size="md" />}
+                title={each.from}
+                description={each.subject}
+                meta={each.when}
+                current={each.id === chosen}
+                onPress={() => setChosen(each.id)}
+              />
+            ))}
+          </List>
+        }
+        detail={
+          thread === undefined ? (
+            <EmptyState
+              icon={iconInbox}
+              title="No message open"
+              description="Choose one from the list."
+              size="sm"
+            />
+          ) : (
+            <div style={pad}>
+              <PageHeader
+                level={2}
+                title={thread.subject}
+                description={`From ${thread.from}, ${thread.when}`}
+                actions={<ShowList />}
+              />
+              <p style={body}>{thread.body}</p>
+            </div>
+          )
+        }
+      />
+    </div>
+  );
+}
+
+<Example layout="fill">
+  <Mail />
+</Example>
+
+```tsx
+import { EmptyState, List, ListRow, SplitView } from "@dxnter/ui";
+import { iconInbox } from "@dxnter/ui/icons";
+import { useState } from "react";
+
+function Mail() {
+  const [chosen, setChosen] = useState<string | null>(null);
+  const thread = threads.find((each) => each.id === chosen);
+  return (
+    <SplitView
+      listLabel="Messages"
+      detailLabel="Message"
+      detailOpen={thread !== undefined}
+      onBack={() => setChosen(null)}
+      list={
+        <List aria-label="Messages">
+          {threads.map((each) => (
+            <ListRow
+              key={each.id}
+              title={each.from}
+              description={each.subject}
+              current={each.id === chosen}
+              onPress={() => setChosen(each.id)}
+            />
+          ))}
+        </List>
+      }
+      detail={
+        thread === undefined ? (
+          <EmptyState icon={iconInbox} title="No message open" size="sm" />
+        ) : (
+          <MessageView thread={thread} />
+        )
+      }
+    />
+  );
+}
+```
+
+A split view shows a list beside the detail of the item chosen in it, as a
+mail app or a file browser does, so a person can move through records
+without losing their place. It fills its container's height, and each pane
+scrolls on its own, so give it a parent with a height. For one record at a
+time with no list beside it, open a page or a
+[Sheet](/components/sheet); for a list alone, use a [List](/components/list)
+or a [DataTable](/components/data-table).
+
+## Resizing
+
+Between the panes is a window splitter. Drag it with a mouse, pen or finger,
+or focus it and use the arrow keys: 16px a press, 64px with Shift. Home and
+End go to the narrowest and widest, and a double click returns to
+`defaultSize`, 320px unless set. `minSize` (220) and `maxSize` (560) bound
+the list, and `minDetailSize` (320) keeps room for the detail. Hold the
+width with `size` and `onSizeChange`, or set `resizable={false}` for a fixed
+list with a plain line between the panes.
+
+`storageKey` remembers the width, and whether the list is folded, in
+`localStorage` under that key, so a person's layout survives a reload.
+
+```tsx
+<SplitView storageKey="inbox-split" list={…} detail={…} />
+```
+
+`side="end"` puts the list after the detail. Right to left, the arrow keys
+follow the page's direction.
+
+## Folding the list away
+
+With `collapsible`, Enter on the splitter folds the list away and back,
+Home folds it, and a drag past half of `minSize` folds it. `useSplitView`
+gives a control inside either pane the view's state, so a button in the
+detail's header can bring a folded list back. Fold the list below with
+Enter on the splitter, then press Show list.
+
+<Example layout="fill">
+  <Mail collapsible />
+</Example>
+
+```tsx
+function ShowList() {
+  const { collapsed, setCollapsed, stacked } = useSplitView();
+  return collapsed && !stacked ? (
+    <Button size="sm" variant="ghost" icon={iconPanelLeft} onClick={() => setCollapsed(false)}>
+      Show list
+    </Button>
+  ) : null;
+}
+
+<SplitView collapsible list={…} detail={<PageHeader title="…" actions={<ShowList />} />} />;
+```
+
+Hold the folded state with `collapsed` and `onCollapsedChange`, or start
+folded with `defaultCollapsed`.
+
+## Stacked
+
+Below `stackBelow`, 640px of the view's own width rather than the window's,
+the panes stack: the list alone, then the detail alone with a Back button.
+A split view in a narrow panel stacks as it would on a phone. Choosing an
+item opens the detail and moves focus into it; Back calls `onBack`, where
+the choice is cleared, and returns to the list with its scroll position
+kept and focus on the row that opened the detail.
+
+A view that can stack needs `detailOpen` and `onBack` together. Without
+them it shows the detail with no way back to the list. `backLabel` changes
+the button's words, and `hideBackButton` leaves it out for one in the
+detail's own header.
+
+<Example layout="fill">
+  <Mail width={360} />
+</Example>
+
+## States
+
+Side by side with nothing chosen, the detail holds what the app gives it,
+usually an [EmptyState](/components/empty-state) that says so; stacked, the
+list shows alone. The chosen row is marked `current`: it stays tinted and
+its button is announced as current. While the splitter is hovered with a
+fine pointer, focused from the keyboard or dragged, its line thickens in the
+accent color. Folded and stacked are shown above.
+
+## Accessibility
+
+The panes are regions named by `listLabel` ("List") and `detailLabel`
+("Details"). The splitter is a focusable separator with a value, after the
+WAI-ARIA window splitter pattern, named by `resizeLabel` ("Resize list").
+Its target is 9px wide for a pointer and 24px for a finger.
+
+## Props
+
+<Props name="SplitViewProps" />
+
+### useSplitView
+
+Returns the nearest SplitView's state: `stacked`, `collapsed` and
+`setCollapsed`, `size` and `setSize`, and `detailOpen`.
+
+<Props name="SplitViewState" />

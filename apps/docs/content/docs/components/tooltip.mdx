@@ -1,0 +1,150 @@
+---
+title: Tooltip
+description: A hint shown on hover and keyboard focus, such as the name of an icon button.
+---
+
+import { Button, IconButton, Tooltip, TooltipProvider } from "@dxnter/ui";
+import {
+  iconArchive,
+  iconCopy,
+  iconPencil,
+  iconPlus,
+  iconTrash2,
+} from "@dxnter/ui/icons";
+
+<Example>
+  <Tooltip content="Rename">
+    <IconButton label="Rename" icon={iconPencil} />
+  </Tooltip>
+  <Tooltip content="Duplicate">
+    <IconButton label="Duplicate" icon={iconCopy} />
+  </Tooltip>
+  <Tooltip content="Archive">
+    <IconButton label="Archive" icon={iconArchive} />
+  </Tooltip>
+</Example>
+
+```tsx
+import { IconButton, Tooltip } from "@dxnter/ui";
+import { iconPencil } from "@dxnter/ui/icons";
+
+<Tooltip content="Rename">
+  <IconButton label="Rename" icon={iconPencil} />
+</Tooltip>;
+```
+
+A tooltip names or explains a control in a few words, most often an icon
+button whose icon alone may not say what it does. It shows on hover and on
+keyboard focus, and is not read on touch screens, so never put the only
+copy of anything important in one. An explanation the person may need on a
+phone, or one longer than a phrase, is a [Popover](/components/popover)
+with `openOnHover`.
+
+## Content and shortcut
+
+<Example>
+  <Tooltip content="New project" shortcut={["N"]}>
+    <IconButton label="New project" variant="primary" icon={iconPlus} />
+  </Tooltip>
+  <Tooltip content="Delete" shortcut={["⌘", "⌫"]}>
+    <IconButton label="Delete" icon={iconTrash2} />
+  </Tooltip>
+</Example>
+
+```tsx
+<Tooltip content="New project" shortcut={["N"]}>
+  <IconButton label="New project" variant="primary" icon={iconPlus} />
+</Tooltip>
+```
+
+`content` is the hint; keep it to a few words, usually the same words as
+the control's `label`. `shortcut` lists the keys that do the same thing,
+shown after the hint, one key per entry.
+
+## Placement
+
+<Example>
+  <Tooltip content="Above" side="top">
+    <Button>Top</Button>
+  </Tooltip>
+  <Tooltip content="To the right" side="right">
+    <Button>Right</Button>
+  </Tooltip>
+  <Tooltip content="Below" side="bottom">
+    <Button>Bottom</Button>
+  </Tooltip>
+  <Tooltip content="To the left" side="left">
+    <Button>Left</Button>
+  </Tooltip>
+</Example>
+
+```tsx
+<Tooltip content="Below" side="bottom">
+  <Button>Bottom</Button>
+</Tooltip>
+```
+
+The tooltip opens above its trigger, centered on it. `side` and `align`
+move it; it moves to stay on screen.
+
+## The trigger
+
+`children` is the one element the tooltip describes. It must take a ref and
+props, as Ivy's buttons, links and fields do; a component of your own must
+forward both to its element. The trigger must also take focus, so a
+keyboard reaches the hint.
+
+## TooltipProvider
+
+`TooltipProvider` shares one delay across the tooltips inside it, so after
+one has opened, moving to the next trigger opens the next at once. Wrap the
+app, or a toolbar, in one:
+
+```tsx title="app/root.tsx"
+import { TooltipProvider } from "@dxnter/ui";
+
+<TooltipProvider>
+  <App />
+</TooltipProvider>;
+```
+
+It takes `delay`, the milliseconds before the first tooltip opens, 500 by
+default, and `closeDelay`, the milliseconds before one closes, 0 by default.
+A tooltip's own `delay` sets the wait for that tooltip; inside a provider,
+the provider's wins.
+
+## States
+
+<Example>
+  <Tooltip content="Archive">
+    <Button>Tooltip on</Button>
+  </Tooltip>
+  <Tooltip content="Never shown" disabled>
+    <Button>Tooltip disabled</Button>
+  </Tooltip>
+</Example>
+
+```tsx
+<Tooltip content="Never shown" disabled>
+  <Button>Tooltip disabled</Button>
+</Tooltip>
+```
+
+`disabled` turns the tooltip off and leaves its trigger working. `open`,
+`defaultOpen` and `onOpenChange` control whether it shows.
+
+## Accessibility
+
+- A tooltip describes its trigger; it does not name it. An `IconButton`
+  still needs its `label`, which a screen reader reads whether or not the
+  tooltip shows.
+- The tooltip opens on keyboard focus and closes on Escape.
+- It is not shown on a touch screen, which has no hover.
+
+## Props
+
+<Props name="TooltipProps" />
+
+### TooltipProvider
+
+<Props name="TooltipProviderProps" />

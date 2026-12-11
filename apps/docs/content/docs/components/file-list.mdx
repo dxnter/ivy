@@ -1,0 +1,348 @@
+---
+title: FileList
+description: Files chosen or on their way, one FileRow each.
+---
+
+import {
+  Button,
+  FileList,
+  FileRow,
+  IconButton,
+  Menu,
+  MenuItem,
+  useFileQueue,
+} from "@dxnter/ui";
+import { iconDownload, iconEllipsis, iconPencil } from "@dxnter/ui/icons";
+import { useRef } from "react";
+
+export function Uploads() {
+  const failNext = useRef(false);
+  const queue = useFileQueue({
+    concurrency: 2,
+    upload: (_file, { signal, onProgress }) =>
+      new Promise((resolve, reject) => {
+        const failing = failNext.current;
+        failNext.current = false;
+        let done = 0;
+        const timer = setInterval(() => {
+          done += 0.1;
+          if (failing && done > 0.45) {
+            clearInterval(timer);
+            reject(new Error("The connection dropped. Try again."));
+            return;
+          }
+          if (done >= 1) {
+            clearInterval(timer);
+            resolve();
+            return;
+          }
+          onProgress(done < 0.15 ? null : done);
+        }, 200);
+        signal.addEventListener("abort", () => clearInterval(timer));
+      }),
+  });
+  const add = (fail) => {
+    failNext.current = fail;
+    queue.add([
+      new File(["Quarterly figures for the Northwind team."], "q1-report.pdf", {
+        type: "application/pdf",
+      }),
+      new File(["order,total\n1042,86.40\n"], "orders-march.csv", {
+        type: "text/csv",
+      }),
+    ]);
+  };
+  return (
+    <div style={{ display: "grid", gap: 12 }}>
+      <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+        <Button size="sm" onClick={() => add(false)}>
+          Add two files
+        </Button>
+        <Button size="sm" onClick={() => add(true)}>
+          Add two, the first failing
+        </Button>
+        <Button
+          size="sm"
+          variant="ghost"
+          disabled={queue.items.length === 0}
+          onClick={queue.clear}
+        >
+          Clear
+        </Button>
+      </div>
+      <FileList aria-label="Uploads" announcement={queue.announcement}>
+        {queue.items.map((item) => (
+          <FileRow
+            key={item.id}
+            file={item.file}
+            status={item.status}
+            progress={item.progress}
+            error={item.error}
+            locale="en-US"
+            onCancel={() => queue.cancel(item.id)}
+            onRetry={() => queue.retry(item.id)}
+            onRemove={() => queue.remove(item.id)}
+          />
+        ))}
+      </FileList>
+    </div>
+  );
+}
+
+<Example layout="fill">
+  <FileList aria-label="Attachments">
+    <FileRow
+      name="invoice-1042.pdf"
+      size={184_320}
+      type="application/pdf"
+      status="done"
+      locale="en-US"
+      onRemove={() => {}}
+    />
+    <FileRow
+      name="packing-photo.jpg"
+      size={2_412_000}
+      type="image/jpeg"
+      status="uploading"
+      progress={0.42}
+      locale="en-US"
+      onCancel={() => {}}
+    />
+    <FileRow
+      name="customs-form.docx"
+      size={96_800}
+      type="application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+      status="error"
+      error="Could not upload: the file is larger than 50 KB."
+      locale="en-US"
+      onRetry={() => {}}
+      onRemove={() => {}}
+    />
+  </FileList>
+</Example>
+
+```tsx
+import { FileList, FileRow } from "@dxnter/ui";
+
+<FileList aria-label="Attachments">
+  <FileRow
+    name="invoice-1042.pdf"
+    size={184_320}
+    type="application/pdf"
+    status="done"
+    onRemove={() => remove("invoice-1042.pdf")}
+  />
+  <FileRow
+    name="packing-photo.jpg"
+    size={2_412_000}
+    type="image/jpeg"
+    status="uploading"
+    progress={0.42}
+    onCancel={() => cancel("packing-photo.jpg")}
+  />
+</FileList>;
+```
+
+A file list shows files a person has chosen or that are on their way up,
+each with its size, where its upload stands and buttons to cancel, retry or
+remove it. No chooser holds files itself: a
+[DropZone](/components/drop-zone) or [FileInput](/components/file-input)
+hands its files to `onFiles`, and the list shows them. Records a person owns
+that are not files in transit, such as stored documents with owners and
+dates, are a [List](/components/list) or a
+[DataTable](/components/data-table).
+
+## A row
+
+`FileRow` takes the `File` itself, or describes one already stored with
+`name`, `size` in bytes and `type`, the MIME type. It shows a preview for an
+image `file`, or the kind's icon: a picture, a film, a page of text or a
+plain file. `preview` takes a URL for a stored picture, or `false` for the
+icon. `description` adds words to the second line, such as who added it,
+`href` makes the name a link, such as to download it, and `actions` adds
+more controls at the end, such as a [Menu](/components/menu).
+
+<Example layout="fill">
+  <FileList aria-label="Shared files">
+    <FileRow
+      name="northwind-brief.pdf"
+      size={1_204_000}
+      type="application/pdf"
+      description="Added by Ana Lima"
+      href="#northwind-brief"
+      locale="en-US"
+      actions={
+        <Menu
+          align="end"
+          trigger={
+            <IconButton
+              label="northwind-brief.pdf actions"
+              icon={iconEllipsis}
+              size="sm"
+            />
+          }
+        >
+          <MenuItem icon={iconDownload}>Download</MenuItem>
+          <MenuItem icon={iconPencil}>Rename</MenuItem>
+        </Menu>
+      }
+    />
+    <FileRow
+      name="unboxing.mp4"
+      size={48_600_000}
+      type="video/mp4"
+      description="Added by Theo Park"
+      locale="en-US"
+    />
+  </FileList>
+</Example>
+
+```tsx
+<FileRow
+  name="northwind-brief.pdf"
+  size={1_204_000}
+  type="application/pdf"
+  description="Added by Ana Lima"
+  href="/files/northwind-brief.pdf"
+  actions={<Menu trigger={…}>…</Menu>}
+/>
+```
+
+## Uploading with useFileQueue
+
+`useFileQueue` holds the files and their uploads. Add what a chooser hands
+back with `add`; with `upload`, each file is sent, a few at a time
+(`concurrency`, 3 by default), reporting progress through `onProgress`. A
+file's upload stops when it is removed or canceled, and a failed one is sent
+again with `retry`. An `upload` that rejects with an Error shows its message
+on the row.
+
+<Example layout="fill">
+  <Uploads />
+</Example>
+
+```tsx
+import { DropZone, FileList, FileRow, useFileQueue } from "@dxnter/ui";
+
+const queue = useFileQueue({
+  upload: (file, { signal, onProgress }) => sendFile(file, { signal, onProgress }),
+});
+
+<DropZone onFiles={(files) => queue.add(files)} />
+<FileList aria-label="Uploads" announcement={queue.announcement}>
+  {queue.items.map((item) => (
+    <FileRow
+      key={item.id}
+      file={item.file}
+      status={item.status}
+      progress={item.progress}
+      error={item.error}
+      onCancel={() => queue.cancel(item.id)}
+      onRetry={() => queue.retry(item.id)}
+      onRemove={() => queue.remove(item.id)}
+    />
+  ))}
+</FileList>;
+```
+
+Without `upload`, the queue only holds files, each `idle`, for a form that
+sends them on submit. For uploads run elsewhere, `update` changes a file's
+state by hand.
+
+## States
+
+`status` is where a file stands: `idle`, held and going nowhere (the
+default); `queued`, waiting its turn; `uploading`, with a ring of its
+`progress` from 0 to 1, or an indeterminate one while `progress` is null;
+`done`; and `error`, with its `error` under the name, "Could not upload." by
+default. The buttons follow the status: cancel while uploading, retry once
+failed, and remove otherwise.
+
+<Example layout="fill">
+  <FileList aria-label="Every status">
+    <FileRow
+      name="notes.txt"
+      size={2_048}
+      type="text/plain"
+      locale="en-US"
+      onRemove={() => {}}
+    />
+    <FileRow
+      name="catalog.pdf"
+      size={3_400_000}
+      type="application/pdf"
+      status="queued"
+      locale="en-US"
+      onRemove={() => {}}
+    />
+    <FileRow
+      name="inventory.csv"
+      size={640_000}
+      type="text/csv"
+      status="uploading"
+      progress={null}
+      locale="en-US"
+      onCancel={() => {}}
+    />
+    <FileRow
+      name="label-1042.pdf"
+      size={52_000}
+      type="application/pdf"
+      status="uploading"
+      progress={0.8}
+      locale="en-US"
+      onCancel={() => {}}
+    />
+    <FileRow
+      name="receipt-1042.pdf"
+      size={88_000}
+      type="application/pdf"
+      status="done"
+      locale="en-US"
+      onRemove={() => {}}
+    />
+    <FileRow
+      name="returns.xlsx"
+      size={120_000}
+      type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+      status="error"
+      locale="en-US"
+      onRetry={() => {}}
+      onRemove={() => {}}
+    />
+  </FileList>
+</Example>
+
+```tsx
+<FileRow name="catalog.pdf" size={3_400_000} type="application/pdf" status="queued" />
+<FileRow name="inventory.csv" status="uploading" progress={null} onCancel={cancel} />
+<FileRow name="returns.xlsx" status="error" onRetry={retry} onRemove={remove} />
+```
+
+An empty list draws nothing; the chooser above it says what to add. Sizes
+and percentages are written in the browser's language unless `locale` sets
+one.
+
+## Accessibility
+
+Name the list with `aria-label` when nothing nearby does. Each button is
+named for its file, "Cancel upload of catalog.pdf", "Retry returns.xlsx",
+"Remove notes.txt", so a list of them reads clearly. Pass `announcement`,
+such as the queue's, and the list reads out politely as each file arrives
+or fails, so an upload that ends out of sight is still heard.
+
+## Props
+
+<Props name="FileListProps" />
+
+### FileRow
+
+<Props name="FileRowProps" />
+
+### useFileQueue
+
+<Props name="FileQueueOptions" />
+
+It returns a `FileQueue`:
+
+<Props name="FileQueue" />

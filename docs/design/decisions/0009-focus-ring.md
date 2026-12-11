@@ -4,7 +4,8 @@ Every focusable control shows the same ring for keyboard focus: a 2px solid
 outline in `--ivy-focus`, 2px clear of the control. It appears on
 `:focus-visible` only, so a mouse click on a button shows nothing, while a text
 input shows it whenever it has focus, as browsers treat typing as keyboard
-use. Components share it as `focus.ring` in `packages/ui/src/focus.ts`.
+use. Components share it as `focus.ring` in `packages/ui/src/focus.ts`, and an
+app draws it on its own focusable elements as `focusRing` from `@dxnter/ui`.
 
 ## Why not the halo
 

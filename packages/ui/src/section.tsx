@@ -15,11 +15,15 @@ export interface SectionProps extends Omit<
 > {
   /** The section's name. */
   title: ReactNode;
-  /** The heading's level. Defaults to 2, under a page's 1. */
+  /**
+   * The heading's level: 2 sits under a page's 1.
+   * @default 2
+   */
   level?: 2 | 3 | 4;
   /**
-   * `md` sets the title at title size; `sm` at body size, for a section
-   * inside a card or a dense settings page. Defaults to md.
+   * `md` sets the title at title size; `sm` at body size, for a section inside
+   * a card or a dense settings page.
+   * @default "md"
    */
   size?: "sm" | "md";
   /** A line under the title: what the section holds. */
@@ -36,7 +40,10 @@ export interface SectionProps extends Omit<
   hideTitle?: boolean;
   /** A line above the section, apart from the one before it. */
   divider?: boolean;
-  /** Room between the heading and the content. Defaults to md, 16px. */
+  /**
+   * Room between the heading and the content. `md` is 16px.
+   * @default "md"
+   */
   gap?: "sm" | "md" | "lg";
   xstyle?: stylex.StyleXStyles;
   children?: ReactNode;

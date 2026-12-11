@@ -1,0 +1,101 @@
+---
+title: Spinner
+description: A small turning ring for work in progress.
+---
+
+import { Button, Spinner } from "@dxnter/ui";
+
+<Example>
+  <Spinner label="Loading comments" />
+</Example>
+
+```tsx
+import { Spinner } from "@dxnter/ui";
+
+<Spinner label="Loading comments" />;
+```
+
+A spinner says that something is busy and gives no amount. It suits a short
+wait in a small space: a panel's content on its way, a value being checked
+beside a field. A task with an end that can be measured is a
+[Progress](/components/progress) bar or ring. Content on its way, where its
+shape is known, is better drawn with [Skeletons](/components/skeleton), so
+nothing moves when it arrives. A button that is busy takes its own `loading`
+state rather than a spinner placed beside it.
+
+## Sizes
+
+`size` takes the icon sizes, `xs` 12px, `sm` 14px, `md` 16px (the default),
+`lg` 20px and `xl` 24px, or a number of pixels.
+
+<Example>
+  <Spinner size="xs" label="Loading" />
+  <Spinner size="sm" label="Loading" />
+  <Spinner label="Loading" />
+  <Spinner size="lg" label="Loading" />
+  <Spinner size="xl" label="Loading" />
+  <Spinner size={32} label="Loading" />
+</Example>
+
+```tsx
+<Spinner size="lg" label="Loading" />
+<Spinner size={32} label="Loading" />
+```
+
+## Tones
+
+`tone` defaults to `inherit`, the color of the text around it. It also takes
+`muted` and the tones `neutral`, `accent`, `success`, `warning`, `danger` and
+`info`.
+
+<Example>
+  <Spinner label="Loading" />
+  <Spinner tone="muted" label="Loading" />
+  <Spinner tone="accent" label="Loading" />
+</Example>
+
+```tsx
+<Spinner tone="muted" label="Loading" />
+```
+
+## In a line of text
+
+Inherited color and a 16px size let a spinner sit in running text or beside
+a label with no styling.
+
+<Example>
+  <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+    <Spinner tone="muted" />
+    Checking availability…
+  </span>
+</Example>
+
+```tsx
+<span>
+  <Spinner tone="muted" />
+  Checking availability…
+</span>
+```
+
+## States
+
+<Example>
+  <Spinner label="Loading orders" />
+  <Button loading>Saving</Button>
+</Example>
+
+A spinner is only ever the loading state of something else. Take it away
+when the work ends; it has no finished, failed or disabled look. A busy
+`Button` draws its own spinner and keeps its width.
+
+## Accessibility
+
+A spinner with `label` stands alone and is named by it, such as "Loading
+comments". Without one it is decorative and hidden from assistive
+technology, as it should be inside a control that already reports it is
+busy, or beside text that says what is happening. Under reduced motion it
+turns more slowly.
+
+## Props
+
+<Props name="SpinnerProps" />

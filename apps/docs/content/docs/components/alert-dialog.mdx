@@ -1,0 +1,227 @@
+---
+title: AlertDialog
+description: Asks before an action the person may regret.
+---
+
+import {
+  AlertDialog,
+  Button,
+  IconButton,
+  Menu,
+  MenuItem,
+  useConfirm,
+  useToast,
+} from "@dxnter/ui";
+import { iconEllipsis, iconLogOut, iconTrash2 } from "@dxnter/ui/icons";
+
+export const wait = (ms) =>
+  new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
+
+export function DeleteProject() {
+  const toast = useToast();
+  return (
+    <AlertDialog
+      trigger={<Button variant="danger">Delete project</Button>}
+      title="Delete Northwind launch?"
+      description="Its 48 tasks and their files go too. This cannot be undone."
+      confirmLabel="Delete"
+      tone="danger"
+      onConfirm={async () => {
+        await wait(900);
+        toast.add({ title: "Project deleted" });
+      }}
+    />
+  );
+}
+
+export function Leave() {
+  return (
+    <AlertDialog
+      trigger={<Button>Leave workspace</Button>}
+      title="Leave Northwind?"
+      description="You lose access until someone invites you again."
+      confirmLabel="Leave"
+    />
+  );
+}
+
+export function FailingRemove() {
+  const toast = useToast();
+  const [confirm, confirmation] = useConfirm();
+  return (
+    <>
+      <Menu
+        align="end"
+        trigger={
+          <IconButton
+            label="Actions for Kitchen tablet"
+            variant="secondary"
+            icon={iconEllipsis}
+          />
+        }
+      >
+        <MenuItem
+          icon={iconLogOut}
+          tone="danger"
+          onClick={async () => {
+            const signedOut = await confirm({
+              title: "Sign out Kitchen tablet?",
+              description: "It needs a passkey to sign in again.",
+              confirmLabel: "Sign out",
+              tone: "danger",
+              onConfirm: () => wait(600),
+            });
+            if (signedOut) {
+              toast.add({ title: "Kitchen tablet signed out" });
+            }
+          }}
+        >
+          Sign out
+        </MenuItem>
+        <MenuItem
+          icon={iconTrash2}
+          tone="danger"
+          onClick={() =>
+            confirm({
+              title: "Remove Kitchen tablet?",
+              description: "Its saved settings are deleted.",
+              confirmLabel: "Remove",
+              tone: "danger",
+              onConfirm: async () => {
+                await wait(600);
+                throw new Error("Could not reach the device. Try again.");
+              },
+            })
+          }
+        >
+          Remove (fails)
+        </MenuItem>
+      </Menu>
+      {confirmation}
+    </>
+  );
+}
+
+<Example>
+  <DeleteProject />
+  <Leave />
+</Example>
+
+```tsx
+import { AlertDialog, Button } from "@dxnter/ui";
+
+<AlertDialog
+  trigger={<Button variant="danger">Delete project</Button>}
+  title="Delete Northwind launch?"
+  description="Its 48 tasks and their files go too. This cannot be undone."
+  confirmLabel="Delete"
+  tone="danger"
+  onConfirm={deleteProject}
+/>;
+```
+
+An alert dialog stops the person before an action they may regret, such as
+deleting a project or signing a device out, and asks them to confirm it. It
+does not close on a click outside, and focus starts on Cancel, so a stray
+Enter does nothing harmful. Ask only before what cannot be undone, or is
+costly to redo; an action that can be undone is better done at once, with
+an Undo in a [toast](/components/toast). A task with fields is a
+[Dialog](/components/dialog).
+
+## Wording
+
+`title` is a question that names the action and what it acts on: "Delete
+Northwind launch?". `description` says what happens if they go ahead and
+whether it can be undone. `confirmLabel` repeats the verb from the title,
+"Delete", never "OK" or "Yes", so the button says what it does.
+`cancelLabel` is "Cancel" by default.
+
+## Tones
+
+`tone="danger"` draws the confirm button in the solid danger color, for an
+action that destroys something or cannot be undone. The default tone draws
+it as a primary button, for an action that is only hard to reverse, such as
+leaving a workspace.
+
+## Running the action
+
+`onConfirm` runs the action. When it returns a promise, the dialog stays
+open with the confirm button loading until the promise settles, then
+closes; Cancel and Escape wait for it too. A rejection keeps the dialog
+open, so the person can try again or cancel. Without `onConfirm`, or with a
+function that returns nothing, the dialog closes at once.
+
+## useConfirm
+
+A page with several destructive actions, from a menu, a sheet or a row,
+keeps one confirmation rather than one dialog each. `useConfirm()` returns
+a `confirm` function and the one `AlertDialog` that shows it. Render the
+dialog once, anywhere in the page, and await `confirm` before the action:
+it resolves `true` when the action ran and `false` when the person canceled.
+
+<Example>
+  <FailingRemove />
+</Example>
+
+```tsx
+import { useConfirm } from "@dxnter/ui";
+
+const [confirm, confirmation] = useConfirm();
+
+const signOutDevice = async () => {
+  const signedOut = await confirm({
+    title: "Sign out Kitchen tablet?",
+    description: "It needs a passkey to sign in again.",
+    confirmLabel: "Sign out",
+    tone: "danger",
+    onConfirm: () => signOut(device),
+  });
+  if (signedOut) {
+    toast.add({ title: "Kitchen tablet signed out" });
+  }
+};
+
+<>
+  <Menu trigger={trigger}>
+    <MenuItem tone="danger" onClick={signOutDevice}>
+      Sign out
+    </MenuItem>
+  </Menu>
+  {confirmation}
+</>;
+```
+
+With `onConfirm`, the dialog stays open while the work runs, and a failure
+shows inside it, in a danger [Callout](/components/callout) under the
+description, rather than closing on an error the person never saw. The
+message is the error's own by default; `errorMessage` turns the error into
+words of your own. Try Remove in the example: it fails, and the dialog
+says why.
+
+Decision 0018 records why a page keeps one confirmation.
+
+## States
+
+The examples show the closed dialog behind its trigger, the confirm button
+loading while the action runs (Delete project), a failure shown inside the
+dialog (Remove), and the default tone (Leave workspace).
+
+## Accessibility
+
+- The dialog has the `alertdialog` role, named by its title and described
+  by its description, both read when it opens.
+- Focus starts on Cancel, and Tab stays inside the dialog while it is open.
+- A failure is announced as it appears.
+- On a phone the dialog stays centered rather than coming up as a sheet.
+
+## Props
+
+<Props name="AlertDialogProps" />
+
+### ConfirmOptions
+
+`confirm` from `useConfirm` takes these options:
+
+<Props name="ConfirmOptions" />

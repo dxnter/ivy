@@ -62,7 +62,10 @@ export interface NumberFieldProps extends Pick<
   /** Names the control when no `Field` label does. */
   "aria-label"?: string;
   placeholder?: string;
-  /** Matches Button's sizes, so controls in a row line up. */
+  /**
+   * Matches Button's sizes, so controls in a row line up.
+   * @default "md"
+   */
   size?: ControlSize;
   /** @default "Decrease" */
   decrementLabel?: string;

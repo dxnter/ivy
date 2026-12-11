@@ -1,0 +1,161 @@
+---
+title: DonutChart
+description: Parts of one whole, as a ring with a list beside it giving each part's value and share.
+---
+
+import { DonutChart, numberFormat } from "@dxnter/charts";
+
+export const channels = [
+  { label: "Web", value: 1240 },
+  { label: "App", value: 860 },
+  { label: "Phone", value: 210 },
+  { label: "Partners", value: 95 },
+];
+
+export const dollars = numberFormat({
+  style: "currency",
+  currency: "USD",
+  maximumFractionDigits: 0,
+});
+
+export const budget = [
+  { label: "Payroll", value: 18400 },
+  { label: "Hosting", value: 3200 },
+  { label: "Software", value: 1450 },
+  { label: "Travel", value: 980 },
+  { label: "Unplanned", value: 620, color: "other" },
+];
+
+<Example layout="fill">
+  <DonutChart
+    title="Orders by channel"
+    description="March 2026"
+    data={channels}
+    totalLabel="Orders"
+  />
+</Example>
+
+```tsx
+import { DonutChart } from "@dxnter/charts";
+
+<DonutChart
+  title="Orders by channel"
+  description="March 2026"
+  data={[
+    { label: "Web", value: 1240 },
+    { label: "App", value: 860 },
+    { label: "Phone", value: 210 },
+    { label: "Partners", value: 95 },
+  ]}
+  totalLabel="Orders"
+/>;
+```
+
+A donut chart shows a few parts of one whole as a ring, with a list beside
+it that gives each part's value and share. The middle reads the total, or
+the share and name of the part being pointed at; pointing at a slice or a
+row lights both. Keep it to a few parts, ordered largest first. More parts,
+or parts too small to see as slices, are a [Treemap](/charts/treemap) or a
+[BarList](/charts/bar-list); parts compared across several wholes, such as
+months, are a stacked [BarChart](/charts/bar-chart).
+
+Slices take the data slots in order, six before the rest share the
+reserved gray. A part's `color` sets its own, such as `"other"` for the rest
+together. `format` writes the values; shares are written as whole
+percentages. `totalLabel` is the word under the total, "Total" by default.
+
+## Size and layout
+
+`size` sets the ring's diameter, 160 pixels by default. Where the chart's
+width leaves about 200 pixels beside the ring, the list sits beside it;
+narrower, it goes beneath.
+
+<Example layout="fill">
+  <DonutChart
+    title="Spending by category"
+    description="Year to date"
+    data={budget}
+    format={dollars}
+    totalLabel="Spent"
+    size={120}
+  />
+</Example>
+
+```tsx
+<DonutChart
+  title="Spending by category"
+  description="Year to date"
+  data={[
+    { label: "Payroll", value: 18400 },
+    { label: "Hosting", value: 3200 },
+    { label: "Software", value: 1450 },
+    { label: "Travel", value: 980 },
+    { label: "Unplanned", value: 620, color: "other" },
+  ]}
+  format={numberFormat({
+    style: "currency",
+    currency: "USD",
+    maximumFractionDigits: 0,
+  })}
+  totalLabel="Spent"
+  size={120}
+/>
+```
+
+## States
+
+<Example layout="fill">
+  <DonutChart
+    title="Orders by channel, loading"
+    data={channels}
+    state="loading"
+    size={96}
+  />
+  <DonutChart
+    title="Orders by channel, none yet"
+    data={[
+      { label: "Web", value: 0 },
+      { label: "App", value: 0 },
+    ]}
+    emptyMessage="No orders this month."
+    size={96}
+  />
+  <DonutChart
+    title="Orders by channel, failed"
+    data={channels}
+    state="error"
+    errorMessage="Could not load orders."
+    size={96}
+  />
+  <DonutChart
+    title="Orders by channel, a negative part"
+    data={[
+      { label: "Web", value: 1240 },
+      { label: "Refunds", value: -60 },
+    ]}
+    size={96}
+  />
+</Example>
+
+A donut whose parts total zero is empty without being told. Every part must
+be zero or more: a negative or missing value is not a share of a whole, so
+the chart shows an error, "Every part must be a finite number of zero or
+more.", rather than a misleading ring. A change that can go negative is a
+[DivergingBarChart](/charts/diverging-bar-chart).
+
+## Accessibility
+
+The ring is hidden from screen readers; the list carries the chart. Each
+row is named by its part, value and share, "Web: 1,240, 52%", and the rows
+are one tab stop moved through with the arrow keys, Home and End. The
+summary for screen readers lists every part's share, and "View as table"
+lists each part's value and share. Every share is written, so the chart
+reads without color.
+
+## Props
+
+<Props name="DonutChartProps" package="charts" />
+
+### DonutDatum
+
+<Props name="DonutDatum" package="charts" />

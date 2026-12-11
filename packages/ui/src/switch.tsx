@@ -5,6 +5,7 @@ import * as stylex from "@stylexjs/stylex";
 import type { ComponentProps, ReactNode } from "react";
 
 import { choice } from "./choice.ts";
+import { control } from "./control.ts";
 import { focus } from "./focus.ts";
 import { media } from "./media.stylex.ts";
 import { color } from "./tokens.stylex.ts";
@@ -22,6 +23,9 @@ const trackStyle = (state: BaseSwitch.Root.State) =>
   stylex.props(
     s.track,
     state.checked && s.trackOn,
+    // Read-only: the sunken box of every read-only control, the thumb in
+    // the text color when on, so the setting reads but does not look live.
+    state.readOnly && control.readOnly,
     state.disabled && s.trackDisabled,
     focus.ring,
   );
@@ -30,6 +34,7 @@ const thumbStyle = (state: BaseSwitch.Root.State) =>
   stylex.props(
     s.thumb,
     state.checked && s.thumbOn,
+    state.readOnly && (state.checked ? s.thumbReadOnlyOn : s.thumbReadOnly),
     state.disabled && s.thumbDisabled,
   );
 
@@ -52,7 +57,11 @@ export function Switch({
       {...stylex.props(choice.root, xstyle)}
     >
       <BaseField.Label
-        {...stylex.props(choice.label, disabled && choice.labelDisabled)}
+        {...stylex.props(
+          choice.label,
+          props.readOnly === true && choice.labelReadOnly,
+          disabled && choice.labelDisabled,
+        )}
       >
         <BaseSwitch.Root
           {...props}
@@ -117,5 +126,7 @@ const s = stylex.create({
     transform: "translateX(14px)",
     backgroundColor: color.accentOnSolid,
   },
+  thumbReadOnly: { backgroundColor: color.strokeStrong },
+  thumbReadOnlyOn: { backgroundColor: color.textPrimary },
   thumbDisabled: { backgroundColor: color.strokeSubtle },
 });

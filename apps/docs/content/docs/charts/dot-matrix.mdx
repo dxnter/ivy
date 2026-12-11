@@ -1,0 +1,168 @@
+---
+title: DotMatrix
+description: Values on a grid of two categories, a dot per cell sized by its value.
+---
+
+import { DotMatrix } from "@dxnter/charts";
+
+export const weekdays = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+export const longWeekdays = [
+  "Mondays",
+  "Tuesdays",
+  "Wednesdays",
+  "Thursdays",
+  "Fridays",
+  "Saturdays",
+  "Sundays",
+];
+export const hours = [
+  "8a",
+  "9a",
+  "10a",
+  "11a",
+  "12p",
+  "1p",
+  "2p",
+  "3p",
+  "4p",
+  "5p",
+];
+export const longHours = [
+  "8 AM",
+  "9 AM",
+  "10 AM",
+  "11 AM",
+  "noon",
+  "1 PM",
+  "2 PM",
+  "3 PM",
+  "4 PM",
+  "5 PM",
+];
+
+export const tickets = [
+  [6, 14, 18, 15, 9, 11, 16, 13, 10, 5],
+  [5, 12, 16, 17, 8, 10, 15, 14, 9, 4],
+  [4, 11, 15, 14, 7, 12, 14, 12, 8, 4],
+  [5, 13, 17, 16, 9, 11, 13, 11, 7, 3],
+  [3, 9, 12, 10, 6, 7, 8, 6, 3, 2],
+  [1, 2, 3, 3, 2, 2, 1, 1, null, null],
+  [null, 1, 2, 2, 1, 1, 1, null, null, null],
+];
+
+<Example layout="fill">
+  <DotMatrix
+    title="Support tickets opened"
+    description="By weekday and hour, last four weeks. The desk closes early on weekends."
+    rows={weekdays}
+    columns={hours}
+    values={tickets}
+    describe={(row, column) => `${longWeekdays[row]} at ${longHours[column]}`}
+  />
+</Example>
+
+```tsx
+import { DotMatrix } from "@dxnter/charts";
+
+<DotMatrix
+  title="Support tickets opened"
+  description="By weekday and hour, last four weeks. The desk closes early on weekends."
+  rows={["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]}
+  columns={["8a", "9a", "10a", "11a", "12p", "1p", "2p", "3p", "4p", "5p"]}
+  values={[
+    [6, 14, 18, 15, 9, 11, 16, 13, 10, 5],
+    // one array per row, one value per column; null is no reading
+    [null, 1, 2, 2, 1, 1, 1, null, null, null],
+  ]}
+  describe={(row, column) => `${longWeekdays[row]} at ${longHours[column]}`}
+/>;
+```
+
+A dot matrix places a value at each crossing of two categories, such as
+weekday by hour, as a dot whose area is in proportion to the value. Peaks
+and quiet stretches read across both at once. Reach for it when both
+categories are short lists; a reading for every day of a year is a
+[CalendarHeatmap](/charts/calendar-heatmap), and one category's values
+are a [BarChart](/charts/bar-chart).
+
+`values` holds one array per row, one value per column. A null is no
+reading and draws nothing, which is different from zero. `describe` names a
+cell in the readout and to screen readers, "Mondays at 9 AM", where the
+labels alone, "Mon, 9a", are too terse. `format` writes the values; `idle`
+is the readout while nothing is inspected, such as what a dot means.
+`color` sets the dots, the first data slot by default.
+
+## Column labels
+
+Columns are labeled as many as fit. `every` labels every nth column from
+the first, and `showTick` decides by index and wins over `every`, for labels
+that should fall on round values when the columns do not start on one.
+
+<Example layout="fill">
+  <DotMatrix
+    title="Support tickets opened"
+    description="Even hours labeled"
+    rows={weekdays}
+    columns={hours}
+    values={tickets}
+    showTick={(column) => column % 2 === 0}
+    idle="A larger dot is more tickets."
+    color={2}
+  />
+</Example>
+
+```tsx
+<DotMatrix
+  title="Support tickets opened"
+  rows={weekdays}
+  columns={hours}
+  values={tickets}
+  showTick={(column) => column % 2 === 0}
+  idle="A larger dot is more tickets."
+  color={2}
+/>
+```
+
+## States
+
+<Example layout="fill">
+  <DotMatrix
+    title="Support tickets, loading"
+    rows={weekdays.slice(0, 3)}
+    columns={hours}
+    values={tickets.slice(0, 3)}
+    state="loading"
+  />
+  <DotMatrix
+    title="Support tickets, none yet"
+    rows={weekdays.slice(0, 3)}
+    columns={hours}
+    values={[]}
+    emptyMessage="No tickets opened yet."
+  />
+  <DotMatrix
+    title="Support tickets, failed"
+    rows={weekdays.slice(0, 3)}
+    columns={hours}
+    values={tickets.slice(0, 3)}
+    state="error"
+    errorMessage="Could not load tickets."
+  />
+</Example>
+
+A grid with no value above zero is empty without being told. The plot's
+height follows the rows, 24 pixels each, in every state.
+
+## Accessibility
+
+The matrix is an ARIA grid named by the title, each cell named by
+`describe` and its value: "Mondays at 9 AM: 14". It is one tab stop,
+starting on the largest value. The arrow keys move across and down, and
+Home and End go to the first and last cell of the row. A finger reads the
+cell it lands on and scrubs as it drags. The summary for screen readers
+names the largest value and where it is, and "View as table" lists every
+cell.
+
+## Props
+
+<Props name="DotMatrixProps" package="charts" />

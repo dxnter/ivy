@@ -39,7 +39,10 @@ export interface CodeFieldProps extends Pick<
   onValueChange?: (value: string) => void;
   /** Called once every slot is filled, by typing, a paste or autofill. */
   onValueComplete?: (value: string) => void;
-  /** `md` in a form among other fields; `lg` as the one thing on a page. */
+  /**
+   * `md` in a form among other fields; `lg` as the one thing on a page.
+   * @default "md"
+   */
   size?: "md" | "lg";
   /** Focuses the first slot on mount, for a page that exists to take a code. */
   autoFocus?: boolean;

@@ -1,0 +1,314 @@
+---
+title: FileInput
+description: A form control for choosing files, or FileTrigger to open the file dialog from any control.
+---
+
+import {
+  Button,
+  Field,
+  FileInput,
+  FileTrigger,
+  IconButton,
+  describeRules,
+} from "@dxnter/ui";
+import { iconPaperclip } from "@dxnter/ui/icons";
+import { useState } from "react";
+
+export const sitePlan = new File([new Uint8Array(182_000)], "site-plan.pdf", {
+  type: "application/pdf",
+});
+
+export const photos = [
+  new File([new Uint8Array(2_400_000)], "north-wall.jpg", {
+    type: "image/jpeg",
+  }),
+  new File([new Uint8Array(1_900_000)], "east-wall.jpg", {
+    type: "image/jpeg",
+  }),
+];
+
+export const reportRules = { accept: ".pdf", maxSize: 2_000_000 };
+
+export function Report() {
+  const [error, setError] = useState(null);
+  return (
+    <Field
+      label="Inspection report"
+      description={describeRules(reportRules)}
+      error={error}
+    >
+      <FileInput
+        {...reportRules}
+        onValueChange={() => setError(null)}
+        onReject={(rejected) => setError(rejected[0]?.message ?? null)}
+      />
+    </Field>
+  );
+}
+
+export function Attach() {
+  const [attached, setAttached] = useState([]);
+  const [error, setError] = useState(null);
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+      <div style={{ display: "flex", gap: 8 }}>
+        <FileTrigger
+          multiple
+          maxSize={10_000_000}
+          onSelect={(accepted, rejected) => {
+            setAttached(accepted.map((file) => file.name));
+            setError(rejected[0]?.message ?? null);
+          }}
+        >
+          <Button icon={iconPaperclip}>Attach files</Button>
+        </FileTrigger>
+        <FileTrigger
+          accept="image/*"
+          onSelect={(accepted, rejected) => {
+            setAttached(accepted.map((file) => file.name));
+            setError(rejected[0]?.message ?? null);
+          }}
+        >
+          <IconButton label="Attach a photo" icon={iconPaperclip} />
+        </FileTrigger>
+      </div>
+      <span aria-live="polite">
+        {error ??
+          (attached.length > 0 ? attached.join(", ") : "Nothing attached yet.")}
+      </span>
+    </div>
+  );
+}
+
+<Example layout="stack">
+  <Field label="Site plan" description="A PDF, up to 5 MB.">
+    <FileInput accept=".pdf" maxSize={5_000_000} />
+  </Field>
+</Example>
+
+```tsx
+import { Field, FileInput } from "@dxnter/ui";
+
+<Field label="Site plan" description="A PDF, up to 5 MB.">
+  <FileInput accept=".pdf" maxSize={5_000_000} />
+</Field>;
+```
+
+A file input is a box the height of an [Input](/components/input), with a
+button inside and the name of what was chosen. The browser's own file input
+lies over it, so pressing anywhere opens the dialog, the `Field`'s label
+names it, `required` holds a form back, and a form submits the files with no
+code of yours. Files that break the rules never reach it.
+
+Use it for a file that belongs to a form. Where people drag files in, or
+add many to upload, use a [DropZone](/components/drop-zone) and list them
+with a [FileList](/components/file-list). To open the dialog from a button or
+a menu item that keeps its own look, use `FileTrigger`.
+
+## Rules
+
+`accept`, `maxSize`, `minSize`, `maxFiles` and `validate` say which files are
+taken. A file that breaks them is turned away before the input or the form
+sees it, and `onReject` is called with each one and a sentence saying why.
+Show the first in the `Field`'s `error`, and clear it when a file is taken.
+
+<Example layout="stack">
+  <Report />
+</Example>
+
+```tsx
+import { describeRules } from "@dxnter/ui";
+
+const rules = { accept: ".pdf", maxSize: 2_000_000 };
+const [error, setError] = useState<string | null>(null);
+
+<Field
+  label="Inspection report"
+  description={describeRules(rules)}
+  error={error}
+>
+  <FileInput
+    {...rules}
+    onValueChange={() => setError(null)}
+    onReject={(rejected) => setError(rejected[0]?.message ?? null)}
+  />
+</Field>;
+```
+
+Choose a picture in the example to see it turned away. The rules are the
+same for `FileInput`, `FileTrigger` and `DropZone`, and come from
+`files.ts`:
+
+- `accept` takes MIME types (`image/png`), wildcards (`image/*`) or
+  extensions (`.pdf`), as a list or a comma-separated string, as the native
+  `accept` attribute does. A file whose type the browser left blank is
+  judged by its extension.
+- `maxSize` and `minSize` are in bytes. An empty file is never taken.
+- `maxFiles` is how many files may be held at once.
+- `validate` is a check of your own: return a sentence saying what is wrong,
+  or nothing for a file that passes.
+- `messages` replaces the sentence for a reason, by its code:
+  `file-invalid-type`, `file-too-large`, `file-too-small`, `file-empty`,
+  `too-many-files` or `file-invalid`.
+
+The same module writes the rules for people. `describeRules(rules)` gives a
+hint to show before anyone chooses, "PDF, up to 2 MB".
+`formatFileSize(bytes)` writes a size as people read it, 820 kB or 4.2 MB,
+in decimal units as a file manager counts them. `acceptNames` and
+`describeAccept` name the kinds a list takes, and `acceptsFile` and
+`checkFiles` apply the rules to files from anywhere, such as your own drop
+target.
+
+```ts
+import { checkFiles, describeRules, formatFileSize } from "@dxnter/ui";
+
+describeRules({ accept: "image/png,image/jpeg", maxSize: 5_000_000 });
+// "PNG or JPG, up to 5 MB"
+
+const { accepted, rejected } = checkFiles(files, {
+  accept: ".csv",
+  maxFiles: 3,
+});
+// rejected: [{ file, code: "file-invalid-type", message: "notes.txt must be a CSV." }]
+
+formatFileSize(1_250_000); // "1.3 MB"
+```
+
+## Several files
+
+`multiple` lets the person choose more than one file; a new choice replaces
+the old. `directory` chooses a folder and takes every file in it. The box
+names the first file and says how many more there are, with their total
+size.
+
+<Example layout="stack">
+  <Field label="Wall photos" description="Up to 4 images.">
+    <FileInput
+      multiple
+      accept="image/*"
+      maxFiles={4}
+      defaultValue={photos}
+      icon={iconPaperclip}
+      buttonLabel="Attach"
+      placeholder="No photos attached"
+    />
+  </Field>
+</Example>
+
+```tsx
+<FileInput
+  multiple
+  accept="image/*"
+  maxFiles={4}
+  icon={iconPaperclip}
+  buttonLabel="Attach"
+  placeholder="No photos attached"
+/>
+```
+
+`buttonLabel`, `icon` and `placeholder` change the words and the icon.
+`capture` opens a phone's camera, `environment` the back one and `user` the
+front; the browser may still offer its usual choices.
+
+## Sizes
+
+`size` matches [Button](/components/button)'s `sm`, `md` and `lg`.
+
+<Example layout="stack">
+  <FileInput size="sm" aria-label="Attachment, small" />
+  <FileInput aria-label="Attachment, medium" />
+  <FileInput size="lg" aria-label="Attachment, large" />
+</Example>
+
+## FileTrigger
+
+`FileTrigger` opens the browser's file dialog from any control, such as a
+[Button](/components/button), an [IconButton](/components/button) or a menu
+item, which keeps its own look, name and focus. It takes the same rules, and
+`onSelect` is called with the files taken and the ones turned away.
+Canceling the dialog calls `onCancel` instead.
+
+<Example>
+  <Attach />
+</Example>
+
+```tsx
+import { Button, FileTrigger } from "@dxnter/ui";
+
+<FileTrigger
+  multiple
+  maxSize={10_000_000}
+  onSelect={(accepted, rejected) => attach(accepted, rejected)}
+>
+  <Button icon={iconPaperclip}>Attach files</Button>
+</FileTrigger>;
+```
+
+Behind both, `useFileDialog` gives the dialog with no control at all: render
+its `input` once and call `open` from a press. `useObjectUrl(file)` gives a
+URL for previewing a chosen picture, and releases it when the file changes or
+the component goes.
+
+## States
+
+<Example layout="stack">
+  <Field label="Empty">
+    <FileInput />
+  </Field>
+  <Field label="Chosen">
+    <FileInput defaultValue={[sitePlan]} />
+  </Field>
+  <Field label="Invalid" error="tile-sample.png must be a PDF.">
+    <FileInput accept=".pdf" />
+  </Field>
+  <Field label="Disabled" disabled>
+    <FileInput defaultValue={[sitePlan]} />
+  </Field>
+</Example>
+
+With nothing chosen the box says "No file chosen", or "No files chosen" with
+`multiple`. Once a file is chosen, a clear button removes it and returns
+focus to the input; `clearable={false}` hides it. A disabled input cannot be
+opened or cleared. A file input has no read-only state; show a file that
+cannot be changed with a [FileList](/components/file-list) row. Uploading and
+its progress belong to the list too.
+
+## In a form
+
+With `name`, the files are submitted with the form like a native file input's.
+Inside a `Field`, `messages` on the field words a failed `required`.
+
+```tsx
+<Form onSubmit={submit}>
+  <Field
+    label="Inspection photos"
+    name="photos"
+    messages={{ valueMissing: "Add at least one photo." }}
+  >
+    <FileInput multiple accept="image/*" required />
+  </Field>
+  <Button type="submit">Submit</Button>
+</Form>
+```
+
+## Accessibility
+
+The native input is the control, so the `Field` label or `aria-label` names
+it and a screen reader announces it as a file input. The clear button is
+named "Remove file", or "Remove files"; `clearLabel` changes it.
+
+## Props
+
+<Props name="FileInputProps" />
+
+### FileTrigger
+
+<Props name="FileTriggerProps" />
+
+### FileRules
+
+<Props name="FileRules" />
+
+### FileRejection
+
+<Props name="FileRejection" />

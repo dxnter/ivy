@@ -32,12 +32,17 @@ export interface BarChartProps extends ChartBaseProps {
   data: ReadonlyArray<Datum>;
   /** The key of each datum's category. */
   x: string;
+  /**
+   * Heads the category column of the data table: "Region".
+   * @default "Category"
+   */
+  xLabel?: string;
   /** The series to draw: one bar each per category, side by side or stacked. */
   series: ReadonlyArray<Series>;
   /**
-   * `vertical` stands bars up from a baseline, for categories in an order
-   * such as months; `horizontal` lays them along rows, for long names or a
-   * ranking. Defaults to `vertical`.
+   * `vertical` stands bars up from a baseline, for categories in an order such
+   * as months; `horizontal` lays them along rows, for long names or a ranking.
+   * @default "vertical"
    */
   orientation?: "vertical" | "horizontal";
   /** Stacks the series into one bar per category, whose length is the total. */
@@ -80,6 +85,7 @@ export const barRow = 32;
 export function BarChart({
   data,
   x,
+  xLabel = "Category",
   series,
   orientation = "vertical",
   stacked = false,
@@ -196,7 +202,7 @@ export function BarChart({
       }
       table={{
         columns: [
-          { label: x },
+          { label: xLabel },
           ...series.map((item) => ({ label: item.label, numeric: true })),
           ...(stacked && series.length > 1
             ? [{ label: "Total", numeric: true }]

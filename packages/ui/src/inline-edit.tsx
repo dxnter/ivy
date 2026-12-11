@@ -22,7 +22,10 @@ export interface InlineEditProps {
   onSave: (value: string) => void | Promise<void>;
   /** Names the field while editing: "Device name". */
   label: string;
-  /** Names the button that starts editing. Defaults to `Rename`. */
+  /**
+   * Names the button that starts editing.
+   * @default "Rename"
+   */
   editLabel?: string;
   /** Whether the field is open. Leave it out to let the edit button open it. */
   editing?: boolean;
@@ -31,6 +34,7 @@ export interface InlineEditProps {
   /**
    * Shows the pencil button beside the text. Turn it off when something else
    * opens the field, such as a Rename item in the row's menu.
+   * @default true
    */
   editButton?: boolean;
   maxLength?: number;
@@ -42,9 +46,14 @@ export interface InlineEditProps {
    * value as text; pass a heading where the text heads a section.
    */
   children?: ReactNode;
-  /** The field's size, matching the buttons beside it. */
+  /**
+   * The field's size, matching the buttons beside it.
+   * @default "md"
+   */
   size?: ControlSize;
+  /** @default "Save" */
   saveLabel?: string;
+  /** @default "Cancel" */
   cancelLabel?: string;
   /** Words for a rejection. Defaults to an Error's message. */
   errorMessage?: (error: unknown) => ReactNode;

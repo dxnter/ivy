@@ -1,0 +1,272 @@
+---
+title: Slider
+description: A value, or a range between two thumbs, chosen along a track.
+---
+
+import { Field, Slider } from "@dxnter/ui";
+import { useState } from "react";
+
+export const runtime = 42 * 60;
+
+export const clock = (seconds) =>
+  `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+
+export function Scrubber() {
+  const [position, setPosition] = useState(9 * 60 + 30);
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+      <Slider
+        aria-label="Position"
+        max={runtime}
+        value={position}
+        onValueChange={setPosition}
+        secondaryValue={Math.min(runtime, position + 150)}
+        spans={[{ start: 0, end: 90 }]}
+        cuts={[12 * 60, 27 * 60]}
+        formatValue={clock}
+        readout="none"
+        largeStep={60}
+        pointerReadout={(at) => clock(at)}
+      />
+      <div style={{ display: "flex", justifyContent: "space-between" }}>
+        <span>{clock(position)}</span>
+        <span>−{clock(runtime - position)}</span>
+      </div>
+    </div>
+  );
+}
+
+<Example layout="stack">
+  <Field label="Volume">
+    <Slider defaultValue={40} format={{ style: "unit", unit: "percent" }} />
+  </Field>
+</Example>
+
+```tsx
+import { Field, Slider } from "@dxnter/ui";
+
+<Field label="Volume">
+  <Slider defaultValue={40} format={{ style: "unit", unit: "percent" }} />
+</Field>;
+```
+
+Use a slider where the position matters more than the exact number: a
+volume, a brightness, a place in a recording. Where the number matters, such
+as a quantity or a price someone types, use a
+[NumberField](/components/number-field). A choice among a few named options
+is a [SegmentedControl](/components/segmented-control) or a
+[RadioGroup](/components/radio-group).
+
+## Range
+
+Pass an array of two numbers as `value` or `defaultValue` for a range with
+two thumbs. `minStepsBetweenValues` keeps them apart, and `thumbLabels` names
+each thumb for assistive technology.
+
+<Example layout="stack">
+  <Field label="Price">
+    <Slider
+      defaultValue={[40, 120]}
+      max={200}
+      step={5}
+      minStepsBetweenValues={2}
+      thumbLabels={["Lowest price", "Highest price"]}
+      format={{ style: "currency", currency: "USD", maximumFractionDigits: 0 }}
+    />
+  </Field>
+</Example>
+
+```tsx
+<Field label="Price">
+  <Slider
+    defaultValue={[40, 120]}
+    max={200}
+    step={5}
+    minStepsBetweenValues={2}
+    thumbLabels={["Lowest price", "Highest price"]}
+    format={{ style: "currency", currency: "USD", maximumFractionDigits: 0 }}
+  />
+</Field>
+```
+
+## Writing the value
+
+The value shows above the thumb and is read out by assistive technology.
+`format` takes `Intl.NumberFormat` options for units, currencies and
+percentages, and `formatValue` writes any text, such as a time or a named
+step. `formatValue` wins over `format`.
+
+`readout` sets when the value shows above the thumb: `auto`, the default,
+while it is dragged, hovered or focused; `always`; or `none`, when the value
+is written elsewhere on the screen.
+
+<Example layout="stack">
+  <Field label="Text size">
+    <Slider
+      defaultValue={2}
+      max={4}
+      readout="always"
+      marks={[
+        { value: 0, label: "XS" },
+        { value: 1, label: "S" },
+        { value: 2, label: "M" },
+        { value: 3, label: "L" },
+        { value: 4, label: "XL" },
+      ]}
+      formatValue={(v) =>
+        ["Extra small", "Small", "Medium", "Large", "Extra large"][v] ?? ""
+      }
+    />
+  </Field>
+</Example>
+
+```tsx
+<Slider
+  defaultValue={2}
+  max={4}
+  readout="always"
+  marks={[
+    { value: 0, label: "XS" },
+    { value: 1, label: "S" },
+    { value: 2, label: "M" },
+    { value: 3, label: "L" },
+    { value: 4, label: "XL" },
+  ]}
+  formatValue={(v) =>
+    ["Extra small", "Small", "Medium", "Large", "Extra large"][v] ?? ""
+  }
+/>
+```
+
+## Marks
+
+`marks` draws dots on the track, as numbers or as `{ value, label }`.
+Labeled marks are named under the track. Label only the marks people steer
+by, such as the ends or each step of a scale.
+
+## Sizes and tones
+
+`size` sets a 12, 16 or 20px thumb on a 4 or 6px track; `md` is the default.
+`tone="accent"`, the default, fills with the brand color, for a value that is
+the point of the screen. `neutral` fills with the text color and draws a
+solid thumb, for a setting beside the content, such as a player's volume.
+
+<Example layout="stack">
+  <Slider aria-label="Level, small" size="sm" defaultValue={30} />
+  <Slider aria-label="Level, medium" defaultValue={50} />
+  <Slider aria-label="Level, large" size="lg" defaultValue={70} />
+  <Slider aria-label="Volume" size="sm" tone="neutral" defaultValue={60} />
+</Example>
+
+```tsx
+<Slider aria-label="Level" size="lg" defaultValue={70} />
+<Slider aria-label="Volume" size="sm" tone="neutral" defaultValue={60} />
+```
+
+## A media scrubber
+
+Four props draw what a player's track needs. `secondaryValue` is a second,
+quieter fill from the start, such as how much has loaded ahead. `spans` picks
+out stretches of the track, such as an intro. `cuts` breaks the track with
+small gaps, such as the boundaries between chapters. `pointerReadout` follows
+the pointer along the track and shows what pressing there would choose.
+
+<Example layout="stack">
+  <Scrubber />
+</Example>
+
+```tsx
+<Slider
+  aria-label="Position"
+  max={runtime}
+  value={position}
+  onValueChange={setPosition}
+  secondaryValue={Math.min(runtime, position + 150)}
+  spans={[{ start: 0, end: 90 }]}
+  cuts={[12 * 60, 27 * 60]}
+  formatValue={clock}
+  readout="none"
+  largeStep={60}
+  pointerReadout={(at) => clock(at)}
+/>
+```
+
+`onValueChange` is called on every change while dragging or stepping;
+`onValueCommitted` once a change is finished, on release or on each key
+step, which suits work too slow to run while dragging.
+
+## Vertical
+
+`orientation="vertical"` fills its container's height, with `min` at the
+bottom, and puts its labels and readouts on the inline-start side. A
+horizontal slider on a touch screen leaves vertical swipes to the page; a
+vertical one takes every touch on it, as a scrubber down the edge of a list
+does.
+
+<Example>
+  <div style={{ height: 200 }}>
+    <Slider
+      aria-label="Brightness"
+      orientation="vertical"
+      defaultValue={65}
+      format={{ style: "unit", unit: "percent" }}
+    />
+  </div>
+</Example>
+
+```tsx
+<div style={{ height: 200 }}>
+  <Slider aria-label="Brightness" orientation="vertical" defaultValue={65} />
+</div>
+```
+
+## States
+
+<Example layout="stack">
+  <Field label="Brightness" description="Fixed while the display is off.">
+    <Slider defaultValue={70} disabled />
+  </Field>
+  <Field label="Range, disabled">
+    <Slider defaultValue={[20, 60]} disabled />
+  </Field>
+</Example>
+
+`disabled` mutes the track and thumbs and takes the slider out of the tab
+order. A `Field` that is disabled disables its slider too. A slider has no
+read-only, invalid, loading or empty state: it always holds a value, `min`
+when none is given.
+
+## In a form
+
+With `name`, the slider submits its value with a form. `form` ties it to a
+form elsewhere on the page.
+
+```tsx
+<Field label="Volume">
+  <Slider name="volume" defaultValue={40} />
+</Field>
+```
+
+## Accessibility
+
+- Name every slider: a `Field` label, or `aria-label` when it stands alone.
+  Name both thumbs of a range with `thumbLabels`.
+- Arrow keys move by `step`. Page Up, Page Down and Shift with an arrow move
+  by `largeStep`, 10 by default. Home and End go to the ends.
+- Assistive technology reads the value as `format` or `formatValue` writes
+  it, so "1:02" or "40%" rather than a bare number.
+
+## Props
+
+`V` is the value's type: `number` for one thumb, or an array of two numbers
+for a range.
+
+<Props name="SliderProps" />
+
+### SliderMark
+
+<Props name="SliderMark" />
+
+### SliderSpan
+
+<Props name="SliderSpan" />

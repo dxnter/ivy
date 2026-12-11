@@ -31,7 +31,14 @@ export type ToastTone = "neutral" | "info" | "success" | "warning" | "danger";
 export interface ToastOptions {
   /** One short sentence: what happened. */
   title: ReactNode;
+  /** A quieter line under the title, for what to know or do next. */
   description?: ReactNode;
+  /**
+   * `neutral` shows no icon. Info, success, warning and danger show their icon
+   * in the tone's color, and danger interrupts a screen reader unless
+   * `priority` says otherwise.
+   * @default "neutral"
+   */
   tone?: ToastTone;
   /**
    * One action, such as Undo. It closes the toast after running, and the
@@ -48,6 +55,10 @@ export interface ToastOptions {
   priority?: "low" | "high";
   /** Replaces the toast with this id instead of adding another. */
   id?: string;
+  /**
+   * Called when the toast closes: on its timeout, its close button, a
+   * swipe, its action, or `close`.
+   */
   onClose?: () => void;
 }
 
@@ -85,6 +96,10 @@ function toBase({
 export interface Toaster {
   /** Shows a toast and returns its id. */
   add: (options: ToastOptions) => string;
+  /**
+   * Changes the toast with this id in place, such as its title once work
+   * finishes. Only the fields given change; the rest stay as they were.
+   */
   update: (id: string, options: Partial<ToastOptions>) => void;
   /** Closes one toast, or every toast without an id. */
   close: (id?: string) => void;
@@ -156,9 +171,13 @@ export interface ToastProviderProps {
   /**
    * Milliseconds before a toast without an action leaves. One with an action
    * stays 10 seconds.
+   * @default 5000
    */
   timeout?: number;
-  /** How many show at once; older ones wait behind. */
+  /**
+   * How many show at once; older ones wait behind.
+   * @default 3
+   */
   limit?: number;
   /** A manager from `createToaster`, to show toasts from outside React. */
   manager?: ReturnType<typeof BaseToast.createToastManager>;

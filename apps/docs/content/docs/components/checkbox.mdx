@@ -1,0 +1,170 @@
+---
+title: Checkbox
+description: A checkbox with its own label.
+---
+
+import { Button, Checkbox, Form } from "@dxnter/ui";
+import { useState } from "react";
+
+export const tables = ["Orders", "Customers", "Refunds"];
+
+export function SelectAll() {
+  const [chosen, setChosen] = useState(["Orders"]);
+  const all = chosen.length === tables.length;
+  const some = chosen.length > 0 && !all;
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+      <Checkbox
+        label="Export everything"
+        checked={all}
+        indeterminate={some}
+        onCheckedChange={(on) => setChosen(on ? tables : [])}
+      />
+      <div
+        style={{
+          display: "flex",
+          flexDirection: "column",
+          gap: 8,
+          paddingInlineStart: 24,
+        }}
+      >
+        {tables.map((name) => (
+          <Checkbox
+            key={name}
+            label={name}
+            checked={chosen.includes(name)}
+            onCheckedChange={(on) =>
+              setChosen((list) =>
+                on ? [...list, name] : list.filter((item) => item !== name),
+              )
+            }
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+<Example layout="stack">
+  <Checkbox label="Send a weekly summary" />
+  <Checkbox
+    label="Share with the team"
+    description="Everyone on the team can view and comment."
+    defaultChecked
+  />
+</Example>
+
+```tsx
+import { Checkbox } from "@dxnter/ui";
+
+<Checkbox label="Send a weekly summary" />
+<Checkbox label="Share with the team" description="Everyone on the team can view and comment." defaultChecked />
+```
+
+A checkbox is an independent yes or no that takes effect when its form is
+saved. It is a complete field with its own label, so it goes straight in a
+form or a stack, not inside [Field](/components/field). A setting that
+applies the moment it changes is a [Switch](/components/switch), and one
+choice from a few is a [RadioGroup](/components/radio-group).
+
+## Label and description
+
+`label` is required, and clicking it toggles the box. Word it as what is true
+when checked: "Send a weekly summary", not "Don't send". `description` sits
+under the label for what the choice does, and is read out with it.
+
+## Indeterminate
+
+`indeterminate` draws a dash for a box that stands for a set of others, only
+some of them checked. It is a look the app sets; clicking the box still
+reports checked or unchecked, so decide what that does to the set.
+
+<Example layout="stack">
+  <SelectAll />
+</Example>
+
+```tsx
+const [chosen, setChosen] = useState(["Orders"]);
+const all = chosen.length === tables.length;
+
+<Checkbox
+  label="Export everything"
+  checked={all}
+  indeterminate={chosen.length > 0 && !all}
+  onCheckedChange={(on) => setChosen(on ? tables : [])}
+/>;
+```
+
+## States
+
+<Example layout="stack">
+  <Checkbox label="Unchecked" />
+  <Checkbox label="Checked" defaultChecked />
+  <Checkbox label="Indeterminate" indeterminate />
+  <Checkbox label="Disabled while unchecked" disabled />
+  <Checkbox label="Disabled while checked" disabled defaultChecked />
+  <Checkbox
+    label="Read-only"
+    description="Set by the account owner."
+    readOnly
+    defaultChecked
+  />
+  <Checkbox label="I accept the terms" name="terms" required />
+  <Checkbox
+    label="Confirm the total of $86.40"
+    description="Order #1042 is charged when it ships."
+    error="Confirm the total to place the order."
+  />
+</Example>
+
+`disabled` dims the box and its label and takes it out of the tab order.
+`readOnly` keeps it focusable and announced but unchangeable, and draws the
+box on the sunken background of a read-only [Input](/components/input), its
+mark in the text color; say why in the description. `error` is a
+message from the app's own validation: it sits under the label and any
+description, and marks the checkbox invalid.
+
+## In a form
+
+With `name`, the checkbox submits `on` while checked, or its `value`, and
+nothing while unchecked unless `uncheckedValue` is set. With `required`, a
+[Form](/components/form) will not submit until the box is checked, and the
+browser's message shows under it. Submit the form below without checking
+the box to see it.
+
+<Example layout="stack">
+  <Form>
+    <Checkbox label="I accept the terms" name="terms" required />
+    <div>
+      <Button type="submit" variant="primary">
+        Create account
+      </Button>
+    </div>
+  </Form>
+</Example>
+
+```tsx
+<Form>
+  <Checkbox label="I accept the terms" name="terms" required />
+  <Button type="submit" variant="primary">
+    Create account
+  </Button>
+</Form>
+```
+
+`uncheckedValue` submits a value of its own while the box is unchecked:
+
+```tsx
+<Checkbox label="Notify the team" name="notify" uncheckedValue="off" />
+```
+
+## Accessibility
+
+The box is a `role="checkbox"` inside its label, so the label names it and
+Space toggles it; an indeterminate box reports `aria-checked="mixed"`. The
+description and any error are attached with `aria-describedby`, and an
+invalid box reports `aria-invalid`.
+
+## Props
+
+<Props name="CheckboxProps" />

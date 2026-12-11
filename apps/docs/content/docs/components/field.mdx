@@ -1,0 +1,168 @@
+---
+title: Field
+description: A label, a control, and the help and error text that belong to it.
+---
+
+import { Field, Form, Input, Button } from "@dxnter/ui";
+
+<Example layout="stack">
+  <Field label="Project name" description="Shown on invoices and in search.">
+    <Input defaultValue="Northwind" />
+  </Field>
+</Example>
+
+```tsx
+import { Field, Input } from "@dxnter/ui";
+
+<Field label="Project name" description="Shown on invoices and in search.">
+  <Input defaultValue="Northwind" />
+</Field>;
+```
+
+`Field` wraps one control: an [Input](/components/input), a
+[Textarea](/components/textarea), a [NumberField](/components/number-field),
+a [SearchField](/components/search-field), a [Select](/components/select), a
+[Combobox](/components/combobox) or an
+[Autocomplete](/components/autocomplete). The control takes the field's
+label, description, disabled state and validity without being told. A
+[Checkbox](/components/checkbox), a [Switch](/components/switch) and a
+[RadioGroup](/components/radio-group) carry their own label and are fields
+already, so they go straight in a form, not inside `Field`.
+
+## Label and description
+
+`label` is required and names the control for assistive technology; clicking
+it focuses the control. `description` is help that stays visible under the
+control: a format, a limit, where the value shows. It is read out after the
+label. A placeholder is an example of the value, never the label.
+
+<Example layout="stack">
+  <Field label="Contact email" description="Gets the weekly summary.">
+    <Input type="email" placeholder="name@example.com" />
+  </Field>
+</Example>
+
+```tsx
+<Field label="Contact email" description="Gets the weekly summary.">
+  <Input type="email" placeholder="name@example.com" />
+</Field>
+```
+
+## Errors
+
+`error` is a message from the app's own validation. While it is set, the
+field is invalid: the control draws a red border, reports itself invalid,
+and the message sits under it, read out with the control. Clear it by
+passing nothing. Write it as what to do, in a sentence.
+
+<Example layout="stack">
+  <Field label="Slug" error="Use lowercase letters, numbers and dashes.">
+    <Input defaultValue="Spring Launch" />
+  </Field>
+</Example>
+
+```tsx
+<Field label="Slug" error="Use lowercase letters, numbers and dashes.">
+  <Input defaultValue="Spring Launch" />
+</Field>
+```
+
+## Constraints
+
+A control's native constraints, such as `required`, `type="email"`,
+`minLength` or `pattern`, are checked inside a [Form](/components/form) when
+it is submitted, and then again as the person edits. A failed constraint
+shows the browser's message unless `messages` gives one in its place, keyed
+by the constraint's name in `ValidityState`. A constraint left out of
+`messages` keeps the browser's wording.
+
+<Example layout="stack">
+  <Form>
+    <Field
+      label="Invite code"
+      description="Eight letters or numbers."
+      messages={{
+        valueMissing: "Enter the code from your invite.",
+        patternMismatch: "Use eight letters or numbers.",
+      }}
+    >
+      <Input name="code" required pattern="[A-Za-z0-9]{8}" />
+    </Field>
+    <div>
+      <Button type="submit" variant="primary">
+        Join
+      </Button>
+    </div>
+  </Form>
+</Example>
+
+```tsx
+<Form>
+  <Field
+    label="Invite code"
+    description="Eight letters or numbers."
+    messages={{
+      valueMissing: "Enter the code from your invite.",
+      patternMismatch: "Use eight letters or numbers.",
+    }}
+  >
+    <Input name="code" required pattern="[A-Za-z0-9]{8}" />
+  </Field>
+  <Button type="submit" variant="primary">
+    Join
+  </Button>
+</Form>
+```
+
+The constraints `messages` can name are `valueMissing`, `badInput`,
+`typeMismatch`, `patternMismatch`, `tooShort`, `tooLong`, `rangeUnderflow`,
+`rangeOverflow` and `stepMismatch`. When several fail, the first in that
+order with a message here is shown. An `error` from the app takes the place
+of all of them. An error from the server, passed through a `Form`'s
+`errors` under the field's `name`, shows as sent, with or without
+`messages`.
+
+## States
+
+<Example layout="stack">
+  <Field label="Project name">
+    <Input placeholder="e.g. Northwind" />
+  </Field>
+  <Field label="Owner" description="Gets the alerts for this project.">
+    <Input defaultValue="Ana Lima" />
+  </Field>
+  <Field label="Slug" error="Use lowercase letters, numbers and dashes.">
+    <Input defaultValue="Spring Launch" />
+  </Field>
+  <Field
+    label="Region"
+    description="Set when the project was created."
+    disabled
+  >
+    <Input defaultValue="North" />
+  </Field>
+  <Field label="Project ID" description="Assigned by the system.">
+    <Input defaultValue="prj_1042" readOnly />
+  </Field>
+</Example>
+
+`disabled` on the field disables its control and dims the label; disable a
+field only when the reason is visible nearby. A read-only value is set on the
+control itself, with `readOnly`, and keeps the label at full strength.
+
+## In a form
+
+`name` on the field, or on its control, is the key the value is submitted
+under, and the key a [Form](/components/form)'s `errors` are matched by. Put
+it on the control when the control submits on its own, as an `Input` does.
+
+## Accessibility
+
+The label is a `<label>` tied to the control, and the description and error
+are attached with `aria-describedby`. An invalid control has
+`aria-invalid`. A control with no visible label, such as a search box in a
+toolbar, skips `Field` and takes an `aria-label` instead.
+
+## Props
+
+<Props name="FieldProps" />

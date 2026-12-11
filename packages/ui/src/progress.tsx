@@ -10,16 +10,14 @@ import { media } from "./media.stylex.ts";
 import { color, radius, text } from "./tokens.stylex.ts";
 import type { Tone } from "./tone.ts";
 
-// How far along a task is: a bar for a row or a page, a ring where space is
-// square, such as beside a file name or on a card's corner. A null value is
-// work whose length is unknown.
-
 export type ProgressSize = "sm" | "md" | "lg";
 
 export interface ProgressProps {
   /** Between `min` and `max`; null while the amount of work is unknown. */
   value: number | null;
+  /** @default 0 */
   min?: number;
+  /** @default 100 */
   max?: number;
   /**
    * What is progressing, shown above a bar and beside a ring. Always set it:
@@ -31,11 +29,17 @@ export interface ProgressProps {
   showValue?: boolean;
   /** How the value is written: a percentage by default. */
   format?: Intl.NumberFormatOptions;
-  /** A ring where space is square; a bar otherwise. */
+  /**
+   * A ring where space is square; a bar otherwise.
+   * @default "bar"
+   */
   shape?: "bar" | "ring";
-  /** A bar 4, 6 or 8px tall; a ring 16, 24 or 40px across. Defaults to md. */
+  /**
+   * A bar 4, 6 or 8px tall; a ring 16, 24 or 40px across.
+   * @default "md"
+   */
   size?: ProgressSize;
-  /** Defaults to accent. */
+  /** @default "accent" */
   tone?: Tone;
   /**
    * A mark inside a ring, in the tone: `"stop"` for a square that says the
@@ -59,6 +63,12 @@ const innerIconSizes: Readonly<Record<ProgressSize, number>> = {
   lg: 18,
 };
 
+/**
+ * How far along a task is, as a bar for a row or a page, or a ring where
+ * space is square. A ring fits beside a file name or on a card's corner. A
+ * null `value` is work whose length is unknown: the bar slides and the ring
+ * spins. The `label` names it for assistive technology even when hidden.
+ */
 export function Progress({
   value,
   min = 0,

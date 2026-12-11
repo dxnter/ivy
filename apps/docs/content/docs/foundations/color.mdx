@@ -1,0 +1,226 @@
+---
+title: Color
+description: Color tokens named by role, each with a light and a dark value, built from scales solved for contrast.
+---
+
+import { Badge, Button } from "@dxnter/ui";
+import {
+  Swatches,
+  ToneMatrix,
+} from "../../../app/components/foundations/color.tsx";
+
+Every color in Ivy is a token named for what it does, such as
+`textMuted` or `dangerSubtle`, never for its hue. Each token has a light and
+a dark value, so code that names tokens is themed in both without a second
+thought. Switch an example below between light and dark to see both.
+
+```ts
+import { color } from "@dxnter/ui/tokens.stylex";
+import * as stylex from "@stylexjs/stylex";
+
+const styles = stylex.create({
+  note: { color: color.textMuted, borderColor: color.strokeSubtle },
+});
+```
+
+Outside StyleX, in plain CSS, an SVG attribute or a chart library's props,
+the same token is a custom property: `var(--ivy-text-muted)`. The lint rule
+[`ivy/color-literal`](/config/color-literal) rejects a hex value or color
+function in an app's code, so every color comes from here and a theme changes
+every surface at once. [Theming](/theming) covers how light and dark are
+chosen.
+
+The values come from 12-step scales in OKLCH, clamped to sRGB: a cool
+neutral (hue 255), the brand orange (hue 47.6), and a hue per status. Steps
+that carry text or strokes are solved for contrast rather than picked by
+hand, and a test fails the build when a pairing drops below 4.5:1 for text
+or 3:1 for a stroke or the focus ring.
+
+## Surfaces
+
+<Example layout="fill">
+  <Swatches
+    tokens={[
+      "surfaceSunken",
+      "surfaceCanvas",
+      "surfaceRaised",
+      "surfaceOverlay",
+      "surfaceHover",
+      "surfaceSelected",
+    ]}
+  />
+</Example>
+
+| Token             | Light     | Dark      | Use                                                       |
+| ----------------- | --------- | --------- | --------------------------------------------------------- |
+| `surfaceSunken`   | `#f2f7fe` | `#080b0f` | Recessed areas: a read-only or disabled field, a well     |
+| `surfaceCanvas`   | `#fcfdff` | `#0e1116` | The page, and the inside of a text field                  |
+| `surfaceRaised`   | `#fcfdff` | `#15191d` | Cards and panels on the page                              |
+| `surfaceOverlay`  | `#fcfdff` | `#1c1f24` | Menus, popovers, toasts, dialogs and sheets               |
+| `surfaceHover`    | `#ecf1f7` | `#22262a` | A row or control under the pointer, or pressed            |
+| `surfaceSelected` | `#e5eaf0` | `#2a2e33` | The selected row, option or day, and neutral tinted fills |
+
+In light, canvas, raised and overlay are one near-white, and borders and
+shadows separate them. In dark each step is lighter than the last, since a
+shadow has little to darken on a near-black page.
+
+## Text
+
+<Example layout="fill">
+  <Swatches
+    as="text"
+    tokens={["textPrimary", "textSecondary", "textMuted", "textDisabled"]}
+  />
+</Example>
+
+| Token           | Light     | Dark      | Use                                             |
+| --------------- | --------- | --------- | ----------------------------------------------- |
+| `textPrimary`   | `#191d21` | `#ffffff` | Body text, titles and values                    |
+| `textSecondary` | `#45484e` | `#bcc1c7` | Supporting text: descriptions, secondary labels |
+| `textMuted`     | `#64686e` | `#92979c` | Metadata, captions, placeholders and hints      |
+| `textDisabled`  | `#82868c` | `#72777c` | A disabled control's label and value            |
+
+## Strokes and focus
+
+<Example layout="fill">
+  <Swatches
+    tokens={["strokeSubtle", "strokeDefault", "strokeStrong", "focus"]}
+  />
+</Example>
+
+| Token           | Light     | Dark      | Use                                                             |
+| --------------- | --------- | --------- | --------------------------------------------------------------- |
+| `strokeSubtle`  | `#d8dde3` | `#2a2e33` | Dividers, card borders and table rules                          |
+| `strokeDefault` | `#cdd1d8` | `#363a3e` | Borders of popups, dialogs and outlined controls                |
+| `strokeStrong`  | `#82868c` | `#72777c` | A field's border, a checkbox's box: 3:1 against the canvas      |
+| `focus`         | `#e96800` | `#a74800` | The [focus ring](/foundations/accessibility#focus), and only it |
+
+## Accent and status
+
+The accent is Ivy's orange: the primary button, a checked switch or
+checkbox, the selected tab's indicator.
+Warning sits toward yellow and danger toward crimson, far enough from the
+orange that neither reads as the brand. Each tone has the same roles, so a
+component that draws one tone draws them all.
+
+<Example layout="fill">
+  <ToneMatrix />
+</Example>
+
+| Role         | Use                                                                           |
+| ------------ | ----------------------------------------------------------------------------- |
+| `Solid`      | A filled shape in the tone: the primary button, a solid badge, a progress bar |
+| `SolidHover` | The solid under the pointer or pressed                                        |
+| `OnSolid`    | Text and icons on the solid                                                   |
+| `Subtle`     | A tinted fill: a subtle badge, a callout's background                         |
+| `Stroke`     | The border of a subtle fill                                                   |
+| `Text`       | Text in the tone on the canvas or on its subtle fill, at 4.5:1                |
+
+Only the accent has `accentSubtleHover`, for a tinted fill that answers the
+pointer, such as a date in a selected range.
+
+Text on the orange solid is dark in both themes, because white reaches only
+about 3:1 on it. Use `accentOnSolid` for anything on `accentSolid`, never a
+white of your own; the same holds for every tone, since only
+`dangerOnSolid` is white.
+
+<Example>
+  <Button variant="primary">Save changes</Button>
+  <Button variant="danger">Delete project</Button>
+  <Badge tone="accent">New</Badge>
+  <Badge tone="success">Paid</Badge>
+  <Badge tone="warning">Due soon</Badge>
+  <Badge tone="danger">Overdue</Badge>
+  <Badge tone="info">Draft</Badge>
+</Example>
+
+| Token               | Light     | Dark      |
+| ------------------- | --------- | --------- |
+| `accentSolid`       | `#f97315` | `#f97315` |
+| `accentSolidHover`  | `#ff8742` | `#ff8742` |
+| `accentOnSolid`     | `#191d21` | `#191d21` |
+| `accentSubtle`      | `#fdeee7` | `#2e180c` |
+| `accentSubtleHover` | `#fde4d8` | `#3c1d0c` |
+| `accentStroke`      | `#f0b597` | `#723209` |
+| `accentText`        | `#ac4b00` | `#ec742c` |
+| `successSolid`      | `#36ac62` | `#36ac62` |
+| `successSolidHover` | `#46b86e` | `#46b86e` |
+| `successOnSolid`    | `#191d21` | `#191d21` |
+| `successSubtle`     | `#ebf5ed` | `#122316` |
+| `successStroke`     | `#a6d1b0` | `#1e5431` |
+| `successText`       | `#00783b` | `#45a967` |
+| `warningSolid`      | `#f1cb1c` | `#f1cb1c` |
+| `warningSolidHover` | `#fed835` | `#fed835` |
+| `warningOnSolid`    | `#191d21` | `#191d21` |
+| `warningSubtle`     | `#f5f2e5` | `#241e07` |
+| `warningStroke`     | `#d3c48e` | `#564700` |
+| `warningText`       | `#7b6600` | `#b09400` |
+| `dangerSolid`       | `#da2753` | `#da2753` |
+| `dangerSolidHover`  | `#cb0f48` | `#cb0f48` |
+| `dangerOnSolid`     | `#ffffff` | `#ffffff` |
+| `dangerSubtle`      | `#ffedee` | `#301417` |
+| `dangerStroke`      | `#f9acb2` | `#792634` |
+| `dangerText`        | `#c4294d` | `#fb6179` |
+| `infoSolid`         | `#2288e8` | `#2288e8` |
+| `infoSolidHover`    | `#3295f6` | `#3295f6` |
+| `infoOnSolid`       | `#191d21` | `#191d21` |
+| `infoSubtle`        | `#eaf3fd` | `#101f2f` |
+| `infoStroke`        | `#a2c8f3` | `#1c4978` |
+| `infoText`          | `#0669bd` | `#4699f0` |
+
+## Data
+
+Charts take their colors from a palette of their own, which leaves the
+orange out so it keeps meaning "this is the action". The six series are used
+in order and never cycled: a seventh part takes `dataOther`. `dataRise` and
+`dataFall` are a blue and gold pair for a change that is neither good nor
+bad, and they stay apart under protanopia and deuteranopia. The ramp runs
+from light to dark in the first series' hue, for heatmaps.
+
+<Example layout="fill">
+  <Swatches
+    tokens={[
+      "data1",
+      "data2",
+      "data3",
+      "data4",
+      "data5",
+      "data6",
+      "dataRise",
+      "dataFall",
+      "dataOther",
+    ]}
+  />
+</Example>
+
+<Example layout="fill">
+  <Swatches
+    tokens={["dataRamp1", "dataRamp2", "dataRamp3", "dataRamp4", "dataRamp5"]}
+  />
+</Example>
+
+| Token       | Light     | Dark      |
+| ----------- | --------- | --------- |
+| `data1`     | `#3689dd` | `#5ea8f9` |
+| `data2`     | `#009e77` | `#1fc094` |
+| `data3`     | `#9b6bce` | `#b98cea` |
+| `data4`     | `#0098a4` | `#00bac9` |
+| `data5`     | `#9e8400` | `#c0a320` |
+| `data6`     | `#c35c9b` | `#e17eb9` |
+| `dataRise`  | `#3689dd` | `#5ea8f9` |
+| `dataFall`  | `#a97f00` | `#cd9c1f` |
+| `dataOther` | `#828b97` | `#616a74` |
+| `dataRamp1` | `#c5daf2` | `#253f5c` |
+| `dataRamp2` | `#92bbea` | `#2f5a89` |
+| `dataRamp3` | `#5b99dd` | `#3d7abc` |
+| `dataRamp4` | `#2076c9` | `#519cec` |
+| `dataRamp5` | `#00569d` | `#8cc2ff` |
+
+`@dxnter/charts` picks these for you; an app drawing its own chart reads
+them as tokens like any other color.
+
+## Scrim
+
+`color.scrim` dims the page behind a dialog or a sheet: the neutral at 32%
+in light and black at 60% in dark. [Elevation](/foundations/elevation) shows
+it with the shadows it goes with.

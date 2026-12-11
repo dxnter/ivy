@@ -1,0 +1,89 @@
+---
+title: Typography
+description: Inter for the interface, Geist Mono for code, and a ramp of eight roles from micro to display.
+---
+
+import { Faces, TypeRamp } from "../../../app/components/foundations/type.tsx";
+
+Ivy sets its interface in Inter and its code in Geist Mono, both variable
+and self-hosted by `@dxnter/ui/fonts`. Text takes a size and a line height
+together from a role on the ramp, never a size of its own.
+
+<Example layout="fill">
+  <TypeRamp />
+</Example>
+
+```ts
+import { font, text } from "@dxnter/ui/tokens.stylex";
+import * as stylex from "@stylexjs/stylex";
+
+const styles = stylex.create({
+  title: {
+    fontSize: text.titleSize,
+    lineHeight: text.titleLeading,
+    fontWeight: 600,
+    letterSpacing: font.trackingHeading,
+  },
+  hint: { fontSize: text.smallSize, lineHeight: text.smallLeading },
+});
+```
+
+## The ramp
+
+Each role is a pair of tokens, `text.<role>Size` and `text.<role>Leading`,
+and a pair of custom properties, `--ivy-text-<role>-size` and
+`--ivy-text-<role>-leading`.
+
+| Role      | Size | Leading | Use                                                    |
+| --------- | ---- | ------- | ------------------------------------------------------ |
+| `display` | 28px | 36px    | A headline number, such as a metric card's value       |
+| `heading` | 22px | 28px    | A page's title                                         |
+| `title`   | 16px | 24px    | A section's title, an empty state's title              |
+| `reading` | 16px | 24px    | Running text meant to be read, such as this page       |
+| `body`    | 14px | 20px    | The interface: labels, values, table cells, menu items |
+| `small`   | 13px | 18px    | Descriptions, metadata and secondary lines             |
+| `caption` | 12px | 16px    | Badges, keyboard keys, timestamps and table captions   |
+| `micro`   | 11px | 14px    | Axis ticks and labels inside a chart, and nothing else |
+
+Body is 14/20, set on the page by `base.css`. Title and reading share a size
+and differ in weight: a title is set at 600 with the heading tracking, and
+reading text at 400.
+
+## Faces and weights
+
+<Example layout="fill">
+  <Faces />
+</Example>
+
+Inter is used at three weights: 400 for text, 500 for controls and labels
+that need a little weight, and 600 for titles, headings and display numbers.
+Its optical sizes tighten the larger sizes. Titles, headings and display
+numbers also take `font.trackingHeading`, -0.015em.
+
+Geist Mono is for identifiers, commands and code. It has no programming
+ligatures, so `!=` and `=>` show as the characters someone would type.
+
+| Token                  | Custom property          | Value                                            |
+| ---------------------- | ------------------------ | ------------------------------------------------ |
+| `font.sans`            | `--ivy-font-sans`        | `"Inter Variable", system-ui, sans-serif`        |
+| `font.mono`            | `--ivy-font-mono`        | `"Geist Mono Variable", ui-monospace, monospace` |
+| `font.trackingHeading` | `--ivy-tracking-heading` | `-0.015em`                                       |
+
+## Figures
+
+Numbers that sit in columns or change in place use tabular figures,
+`fontVariantNumeric: "tabular-nums"`, so digits line up and a counting value
+does not shift its neighbors. Ivy's tables set them on cells aligned to the
+end, and metric cards, badges and progress values set them too. Prose keeps
+Inter's proportional figures.
+
+## Loading the faces
+
+Import the fonts once at the app's root, beside the tokens. Nothing loads
+from a font CDN.
+
+```ts title="app/root.tsx"
+import "@dxnter/ui/fonts";
+import "@dxnter/ui/tokens.css";
+import "@dxnter/ui/base.css";
+```

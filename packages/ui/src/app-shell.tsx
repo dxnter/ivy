@@ -2,6 +2,7 @@
 
 import * as stylex from "@stylexjs/stylex";
 import {
+  Fragment,
   isValidElement,
   useEffect,
   useLayoutEffect,
@@ -21,6 +22,7 @@ import { useInstalledZoomLock, useThemeColor } from "./installed.ts";
 import { useRenderLink } from "./link.tsx";
 import type { RenderLink } from "./link.tsx";
 import { media } from "./media.stylex.ts";
+import { useScrollRow } from "./scroll-row.ts";
 import { Sheet } from "./sheet.tsx";
 import { createLayerStack, LayerStackContext } from "./stack-page.tsx";
 import { TabBar } from "./tab-bar.tsx";
@@ -53,6 +55,11 @@ export interface NavItem {
   apart?: boolean;
 }
 
+/**
+ * A group of destinations under an optional heading. The sidebar and the
+ * phone's sheet set each section apart under its heading; the header's bar
+ * and the tab bar run the sections together in one row.
+ */
 export interface NavSection {
   /** A heading above the section, in the sidebar only. */
   label?: string;
@@ -72,7 +79,8 @@ const sectionsOf = (nav: Navigation): ReadonlyArray<NavSection> =>
 /**
  * An app's own mark and name, which the shell draws as one link home: the
  * mark and the name in a bar, the mark alone in a phone's plain header, the
- * name still the link's name there.
+ * name still the link's name there. Pass it as AppShell's `brand` to let the
+ * shell lay the brand out.
  */
 export interface ShellBrand {
   /**
@@ -82,7 +90,10 @@ export interface ShellBrand {
   mark: ReactNode;
   /** The app's name, beside the mark. */
   name: string;
-  /** Where the brand leads. Defaults to `/`. */
+  /**
+   * Where the brand leads.
+   * @default "/"
+   */
   href?: string;
 }
 
@@ -103,13 +114,19 @@ export interface AppShellProps {
    */
   brand: ReactNode | ShellBrand;
   nav: Navigation;
-  /** `header` puts navigation in the top bar; `sidebar` in a column. */
+  /**
+   * `header` puts navigation in the top bar; `sidebar` in a column.
+   * @default "header"
+   */
   layout?: "header" | "sidebar";
   /** Controls at the end of the top bar: search, notifications, account. */
   actions?: ReactNode;
   /** The bottom of the sidebar, such as the account or a plan notice. */
   sidebarFooter?: ReactNode;
-  /** Names the navigation landmark. */
+  /**
+   * Names the navigation landmark.
+   * @default "Main"
+   */
   navLabel?: string;
   /**
    * Draws the shell's links. Defaults to the nearest LinkProvider's, else a
@@ -121,14 +138,16 @@ export interface AppShellProps {
    * or `tabs` in a glass bar floating at the bottom, for an app used mostly
    * on a phone with three to five destinations. With `tabs` the header
    * scrolls away on a phone, as the tab bar holds the navigation.
+   * @default "sheet"
    */
   phoneNav?: "sheet" | "tabs";
   /**
-   * The header on a narrow shell. `bar`, the default, is the same bar as on
-   * a wide one. `plain` has no bar: the brand's mark at the start and the
-   * actions at the end, on the canvas under the status bar, scrolling away
-   * with the page above its own large title, as an app's own home screen
-   * does on a phone. A wide shell keeps its bar either way.
+   * The header on a narrow shell. `bar` is the same bar as on a wide one.
+   * `plain` has no bar: the brand's mark at the start and the actions at the
+   * end, on the canvas under the status bar, scrolling away with the page above
+   * its own large title, as an app's own home screen does on a phone. A wide
+   * shell keeps its bar either way.
+   * @default "bar"
    */
   phoneHeader?: "bar" | "plain";
   /**
@@ -136,6 +155,7 @@ export interface AppShellProps {
    * under an installed app's status bar, the `theme-color`, no zoom in the
    * installed app, and StackPages pushed over it. Off for a shell inside a
    * page, which leaves all of that to the page.
+   * @default true
    */
   fullHeight?: boolean;
   xstyle?: stylex.StyleXStyles;
@@ -200,6 +220,16 @@ export function AppShell({
   useInstalledZoomLock(fullHeight);
   useThemeColor(frame, fullHeight);
   const statusBar = useFreshStatusBar(fullHeight);
+  // The bar's navigation scrolls sideways where it does not fit beside the
+  // actions, as a row of chips does: a mouse drags it as a finger swipes it,
+  // each end fades while there is more beyond it, and the current
+  // destination is kept in view.
+  const barNav = useScrollRow<HTMLElement>(
+    !sidebar,
+    sectionsOf(nav)
+      .flatMap((section) => section.items)
+      .find((item) => item.current)?.href ?? "",
+  );
 
   const menuButton = (
     <Sheet
@@ -271,7 +301,12 @@ export function AppShell({
                 {drawBrand("bar")}
               </div>
               {!sidebar && (
-                <nav aria-label={navLabel} {...stylex.props(s.barNav)}>
+                <nav
+                  ref={barNav.ref}
+                  aria-label={navLabel}
+                  {...barNav.handlers}
+                  {...stylex.props(s.barNav, barNav.fade)}
+                >
                   <NavList nav={nav} renderLink={renderLink} />
                 </nav>
               )}
@@ -369,45 +404,54 @@ function NavList({
   onNavigate?: () => void;
 }) {
   const sections = sectionsOf(nav);
+  const link = (item: NavItem) =>
+    renderLink({
+      href: item.href,
+      ...(item.current ? { "aria-current": "page" as const } : {}),
+      ...(onNavigate === undefined ? {} : { onClick: onNavigate }),
+      ...stylex.props(
+        s.item,
+        vertical ? s.itemVertical : s.itemHorizontal,
+        item.current && s.current,
+        focus.ring,
+      ),
+      children: (
+        <>
+          {item.icon != null && (
+            <span aria-hidden="true" {...stylex.props(s.icon)}>
+              {renderIcon(item.icon, "md")}
+            </span>
+          )}
+          <span {...stylex.props(s.label)}>{item.label}</span>
+          {item.count != null && (
+            <Badge size="sm" xstyle={s.count}>
+              {item.count}
+            </Badge>
+          )}
+        </>
+      ),
+    });
+  // The bar runs the sections together, each link a child of the row that
+  // scrolls, so the row can find the current one and bring it into view.
+  if (!vertical) {
+    return sections
+      .flatMap((section) => section.items)
+      .map((item) => <Fragment key={item.href}>{link(item)}</Fragment>);
+  }
   return (
-    <div {...stylex.props(vertical ? s.sections : s.row)}>
+    <div {...stylex.props(s.sections)}>
       {sections.map((section, i) => (
         <div
           // oxlint-disable-next-line react/no-array-index-key -- sections are static
           key={i}
-          {...stylex.props(vertical ? s.section : s.row)}
+          {...stylex.props(s.section)}
         >
-          {vertical && section.label !== undefined && (
+          {section.label !== undefined && (
             <span {...stylex.props(s.sectionLabel)}>{section.label}</span>
           )}
           {section.items.map((item) => (
             <span key={item.href} {...stylex.props(s.itemWrap)}>
-              {renderLink({
-                href: item.href,
-                ...(item.current ? { "aria-current": "page" as const } : {}),
-                ...(onNavigate === undefined ? {} : { onClick: onNavigate }),
-                ...stylex.props(
-                  s.item,
-                  vertical ? s.itemVertical : s.itemHorizontal,
-                  item.current && s.current,
-                  focus.ring,
-                ),
-                children: (
-                  <>
-                    {item.icon != null && (
-                      <span aria-hidden="true" {...stylex.props(s.icon)}>
-                        {renderIcon(item.icon, "md")}
-                      </span>
-                    )}
-                    <span {...stylex.props(s.label)}>{item.label}</span>
-                    {item.count != null && (
-                      <Badge size="sm" xstyle={s.count}>
-                        {item.count}
-                      </Badge>
-                    )}
-                  </>
-                ),
-              })}
+              {link(item)}
             </span>
           ))}
         </div>
@@ -589,10 +633,22 @@ const s = stylex.create({
   barBrandSidebar: {
     display: { default: "flex", [wideSidebar]: "none" },
   },
+  // Between the breakpoint and the width every item needs, the navigation
+  // gives way to the actions: it narrows and scrolls sideways, with no
+  // scrollbar, as Tabs and Chips do. The padding keeps focus rings inside
+  // the scroller, and the margins take it back.
   barNav: {
-    display: { default: "none", [wideHeader]: "block" },
+    display: { default: "none", [wideHeader]: "flex" },
+    alignItems: "center",
+    gap: 2,
     minWidth: 0,
-    marginInlineStart: 8,
+    overflowX: "auto",
+    overscrollBehaviorX: "contain",
+    scrollbarWidth: "none",
+    padding: 4,
+    marginBlock: -4,
+    marginInlineStart: 4,
+    marginInlineEnd: -4,
   },
   actions: {
     display: "flex",
@@ -609,7 +665,6 @@ const s = stylex.create({
     paddingInline: 8,
   },
   sheetFooter: { marginTop: 16 },
-  row: { display: "flex", alignItems: "center", gap: 2 },
   sections: { display: "flex", flexDirection: "column", gap: 16 },
   section: { display: "flex", flexDirection: "column", gap: 1 },
   sectionLabel: {
@@ -640,7 +695,8 @@ const s = stylex.create({
     whiteSpace: "nowrap",
     WebkitTapHighlightColor: "transparent",
   },
-  itemHorizontal: { minHeight: 32, paddingInline: 10 },
+  // In the bar each link keeps its width, and the row scrolls instead.
+  itemHorizontal: { flexShrink: 0, minHeight: 32, paddingInline: 10 },
   itemVertical: {
     minHeight: { default: 32, [media.coarse]: 44 },
     paddingInline: 8,

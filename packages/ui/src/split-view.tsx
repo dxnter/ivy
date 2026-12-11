@@ -59,14 +59,21 @@ export interface SplitViewProps {
   list: ReactNode;
   /** What is chosen, or an empty state when nothing is. */
   detail: ReactNode;
-  /** Names the list's region. Defaults to "List". */
+  /**
+   * Names the list's region.
+   * @default "List"
+   */
   listLabel?: string;
-  /** Names the detail's region. Defaults to "Details". */
+  /**
+   * Names the detail's region.
+   * @default "Details"
+   */
   detailLabel?: string;
 
   /**
-   * Whether something is chosen. When stacked, the detail shows while this
-   * is true and the list while it is false. Defaults to true.
+   * Whether something is chosen. When stacked, the detail shows while this is
+   * true and the list while it is false.
+   * @default true
    */
   detailOpen?: boolean;
   /**
@@ -75,38 +82,69 @@ export interface SplitViewProps {
    * view shows the detail with no way back to the list.
    */
   onBack?: () => void;
-  /** The back button's words. Defaults to "Back". */
+  /**
+   * The back button's words.
+   * @default "Back"
+   */
   backLabel?: string;
   /** Leaves the back button out, to put one in the detail's own header. */
   hideBackButton?: boolean;
 
   /** The list's width in pixels, to control it. */
   size?: number;
-  /** Defaults to 320. Double-clicking the splitter returns to it. */
+  /**
+   * Double-clicking the splitter returns to it.
+   * @default 320
+   */
   defaultSize?: number;
+  /**
+   * Called with the list's new width, held between its limits, as the
+   * splitter is dragged or keyed and when it is reset.
+   */
   onSizeChange?: (size: number) => void;
-  /** Defaults to 220. */
+  /** @default 220 */
   minSize?: number;
-  /** Defaults to 560. */
+  /** @default 560 */
   maxSize?: number;
-  /** The narrowest the detail may get. Defaults to 320. */
+  /**
+   * The narrowest the detail may get.
+   * @default 320
+   */
   minDetailSize?: number;
-  /** Shows the splitter, to drag and key. Defaults to true. */
+  /**
+   * Shows the splitter, to drag and key.
+   * @default true
+   */
   resizable?: boolean;
 
   /** Lets Enter, or a drag past the minimum, fold the list away. */
   collapsible?: boolean;
+  /** Whether the list is folded away, to control it with `onCollapsedChange`. */
   collapsed?: boolean;
+  /** Starts with the list folded away, while uncontrolled. */
   defaultCollapsed?: boolean;
+  /**
+   * Called when the list folds away or comes back: by the splitter's keys,
+   * a drag, or `setCollapsed` from `useSplitView`.
+   */
   onCollapsedChange?: (collapsed: boolean) => void;
 
-  /** Stacks the panes in a container narrower than this. Defaults to 640. */
+  /**
+   * Stacks the panes in a container narrower than this.
+   * @default 640
+   */
   stackBelow?: number;
-  /** Which side the list is on. Defaults to the start. */
+  /**
+   * Which side the list is on.
+   * @default "start"
+   */
   side?: "start" | "end";
   /** Remembers the width and folding in localStorage under this key. */
   storageKey?: string;
-  /** The splitter's name. Defaults to "Resize list". */
+  /**
+   * The splitter's name.
+   * @default "Resize list"
+   */
   resizeLabel?: string;
   xstyle?: stylex.StyleXStyles;
 }

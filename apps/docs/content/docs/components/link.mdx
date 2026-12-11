@@ -1,0 +1,234 @@
+---
+title: Link
+description: Text that goes somewhere.
+---
+
+import { Callout, Link } from "@dxnter/ui";
+import { iconArrowRight, iconBookOpen } from "@dxnter/ui/icons";
+
+export function Sentence() {
+  return (
+    <p>
+      Read the <Link href="#watering">watering guide</Link> before the first
+      frost.
+    </p>
+  );
+}
+
+export function InlineTones() {
+  return (
+    <>
+      <p>
+        <Link href="#east">Ink</Link>, the default, and{" "}
+        <Link href="#east" tone="muted">
+          muted
+        </Link>
+        , for meta and footers.
+      </p>
+      <Callout tone="warning" title="Frost expected on Friday.">
+        Two trays are still outside.{" "}
+        <Link href="#trays" tone="inherit">
+          Review the trays
+        </Link>
+      </Callout>
+    </>
+  );
+}
+
+export function DisabledInline() {
+  return (
+    <p>
+      A{" "}
+      <Link href="#archive" disabled>
+        disabled inline link
+      </Link>{" "}
+      keeps its underline, so it still reads as a link.
+    </p>
+  );
+}
+
+<Example>
+  <Sentence />
+  <Link href="#seedlings" variant="standalone" iconEnd={iconArrowRight}>
+    View all seedlings
+  </Link>
+</Example>
+
+```tsx
+import { Link } from "@dxnter/ui";
+import { iconArrowRight } from "@dxnter/ui/icons";
+
+<p>
+  Read the <Link href="/guides/watering">watering guide</Link> before the
+  first frost.
+</p>
+<Link href="/seedlings" variant="standalone" iconEnd={iconArrowRight}>
+  View all seedlings
+</Link>
+```
+
+A link changes the page or opens another. An action that happens in place,
+such as saving or opening a dialog, is a [Button](/components/button), even
+when it is drawn quietly; a link that must look like a button is a `Button`
+with `href`. Every link Ivy draws goes through the nearest `LinkProvider`,
+which hands it to the app's router.
+
+## Variants
+
+<Example layout="stack">
+  <Link href="#handbook" variant="standalone" icon={iconBookOpen}>
+    Open the handbook
+  </Link>
+  <Link href="#beds" variant="standalone" size="sm" iconEnd={iconArrowRight}>
+    All beds
+  </Link>
+</Example>
+
+```tsx
+<Link href="/handbook" variant="standalone" icon={iconBookOpen}>
+  Open the handbook
+</Link>
+<Link href="/beds" variant="standalone" size="sm" iconEnd={iconArrowRight}>
+  All beds
+</Link>
+```
+
+`inline`, the default, sits in a sentence and takes its size. It is always
+underlined, because a link in the text's own color cannot stand apart by
+color alone. `standalone` sits on its own line, such as "View all", in
+medium weight, and underlines only under the pointer. A standalone link
+comes in `sm` and `md`, and on a touch screen its target reaches 44px tall
+around the text.
+
+`icon` goes before the text and `iconEnd` after it, such as an arrow.
+
+## Tones
+
+<Example layout="stack">
+  <InlineTones />
+</Example>
+
+```tsx
+<Link href="/beds/east">Ink</Link>
+<Link href="/beds/east" tone="muted">Muted</Link>
+<Callout tone="warning" title="Frost expected on Friday.">
+  Two trays are still outside.{" "}
+  <Link href="/trays" tone="inherit">Review the trays</Link>
+</Callout>
+```
+
+`ink` is the text's own color. `muted` is quieter, for links in meta lines
+and footers, and brightens to the ink under the pointer. `inherit` takes the
+color around it, as inside a [Callout](/components/callout).
+
+## External links
+
+<Example>
+  <Link href="https://example.com/almanac" target="_blank">
+    Planting almanac
+  </Link>
+  <Link href="https://example.com/almanac" target="_blank" variant="standalone">
+    Planting almanac
+  </Link>
+</Example>
+
+```tsx
+<Link href="https://example.com/almanac" target="_blank">
+  Planting almanac
+</Link>
+```
+
+With `target="_blank"` a link shows an icon after its text, adds
+`noopener noreferrer` to its `rel` so the new page cannot reach back, and is
+read with "(opens in new tab)" after its text. `externalIcon={false}` drops
+the icon but not the words; `newTabLabel` changes the words, for another
+language.
+
+## States
+
+<Example layout="stack">
+  <Link href="#review" variant="standalone" current>
+    Current page
+  </Link>
+  <Link href="#archive" variant="standalone" disabled>
+    Archive
+  </Link>
+  <DisabledInline />
+</Example>
+
+```tsx
+<Link href="/review" variant="standalone" current>
+  Current page
+</Link>
+<Link href="/archive" variant="standalone" disabled>
+  Archive
+</Link>
+```
+
+`current` marks the link to the page already shown: it is drawn in the ink
+and marked `aria-current="page"`. `disabled` leaves the link inert: it loses
+its address, leaves the tab order, and is announced as a disabled link.
+
+## Routing through LinkProvider
+
+Ivy has no router. An app hands its own to `LinkProvider` once, near the
+root, and every link Ivy draws below it goes through it: `Link`, a `Button`
+with `href`, `LinkChip`, `Card`, `Pagination`, `AppShell`, `MenuLinkItem`
+and a `CommandPalette` command with `href`.
+
+A router that navigates from code takes `navigate`:
+
+```tsx title="app/root.tsx"
+import { LinkProvider } from "@dxnter/ui";
+import { Outlet, useNavigate } from "react-router";
+
+export default function App() {
+  const navigate = useNavigate();
+  return (
+    <LinkProvider navigate={(href) => void navigate(href)}>
+      <Outlet />
+    </LinkProvider>
+  );
+}
+```
+
+`navigate` is called in place of a plain click on a link to this origin.
+Clicks with a modifier key, a middle click, a link with a `target` or
+`download`, and a jump within the page are left to the browser, so opening
+in a new tab still works. `shouldClientNavigate(event)` makes the same
+decision for a link of your own.
+
+A router with its own link component takes `renderLink` instead, which draws
+every link with it:
+
+```tsx
+import { LinkProvider } from "@dxnter/ui";
+import NextLink from "next/link";
+
+<LinkProvider
+  renderLink={({ href = "", ...props }) => <NextLink href={href} {...props} />}
+>
+  {children}
+</LinkProvider>;
+```
+
+When both are given, `renderLink` wins. A component's own `renderLink` prop
+wins over the provider's, for the one link that must differ, and
+`useRenderLink()` returns the renderer in effect, to draw a link of your own
+the same way.
+
+## Accessibility
+
+- Name a link by where it goes: "View all seedlings", not "Click here".
+- A link that opens a new tab says so in words a screen reader reads, not
+  only with its icon.
+- A disabled link keeps `role="link"` with `aria-disabled`, so it is still
+  found and announced as a link.
+
+## Props
+
+<Props name="LinkProps" />
+
+### LinkProvider
+
+<Props name="LinkProviderProps" />

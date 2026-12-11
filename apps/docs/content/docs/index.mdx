@@ -1,0 +1,67 @@
+---
+title: Introduction
+description: A design system for React apps, built on StyleX and Base UI, with the lint rules that keep an app on it.
+---
+
+Ivy is a design system for React: tokens for light and dark, components
+built on [Base UI](https://base-ui.com) and styled with
+[StyleX](https://stylexjs.com), charts drawn with the same tokens, and lint
+rules that keep an app's own code on them. Every component is designed at
+phone width as well as desktop, in light and dark, and in each of its
+states.
+
+<Cards>
+  <Card
+    title="Installation"
+    href="/installation"
+    description="Install the packages, compile the styles and wrap the app"
+  />
+  <Card
+    title="Foundations"
+    href="/foundations/color"
+    description="Color, type, space, shape, elevation and icons as tokens"
+  />
+  <Card
+    title="Components"
+    href="/components/button"
+    description="Controls, overlays, layout and data display, in light and dark"
+  />
+  <Card
+    title="Config"
+    href="/config"
+    description="Oxlint and Oxfmt presets, with the rules that keep an app on Ivy"
+  />
+  <Card
+    title="Theming"
+    href="/theming"
+    description="Light and dark from the system, or chosen, for a page or a region"
+  />
+  <Card
+    title="For agents"
+    href="/agents"
+    description="Every page as Markdown, an agent skill and the lint guardrails"
+  />
+</Cards>
+
+Ivy is three packages that release together under one version:
+
+| Package          | What it holds                                                    |
+| ---------------- | ---------------------------------------------------------------- |
+| `@dxnter/ui`     | Tokens, themes, icons, components and patterns                   |
+| `@dxnter/charts` | Charts drawn with the same tokens, installed only when needed    |
+| `@dxnter/config` | Oxlint, Oxfmt and TypeScript presets, with Ivy's interface rules |
+
+Every page here is also Markdown for agents: [`/llms.txt`](/llms.txt) lists
+them, and [`/llms-full.txt`](/llms-full.txt) holds them all.
+
+## Install
+
+```sh
+pnpm add @dxnter/ui @stylexjs/stylex
+pnpm add -D @stylexjs/unplugin @dxnter/config oxlint oxfmt tsrs
+```
+
+Then add the StyleX plugin, import the CSS and fonts and wrap the app in its
+providers, as [Installation](/installation) walks through.
+
+Before 1.0, any minor version may break.

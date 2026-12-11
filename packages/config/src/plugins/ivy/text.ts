@@ -17,21 +17,6 @@ const spokenAttributes = new Set([
 /** Object keys whose string value is a label shown in the interface. */
 const labelKeys = new Set(["description", "label", "placeholder", "title"]);
 
-/**
- * The text a string or template literal starts with: a string's whole value,
- * or a template's text before its first `${…}`. Null for anything else.
- */
-export function leadingText(node: ESTree.Node): string | null {
-  if (node.type === "Literal" && typeof node.value === "string") {
-    return node.value;
-  }
-  if (node.type === "TemplateLiteral") {
-    const first = node.quasis[0];
-    return first === undefined ? null : (first.value.cooked ?? first.value.raw);
-  }
-  return null;
-}
-
 /** The name of a property key written as an identifier or a string. */
 export function keyName(property: ESTree.Node): string | null {
   if (property.type !== "Property") {

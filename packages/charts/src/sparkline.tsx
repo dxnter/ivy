@@ -11,7 +11,7 @@ export interface SparklineProps {
   values: ReadonlyArray<number | null>;
   /** The line's accessible name, such as "Requests, last 24 hours". */
   label: string;
-  /** Defaults to the first data slot. */
+  /** @default 1 */
   color?: ChartColor;
   /** When each reading was taken, to space them by time rather than evenly. */
   timestamps?: ReadonlyArray<number>;
@@ -34,7 +34,10 @@ export interface SparklineProps {
    * not read as how things stand now. Say so beside it as well.
    */
   stale?: boolean;
-  /** The line's height in pixels. Defaults to 40. */
+  /**
+   * The line's height in pixels.
+   * @default 40
+   */
   height?: number;
   /**
    * Makes the line inspectable: called with the index of the reading under

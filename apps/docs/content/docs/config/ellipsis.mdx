@@ -1,0 +1,55 @@
+---
+title: ivy/ellipsis
+description: Three periods in a string, template or JSX text, where the ellipsis character belongs.
+---
+
+An ellipsis in Ivy's interface copy is one character, `…` (U+2026): the
+glyph the typeface draws for it, rather than three periods set at a
+period's spacing, and one form to write and search for. The rule flags three
+periods in a string, a template or JSX text, and `oxlint --fix` replaces
+each run with `…`.
+
+```tsx
+// Flagged
+const label = "Loading...";
+const node = <p>Saving...</p>;
+const label = `Loading ${count}...`;
+
+// Fixed by oxlint --fix
+const label = "Loading…";
+const node = <p>Saving…</p>;
+const label = `Loading ${count}…`;
+
+// Fine
+const label = "Loading…";
+import { a } from "../a";
+const list = [...items];
+```
+
+Spread syntax and import paths are not text, so the rule leaves them alone.
+
+The rule takes no options.
+
+## What it does not catch
+
+- Two periods, or periods with spaces between them, as in `". . ."`.
+- Text in Markdown, CSS `content`, or any file Oxlint does not read.
+
+It reads every string outside an import, not only interface copy, so it
+also rewrites three periods in a log line or a string that a pattern or a
+parser reads.
+
+## Suppressing it
+
+Mark a deliberate exception on the line before it, with the reason after
+`--`:
+
+```ts
+// oxlint-disable-next-line ivy/ellipsis -- a range in the API's query syntax, which takes three periods
+```
+
+## Presets
+
+`recommended` turns the rule on as an error. `base` leaves it off; a React
+app not on `@dxnter/ui` can turn it on alone, as
+[An interface without Ivy](/config#an-interface-without-ivy) shows.

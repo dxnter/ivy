@@ -1,0 +1,176 @@
+---
+title: Popover
+description: Content anchored to a trigger.
+---
+
+import {
+  Badge,
+  Button,
+  DescriptionItem,
+  DescriptionList,
+  Form,
+  IconButton,
+  Input,
+  Popover,
+} from "@dxnter/ui";
+import { iconCircleHelp, iconPencil } from "@dxnter/ui/icons";
+
+export function Details() {
+  return (
+    <Popover
+      trigger={<Button>Details</Button>}
+      title="Northwind launch"
+      description="Moves every task to the new board, 50 at a time."
+    >
+      <DescriptionList>
+        <DescriptionItem label="Owner">Ana Lima</DescriptionItem>
+        <DescriptionItem label="Tasks">48</DescriptionItem>
+        <DescriptionItem label="Status">
+          <Badge tone="info" dot>
+            Running
+          </Badge>
+        </DescriptionItem>
+      </DescriptionList>
+    </Popover>
+  );
+}
+
+export function Rename() {
+  return (
+    <Popover
+      trigger={<Button icon={iconPencil}>Rename</Button>}
+      title="Rename"
+      closeButton
+      side="top"
+    >
+      <Form>
+        <Input defaultValue="Northwind launch" aria-label="Name" />
+        <Button size="sm" variant="primary">
+          Save
+        </Button>
+      </Form>
+    </Popover>
+  );
+}
+
+export function Help() {
+  return (
+    <Popover
+      trigger={<IconButton label="About paused tasks" icon={iconCircleHelp} />}
+      openOnHover
+      description="Paused tasks keep their schedule and resume where they stopped."
+    />
+  );
+}
+
+<Example>
+  <Details />
+</Example>
+
+```tsx
+import {
+  Badge,
+  Button,
+  DescriptionItem,
+  DescriptionList,
+  Popover,
+} from "@dxnter/ui";
+
+<Popover
+  trigger={<Button>Details</Button>}
+  title="Northwind launch"
+  description="Moves every task to the new board, 50 at a time."
+>
+  <DescriptionList>
+    <DescriptionItem label="Owner">Ana Lima</DescriptionItem>
+    <DescriptionItem label="Tasks">48</DescriptionItem>
+    <DescriptionItem label="Status">
+      <Badge tone="info" dot>
+        Running
+      </Badge>
+    </DescriptionItem>
+  </DescriptionList>
+</Popover>;
+```
+
+A popover shows content anchored to the button that opened it: details
+about something on the page, a short form, or options that do not fit a
+menu. It closes on Escape or a click outside, and focus returns to the
+trigger. A list of actions is a [Menu](/components/menu); a hint of a few
+words on hover is a [Tooltip](/components/tooltip); a task with several
+fields, or one that must be finished, is a [Dialog](/components/dialog).
+
+## Title and description
+
+`title` is a heading that names the popover for assistive technology;
+give one whenever the popover holds more than a sentence. `description`
+sits under it. `children` follows, such as a form or a list of details.
+
+## A short form
+
+<Example>
+  <Rename />
+</Example>
+
+```tsx
+<Popover
+  trigger={<Button icon={iconPencil}>Rename</Button>}
+  title="Rename"
+  closeButton
+  side="top"
+>
+  <Form>
+    <Input defaultValue="Northwind launch" aria-label="Name" />
+    <Button size="sm" variant="primary">
+      Save
+    </Button>
+  </Form>
+</Popover>
+```
+
+`closeButton` puts a close button in the corner, for a popover with a form,
+where a click outside might seem to lose what was typed. `initialFocus`
+sets where focus goes on open, such as the field to edit.
+
+## On hover
+
+<Example>
+  <Help />
+</Example>
+
+```tsx
+<Popover
+  trigger={<IconButton label="About paused tasks" icon={iconCircleHelp} />}
+  openOnHover
+  description="Paused tasks keep their schedule and resume where they stopped."
+/>
+```
+
+`openOnHover` opens the popover while the trigger is hovered, as well as on
+a click, for an explanation the person may want without clicking. Unlike a
+tooltip it opens on a tap too, so a touch screen reaches it.
+
+## Placement
+
+The popover opens below its trigger, centered on it. `side` and `align`
+move it, such as `side="top"` for a trigger near the bottom of the screen;
+it moves to stay on screen.
+
+## States
+
+The examples show the closed popover behind its trigger, a popover with
+details, one with a form and a close button, and one that opens on hover.
+`open`, `defaultOpen` and `onOpenChange` control whether it is open.
+
+## Accessibility
+
+- The popover is named by its `title` and described by its `description`.
+- Focus moves into the popover when it opens and returns to the trigger on
+  Escape or a click outside.
+- `modal` locks the page's scroll and blocks clicks outside the popover;
+  with `closeButton` it also holds focus inside, and the close button gives
+  a touch screen reader a way out.
+
+## Props
+
+<Props name="PopoverProps" />

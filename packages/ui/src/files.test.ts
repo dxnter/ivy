@@ -85,9 +85,9 @@ describe("checkFiles", () => {
     );
     expect(accepted.map((f) => f.name)).toEqual(["bed.png"]);
     expect(rejected.map((r) => [r.code, r.message])).toEqual([
-      ["file-invalid-type", "notes.txt must be a PNG or JPG"],
-      ["file-empty", "blank.png is empty"],
-      ["file-too-large", "huge.jpg must be smaller than 1 kB"],
+      ["file-invalid-type", "notes.txt must be a PNG or JPG."],
+      ["file-empty", "blank.png is empty."],
+      ["file-too-large", "huge.jpg must be smaller than 1 kB."],
     ]);
   });
 
@@ -98,7 +98,7 @@ describe("checkFiles", () => {
       1,
     );
     expect(accepted).toHaveLength(1);
-    expect(rejected[0]?.message).toBe("You can only add up to 2 files");
+    expect(rejected[0]?.message).toBe("You can only add up to 2 files.");
   });
 
   it("runs a check of the app's own, and takes its own words", () => {

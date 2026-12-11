@@ -1,0 +1,89 @@
+---
+title: For agents
+description: The site as Markdown for coding agents, the skill @dxnter/config ships, and the lint rules that check an agent's work.
+---
+
+Ivy is written to be read by coding agents as well as people. Every page on
+this site is also plain Markdown, `@dxnter/config` ships an agent skill for
+moving a repository onto its presets, and the lint rules catch the mistakes
+an agent most often makes in an interface.
+
+## The site as Markdown
+
+| Where                              | What                                                                       |
+| ---------------------------------- | -------------------------------------------------------------------------- |
+| [`/llms.txt`](/llms.txt)           | An index of every page: its title, its link and its description            |
+| [`/llms-full.txt`](/llms-full.txt) | Every page in one file, for an agent that reads the whole site at once     |
+| `/<path>.md`                       | One page, such as `/components/button.md` for [Button](/components/button) |
+
+Each page's Markdown is the page itself: the prose, the tables and the code
+blocks, with each live example left as the JSX it renders. A props table is
+generated from Ivy's source when the site builds, so the Markdown carries the
+same props, types and defaults as the page.
+
+On any page, **Copy Markdown** beside the title copies the page's Markdown
+to the clipboard, ready to paste into an agent's context, and **This page as
+Markdown** at the end of the page's contents opens it.
+
+Point an agent at `/llms.txt` first. Its descriptions say what each
+component is for, so the agent can open only the pages a task needs rather
+than the whole site.
+
+## The adopt-dxnter-config skill
+
+`@dxnter/config` ships an agent skill, `adopt-dxnter-config`, in the
+package's `skills` folder. It moves a repository onto the Oxlint and Oxfmt
+presets from Biome, ESLint or Prettier, or upgrades it to a new
+`@dxnter/config` release, in steps an agent can follow and a reviewer can
+check: a baseline of what the repository runs today, swapping the tools,
+formatting in a commit of its own, converting suppressions, autofixes, then
+one commit per rule. It fixes code rather than weakening the preset, and
+excepts a line only with a reason.
+
+pnpm 12 can link the skills a dependency ships into the folder an agent
+reads them from. Allow `@dxnter/config` to provide skills and name the
+folder in `pnpm-workspace.yaml`:
+
+```yaml title="pnpm-workspace.yaml"
+permissions:
+  "@dxnter/config":
+    skills: true
+
+skills:
+  dirs:
+    - .claude/skills
+```
+
+On install, pnpm links `adopt-dxnter-config` into `.claude/skills` and lists
+the link in that folder's `.gitignore`, so the skill moves with the version
+of `@dxnter/config` the repository pins. Without pnpm, link or copy
+`node_modules/@dxnter/config/skills/adopt-dxnter-config` into the agent's
+skills folder.
+
+## Lint rules as the guardrail
+
+The `recommended` preset is what keeps an agent's work on Ivy. Every rule is
+an error, so a run either passes or names what to fix, and the interface
+rules check what a reviewer would otherwise have to catch by eye:
+
+| Rule                                                   | Catches                                                    |
+| ------------------------------------------------------ | ---------------------------------------------------------- |
+| [`ivy/color-literal`](/config/color-literal)           | A hex color or color function where a token belongs        |
+| [`ivy/hover-behind-media`](/config/hover-behind-media) | A hover style that would stick on a phone                  |
+| [`ivy/transition-all`](/config/transition-all)         | `transition: all`, which animates changes by accident      |
+| [`ivy/could-not`](/config/could-not)                   | A failure written as "Unable to…", "Cannot…" or "… failed" |
+| [`ivy/ellipsis`](/config/ellipsis)                     | Three periods where `…` belongs                            |
+| [`ivy/ampersand`](/config/ampersand)                   | `&` in visible text or an accessible name                  |
+
+A suppression must name its rule and give a reason after `--`, and one that
+no longer suppresses anything fails the run
+([`dxnter/require-suppression-reason`](/config/require-suppression-reason)).
+The reason is what tells the next reader, often another agent, that the
+exception was meant.
+
+```ts
+// oxlint-disable-next-line ivy/color-literal -- mask layers take an opaque color, not a token
+```
+
+Ask an agent to finish with `oxfmt --check && oxlint` passing, alongside the
+typecheck and tests. [Config](/config) has the setup and every rule.

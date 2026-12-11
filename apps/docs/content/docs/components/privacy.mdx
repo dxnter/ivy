@@ -1,0 +1,219 @@
+---
+title: PrivacyProvider
+description: Hides sensitive values on screen, such as amounts while sharing a screen or working in public.
+---
+
+import {
+  DescriptionItem,
+  DescriptionList,
+  Masked,
+  MetricCard,
+  PrivacyProvider,
+  PrivacyToggle,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@dxnter/ui";
+
+export function Balances({ defaultHidden = false }) {
+  return (
+    <PrivacyProvider defaultHidden={defaultHidden}>
+      <div style={{ display: "grid", gap: 12 }}>
+        <div style={{ display: "flex", justifyContent: "flex-end" }}>
+          <PrivacyToggle />
+        </div>
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
+            gap: 12,
+          }}
+        >
+          <MetricCard
+            label="Available"
+            value={<Masked>$12,480.15</Masked>}
+            note="Across 3 accounts"
+          />
+          <MetricCard
+            label="Owed this month"
+            value={<Masked>$1,240.00</Masked>}
+            change={{
+              label: "+$86.40",
+              direction: "up",
+              sentiment: "negative",
+            }}
+          />
+        </div>
+        <Table aria-label="Recent payments">
+          <TableHeader>
+            <TableRow>
+              <TableHead>Payee</TableHead>
+              <TableHead>Card</TableHead>
+              <TableHead numeric>Amount</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            <TableRow>
+              <TableCell>Northwind Supply</TableCell>
+              <TableCell mono>
+                <Masked mask="••••">4242</Masked>
+              </TableCell>
+              <TableCell numeric>
+                <Masked>−$318.75</Masked>
+              </TableCell>
+            </TableRow>
+            <TableRow>
+              <TableCell>Harbor Freight Lines</TableCell>
+              <TableCell mono>
+                <Masked mask="••••">4242</Masked>
+              </TableCell>
+              <TableCell numeric>
+                <Masked>−$57.20</Masked>
+              </TableCell>
+            </TableRow>
+          </TableBody>
+        </Table>
+      </div>
+    </PrivacyProvider>
+  );
+}
+
+<Example layout="fill">
+  <Balances />
+</Example>
+
+```tsx
+import { Masked, MetricCard, PrivacyProvider, PrivacyToggle } from "@dxnter/ui";
+
+<PrivacyProvider>
+  <PrivacyToggle />
+  <MetricCard label="Available" value={<Masked>$12,480.15</Masked>} />
+  <TableCell numeric>
+    <Masked>−$318.75</Masked>
+  </TableCell>
+</PrivacyProvider>;
+```
+
+`PrivacyProvider` decides whether sensitive values are hidden for everything
+inside it: each `Masked` value, each `PrivacyToggle` and each `useMasked`.
+Wrap a page, or the whole app, in one, mark each amount, balance or account
+number with `Masked`, and put a `PrivacyToggle` where a person reaches for
+it, such as the page header. Use it for values a person might not want
+seen over their shoulder or on a shared screen; it is not access control,
+and a value a person may not see should never reach the page.
+
+## Replaced, not blurred
+
+A hidden value is replaced by six dots. The real value is not in the page
+at all, so it cannot be read from the DOM, copied, found with the browser's
+search, spoken by a screen reader or shown when the page is zoomed, as a
+blurred value could. Every value hides behind the same six dots, so its
+length, sign and tone give nothing away; the dots take the secondary text
+color whatever the value's tone.
+
+## Masked
+
+`Masked` holds one value. `hidden` hides or shows that value whatever the
+provider says. `mask` replaces the dots, such as with a shorter mask in a
+tight cell, and `label` is what a screen reader says for the hidden value,
+"Hidden" by default.
+
+<Example>
+  <Masked hidden>$86.40</Masked>
+  <Masked hidden mask="••••">
+    4242
+  </Masked>
+  <Masked hidden label="Hidden balance">
+    $12,480.15
+  </Masked>
+  <Masked hidden={false}>$86.40</Masked>
+</Example>
+
+```tsx
+<Masked hidden>$86.40</Masked>
+<Masked hidden mask="••••">4242</Masked>
+<Masked hidden label="Hidden balance">$12,480.15</Masked>
+```
+
+## Text outside the page
+
+`useMasked(value)` returns the value, or the six dots while values are
+hidden, for places that take a string: a chart's tooltip, an `aria-label`,
+the document title. `usePrivacy()` returns `hidden`, `setHidden` and
+`toggle`, for a control of your own; outside a provider, values are shown
+and the setters do nothing. `maskText` is the six dots themselves.
+
+```tsx
+import { useMasked, usePrivacy } from "@dxnter/ui";
+
+const title = useMasked("$12,480.15");
+useEffect(() => {
+  document.title = `${title} available`;
+}, [title]);
+
+const { hidden, toggle } = usePrivacy();
+```
+
+## Remembering the choice
+
+`storageKey` remembers the choice in `localStorage`, so values stay hidden
+across reloads. The stored choice is read in the first render, so a page
+loaded hidden never paints a value, even for a frame. `shortcut` hides and
+shows values from the keyboard; pass the same string to the toggle to show
+it in its tooltip. Hold the state yourself with `hidden` and
+`onHiddenChange`, or start from `defaultHidden`.
+
+```tsx
+<PrivacyProvider storageKey="privacy" shortcut="$mod+shift+H">
+  <PrivacyToggle shortcut="$mod+shift+H" />…
+</PrivacyProvider>
+```
+
+## States
+
+Shown is the default. With `defaultHidden`, values start hidden and the
+toggle starts pressed. `PrivacyToggle` takes the props of an
+[IconButton](/components/button) that acts in place, its look and size
+included, so `disabled` works as it does there; it is never a link, so it
+takes no `href` or `renderLink`.
+
+<Example layout="fill">
+  <Balances defaultHidden />
+</Example>
+
+<Example>
+  <PrivacyProvider>
+    <PrivacyToggle size="sm" />
+    <PrivacyToggle variant="secondary" />
+    <PrivacyToggle disabled />
+  </PrivacyProvider>
+</Example>
+
+```tsx
+<PrivacyProvider defaultHidden>…</PrivacyProvider>
+<PrivacyToggle size="sm" />
+<PrivacyToggle disabled />
+```
+
+## Accessibility
+
+A hidden value is an image named "Hidden", or its `label`, so a screen
+reader says it is there without saying what it is. `PrivacyToggle` keeps
+one name, "Hide values" by default, and says which state it is in with
+`aria-pressed`: pressed while values are hidden. Its tooltip says what a
+press will do, "Show values" or "Hide values".
+
+## Props
+
+<Props name="PrivacyProviderProps" />
+
+### Masked
+
+<Props name="MaskedProps" />
+
+### PrivacyToggle
+
+<Props name="PrivacyToggleProps" />
