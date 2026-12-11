@@ -7,6 +7,13 @@ apps vendor today. Its packages (`@dxnter/ui`, `@dxnter/charts`,
 `@dxnter/config`) are published publicly to npm; the apps that use them stay
 private.
 
+## Public repository, private apps
+
+Never describe, name or hint at the private applications that use Ivy, in any
+file, comment or commit message. Write every change as a need of the design
+system itself. The test for each line: would it make sense to someone who has
+never seen those apps? If not, rewrite it.
+
 ## Public by design: fixtures only
 
 Everything committed here will be public, history included: code, docs, commit
@@ -16,11 +23,6 @@ published.
 - Every screen, story, example and test renders **fixtures**: invented people,
   items, amounts, dates and places, written from scratch rather than adapted
   from real records.
-- Never name a consuming app or its repository, here or in an issue. Describe
-  what a screen needs in design terms (an overview of many small charts, a long
-  ledger table, a record with a photo gallery). An app's domain model, schema,
-  routes, business rules, hosts and data stay in its own repository, and work
-  an app needs from Ivy is tracked there, not here.
 - Screenshots of the real apps stay outside this repository. The audit commits
   findings about patterns, never captures of real screens.
 - Personal details stay out entirely: names, addresses, accounts, money,

@@ -3,6 +3,12 @@
 A design system for React: tokens, components and charts, built on
 [Base UI](https://base-ui.com) and [StyleX](https://stylexjs.com).
 
+> [!NOTE]
+> Ivy is the design system behind a handful of private applications I build
+> for myself. It is public so those apps can install it from npm, not because
+> it is a product. There is no support and no roadmap, issues are turned off,
+> and any release may change anything those apps need changed.
+
 ## Packages
 
 | Package          | Contents                                |
