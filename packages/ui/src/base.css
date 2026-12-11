@@ -1,6 +1,6 @@
 /*
- * Ivy's document defaults for touch screens and installed apps. Import it
- * once, after tokens.css:
+ * Ivy's document defaults: the page's text, and how it behaves on touch
+ * screens and as an installed app. Import it once, after tokens.css:
  *
  *   import "@dxnter/ui/tokens.css";
  *   import "@dxnter/ui/base.css";
@@ -16,6 +16,17 @@
   html,
   body {
     background-color: var(--ivy-surface-canvas);
+  }
+
+  /* Components take their face and color from the page, so the page sets
+     Ivy's: body text in the interface face, on the canvas. */
+  body {
+    margin: 0;
+    color: var(--ivy-text-primary);
+    font-family: var(--ivy-font-sans);
+    font-size: var(--ivy-text-body-size);
+    line-height: var(--ivy-text-body-leading);
+    -webkit-font-smoothing: antialiased;
   }
 
   html {

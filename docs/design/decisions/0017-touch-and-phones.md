@@ -14,7 +14,8 @@ tints the same on `:active`. A phone otherwise keeps a fake hover on the last
 element tapped, and a hover-only tint gives a tap no answer at all.
 
 Document defaults live in `base.css`, in its own cascade layer, so an app's
-rules win without a fight over specificity: no tap flash, `touch-action:
+rules win without a fight over specificity: body text in Ivy's face and
+color on the canvas, no tap flash, `touch-action:
 manipulation` on interactive elements, interface text that does not select,
 images that do not drag, and no link preview or callout under a finger.
 
