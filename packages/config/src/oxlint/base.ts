@@ -2,10 +2,18 @@ import cloudflare from "@cloudflare/oxlint-config";
 
 import type { Preset } from "./preset.ts";
 
+// A test directory holds a suite's fixtures, servers and helpers beside its
+// tests, and they are test code as much as the files named for a test.
+const testDirectories = ["**/test/**", "**/tests/**", "**/e2e/**"];
 const tests = [
   "**/*.{test,spec}.{ts,tsx,mts,cts,js,jsx,mjs,cjs}",
   "**/__tests__/**",
+  ...testDirectories,
 ];
+// Cloudflare relaxes its type-safety rules for files named for a test.
+const cloudflareTests = cloudflare.overrides?.find(({ files }) =>
+  files.some((pattern) => pattern.includes("__tests__")),
+);
 
 /**
  * Lint rules for any TypeScript repository: Cloudflare's preset, which builds
@@ -94,7 +102,10 @@ export const base: Preset = {
     "jsx-a11y/no-noninteractive-tabindex": "error",
     "jsx-a11y/no-redundant-roles": "error",
     "jsx-a11y/no-static-element-interactions": "error",
-    "jsx-a11y/prefer-tag-over-role": "error",
+    // `prefer-tag-over-role` stays off. What it flags in practice is a live
+    // region, an SVG mark or a composite widget, where the element it names
+    // is the wrong one: `output` belongs to a form's calculations, and an
+    // `img` cannot sit inside an `svg` or hold the marks it would name.
     "jsx-a11y/role-has-required-aria-props": "error",
     "jsx-a11y/role-supports-aria-props": "error",
     "jsx-a11y/scope": "error",
@@ -115,13 +126,38 @@ export const base: Preset = {
       },
     },
     {
+      // TypeScript checks a JSX element's props against its type, including
+      // the elements of renderers outside the DOM, such as a WebGL scene's,
+      // which a list of DOM properties does not know. It also rejects a bare
+      // `>` or `}` in JSX text; the apostrophes and quotation marks left are
+      // copy, and React renders them as written.
+      files: ["**/*.tsx"],
+      rules: {
+        "react/no-unescaped-entities": "off",
+        "react/no-unknown-property": "off",
+      },
+    },
+    {
+      // What a command-line program prints is its output, not a stray log.
+      files: ["**/scripts/**", "**/bin/**", "**/{cli,*-cli}.{ts,mts,js,mjs}"],
+      rules: {
+        "no-console": "off",
+      },
+    },
+    ...(cloudflareTests === undefined
+      ? []
+      : [{ files: testDirectories, rules: cloudflareTests.rules ?? {} }]),
+    {
       // A test asserts the type of what it rendered or built itself, and
-      // fails at once when that is wrong; and a helper reads best beside the
+      // fails at once when that is wrong; a helper reads best beside the
       // test that uses it.
       files: tests,
       rules: {
         "typescript/no-unsafe-type-assertion": "off",
         "unicorn/consistent-function-scoping": "off",
+        // Playwright's fixtures and Vitest's `test.extend` hand a setup a
+        // `use` callback, which is not React's `use`.
+        "react/rules-of-hooks": "off",
       },
     },
   ],

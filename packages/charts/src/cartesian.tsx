@@ -186,7 +186,6 @@ export function useCategoryInspection(
     ),
     surface: ({ label, children }) => (
       <div
-        // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a chart's plot, one tab stop with arrow keys; a fieldset is for form controls.
         role="group"
         aria-label={label}
         aria-describedby={instructions}

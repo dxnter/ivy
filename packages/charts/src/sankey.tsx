@@ -158,7 +158,6 @@ export function Sankey({
           return (
             <g
               key={key}
-              // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- an SVG mark; an img element cannot sit inside an svg.
               role="img"
               aria-label={`${label}: ${value}`}
               {...marks.mark(key)}
@@ -228,7 +227,6 @@ export function Sankey({
           return (
             <g
               key={key}
-              // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- an SVG mark; an img element cannot sit inside an svg.
               role="img"
               aria-label={
                 flow ? `${flowName(flow)}: ${format(flow.value)}` : ""
@@ -265,7 +263,6 @@ export function Sankey({
         };
         return (
           <div
-            // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- the flows' marks, one tab stop with arrow keys.
             role="group"
             aria-label={
               typeof frame.title === "string" ? frame.title : "Sankey"

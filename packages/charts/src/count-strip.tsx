@@ -174,7 +174,6 @@ export function CountStrip({
       {() => (
         <div {...stylex.props(s.wrap)}>
           <div
-            // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- the strip draws its periods as boxes inside it, which an img element cannot hold.
             role="img"
             // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- one tab stop for the whole strip, read a period at a time with the arrow keys, as Sparkline is.
             tabIndex={0}
