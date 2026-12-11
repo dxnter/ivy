@@ -73,6 +73,20 @@ const styles = stylex.create({
 });
 ```
 
+## Native apps
+
+`kotlin/IvyTokens.kt` carries the same tokens to an app written in Kotlin with
+Compose: `IvyColors.Light` and `IvyColors.Dark`, then `IvyText`, `IvyRadius`
+and `IvySpace`. Copy it into the app from the installed package, so it moves
+with the version the web pins:
+
+```kotlin
+import io.github.dxnter.ivy.IvyColors
+import io.github.dxnter.ivy.IvySpace
+
+Text("Ready", color = IvyColors.Dark.textMuted, modifier = Modifier.padding(IvySpace.s4))
+```
+
 ## Versions
 
 Before 1.0, any minor version may break.

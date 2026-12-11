@@ -366,12 +366,12 @@ While a feature is in progress, an app links the local checkout
 ## Native apps
 
 A TV app is native (Kotlin and Compose), so it cannot use the React
-components. It shares the foundations instead: `@ivy/foundations` should also
-write a Kotlin file of tokens (both themes' colors, type sizes and leading,
-radii and spacing) so the TV takes its values from the same source as the web.
-Its components stay native, designed for focus and a screen read from across
-the room. To settle when that work starts: colors as sRGB hex for Compose,
-CSS pixels as dp and sp, and whether the TV carries Ivy's typefaces.
+components. It shares the foundations instead. Settled in
+[0021](decisions/0021-kotlin-tokens.md): `@dxnter/ui` ships
+`kotlin/IvyTokens.kt`, both themes' colors as sRGB, type sizes and leading in
+sp, radii and spacing in dp, generated beside `tokens.css`. Its components stay
+native, designed for focus and a screen read from across the room, and it sets
+its text in Inter from its own font resources.
 
 ## Planned layout
 

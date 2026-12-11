@@ -22,10 +22,12 @@
     "./media.stylex": "./src/media.stylex.ts",
     "./tokens.css": "./src/tokens.css",
     "./tokens.stylex": "./src/tokens.stylex.ts",
+    "./kotlin/IvyTokens.kt": "./kotlin/IvyTokens.kt",
     "./package.json": "./package.json"
   },
   "files": [
     "dist",
+    "kotlin",
     "THIRD_PARTY_NOTICES.md",
     "README.md"
   ],
@@ -54,6 +56,7 @@
         "types": "./dist/tokens.stylex.d.ts",
         "default": "./dist/tokens.stylex.js"
       },
+      "./kotlin/IvyTokens.kt": "./kotlin/IvyTokens.kt",
       "./package.json": "./package.json"
     }
   },

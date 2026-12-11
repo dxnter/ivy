@@ -1,8 +1,9 @@
 // Writes Ivy's tokens from the choices recorded in @ivy/foundations:
 // src/tokens.css holds the values as --ivy-* custom properties (color and
 // elevation for light and dark; type, size, shape and space once), and src/tokens.stylex.ts
-// names them for StyleX components. Run `pnpm --filter @dxnter/ui tokens`
-// after changing a choice.
+// names them for StyleX components. kotlin/IvyTokens.kt carries the same
+// values to native apps written with Compose. Run `pnpm --filter @dxnter/ui
+// tokens` after changing a choice.
 
 import { writeFileSync } from "node:fs";
 import {
@@ -11,6 +12,8 @@ import {
   chosenTypeAndShape,
   coarsePointerVars,
   elevationVars,
+  faces,
+  kotlinTokens,
   neutrals,
   semanticTokens,
   stylesheet,
@@ -96,7 +99,7 @@ const direction = `/* The reading direction: 1 left-to-right, -1 right-to-left. 
 }
 `;
 
-export function tokenFiles(): Record<"css" | "stylex", string> {
+export function tokenFiles(): Record<"css" | "stylex" | "kotlin", string> {
   const hue = neutrals[chosen.neutral].spec.hue;
   const light = {
     ...semanticTokens(chosen, "light"),
@@ -116,16 +119,22 @@ export function tokenFiles(): Record<"css" | "stylex", string> {
       direction,
     ].join("\n"),
     stylex: `${header("//")}\n\nimport * as stylex from "@stylexjs/stylex";\n\n${stylexGroups(light, rest)}`,
+    kotlin: kotlinTokens(light, dark, rest, {
+      header: header("//"),
+      packageName: "io.github.dxnter.ivy",
+      face: faces[chosenTypeAndShape.face].label,
+    }),
   };
 }
 
 export const tokenPaths = {
   css: new URL("../src/tokens.css", import.meta.url),
   stylex: new URL("../src/tokens.stylex.ts", import.meta.url),
+  kotlin: new URL("../kotlin/IvyTokens.kt", import.meta.url),
 } as const;
 
 if (import.meta.main) {
   const files = tokenFiles();
-  writeFileSync(tokenPaths.css, files.css);
-  writeFileSync(tokenPaths.stylex, files.stylex);
+  for (const key of Object.keys(tokenPaths) as (keyof typeof tokenPaths)[])
+    writeFileSync(tokenPaths[key], files[key]);
 }
