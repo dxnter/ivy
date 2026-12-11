@@ -19,7 +19,8 @@ A design system for React: tokens, components and charts, built on
 
 ## Status
 
-In development. Nothing is published yet.
+Before 1.0, any minor version may break. Each package's README says how to
+install and set it up.
 
 ## Development
 
@@ -29,7 +30,16 @@ Requires Node 26.14 and pnpm 12.26.
 pnpm install
 pnpm site     # docs and workbench on http://localhost:5190
 pnpm check    # lint, typecheck and tests
+pnpm build    # build the published packages to dist
 ```
+
+## Releasing
+
+1. Add a changeset with `pnpm changeset` for each change worth a line in the
+   changelog.
+2. Run `pnpm changeset version` and commit the result.
+3. Push. CI checks the commit and publishes the new version to npm with
+   provenance.
 
 ## License
 

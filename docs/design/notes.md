@@ -345,29 +345,23 @@ widths, before any app is rebuilt:
 
 ## Distribution
 
-Learned by installing the existing kit into a Next app from a tarball:
+Settled in [0020](decisions/0020-publishing.md): the packages build to `dist/`
+with their StyleX left for the app's compiler, and each package's README
+carries the settings a Vite app needs. Installing the earlier kit into a Next
+app taught three more that still apply there:
 
-1. **The tarball must include `dist/`.** Add a `files` list; without one, the
-   gitignored build is left out.
-2. **`.stylex.ts` files use extensionless relative imports.** Turbopack does
-   not resolve `./tokens.stylex.js` to the `.ts` file inside a package.
-3. **A Next app needs two settings**: `transpilePackages` for the package, and
-   the package's `*.stylex.ts` files in the StyleX PostCSS `include` list.
+1. **A Next app needs two settings**: `transpilePackages` for the package, and
+   the package's `*.stylex.js` files in the StyleX PostCSS `include` list.
    Without the second, media queries that use breakpoint constants compile to
    broken placeholders.
-4. **Token hashes depend on the package name and file path.** The kit must be
-   built under its published name. Built under one name and installed under
-   another, the app and kit produce two sets of variables and themes stop
-   reaching the app's own styles. Built and installed under one name, they
-   share exactly one set.
-5. **Client directives.** The built files need `"use client"` preserved so
-   server components can render kit components.
+2. **Token hashes depend on the package name and file path.** Built under one
+   name and installed under another, the app and the package produce two sets
+   of variables and themes stop reaching the app's own styles.
+3. **Client directives.** The built files keep `"use client"` so server
+   components can render Ivy's components.
 
-Each app's StyleX and bundler settings come from helpers in the package
-(`@dxnter/ui/next`, `@dxnter/ui/vite`), so a change to them ships as a version
-bump instead of an edit in every app. Releases use Changesets and npm trusted
-publishing; apps receive upgrades as Renovate pull requests. While a feature is
-in progress, an app links the local checkout (`link:../ivy/packages/ui`).
+While a feature is in progress, an app links the local checkout
+(`link:../ivy/packages/ui`).
 
 ## Native apps
 
