@@ -12,13 +12,28 @@ import { Avatar, initials } from "./avatar.tsx";
 import { Badge } from "./badge.tsx";
 import { Button } from "./button.tsx";
 import { Callout } from "./callout.tsx";
+import { Card, CardBody, CardHeader, CardLink } from "./card.tsx";
 import { DescriptionItem, DescriptionList } from "./description-list.tsx";
 import { EmptyState } from "./empty-state.tsx";
+import { FileList, FileRow, useFileQueue } from "./file-list.tsx";
 import { iconInbox, iconLaptop } from "./icon-set.ts";
+import { Image } from "./image.tsx";
+import { LinkProvider } from "./link.tsx";
 import { List, ListRow } from "./list.tsx";
+import { NextAction } from "./next-action.tsx";
+import {
+  Masked,
+  maskText,
+  PrivacyProvider,
+  PrivacyToggle,
+  useMasked,
+} from "./privacy.tsx";
 import { Progress } from "./progress.tsx";
 import { Rail } from "./rail.tsx";
+import { Section } from "./section.tsx";
+import { Separator } from "./separator.tsx";
 import { Skeleton } from "./skeleton.tsx";
+import { StageStepper } from "./stage-stepper.tsx";
 
 afterEach(() => {
   cleanup();
@@ -519,5 +534,474 @@ describe("ListRow", () => {
     fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
     expect(onAction).toHaveBeenCalledOnce();
     expect(onPress).toHaveBeenCalledOnce();
+  });
+});
+
+describe("Card", () => {
+  it("names an article by its header's title", () => {
+    render(
+      <Card as="article">
+        <CardHeader title="North bed" description="Tomatoes and basil" />
+      </Card>,
+    );
+    expect(screen.getByRole("article", { name: "North bed" })).toBeTruthy();
+    expect(
+      screen.getByRole("heading", { level: 3, name: "North bed" }),
+    ).toBeTruthy();
+  });
+
+  it("does not label a card that has no header", () => {
+    render(
+      <Card as="article">
+        <CardBody>Loose notes</CardBody>
+      </Card>,
+    );
+    expect(screen.getByRole("article").hasAttribute("aria-labelledby")).toBe(
+      false,
+    );
+  });
+
+  it("links its title, with its actions outside the link", () => {
+    render(
+      <Card>
+        <CardHeader
+          title={<CardLink href="/beds/north">North bed</CardLink>}
+          actions={<button type="button">Share</button>}
+        />
+      </Card>,
+    );
+    const link = screen.getByRole("link", { name: "North bed" });
+    expect(link.getAttribute("href")).toBe("/beds/north");
+    expect(link.contains(screen.getByRole("button", { name: "Share" }))).toBe(
+      false,
+    );
+  });
+
+  it("leaves its link inert when disabled", () => {
+    render(
+      <Card disabled>
+        <CardHeader title={<CardLink href="/beds/winter">Winter</CardLink>} />
+      </Card>,
+    );
+    const link = screen.getByRole("link", { name: "Winter" });
+    expect(link.hasAttribute("href")).toBe(false);
+    expect(link.getAttribute("aria-disabled")).toBe("true");
+  });
+
+  it("goes through the LinkProvider's link", () => {
+    render(
+      <LinkProvider renderLink={(props) => <a data-router="" {...props} />}>
+        <Card>
+          <CardHeader title={<CardLink href="/beds">Beds</CardLink>} />
+        </Card>
+      </LinkProvider>,
+    );
+    expect(
+      screen.getByRole("link", { name: "Beds" }).hasAttribute("data-router"),
+    ).toBe(true);
+  });
+
+  it("asks for a Card around its parts", () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(() => render(<CardBody>Alone</CardBody>)).toThrow(
+      "CardBody must be inside a Card",
+    );
+  });
+});
+
+describe("Section", () => {
+  it("heads its content at the level given", () => {
+    render(
+      <Section title="Greenhouse" level={3} description="Three bays">
+        Content
+      </Section>,
+    );
+    expect(
+      screen.getByRole("heading", { level: 3, name: "Greenhouse" }),
+    ).toBeTruthy();
+    expect(screen.queryByRole("region")).toBeNull();
+  });
+
+  it("is a region named by its title as a landmark", () => {
+    render(
+      <Section title="Greenhouse" landmark>
+        Content
+      </Section>,
+    );
+    expect(screen.getByRole("region", { name: "Greenhouse" })).toBeTruthy();
+  });
+
+  it("keeps a hidden title for assistive technology", () => {
+    render(
+      <Section title="Filters" hideTitle landmark>
+        Content
+      </Section>,
+    );
+    expect(screen.getByRole("region", { name: "Filters" })).toBeTruthy();
+  });
+});
+
+describe("Separator", () => {
+  it("is announced as a separator", () => {
+    render(<Separator orientation="vertical" />);
+    const line = screen.getByRole("separator");
+    expect(line.getAttribute("aria-orientation")).toBe("vertical");
+  });
+
+  it("is hidden when decorative", () => {
+    render(<Separator decorative />);
+    expect(screen.queryByRole("separator")).toBeNull();
+  });
+
+  it("reads its label as text and hides its lines", () => {
+    const { container } = render(<Separator label="or" />);
+    expect(screen.queryByRole("separator")).toBeNull();
+    expect(container.textContent).toBe("or");
+    expect(container.querySelectorAll('[aria-hidden="true"]')).toHaveLength(2);
+  });
+});
+
+describe("Image", () => {
+  it("holds the picture hidden until it loads, then shows it by name", () => {
+    const onStatusChange = vi.fn();
+    const { container } = render(
+      <Image
+        src="/plot.jpg"
+        alt="The north bed in June"
+        aspectRatio="4 / 3"
+        onStatusChange={onStatusChange}
+      />,
+    );
+    const frame = container.firstElementChild as HTMLElement;
+    const img = container.querySelector("img") as HTMLImageElement;
+    expect(frame.dataset.status).toBe("loading");
+    expect(img.getAttribute("aria-hidden")).toBe("true");
+    expect(img.getAttribute("loading")).toBe("lazy");
+    fireEvent.load(img);
+    expect(frame.dataset.status).toBe("loaded");
+    expect(screen.getByRole("img", { name: "The north bed in June" })).toBe(
+      img,
+    );
+    expect(onStatusChange.mock.calls.map((c) => c[0])).toEqual([
+      "loading",
+      "loaded",
+    ]);
+  });
+
+  it("keeps its name on the frame when the picture fails", () => {
+    const { container } = render(<Image src="/gone.jpg" alt="Seed tray" />);
+    fireEvent.error(container.querySelector("img") as HTMLImageElement);
+    const named = screen.getByRole("img", { name: "Seed tray" });
+    expect(named.tagName).toBe("SPAN");
+    expect(named.querySelector("svg")).toBeTruthy();
+  });
+
+  it("shows the fallback at once without a picture, and says nothing when decorative", () => {
+    const { container } = render(
+      <Image src={null} alt="" fallback={<span>No photo</span>} />,
+    );
+    expect(container.querySelector("img")).toBeNull();
+    expect(screen.queryByRole("img")).toBeNull();
+    expect(screen.getByText("No photo")).toBeTruthy();
+  });
+
+  it("offers other formats first through a picture element", () => {
+    const { container } = render(
+      <Image
+        src="/bed.jpg"
+        alt="Bed"
+        sources={[{ srcSet: "/bed.avif", type: "image/avif" }]}
+      />,
+    );
+    const source = container.querySelector("picture > source");
+    expect(source?.getAttribute("type")).toBe("image/avif");
+    expect(container.querySelector("picture > img")).toBeTruthy();
+  });
+
+  it("hands the drawing to renderImage", () => {
+    render(
+      <Image
+        src="/bed.jpg"
+        alt="Bed"
+        renderImage={(props) => (
+          <img {...props} data-framework="" alt={props.alt} />
+        )}
+      />,
+    );
+    expect(document.querySelector("img[data-framework]")).toBeTruthy();
+  });
+});
+
+describe("FileRow", () => {
+  it("names its buttons for the file", () => {
+    const onRemove = vi.fn();
+    const onRetry = vi.fn();
+    render(
+      <FileList aria-label="Attachments">
+        <FileRow
+          name="soil-test.pdf"
+          size={820_000}
+          type="application/pdf"
+          status="error"
+          error="The server is busy"
+          onRemove={onRemove}
+          onRetry={onRetry}
+          locale="en-US"
+        />
+      </FileList>,
+    );
+    expect(screen.getByRole("list", { name: "Attachments" })).toBeTruthy();
+    expect(screen.getByText("820 kB")).toBeTruthy();
+    expect(screen.getByText("The server is busy")).toBeTruthy();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Retry soil-test.pdf" }),
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: "Remove soil-test.pdf" }),
+    );
+    expect(onRetry).toHaveBeenCalled();
+    expect(onRemove).toHaveBeenCalled();
+  });
+
+  it("shows an upload's progress and a way to stop it", () => {
+    render(
+      <FileList>
+        <FileRow
+          name="bed.png"
+          status="uploading"
+          progress={0.4}
+          onCancel={() => {}}
+          onRemove={() => {}}
+          locale="en-US"
+        />
+      </FileList>,
+    );
+    expect(screen.getByRole("progressbar").getAttribute("aria-valuenow")).toBe(
+      "40",
+    );
+    expect(screen.getByText("Uploading, 40%")).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: "Cancel upload of bed.png" }),
+    ).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Remove bed.png" })).toBeNull();
+  });
+});
+
+function Queue({ upload }: { upload: (file: File) => Promise<unknown> }) {
+  const queue = useFileQueue({ upload, concurrency: 1 });
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() =>
+          queue.add([
+            new File(["a"], "a.png", { type: "image/png" }),
+            new File(["b"], "b.png", { type: "image/png" }),
+          ])
+        }
+      >
+        Add
+      </button>
+      <FileList announcement={queue.announcement}>
+        {queue.items.map((item) => (
+          <FileRow
+            key={item.id}
+            file={item.file}
+            status={item.status}
+            progress={item.progress}
+            error={item.error}
+            preview={false}
+            onRetry={() => queue.retry(item.id)}
+            onRemove={() => queue.remove(item.id)}
+          />
+        ))}
+      </FileList>
+    </>
+  );
+}
+describe("useFileQueue", () => {
+  it("sends files one at a time and announces each result", async () => {
+    const pending: (() => void)[] = [];
+    const upload = vi.fn(
+      () => new Promise<void>((resolve) => pending.push(resolve)),
+    );
+    const { container } = render(<Queue upload={upload} />);
+    fireEvent.click(screen.getByRole("button", { name: "Add" }));
+    await waitFor(() => expect(upload).toHaveBeenCalledTimes(1));
+    expect(screen.getByText("Waiting")).toBeTruthy();
+    await act(async () => pending[0]?.());
+    await waitFor(() => expect(upload).toHaveBeenCalledTimes(2));
+    expect(container.querySelector("[aria-live=polite]")?.textContent).toBe(
+      "a.png uploaded",
+    );
+  });
+
+  it("marks a failed upload and sends it again on retry", async () => {
+    let fail = true;
+    const upload = vi.fn(() =>
+      fail ? Promise.reject(new Error("Offline")) : Promise.resolve(),
+    );
+    render(<Queue upload={upload} />);
+    fireEvent.click(screen.getByRole("button", { name: "Add" }));
+    await waitFor(() => expect(screen.getAllByText("Offline")).toHaveLength(2));
+    fail = false;
+    fireEvent.click(screen.getByRole("button", { name: "Retry a.png" }));
+    await waitFor(() => expect(screen.getAllByText("Offline")).toHaveLength(1));
+    expect(screen.getByText("Uploaded")).toBeTruthy();
+  });
+});
+
+const stages = [
+  { id: "placed", label: "Placed" },
+  { id: "packed", label: "Packed" },
+  { id: "shipped", label: "Shipped" },
+  { id: "delivered", label: "Delivered" },
+];
+
+describe("StageStepper", () => {
+  it("lists the stages in order and marks the current step", () => {
+    render(<StageStepper stages={stages} current="shipped" />);
+    expect(screen.getByRole("navigation", { name: "Progress" })).toBeTruthy();
+    const items = screen.getAllByRole("listitem");
+    expect(items.map((item) => item.textContent?.replace(/^\d/, ""))).toEqual([
+      "Placed, completed",
+      "Packed, completed",
+      "Shipped, current",
+      "Delivered, not started",
+    ]);
+    expect(items[2]?.getAttribute("aria-current")).toBe("step");
+  });
+
+  it("lets a person go back to stages already reached, but not ahead", () => {
+    const onStageSelect = vi.fn();
+    render(
+      <StageStepper
+        stages={stages}
+        current="packed"
+        collapse="never"
+        onStageSelect={onStageSelect}
+      />,
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: /^Placed ?, completed$/ }),
+    );
+    expect(onStageSelect).toHaveBeenCalledWith("placed");
+    expect(
+      screen
+        .getByRole("button", { name: /^Packed ?, current$/ })
+        .getAttribute("aria-current"),
+    ).toBe("step");
+    expect(screen.queryByRole("button", { name: /Shipped/ })).toBeNull();
+  });
+
+  it("takes a status a stage sets for itself", () => {
+    render(
+      <StageStepper
+        stages={[
+          ...stages.slice(0, 2),
+          { id: "shipped", label: "Shipped", status: "error" },
+        ]}
+        current="shipped"
+      />,
+    );
+    expect(screen.getAllByText(", has an error").length).toBeGreaterThan(0);
+  });
+
+  it("says where it is in one line when collapsed", () => {
+    render(
+      <StageStepper stages={stages} current="shipped" collapse="always" />,
+    );
+    expect(screen.getByText("Stage 3 of 4")).toBeTruthy();
+    expect(screen.getByText("2 of 4 done")).toBeTruthy();
+  });
+});
+
+describe("NextAction", () => {
+  it("is a region named by its title, with its actions", () => {
+    const onDismiss = vi.fn();
+    render(
+      <NextAction
+        title="Confirm the delivery window"
+        description="The courier needs it by Thursday."
+        level={2}
+        primaryAction={<Button>Confirm</Button>}
+        secondaryAction={<Button variant="ghost">Later</Button>}
+        onDismiss={onDismiss}
+      />,
+    );
+    const region = screen.getByRole("region", {
+      name: "Confirm the delivery window",
+    });
+    expect(region.querySelector("h2")?.textContent).toBe(
+      "Confirm the delivery window",
+    );
+    expect(screen.getByRole("button", { name: "Confirm" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
+    expect(onDismiss).toHaveBeenCalled();
+  });
+});
+
+function MaskedTitle({ value }: { value: string }) {
+  return <h2>{useMasked(value)}</h2>;
+}
+
+describe("Masked", () => {
+  it("shows the value until values are hidden, then keeps it out of the page", () => {
+    render(
+      <PrivacyProvider>
+        <PrivacyToggle />
+        <p>
+          Balance <Masked>$12,480.00</Masked>
+        </p>
+        <MaskedTitle value="$3,200" />
+      </PrivacyProvider>,
+    );
+    expect(screen.getByText(/12,480\.00/)).toBeTruthy();
+    const toggle = screen.getByRole("button", { name: "Hide values" });
+    expect(toggle.getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute("aria-pressed")).toBe("true");
+    expect(document.body.textContent).not.toContain("12,480");
+    expect(document.body.textContent).not.toContain("3,200");
+    expect(screen.getByRole("img", { name: "Hidden" }).textContent).toBe(
+      maskText,
+    );
+    expect(screen.getByRole("heading").textContent).toBe(maskText);
+  });
+
+  it("hides every value behind the same mask, whatever its length or sign", () => {
+    render(
+      <PrivacyProvider defaultHidden>
+        <Masked>-$4.00</Masked>
+        <Masked>$1,250,000.00</Masked>
+      </PrivacyProvider>,
+    );
+    const masks = screen.getAllByRole("img", { name: "Hidden" });
+    expect(masks.map((m) => m.textContent)).toEqual([maskText, maskText]);
+  });
+
+  it("lets one value override the provider", () => {
+    render(
+      <PrivacyProvider defaultHidden>
+        <Masked hidden={false}>Public total</Masked>
+      </PrivacyProvider>,
+    );
+    expect(screen.getByText("Public total")).toBeTruthy();
+  });
+
+  it("remembers the choice when given a storage key", () => {
+    window.localStorage.setItem("test-privacy", "hidden");
+    render(
+      <PrivacyProvider storageKey="test-privacy">
+        <Masked>$90</Masked>
+      </PrivacyProvider>,
+    );
+    expect(screen.queryByText("$90")).toBeNull();
+    window.localStorage.removeItem("test-privacy");
+  });
+
+  it("shows values outside a provider", () => {
+    render(<Masked>$5</Masked>);
+    expect(screen.getByText("$5")).toBeTruthy();
   });
 });

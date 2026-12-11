@@ -1,0 +1,194 @@
+import type { IconSlot } from "./icon.tsx";
+import type { Option } from "./options.ts";
+
+// The state behind a FilterBar, and the plain functions that read it: test
+// a record against it, and write it to and from a URL so a filtered view
+// can be bookmarked and shared.
+
+/** How a field's values are chosen: from a list, or typed. */
+export type FilterFieldType = "options" | "text";
+
+export interface FilterOperator {
+  value: string;
+  label: string;
+}
+
+export interface FilterField {
+  id: string;
+  label: string;
+  icon?: IconSlot;
+  /** Defaults to options. */
+  type?: FilterFieldType;
+  /** The values to choose from, for an options field. */
+  options?: readonly Option[];
+  /**
+   * The ways the value can apply. Defaults to is and is not for options,
+   * contains and does not contain for text.
+   */
+  operators?: readonly FilterOperator[];
+}
+
+/** One condition: a field, how it applies, and its value. */
+export interface Filter {
+  /** Stable for the filter's life; two filters may share a field. */
+  id: string;
+  field: string;
+  operator: string;
+  /** The chosen options, or the typed text. */
+  value: readonly string[] | string;
+}
+
+export interface FilterSort {
+  field: string;
+  direction: "asc" | "desc";
+}
+
+export interface FilterState {
+  query: string;
+  filters: readonly Filter[];
+  sort?: FilterSort | undefined;
+}
+
+export const emptyFilterState: FilterState = { query: "", filters: [] };
+
+export const optionOperators: readonly FilterOperator[] = [
+  { value: "is", label: "is" },
+  { value: "is-not", label: "is not" },
+];
+
+export const textOperators: readonly FilterOperator[] = [
+  { value: "contains", label: "contains" },
+  { value: "not-contains", label: "does not contain" },
+];
+
+export function operatorsOf(field: FilterField): readonly FilterOperator[] {
+  return (
+    field.operators ?? (field.type === "text" ? textOperators : optionOperators)
+  );
+}
+
+/** Whether a filter says anything yet: it has a value. */
+export function isActive(filter: Filter): boolean {
+  return typeof filter.value === "string"
+    ? filter.value.trim() !== ""
+    : filter.value.length > 0;
+}
+
+/** How a record's value for a field is read, for `matchesFilters`. */
+export type FieldReader<T> = (
+  record: T,
+) => string | readonly string[] | null | undefined;
+
+/**
+ * Whether a record passes every filter with a value, and the search: a
+ * negative operator (`is-not`, `not-contains`) excludes; any other
+ * includes. Filters on the same field all apply.
+ */
+export function matchesFilters<T>(
+  record: T,
+  state: FilterState,
+  readers: { [field: string]: FieldReader<T> } & {
+    search?: (record: T) => string;
+  },
+): boolean {
+  const query = state.query.trim().toLowerCase();
+  if (query !== "" && readers.search) {
+    if (!readers.search(record).toLowerCase().includes(query)) return false;
+  }
+  for (const filter of state.filters) {
+    if (!isActive(filter)) continue;
+    const read = readers[filter.field] as FieldReader<T> | undefined;
+    if (!read) continue;
+    const raw = read(record);
+    const values = raw == null ? [] : typeof raw === "string" ? [raw] : raw;
+    const negative =
+      filter.operator.startsWith("is-not") ||
+      filter.operator.startsWith("not-");
+    let hit: boolean;
+    if (typeof filter.value === "string") {
+      const text = filter.value.trim().toLowerCase();
+      hit = values.some((v) => v.toLowerCase().includes(text));
+    } else {
+      const wanted = filter.value;
+      hit = values.some((v) => wanted.includes(v));
+    }
+    if (hit === negative) return false;
+  }
+  return true;
+}
+
+/**
+ * The state as URL parameters: `q` for the search, one `f` per filter as
+ * `field.operator:value,value`, and `sort` as `field.asc`. Merges into
+ * `base` when given, replacing only those keys.
+ */
+export function filtersToSearchParams(
+  state: FilterState,
+  base?: URLSearchParams | string,
+): URLSearchParams {
+  const params = new URLSearchParams(base);
+  params.delete("q");
+  params.delete("f");
+  params.delete("sort");
+  if (state.query.trim() !== "") params.set("q", state.query.trim());
+  for (const filter of state.filters) {
+    if (!isActive(filter)) continue;
+    const value =
+      typeof filter.value === "string"
+        ? `~${filter.value}`
+        : filter.value.map((v) => v.replaceAll(",", "%2C")).join(",");
+    params.append("f", `${filter.field}.${filter.operator}:${value}`);
+  }
+  if (state.sort)
+    params.set("sort", `${state.sort.field}.${state.sort.direction}`);
+  return params;
+}
+
+/**
+ * Reads the state back from URL parameters, keeping only fields and
+ * operators that exist, so an old or edited link cannot break the page.
+ */
+export function filtersFromSearchParams(
+  params: URLSearchParams | string,
+  fields: readonly FilterField[],
+): FilterState {
+  const read = new URLSearchParams(params);
+  const filters: Filter[] = [];
+  read.getAll("f").forEach((entry, index) => {
+    const colon = entry.indexOf(":");
+    if (colon === -1) return;
+    const head = entry.slice(0, colon);
+    const body = entry.slice(colon + 1);
+    const dot = head.indexOf(".");
+    const fieldId = dot === -1 ? head : head.slice(0, dot);
+    const field = fields.find((f) => f.id === fieldId);
+    if (!field) return;
+    const operators = operatorsOf(field);
+    const operator =
+      operators.find((op) => op.value === head.slice(dot + 1))?.value ??
+      operators[0]?.value ??
+      "is";
+    const value = body.startsWith("~")
+      ? body.slice(1)
+      : body
+          .split(",")
+          .map((v) => v.replaceAll("%2C", ","))
+          .filter(
+            (v) =>
+              v !== "" &&
+              (!field.options || field.options.some((o) => o.value === v)),
+          );
+    filters.push({ id: `url-${index}`, field: field.id, operator, value });
+  });
+  const sortRaw = read.get("sort");
+  let sort: FilterSort | undefined;
+  if (sortRaw) {
+    const dot = sortRaw.lastIndexOf(".");
+    const direction = sortRaw.slice(dot + 1);
+    sort = {
+      field: sortRaw.slice(0, dot),
+      direction: direction === "desc" ? "desc" : "asc",
+    };
+  }
+  return { query: read.get("q") ?? "", filters, sort };
+}

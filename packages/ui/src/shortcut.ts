@@ -1,0 +1,177 @@
+"use client";
+
+import { useEffect, useRef } from "react";
+
+// Keyboard shortcuts written once for every platform: "$mod+K" is Command+K
+// on a Mac and Control+K elsewhere. Keys are joined with "+"; the last is
+// the key itself, by its `KeyboardEvent.key` name ("K", "Enter", "/").
+
+const modifiers = ["$mod", "ctrl", "meta", "alt", "shift"] as const;
+
+interface Parsed {
+  ctrl: boolean;
+  meta: boolean;
+  alt: boolean;
+  shift: boolean;
+  key: string;
+}
+
+/** Whether this is an Apple platform, where $mod is Command. */
+export function isApplePlatform(): boolean {
+  if (typeof navigator === "undefined") return false;
+  return /Mac|iPhone|iPad|iPod/.test(navigator.platform || navigator.userAgent);
+}
+
+function parse(shortcut: string, apple = isApplePlatform()): Parsed {
+  const parts = shortcut.split("+").map((part) => part.trim());
+  const key = parts.pop() ?? "";
+  const has = (name: (typeof modifiers)[number]) =>
+    parts.some((part) => part.toLowerCase() === name.toLowerCase());
+  return {
+    ctrl: has("ctrl") || (!apple && has("$mod")),
+    meta: has("meta") || (apple && has("$mod")),
+    alt: has("alt"),
+    shift: has("shift"),
+    key,
+  };
+}
+
+/** Whether a key press is the shortcut. */
+export function matchShortcut(
+  event: Pick<
+    KeyboardEvent,
+    "key" | "code" | "ctrlKey" | "metaKey" | "altKey" | "shiftKey"
+  >,
+  shortcut: string,
+): boolean {
+  const want = parse(shortcut);
+  if (
+    event.ctrlKey !== want.ctrl ||
+    event.metaKey !== want.meta ||
+    event.altKey !== want.alt
+  ) {
+    return false;
+  }
+  const key = want.key.toLowerCase();
+  // Shift changes some keys' names ("/" becomes "?"); a letter or digit is
+  // read by its position, which Option on a Mac does not change.
+  if (/^[a-z0-9]$/.test(key)) {
+    if (event.shiftKey !== want.shift) return false;
+    const code = /^[a-z]$/.test(key)
+      ? `Key${key.toUpperCase()}`
+      : `Digit${key}`;
+    return event.code === code || event.key.toLowerCase() === key;
+  }
+  if (want.shift && !event.shiftKey) return false;
+  return event.key.toLowerCase() === key;
+}
+
+const appleSymbols: Readonly<Record<string, string>> = {
+  $mod: "⌘",
+  meta: "⌘",
+  ctrl: "⌃",
+  alt: "⌥",
+  shift: "⇧",
+};
+
+const otherNames: Readonly<Record<string, string>> = {
+  $mod: "Ctrl",
+  meta: "Win",
+  ctrl: "Ctrl",
+  alt: "Alt",
+  shift: "Shift",
+};
+
+const keyNames: Readonly<Record<string, string>> = {
+  enter: "↵",
+  escape: "Esc",
+  arrowup: "↑",
+  arrowdown: "↓",
+  arrowleft: "←",
+  arrowright: "→",
+  backspace: "⌫",
+  " ": "Space",
+};
+
+/**
+ * The keys of a shortcut as this platform writes them, one entry per key:
+ * `["⌘", "K"]` on a Mac, `["Ctrl", "K"]` elsewhere. Render each in a Kbd.
+ */
+export function formatShortcut(
+  shortcut: string,
+  apple = isApplePlatform(),
+): string[] {
+  const parts = shortcut.split("+").map((part) => part.trim());
+  const key = parts.pop() ?? "";
+  const names = apple ? appleSymbols : otherNames;
+  return [
+    ...parts.map(
+      (part) =>
+        names[part.toLowerCase() === "$mod" ? "$mod" : part.toLowerCase()] ??
+        part,
+    ),
+    keyNames[key.toLowerCase()] ?? (key.length === 1 ? key.toUpperCase() : key),
+  ];
+}
+
+/** The shortcut in words, for `aria-keyshortcuts`: "Meta+K" or "Control+K". */
+export function ariaShortcut(
+  shortcut: string,
+  apple = isApplePlatform(),
+): string {
+  const want = parse(shortcut, apple);
+  return [
+    want.ctrl && "Control",
+    want.meta && "Meta",
+    want.alt && "Alt",
+    want.shift && "Shift",
+    want.key.length === 1 ? want.key.toUpperCase() : want.key,
+  ]
+    .filter(Boolean)
+    .join("+");
+}
+
+function typing(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false;
+  return (
+    target.isContentEditable ||
+    target.closest("input, textarea, select, [contenteditable]") !== null
+  );
+}
+
+export interface ShortcutOptions {
+  enabled?: boolean;
+  /**
+   * Also fires while a text field has focus. Defaults to true for a
+   * shortcut with Command, Control or Alt, which typing never produces.
+   */
+  inInputs?: boolean;
+}
+
+/**
+ * Calls `handler` when the shortcut is pressed anywhere on the page. A
+ * shortcut without a modifier, such as "/", waits until no text field has
+ * focus, so it never takes a key someone meant to type.
+ */
+export function useShortcut(
+  shortcut: string | null | undefined,
+  handler: (event: KeyboardEvent) => void,
+  { enabled = true, inInputs }: ShortcutOptions = {},
+): void {
+  const latest = useRef(handler);
+  latest.current = handler;
+  useEffect(() => {
+    if (!enabled || !shortcut) return;
+    const parsed = parse(shortcut);
+    const allowTyping = inInputs ?? (parsed.ctrl || parsed.meta || parsed.alt);
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.isComposing || event.defaultPrevented) return;
+      if (!allowTyping && typing(event.target)) return;
+      if (!matchShortcut(event, shortcut)) return;
+      event.preventDefault();
+      latest.current(event);
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [shortcut, enabled, inInputs]);
+}

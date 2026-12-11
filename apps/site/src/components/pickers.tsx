@@ -5,6 +5,7 @@ import {
   Field,
   Icon,
   type Option,
+  optionIcon,
   Select,
   useAsyncOptions,
 } from "@dxnter/ui";
@@ -162,7 +163,7 @@ export function PickerSections() {
                     defaultValue="degraded"
                     renderOption={(option, state) => (
                       <span {...stylex.props(s.custom)}>
-                        {option.icon}
+                        {optionIcon(option.icon)}
                         <span>{option.label}</span>
                         {state.selected && (
                           <span {...stylex.props(s.current)}>current</span>

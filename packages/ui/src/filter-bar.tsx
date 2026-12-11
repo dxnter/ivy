@@ -1,0 +1,623 @@
+"use client";
+
+import * as stylex from "@stylexjs/stylex";
+import { type ReactNode, useId, useRef, useState } from "react";
+import { Button } from "./button.tsx";
+import { Combobox } from "./combobox.tsx";
+import { Field } from "./field.tsx";
+import {
+  emptyFilterState,
+  type Filter,
+  type FilterField,
+  type FilterSort,
+  type FilterState,
+  isActive,
+  operatorsOf,
+} from "./filters.ts";
+import { focus } from "./focus.ts";
+import { Icon, renderIcon } from "./icon.tsx";
+import { iconArrowUpDown, iconListFilter, iconX } from "./icon-set.ts";
+import { Input } from "./input.tsx";
+import { media } from "./media.stylex.ts";
+import {
+  Menu,
+  MenuCheckboxItem,
+  MenuItem,
+  MenuRadioGroup,
+  MenuRadioItem,
+  MenuSeparator,
+  MenuSubmenu,
+} from "./menu.tsx";
+import type { Option } from "./options.ts";
+import { SearchField } from "./search-field.tsx";
+import { Sheet, useNarrow } from "./sheet.tsx";
+import { color, radius, size as sizes, text } from "./tokens.stylex.ts";
+import { useControlled } from "./use-controlled.ts";
+
+let nextFilter = 0;
+const newId = () => {
+  nextFilter += 1;
+  return `filter-${nextFilter}`;
+};
+
+export interface FilterStateControls {
+  state: FilterState;
+  setState: (next: FilterState) => void;
+  setQuery: (query: string) => void;
+  /** Adds a filter on a field, with a value if given; returns its id. */
+  addFilter: (field: FilterField, value?: readonly string[] | string) => string;
+  updateFilter: (id: string, patch: Partial<Omit<Filter, "id">>) => void;
+  removeFilter: (id: string) => void;
+  setSort: (sort: FilterSort | undefined) => void;
+  /** Clears the search and every filter, keeping the sort. */
+  clear: () => void;
+  /** How many filters have a value. */
+  activeCount: number;
+}
+
+/**
+ * A FilterBar's state with the moves on it, for a bar of your own or to
+ * drive the one Ivy draws: `<FilterBar value={state} onValueChange={setState}>`.
+ */
+export function useFilterState({
+  value,
+  defaultValue = emptyFilterState,
+  onValueChange,
+}: {
+  value?: FilterState;
+  defaultValue?: FilterState;
+  onValueChange?: (state: FilterState) => void;
+} = {}): FilterStateControls {
+  const [state, setOwn] = useControlled(value, defaultValue);
+  // Moves made in one event build on each other, not on a stale render.
+  const latest = useRef(state);
+  latest.current = state;
+  const setState = (next: FilterState) => {
+    latest.current = next;
+    setOwn(next);
+    onValueChange?.(next);
+  };
+  const patch = (change: Partial<FilterState>) =>
+    setState({ ...latest.current, ...change });
+  return {
+    state,
+    setState,
+    setQuery: (query) => patch({ query }),
+    addFilter: (field, initial) => {
+      const id = newId();
+      const operator = operatorsOf(field)[0]?.value ?? "is";
+      const filterValue = initial ?? (field.type === "text" ? "" : []);
+      patch({
+        filters: [
+          ...latest.current.filters,
+          { id, field: field.id, operator, value: filterValue },
+        ],
+      });
+      return id;
+    },
+    updateFilter: (id, change) =>
+      patch({
+        filters: latest.current.filters.map((f) =>
+          f.id === id ? { ...f, ...change } : f,
+        ),
+      }),
+    removeFilter: (id) =>
+      patch({ filters: latest.current.filters.filter((f) => f.id !== id) }),
+    setSort: (sort) => patch({ sort }),
+    clear: () => patch({ query: "", filters: [] }),
+    activeCount: state.filters.filter(isActive).length,
+  };
+}
+
+export interface FilterBarProps {
+  fields: readonly FilterField[];
+  value?: FilterState;
+  defaultValue?: FilterState;
+  onValueChange?: (state: FilterState) => void;
+  /** Hides the search field, for a list filtered by fields alone. */
+  noSearch?: boolean;
+  /** Names and hints the search. Defaults to "Search". */
+  searchLabel?: string;
+  searchPlaceholder?: string;
+  /** Fields to sort by, offered in a Sort menu. */
+  sortOptions?: readonly Option[];
+  /**
+   * How many records the filters leave, said in a status line that
+   * screen readers hear as it changes.
+   */
+  resultCount?: number;
+  /** How many there are with no filters, for "12 of 48". */
+  totalCount?: number;
+  /** The status line's words. Defaults to "12 of 48 results". */
+  resultLabel?: (count: number, total: number | undefined) => string;
+  /** More controls at the end of the bar, such as a view switcher. */
+  actions?: ReactNode;
+  xstyle?: stylex.StyleXStyles;
+}
+
+function plural(count: number, word: string) {
+  return `${count.toLocaleString()} ${count === 1 ? word : `${word}s`}`;
+}
+
+const defaultResultLabel = (count: number, total: number | undefined) =>
+  total === undefined || total === count
+    ? plural(count, "result")
+    : `${count.toLocaleString()} of ${plural(total, "result")}`;
+
+/**
+ * Search, filters and sort above a list or table. Filters are tokens, each
+ * a field, how it applies and its values, all editable in place: add one
+ * from the Filter menu, change its operator from its middle, its values
+ * from a searchable list, or remove it. A status line says how many
+ * records are left. On a phone the tokens fold into a Filters button that
+ * opens a sheet with every field, a Reset and a Show results.
+ */
+export function FilterBar({
+  fields,
+  value,
+  defaultValue,
+  onValueChange,
+  noSearch = false,
+  searchLabel = "Search",
+  searchPlaceholder,
+  sortOptions,
+  resultCount,
+  totalCount,
+  resultLabel = defaultResultLabel,
+  actions,
+  xstyle,
+}: FilterBarProps) {
+  const controls = useFilterState({
+    ...(value === undefined ? {} : { value }),
+    ...(defaultValue === undefined ? {} : { defaultValue }),
+    ...(onValueChange === undefined ? {} : { onValueChange }),
+  });
+  const { state } = controls;
+  const narrow = useNarrow();
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const [focusId, setFocusId] = useState<string | null>(null);
+  const statusId = useId();
+  const fieldOf = (id: string) => fields.find((f) => f.id === id);
+
+  // Checking an option in the Filter menu adds it to the field's first
+  // filter, or starts one.
+  const toggleOption = (field: FilterField, option: string, on: boolean) => {
+    const existing = controls.state.filters.find(
+      (f) => f.field === field.id && typeof f.value !== "string",
+    );
+    if (!existing) {
+      if (on) controls.addFilter(field, [option]);
+      return;
+    }
+    const values = existing.value as readonly string[];
+    const next = on ? [...values, option] : values.filter((v) => v !== option);
+    if (next.length === 0) controls.removeFilter(existing.id);
+    else controls.updateFilter(existing.id, { value: next });
+  };
+
+  const addMenu = (
+    <Menu
+      trigger={
+        <Button variant="secondary" size="sm" icon={iconListFilter}>
+          Filter
+        </Button>
+      }
+    >
+      {fields.map((field) =>
+        field.type === "text" ? (
+          <MenuItem
+            key={field.id}
+            icon={field.icon}
+            onClick={() => setFocusId(controls.addFilter(field))}
+          >
+            {field.label}
+          </MenuItem>
+        ) : (
+          <MenuSubmenu key={field.id} label={field.label} icon={field.icon}>
+            {(field.options ?? []).map((option) => {
+              const checked = state.filters.some(
+                (f) =>
+                  f.field === field.id &&
+                  typeof f.value !== "string" &&
+                  f.value.includes(option.value),
+              );
+              return (
+                <MenuCheckboxItem
+                  key={option.value}
+                  checked={checked}
+                  onCheckedChange={(on) =>
+                    toggleOption(field, option.value, on)
+                  }
+                >
+                  {option.label}
+                </MenuCheckboxItem>
+              );
+            })}
+          </MenuSubmenu>
+        ),
+      )}
+      {controls.activeCount > 0 && (
+        <>
+          <MenuSeparator />
+          <MenuItem icon={iconX} onClick={controls.clear}>
+            Clear all filters
+          </MenuItem>
+        </>
+      )}
+    </Menu>
+  );
+
+  const sortMenu = sortOptions !== undefined && sortOptions.length > 0 && (
+    <Menu
+      trigger={
+        <Button variant="ghost" size="sm" icon={iconArrowUpDown}>
+          {state.sort
+            ? `Sort: ${sortOptions.find((o) => o.value === state.sort?.field)?.label ?? state.sort.field}`
+            : "Sort"}
+        </Button>
+      }
+      align="end"
+    >
+      <MenuRadioGroup
+        label="Sort by"
+        value={state.sort?.field ?? null}
+        onValueChange={(field: string) =>
+          controls.setSort({ field, direction: state.sort?.direction ?? "asc" })
+        }
+      >
+        {sortOptions.map((option) => (
+          <MenuRadioItem key={option.value} value={option.value}>
+            {option.label}
+          </MenuRadioItem>
+        ))}
+      </MenuRadioGroup>
+      <MenuSeparator />
+      <MenuRadioGroup
+        label="Order"
+        value={state.sort?.direction ?? "asc"}
+        onValueChange={(direction: "asc" | "desc") =>
+          controls.setSort({
+            field: state.sort?.field ?? sortOptions[0]?.value ?? "",
+            direction,
+          })
+        }
+      >
+        <MenuRadioItem value="asc">Ascending</MenuRadioItem>
+        <MenuRadioItem value="desc">Descending</MenuRadioItem>
+      </MenuRadioGroup>
+    </Menu>
+  );
+
+  const token = (filter: Filter) => {
+    const field = fieldOf(filter.field);
+    if (!field) return null;
+    const operators = operatorsOf(field);
+    const several = typeof filter.value !== "string" && filter.value.length > 1;
+    const operatorLabel = (() => {
+      const label =
+        operators.find((op) => op.value === filter.operator)?.label ??
+        filter.operator;
+      if (!several) return label;
+      if (filter.operator === "is") return "is any of";
+      if (filter.operator === "is-not") return "is none of";
+      return label;
+    })();
+    return (
+      // biome-ignore lint/a11y/useSemanticElements: a group of controls, not a form fieldset
+      <span
+        key={filter.id}
+        role="group"
+        aria-label={`${field.label} filter`}
+        {...stylex.props(s.token, !isActive(filter) && s.tokenEmpty)}
+      >
+        <span {...stylex.props(s.tokenField)}>
+          {field.icon !== undefined && (
+            <span aria-hidden="true" {...stylex.props(s.tokenIcon)}>
+              {renderIcon(field.icon, "sm")}
+            </span>
+          )}
+          {field.label}
+        </span>
+        <Menu
+          trigger={
+            <button
+              type="button"
+              aria-label={`${field.label} ${operatorLabel}, change`}
+              {...stylex.props(s.tokenPart, s.operator, focus.ring)}
+            >
+              {operatorLabel}
+            </button>
+          }
+        >
+          <MenuRadioGroup
+            value={filter.operator}
+            onValueChange={(operator: string) =>
+              controls.updateFilter(filter.id, { operator })
+            }
+          >
+            {operators.map((op) => (
+              <MenuRadioItem key={op.value} value={op.value} closeOnClick>
+                {op.label}
+              </MenuRadioItem>
+            ))}
+          </MenuRadioGroup>
+        </Menu>
+        {typeof filter.value === "string" ? (
+          <Input
+            size="sm"
+            aria-label={`${field.label} text`}
+            value={filter.value}
+            autoFocus={focusId === filter.id}
+            placeholder="Type…"
+            onValueChange={(text: string) =>
+              controls.updateFilter(filter.id, { value: text })
+            }
+            xstyle={s.tokenInput}
+          />
+        ) : (
+          <Combobox
+            multiple
+            searchInPopup
+            size="sm"
+            aria-label={`${field.label} values`}
+            placeholder="Any"
+            searchPlaceholder={`Search ${field.label.toLowerCase()}`}
+            items={field.options ?? []}
+            value={filter.value}
+            onValueChange={(next: string[]) =>
+              controls.updateFilter(filter.id, { value: next })
+            }
+            xstyle={s.tokenValue}
+          />
+        )}
+        <button
+          type="button"
+          aria-label={`Remove ${field.label} filter`}
+          onClick={() => controls.removeFilter(filter.id)}
+          {...stylex.props(s.tokenPart, s.remove, focus.ring)}
+        >
+          <Icon icon={iconX} size="sm" />
+        </button>
+      </span>
+    );
+  };
+
+  const status = resultCount !== undefined && (
+    <span id={statusId} role="status" {...stylex.props(s.status)}>
+      {resultLabel(resultCount, totalCount)}
+    </span>
+  );
+
+  // On a phone the sheet has Reset and the search its own clear button.
+  const hasAny =
+    !narrow && (controls.activeCount > 0 || state.query.trim() !== "");
+
+  const sheetFields = (
+    <div {...stylex.props(s.sheetFields)}>
+      {fields.map((field) => {
+        const existing = state.filters.find((f) => f.field === field.id);
+        return field.type === "text" ? (
+          <Field key={field.id} label={field.label}>
+            <Input
+              value={typeof existing?.value === "string" ? existing.value : ""}
+              onValueChange={(text: string) => {
+                if (existing)
+                  controls.updateFilter(existing.id, { value: text });
+                else controls.addFilter(field, text);
+              }}
+            />
+          </Field>
+        ) : (
+          <Field key={field.id} label={field.label}>
+            <Combobox
+              multiple
+              items={field.options ?? []}
+              placeholder="Any"
+              value={
+                existing && typeof existing.value !== "string"
+                  ? existing.value
+                  : []
+              }
+              onValueChange={(next: string[]) => {
+                if (existing)
+                  controls.updateFilter(existing.id, { value: next });
+                else controls.addFilter(field, next);
+              }}
+            />
+          </Field>
+        );
+      })}
+    </div>
+  );
+
+  return (
+    <div {...stylex.props(s.root, xstyle)}>
+      <div {...stylex.props(s.bar)}>
+        {!noSearch && (
+          <SearchField
+            size="sm"
+            aria-label={searchLabel}
+            placeholder={searchPlaceholder ?? `${searchLabel}…`}
+            value={state.query}
+            onValueChange={controls.setQuery}
+            {...(resultCount !== undefined
+              ? { "aria-describedby": statusId }
+              : {})}
+            xstyle={[s.search, narrow && s.searchFull]}
+          />
+        )}
+        {narrow ? (
+          <Sheet
+            side="bottom"
+            open={sheetOpen}
+            onOpenChange={setSheetOpen}
+            title="Filters"
+            trigger={
+              <Button variant="secondary" size="sm" icon={iconListFilter}>
+                {controls.activeCount > 0
+                  ? `Filters (${controls.activeCount})`
+                  : "Filters"}
+              </Button>
+            }
+            footer={
+              <div {...stylex.props(s.sheetFooter)}>
+                <Button
+                  variant="ghost"
+                  onClick={() => controls.setState({ ...state, filters: [] })}
+                  disabled={controls.activeCount === 0}
+                >
+                  Reset
+                </Button>
+                <Button variant="primary" onClick={() => setSheetOpen(false)}>
+                  {resultCount === undefined
+                    ? "Done"
+                    : `Show ${plural(resultCount, "result")}`}
+                </Button>
+              </div>
+            }
+          >
+            {sheetFields}
+          </Sheet>
+        ) : (
+          addMenu
+        )}
+        {sortMenu}
+        {actions != null && <span {...stylex.props(s.actions)}>{actions}</span>}
+      </div>
+      {(!narrow && state.filters.length > 0) || status || hasAny ? (
+        <div {...stylex.props(s.tokens)}>
+          {!narrow && state.filters.map(token)}
+          {hasAny && (
+            <Button variant="ghost" size="sm" onClick={controls.clear}>
+              Clear all
+            </Button>
+          )}
+          {status}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+const s = stylex.create({
+  root: { display: "flex", flexDirection: "column", gap: 8, minWidth: 0 },
+  bar: {
+    display: "flex",
+    flexWrap: "wrap",
+    alignItems: "center",
+    gap: 8,
+    minWidth: 0,
+  },
+  search: {
+    flexGrow: 1,
+    flexBasis: 220,
+    maxWidth: { default: 360, [media.coarse]: "none" },
+  },
+  searchFull: { flexBasis: "100%", maxWidth: "none" },
+  actions: {
+    display: "flex",
+    alignItems: "center",
+    gap: 8,
+    marginInlineStart: "auto",
+  },
+  tokens: {
+    display: "flex",
+    flexWrap: "wrap",
+    alignItems: "center",
+    gap: 6,
+    minWidth: 0,
+  },
+  token: {
+    boxSizing: "border-box",
+    display: "inline-flex",
+    alignItems: "stretch",
+    height: sizes.controlSm,
+    maxWidth: "100%",
+    borderRadius: radius.control,
+    borderWidth: 1,
+    borderStyle: "solid",
+    borderColor: color.strokeDefault,
+    backgroundColor: color.surfaceRaised,
+    fontSize: text.smallSize,
+    lineHeight: text.smallLeading,
+    overflow: "hidden",
+  },
+  tokenEmpty: { borderStyle: "dashed" },
+  tokenField: {
+    display: "inline-flex",
+    alignItems: "center",
+    gap: 4,
+    paddingInlineStart: 8,
+    paddingInlineEnd: 6,
+    color: color.textSecondary,
+    whiteSpace: "nowrap",
+  },
+  tokenIcon: { display: "grid", color: color.textMuted },
+  tokenPart: {
+    display: "inline-flex",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 4,
+    minWidth: 28,
+    paddingInline: 8,
+    borderWidth: 0,
+    borderInlineStartWidth: 1,
+    borderStyle: "solid",
+    borderColor: color.strokeSubtle,
+    backgroundColor: {
+      default: "transparent",
+      ":hover": { default: null, [media.hover]: color.surfaceHover },
+      ":active": color.surfaceSelected,
+    },
+    color: color.textPrimary,
+    fontFamily: "inherit",
+    fontSize: "inherit",
+    cursor: "pointer",
+    whiteSpace: "nowrap",
+    outlineOffset: -2,
+  },
+  operator: { color: color.textSecondary },
+  remove: { paddingInline: 6, color: color.textMuted },
+  tokenValue: {
+    width: "auto",
+    minWidth: 0,
+    maxWidth: 240,
+    minHeight: 0,
+    height: "100%",
+    borderWidth: 0,
+    borderInlineStartWidth: 1,
+    borderStyle: "solid",
+    borderColor: color.strokeSubtle,
+    borderRadius: 0,
+    backgroundColor: "transparent",
+    fontWeight: 500,
+    fontSize: text.smallSize,
+    gap: 4,
+  },
+  tokenInput: {
+    width: 140,
+    minHeight: 0,
+    height: "100%",
+    borderWidth: 0,
+    borderInlineStartWidth: 1,
+    borderStyle: "solid",
+    borderColor: color.strokeSubtle,
+    borderRadius: 0,
+    backgroundColor: "transparent",
+    fontSize: text.smallSize,
+  },
+  status: {
+    marginInlineStart: "auto",
+    fontSize: text.smallSize,
+    color: color.textMuted,
+    fontVariantNumeric: "tabular-nums",
+    whiteSpace: "nowrap",
+  },
+  sheetFields: { display: "flex", flexDirection: "column", gap: 16 },
+  sheetFooter: {
+    display: "flex",
+    justifyContent: "space-between",
+    gap: 8,
+    width: "100%",
+  },
+});

@@ -1,6 +1,23 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { type Column, DataTable } from "./data-table.tsx";
+import { FilterBar, useFilterState } from "./filter-bar.tsx";
+import {
+  type FilterField,
+  type FilterState,
+  filtersFromSearchParams,
+  filtersToSearchParams,
+  matchesFilters,
+} from "./filters.ts";
+import { LinkProvider } from "./link.tsx";
+import { Pagination, pageRange } from "./pagination.tsx";
 
 afterEach(cleanup);
 
@@ -227,5 +244,344 @@ describe("DataTable", () => {
       />,
     );
     expect(screen.getByText("Search index").tagName).toBe("STRONG");
+  });
+});
+
+describe("pageRange", () => {
+  const row = (page: number, count = 10) =>
+    pageRange(page, count)
+      .map((item) => (item.type === "page" ? item.page : "…"))
+      .join(" ");
+
+  it("keeps the same number of slots wherever the page is", () => {
+    expect(row(1)).toBe("1 2 3 4 5 … 10");
+    expect(row(5)).toBe("1 … 4 5 6 … 10");
+    expect(row(7)).toBe("1 … 6 7 8 9 10");
+    expect(row(10)).toBe("1 … 6 7 8 9 10");
+  });
+
+  it("never hides a single page behind an ellipsis", () => {
+    expect(row(4)).toBe("1 2 3 4 5 … 10");
+    expect(row(3, 7)).toBe("1 2 3 4 5 6 7");
+  });
+});
+
+describe("Pagination", () => {
+  it("marks the current page and moves between pages", () => {
+    const onPageChange = vi.fn();
+    render(
+      <Pagination count={200} pageSize={20} onPageChange={onPageChange} />,
+    );
+    expect(screen.getByRole("navigation", { name: "Pagination" })).toBeTruthy();
+    expect(
+      screen
+        .getByRole("button", { name: "Page 1" })
+        .getAttribute("aria-current"),
+    ).toBe("page");
+    fireEvent.click(screen.getByRole("button", { name: "Page 3" }));
+    expect(onPageChange).toHaveBeenLastCalledWith(3);
+    expect(
+      screen
+        .getByRole("button", { name: "Page 3" })
+        .getAttribute("aria-current"),
+    ).toBe("page");
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    expect(onPageChange).toHaveBeenLastCalledWith(4);
+  });
+
+  it("keeps an arrow that runs out focusable but inert", () => {
+    const onPageChange = vi.fn();
+    render(<Pagination count={40} pageSize={20} onPageChange={onPageChange} />);
+    const previous = screen.getByRole("button", { name: "Previous" });
+    expect(previous.getAttribute("aria-disabled")).toBe("true");
+    expect((previous as HTMLButtonElement).disabled).toBe(false);
+    fireEvent.click(previous);
+    expect(onPageChange).not.toHaveBeenCalled();
+  });
+
+  it("shows the range it is on", () => {
+    render(
+      <Pagination
+        count={312}
+        pageSize={20}
+        defaultPage={2}
+        showSummary
+        locale="en-US"
+      />,
+    );
+    expect(screen.getByText("21–40 of 312")).toBeTruthy();
+    expect(screen.getByText("Page 2 of 16")).toBeTruthy();
+  });
+
+  it("makes pages links through the router", () => {
+    const navigate = vi.fn();
+    render(
+      <LinkProvider
+        navigate={(href, event) => {
+          event.preventDefault();
+          navigate(href);
+        }}
+      >
+        <Pagination
+          count={100}
+          pageSize={10}
+          defaultPage={2}
+          getPageHref={(p) => `?page=${p}`}
+        />
+      </LinkProvider>,
+    );
+    const next = screen.getByRole("link", { name: "Next" });
+    expect(next.getAttribute("href")).toBe("?page=3");
+    expect(next.getAttribute("rel")).toBe("next");
+    fireEvent.click(screen.getByRole("link", { name: "Page 5" }));
+    expect(navigate).toHaveBeenCalledWith("?page=5");
+  });
+
+  it("pages by cursor with only the arrows", () => {
+    const onNext = vi.fn();
+    render(<Pagination variant="cursor" hasNext onNext={onNext} />);
+    expect(screen.queryByRole("list")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    expect(onNext).toHaveBeenCalled();
+    expect(
+      screen
+        .getByRole("button", { name: "Previous" })
+        .getAttribute("aria-disabled"),
+    ).toBe("true");
+  });
+});
+
+const filterFields: FilterField[] = [
+  {
+    id: "status",
+    label: "Status",
+    options: [
+      { value: "ready", label: "Ready" },
+      { value: "running", label: "Running" },
+      { value: "failed", label: "Failed" },
+    ],
+  },
+  { id: "owner", label: "Owner", type: "text" },
+];
+
+interface Task {
+  name: string;
+  status: string;
+  owner: string;
+}
+
+const tasks: Task[] = [
+  { name: "Resize thumbnails", status: "ready", owner: "Mara Quill" },
+  { name: "Rebuild search index", status: "running", owner: "Theo Brandt" },
+  { name: "Send weekly digest", status: "failed", owner: "Mara Quill" },
+];
+
+const readers = {
+  status: (task: Task) => task.status,
+  owner: (task: Task) => task.owner,
+  search: (task: Task) => task.name,
+};
+
+const names = (state: FilterState) =>
+  tasks
+    .filter((task) => matchesFilters(task, state, readers))
+    .map((task) => task.name);
+
+describe("matchesFilters", () => {
+  it("keeps records matching any chosen value", () => {
+    expect(
+      names({
+        query: "",
+        filters: [
+          {
+            id: "1",
+            field: "status",
+            operator: "is",
+            value: ["ready", "failed"],
+          },
+        ],
+      }),
+    ).toEqual(["Resize thumbnails", "Send weekly digest"]);
+  });
+
+  it("drops records matching a negative operator", () => {
+    expect(
+      names({
+        query: "",
+        filters: [
+          { id: "1", field: "owner", operator: "not-contains", value: "mara" },
+        ],
+      }),
+    ).toEqual(["Rebuild search index"]);
+  });
+
+  it("applies the search and every filter together, ignoring empty ones", () => {
+    expect(
+      names({
+        query: "index",
+        filters: [
+          { id: "1", field: "status", operator: "is-not", value: ["failed"] },
+          { id: "2", field: "owner", operator: "contains", value: "" },
+        ],
+      }),
+    ).toEqual(["Rebuild search index"]);
+  });
+});
+
+describe("filter URLs", () => {
+  const state: FilterState = {
+    query: "digest",
+    filters: [
+      {
+        id: "1",
+        field: "status",
+        operator: "is-not",
+        value: ["ready", "failed"],
+      },
+      { id: "2", field: "owner", operator: "contains", value: "Quill, M" },
+    ],
+    sort: { field: "name", direction: "desc" },
+  };
+
+  it("round-trips through search parameters, keeping others", () => {
+    const params = filtersToSearchParams(state, "view=board&q=old");
+    expect(params.get("view")).toBe("board");
+    expect(params.getAll("f")).toEqual([
+      "status.is-not:ready,failed",
+      "owner.contains:~Quill, M",
+    ]);
+    const back = filtersFromSearchParams(params, filterFields);
+    expect(back.query).toBe("digest");
+    expect(back.sort).toEqual(state.sort);
+    expect(back.filters.map(({ id: _, ...rest }) => rest)).toEqual(
+      state.filters.map(({ id: _, ...rest }) => rest),
+    );
+  });
+
+  it("drops fields, operators and values that no longer exist", () => {
+    const back = filtersFromSearchParams(
+      "f=gone.is:x&f=status.near:ready,lost",
+      filterFields,
+    );
+    expect(back.filters).toEqual([
+      { id: "url-1", field: "status", operator: "is", value: ["ready"] },
+    ]);
+  });
+});
+
+describe("FilterBar", () => {
+  const twoStatuses: FilterState = {
+    query: "",
+    filters: [
+      { id: "s", field: "status", operator: "is", value: ["ready", "failed"] },
+    ],
+  };
+
+  it("shows each filter as a group of its field, operator, values and remove", () => {
+    render(<FilterBar fields={filterFields} defaultValue={twoStatuses} />);
+    const token = screen.getByRole("group", { name: "Status filter" });
+    expect(
+      within(token).getByRole("button", { name: "Status is any of, change" }),
+    ).toBeTruthy();
+    expect(
+      within(token).getByRole("combobox", { name: "Status values" }),
+    ).toBeTruthy();
+    expect(
+      within(token).getByRole("button", { name: "Remove Status filter" }),
+    ).toBeTruthy();
+  });
+
+  it("removes a filter and clears them all", () => {
+    const onValueChange = vi.fn();
+    render(
+      <FilterBar
+        fields={filterFields}
+        defaultValue={{ ...twoStatuses, query: "index" }}
+        onValueChange={onValueChange}
+      />,
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: "Remove Status filter" }),
+    );
+    expect(screen.queryByRole("group", { name: "Status filter" })).toBeNull();
+    expect(onValueChange).toHaveBeenLastCalledWith({
+      query: "index",
+      filters: [],
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Clear all" }));
+    expect(onValueChange).toHaveBeenLastCalledWith({ query: "", filters: [] });
+    expect(screen.queryByRole("button", { name: "Clear all" })).toBeNull();
+  });
+
+  it("adds a filter from the Filter menu", async () => {
+    render(<FilterBar fields={filterFields} />);
+    fireEvent.click(screen.getByRole("button", { name: "Filter" }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Status" }));
+    fireEvent.click(
+      await screen.findByRole("menuitemcheckbox", { name: "Running" }),
+    );
+    const token = await screen.findByRole("group", { name: "Status filter" });
+    expect(
+      within(token).getByRole("button", { name: "Status is, change" }),
+    ).toBeTruthy();
+  });
+
+  it("adds a text filter with its field focused", async () => {
+    render(<FilterBar fields={filterFields} />);
+    fireEvent.click(screen.getByRole("button", { name: "Filter" }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Owner" }));
+    const input = await screen.findByRole("textbox", { name: "Owner text" });
+    await waitFor(() => expect(document.activeElement).toBe(input));
+  });
+
+  it("says how many records are left, and describes the search with it", () => {
+    render(
+      <FilterBar fields={filterFields} resultCount={12} totalCount={48} />,
+    );
+    const status = screen.getByRole("status");
+    expect(status.textContent).toBe("12 of 48 results");
+    expect(
+      screen
+        .getByRole("searchbox", { name: "Search" })
+        .getAttribute("aria-describedby"),
+    ).toBe(status.id);
+  });
+});
+
+function FilterMoves({
+  onValueChange,
+}: {
+  onValueChange: (state: FilterState) => void;
+}) {
+  const filters = useFilterState({ onValueChange });
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        const [status, owner] = filterFields as [FilterField, FilterField];
+        filters.addFilter(status, ["ready"]);
+        filters.addFilter(owner, "Theo");
+        filters.setQuery("index");
+      }}
+    >
+      Apply {filters.activeCount}
+    </button>
+  );
+}
+
+describe("useFilterState", () => {
+  it("builds moves made in one event on each other", () => {
+    let latest: FilterState | undefined;
+    render(
+      <FilterMoves
+        onValueChange={(state) => {
+          latest = state;
+        }}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button"));
+    expect(latest?.filters.map((f) => f.field)).toEqual(["status", "owner"]);
+    expect(latest?.query).toBe("index");
+    expect(screen.getByRole("button").textContent).toBe("Apply 2");
   });
 });

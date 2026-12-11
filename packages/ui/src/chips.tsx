@@ -19,12 +19,12 @@ import {
   useRef,
   useState,
 } from "react";
-import type { RenderLink } from "./app-shell.tsx";
 import { removeMark } from "./chips.stylex.ts";
 import { useDragScroll } from "./drag-scroll.ts";
 import { focus } from "./focus.ts";
 import { Icon, type IconSlot, renderIcon } from "./icon.tsx";
 import { iconChevronDown, iconX } from "./icon-set.ts";
+import { type RenderLink, useRenderLink } from "./link.tsx";
 import { media } from "./media.stylex.ts";
 import { color, radius, text } from "./tokens.stylex.ts";
 import { useControlled } from "./use-controlled.ts";
@@ -563,7 +563,8 @@ export interface LinkChipProps
   /**
    * Renders your router's link in place of `<a>`, as an element
    * (`<RouterLink to="/botany" />`) or the same function AppShell takes as
-   * `renderLink`. The chip's props are merged onto it.
+   * `renderLink`. The chip's props are merged onto it. Defaults to the
+   * nearest LinkProvider's link, else a plain `<a>`.
    */
   render?: ReactElement | RenderLink;
   xstyle?: stylex.StyleXStyles;
@@ -581,12 +582,14 @@ export function LinkChip({
   ...props
 }: LinkChipProps) {
   const listSize = useContext(SizeContext);
+  const provided = useRenderLink();
+  const draw = render ?? provided;
   return useRender({
     defaultTagName: "a",
     render:
-      typeof render === "function"
-        ? (linkProps) => <>{render(linkProps as ComponentProps<"a">)}</>
-        : render,
+      typeof draw === "function"
+        ? (linkProps) => <>{draw(linkProps as ComponentProps<"a">)}</>
+        : draw,
     props: {
       draggable: false,
       ...props,

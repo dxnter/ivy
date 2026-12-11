@@ -6,8 +6,11 @@ import {
   waitFor,
 } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { Button } from "./button.tsx";
 import { CodeField } from "./code-field.tsx";
+import { DropZone } from "./drop-zone.tsx";
 import { Field } from "./field.tsx";
+import { FileInput, FileTrigger } from "./file-input.tsx";
 import { Form } from "./form.tsx";
 import { InlineEdit } from "./inline-edit.tsx";
 import { Input } from "./input.tsx";
@@ -640,5 +643,207 @@ describe("InlineEdit", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect(onEditingChange).toHaveBeenCalledWith(false);
+  });
+});
+
+function photo(name: string, size = 2000, type = "image/png"): File {
+  return new File([new Uint8Array(size)], name, { type });
+}
+
+describe("FileInput", () => {
+  it("is a file input named by its field, saying nothing is chosen", () => {
+    render(
+      <Field label="Site plan">
+        <FileInput accept=".pdf" required />
+      </Field>,
+    );
+    const input = screen.getByLabelText("Site plan") as HTMLInputElement;
+    expect(input.type).toBe("file");
+    expect(input.required).toBe(true);
+    expect(input.accept).toBe(".pdf");
+    expect(screen.getByText("Choose file")).toBeTruthy();
+    expect(screen.getByText("No file chosen")).toBeTruthy();
+  });
+
+  it("shows what was chosen and hands it back", () => {
+    const onValueChange = vi.fn();
+    render(
+      <Field label="Photos">
+        <FileInput multiple onValueChange={onValueChange} />
+      </Field>,
+    );
+    const input = screen.getByLabelText("Photos");
+    fireEvent.change(input, {
+      target: { files: [photo("north-bed.png"), photo("terrace.png")] },
+    });
+    expect(onValueChange).toHaveBeenCalledTimes(1);
+    expect(onValueChange.mock.calls[0]?.[0]).toHaveLength(2);
+    expect(screen.getByText("north-bed.png")).toBeTruthy();
+    expect(screen.getByText("and 1 more")).toBeTruthy();
+    expect(screen.getByText("Choose files")).toBeTruthy();
+  });
+
+  it("turns away a file that breaks the rules, saying why", () => {
+    const onValueChange = vi.fn();
+    const onReject = vi.fn();
+    render(
+      <Field label="Photo">
+        <FileInput
+          accept="image/png"
+          maxSize={1000}
+          onValueChange={onValueChange}
+          onReject={onReject}
+        />
+      </Field>,
+    );
+    fireEvent.change(screen.getByLabelText("Photo"), {
+      target: { files: [photo("orchard.png", 5000)] },
+    });
+    expect(onValueChange).not.toHaveBeenCalled();
+    expect(onReject.mock.calls[0]?.[0][0].message).toBe(
+      "orchard.png must be smaller than 1 kB",
+    );
+    expect(screen.getByText("No file chosen")).toBeTruthy();
+  });
+
+  it("clears the choice and returns focus to the input", () => {
+    const onValueChange = vi.fn();
+    render(
+      <Field label="Photo">
+        <FileInput
+          defaultValue={[photo("plot.png")]}
+          onValueChange={onValueChange}
+        />
+      </Field>,
+    );
+    expect(screen.getByText("plot.png")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Remove file" }));
+    expect(onValueChange).toHaveBeenLastCalledWith([]);
+    expect(screen.getByText("No file chosen")).toBeTruthy();
+    expect(document.activeElement).toBe(screen.getByLabelText("Photo"));
+  });
+
+  it("takes its field's disabled state and offers no clear", () => {
+    render(
+      <Field label="Photo" disabled>
+        <FileInput defaultValue={[photo("plot.png")]} />
+      </Field>,
+    );
+    expect((screen.getByLabelText("Photo") as HTMLInputElement).disabled).toBe(
+      true,
+    );
+    expect(screen.queryByRole("button", { name: "Remove file" })).toBeNull();
+  });
+});
+
+describe("FileTrigger", () => {
+  it("opens the dialog from its control and checks what comes back", () => {
+    const onSelect = vi.fn();
+    const { container } = render(
+      <FileTrigger accept="image/*" onSelect={onSelect}>
+        <Button>Add photos</Button>
+      </FileTrigger>,
+    );
+    const input = container.querySelector(
+      "input[type=file]",
+    ) as HTMLInputElement;
+    const click = vi.spyOn(input, "click").mockImplementation(() => {});
+    fireEvent.click(screen.getByRole("button", { name: "Add photos" }));
+    expect(click).toHaveBeenCalled();
+    fireEvent.change(input, {
+      target: {
+        files: [photo("bed.png"), photo("notes.txt", 10, "text/plain")],
+      },
+    });
+    const [accepted, rejected] = onSelect.mock.calls[0] ?? [];
+    expect(accepted.map((f: File) => f.name)).toEqual(["bed.png"]);
+    expect(rejected[0].message).toBe("notes.txt must be an image");
+  });
+});
+
+describe("DropZone", () => {
+  function drop(target: Element, files: File[]) {
+    fireEvent.drop(target, {
+      dataTransfer: {
+        files,
+        types: ["Files"],
+        items: files.map((f) => ({ kind: "file", type: f.type })),
+      },
+    });
+  }
+
+  it("describes its rules on the button that opens the dialog", () => {
+    render(
+      <DropZone
+        accept="image/png,image/jpeg"
+        maxSize={5_000_000}
+        onFiles={() => {}}
+      />,
+    );
+    const button = screen.getByRole("button", { name: "Choose files" });
+    const hint = document.getElementById(
+      button.getAttribute("aria-describedby") ?? "",
+    );
+    expect(hint?.textContent).toMatch(/^PNG or JPG, up to 5/);
+  });
+
+  it("hands back dropped files, and lists and announces the ones turned away", () => {
+    const onFiles = vi.fn();
+    const { container } = render(
+      <DropZone accept="image/png" onFiles={onFiles} />,
+    );
+    const zone = container.firstElementChild as Element;
+    drop(zone, [photo("bed.png"), photo("plan.pdf", 100, "application/pdf")]);
+    const [accepted, rejected] = onFiles.mock.calls[0] ?? [];
+    expect(accepted).toHaveLength(1);
+    expect(rejected).toHaveLength(1);
+    expect(screen.getByText("plan.pdf must be a PNG")).toBeTruthy();
+    const live = container.querySelector("[aria-live=polite]");
+    expect(live?.textContent).toBe("Added bed.png. plan.pdf must be a PNG.");
+  });
+
+  it("says before the drop that a dragged file will be turned away", () => {
+    const { container } = render(
+      <DropZone accept="image/png" onFiles={() => {}} />,
+    );
+    const zone = container.firstElementChild as Element;
+    fireEvent.dragEnter(zone, {
+      dataTransfer: {
+        types: ["Files"],
+        items: [{ kind: "file", type: "text/csv" }],
+      },
+    });
+    expect(zone.getAttribute("data-drag")).toBe("reject");
+    expect(screen.getByText("PNG only")).toBeTruthy();
+    fireEvent.dragLeave(zone);
+    expect(zone.getAttribute("data-drag")).toBe("page");
+  });
+
+  it("takes one file when it takes one", () => {
+    const onFiles = vi.fn();
+    const { container } = render(
+      <DropZone multiple={false} onFiles={onFiles} />,
+    );
+    drop(container.firstElementChild as Element, [
+      photo("a.png"),
+      photo("b.png"),
+    ]);
+    const [accepted, rejected] = onFiles.mock.calls[0] ?? [];
+    expect(accepted).toHaveLength(1);
+    expect(rejected[0].code).toBe("too-many-files");
+  });
+
+  it("takes nothing while disabled", () => {
+    const onFiles = vi.fn();
+    const { container } = render(<DropZone disabled onFiles={onFiles} />);
+    drop(container.firstElementChild as Element, [photo("a.png")]);
+    expect(onFiles).not.toHaveBeenCalled();
+    expect(
+      (
+        screen.getByRole("button", {
+          name: "Choose files",
+        }) as HTMLButtonElement
+      ).disabled,
+    ).toBe(true);
   });
 });

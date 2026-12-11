@@ -215,6 +215,16 @@ function isDefinition(slot: IconSlot): slot is IconDefinition {
   return !isValidElement(slot) && "nodes" in slot;
 }
 
+/** Whether a slot that takes an icon or any content was given an icon. */
+export function isIconDefinition(value: unknown): value is IconDefinition {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    !isValidElement(value) &&
+    "nodes" in value
+  );
+}
+
 /**
  * Renders what a component's icon slot was given: a definition drawn
  * at the slot's size, or an element passed through as it is.

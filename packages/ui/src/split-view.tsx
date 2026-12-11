@@ -1,0 +1,499 @@
+"use client";
+
+import * as stylex from "@stylexjs/stylex";
+import {
+  createContext,
+  type KeyboardEvent,
+  type PointerEvent,
+  type ReactNode,
+  useContext,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
+import { Button } from "./button.tsx";
+import { iconChevronLeft } from "./icon-set.ts";
+import { media } from "./media.stylex.ts";
+import { color } from "./tokens.stylex.ts";
+import { useControlled } from "./use-controlled.ts";
+
+// A list beside the detail of what is chosen in it, as a mail app or a file
+// browser lays out. Between them is a window splitter after the WAI-ARIA
+// pattern: drag it, or focus it and use the arrow keys, Home, End, and
+// Enter to fold the list away. In a narrow container the panes stack: the
+// list alone, then the detail alone with a way back.
+
+const useIsomorphicLayoutEffect =
+  typeof window === "undefined" ? useEffect : useLayoutEffect;
+
+export interface SplitViewState {
+  /** The container is narrow, so one pane shows at a time. */
+  stacked: boolean;
+  /** The list is folded away, beside the detail. */
+  collapsed: boolean;
+  setCollapsed: (collapsed: boolean) => void;
+  /** The list's width in pixels, side by side. */
+  size: number;
+  setSize: (size: number) => void;
+  /** Whether the detail is the pane showing, when stacked. */
+  detailOpen: boolean;
+}
+
+const SplitViewContext = createContext<SplitViewState | null>(null);
+
+/**
+ * The nearest SplitView's state, for controls inside its panes: a button in
+ * the detail's header that brings a folded list back, say.
+ */
+export function useSplitView(): SplitViewState {
+  const context = useContext(SplitViewContext);
+  if (!context) throw new Error("useSplitView must be inside a SplitView");
+  return context;
+}
+
+export interface SplitViewProps {
+  /** The list, or whatever chooses what the detail shows. */
+  list: ReactNode;
+  /** What is chosen, or an empty state when nothing is. */
+  detail: ReactNode;
+  /** Names the list's region. Defaults to "List". */
+  listLabel?: string;
+  /** Names the detail's region. Defaults to "Details". */
+  detailLabel?: string;
+
+  /**
+   * Whether something is chosen. When stacked, the detail shows while this
+   * is true and the list while it is false. Defaults to true.
+   */
+  detailOpen?: boolean;
+  /**
+   * Called by the back button, when stacked. Clear the choice here. Pass it
+   * with `detailOpen` wherever the view can stack: without it a stacked
+   * view shows the detail with no way back to the list.
+   */
+  onBack?: () => void;
+  /** The back button's words. Defaults to "Back". */
+  backLabel?: string;
+  /** Leaves the back button out, to put one in the detail's own header. */
+  hideBackButton?: boolean;
+
+  /** The list's width in pixels, to control it. */
+  size?: number;
+  /** Defaults to 320. Double-clicking the splitter returns to it. */
+  defaultSize?: number;
+  onSizeChange?: (size: number) => void;
+  /** Defaults to 220. */
+  minSize?: number;
+  /** Defaults to 560. */
+  maxSize?: number;
+  /** The narrowest the detail may get. Defaults to 320. */
+  minDetailSize?: number;
+  /** Shows the splitter, to drag and key. Defaults to true. */
+  resizable?: boolean;
+
+  /** Lets Enter, or a drag past the minimum, fold the list away. */
+  collapsible?: boolean;
+  collapsed?: boolean;
+  defaultCollapsed?: boolean;
+  onCollapsedChange?: (collapsed: boolean) => void;
+
+  /** Stacks the panes in a container narrower than this. Defaults to 640. */
+  stackBelow?: number;
+  /** Which side the list is on. Defaults to the start. */
+  side?: "start" | "end";
+  /** Remembers the width and folding in localStorage under this key. */
+  storageKey?: string;
+  /** The splitter's name. Defaults to "Resize list". */
+  resizeLabel?: string;
+  xstyle?: stylex.StyleXStyles;
+}
+
+const keyStep = 16;
+const bigStep = 64;
+
+function stored(key: string | undefined) {
+  if (!key || typeof window === "undefined") return null;
+  try {
+    const raw = window.localStorage.getItem(key);
+    if (!raw) return null;
+    const value = JSON.parse(raw) as { size?: unknown; collapsed?: unknown };
+    return {
+      size: typeof value.size === "number" ? value.size : undefined,
+      collapsed:
+        typeof value.collapsed === "boolean" ? value.collapsed : undefined,
+    };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * A list and the detail of what is chosen in it, side by side with a
+ * splitter between them, or stacked one at a time in a narrow container.
+ *
+ * - The splitter is a focusable separator: arrow keys move it 16px (64px
+ *   with Shift), Home and End go to the ends, and Enter folds the list away
+ *   and back when `collapsible`. Right to left, the arrows follow the page.
+ * - Drag it with a mouse, pen or finger; double-click to reset the width.
+ * - Stacked, opening the detail moves focus into it, and Back returns focus
+ *   and scroll to where they were in the list.
+ */
+export function SplitView({
+  list,
+  detail,
+  listLabel = "List",
+  detailLabel = "Details",
+  detailOpen = true,
+  onBack,
+  backLabel = "Back",
+  hideBackButton = false,
+  size: sizeProp,
+  defaultSize = 320,
+  onSizeChange,
+  minSize = 220,
+  maxSize = 560,
+  minDetailSize = 320,
+  resizable = true,
+  collapsible = false,
+  collapsed: collapsedProp,
+  defaultCollapsed = false,
+  onCollapsedChange,
+  stackBelow = 640,
+  side = "start",
+  storageKey,
+  resizeLabel = "Resize list",
+  xstyle,
+}: SplitViewProps) {
+  const [saved] = useState(() => stored(storageKey));
+  const [size, setOwnSize] = useControlled(
+    sizeProp,
+    saved?.size ?? defaultSize,
+  );
+  const [collapsed, setOwnCollapsed] = useControlled(
+    collapsedProp,
+    saved?.collapsed ?? defaultCollapsed,
+  );
+  const root = useRef<HTMLDivElement>(null);
+  const listPane = useRef<HTMLElement>(null);
+  const detailPane = useRef<HTMLElement>(null);
+  const listId = useId();
+  const [width, setWidth] = useState<number | null>(null);
+  const [rtl, setRtl] = useState(false);
+  const [dragging, setDragging] = useState(false);
+
+  // Measured before paint, so a phone never shows the panes side by side
+  // for a frame.
+  useIsomorphicLayoutEffect(() => {
+    const element = root.current;
+    if (!element) return;
+    const measure = () => {
+      setWidth(element.getBoundingClientRect().width);
+      setRtl(getComputedStyle(element).direction === "rtl");
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+
+  const stacked = width !== null && width < stackBelow;
+  const upper = Math.max(
+    minSize,
+    Math.min(maxSize, (width ?? Number.POSITIVE_INFINITY) - minDetailSize),
+  );
+  const clamp = (value: number) =>
+    Math.round(Math.min(upper, Math.max(minSize, value)));
+  const shown = clamp(size);
+
+  const save = (next: { size?: number; collapsed?: boolean }) => {
+    if (!storageKey) return;
+    try {
+      window.localStorage.setItem(
+        storageKey,
+        JSON.stringify({ size: shown, collapsed, ...next }),
+      );
+    } catch {
+      // Storage may be full or blocked; the layout still holds for now.
+    }
+  };
+  const setSize = (next: number) => {
+    const value = clamp(next);
+    setOwnSize(value);
+    onSizeChange?.(value);
+    save({ size: value });
+  };
+  const setCollapsed = (next: boolean) => {
+    if (next === collapsed) return;
+    setOwnCollapsed(next);
+    onCollapsedChange?.(next);
+    save({ collapsed: next });
+  };
+
+  // Stacked: keep the list's scroll and the element that opened the detail,
+  // to give both back on the way back.
+  const listScroll = useRef(0);
+  const opener = useRef<HTMLElement | null>(null);
+  const wasOpen = useRef(detailOpen);
+  useIsomorphicLayoutEffect(() => {
+    const was = wasOpen.current;
+    wasOpen.current = detailOpen;
+    if (!stacked || was === detailOpen) return;
+    if (detailOpen) {
+      detailPane.current?.focus({ preventScroll: true });
+    } else {
+      const pane = listPane.current;
+      if (pane) pane.scrollTop = listScroll.current;
+      if (opener.current?.isConnected) {
+        opener.current.focus({ preventScroll: true });
+      } else {
+        pane?.focus({ preventScroll: true });
+      }
+    }
+  }, [detailOpen, stacked]);
+  // The opener is whatever in the list had focus as the detail opened.
+  const rememberOpener = () => {
+    const active = document.activeElement;
+    if (active instanceof HTMLElement && listPane.current?.contains(active)) {
+      opener.current = active;
+    }
+  };
+
+  // Growing the list moves the splitter away from the list's side.
+  const grows = (side === "start") !== rtl ? 1 : -1;
+
+  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    const step = event.shiftKey ? bigStep : keyStep;
+    let handled = true;
+    switch (event.key) {
+      case "ArrowRight":
+        if (collapsed) setCollapsed(false);
+        else setSize(shown + step * grows);
+        break;
+      case "ArrowLeft":
+        if (collapsed) setCollapsed(false);
+        else setSize(shown - step * grows);
+        break;
+      case "Home":
+        if (collapsible) setCollapsed(true);
+        else setSize(minSize);
+        break;
+      case "End":
+        setCollapsed(false);
+        setSize(upper);
+        break;
+      case "Enter":
+        if (collapsible) setCollapsed(!collapsed);
+        else handled = false;
+        break;
+      default:
+        handled = false;
+    }
+    if (handled) event.preventDefault();
+  };
+
+  const drag = useRef<{ x: number; size: number } | null>(null);
+  const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
+    if (event.button !== 0) return;
+    event.preventDefault();
+    event.currentTarget.setPointerCapture(event.pointerId);
+    event.currentTarget.focus({ preventScroll: true });
+    drag.current = { x: event.clientX, size: collapsed ? 0 : shown };
+    setDragging(true);
+  };
+  const onPointerMove = (event: PointerEvent<HTMLDivElement>) => {
+    const start = drag.current;
+    if (!start) return;
+    const next = start.size + (event.clientX - start.x) * grows;
+    if (collapsible && next < minSize / 2) {
+      setCollapsed(true);
+      return;
+    }
+    setCollapsed(false);
+    setSize(next);
+  };
+  const endDrag = () => {
+    drag.current = null;
+    setDragging(false);
+  };
+
+  const listHidden = stacked ? detailOpen : collapsed;
+  const detailHidden = stacked && !detailOpen;
+  const percent = (value: number) =>
+    width ? Math.round((value / width) * 100) : 0;
+  const context: SplitViewState = {
+    stacked,
+    collapsed,
+    setCollapsed,
+    size: shown,
+    setSize,
+    detailOpen,
+  };
+
+  const listElement = (
+    <section
+      key="list"
+      ref={listPane}
+      id={listId}
+      aria-label={listLabel}
+      tabIndex={-1}
+      hidden={listHidden}
+      onScroll={(event) => {
+        listScroll.current = event.currentTarget.scrollTop;
+      }}
+      onFocusCapture={() => {
+        if (!detailOpen) opener.current = null;
+      }}
+      onClickCapture={rememberOpener}
+      onKeyDownCapture={(event) => {
+        if (event.key === "Enter" || event.key === " ") rememberOpener();
+      }}
+      {...stylex.props(s.pane, s.list, stacked ? s.fill : s.listWidth(shown))}
+    >
+      {list}
+    </section>
+  );
+
+  const splitter = !stacked && resizable && (
+    // A window splitter is a focusable separator, per the ARIA pattern.
+    // biome-ignore lint/a11y/useSemanticElements: an hr cannot take focus or a drag
+    <div
+      key="splitter"
+      role="separator"
+      tabIndex={0}
+      aria-orientation="vertical"
+      aria-controls={listId}
+      aria-label={resizeLabel}
+      aria-valuenow={collapsed ? 0 : percent(shown)}
+      aria-valuemin={collapsible ? 0 : percent(minSize)}
+      aria-valuemax={percent(upper)}
+      data-dragging={dragging ? "" : undefined}
+      onKeyDown={onKeyDown}
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={endDrag}
+      onPointerCancel={endDrag}
+      onLostPointerCapture={endDrag}
+      onDoubleClick={() => {
+        setCollapsed(false);
+        setSize(defaultSize);
+      }}
+      {...stylex.props(s.splitter, stylex.defaultMarker())}
+    >
+      <span
+        aria-hidden="true"
+        {...stylex.props(s.line, dragging && s.lineActive)}
+      />
+    </div>
+  );
+  // Folded, with no splitter to bring it back, the list still needs an edge.
+  const edge = !stacked && !resizable && !collapsed && (
+    <span key="edge" aria-hidden="true" {...stylex.props(s.edge)} />
+  );
+
+  const detailElement = (
+    <section
+      key="detail"
+      ref={detailPane}
+      aria-label={detailLabel}
+      tabIndex={-1}
+      hidden={detailHidden}
+      {...stylex.props(s.pane, s.detail)}
+    >
+      {stacked && onBack && !hideBackButton && (
+        <div {...stylex.props(s.backRow)}>
+          <Button
+            variant="ghost"
+            size="sm"
+            icon={iconChevronLeft}
+            onClick={onBack}
+          >
+            {backLabel}
+          </Button>
+        </div>
+      )}
+      {detail}
+    </section>
+  );
+
+  const parts =
+    side === "start"
+      ? [listElement, splitter, edge, detailElement]
+      : [detailElement, edge, splitter, listElement];
+
+  return (
+    <SplitViewContext.Provider value={context}>
+      <div
+        ref={root}
+        data-stacked={stacked ? "" : undefined}
+        {...stylex.props(s.root, dragging && s.dragging, xstyle)}
+      >
+        {parts}
+      </div>
+    </SplitViewContext.Provider>
+  );
+}
+
+const s = stylex.create({
+  root: {
+    display: "flex",
+    width: "100%",
+    height: "100%",
+    minWidth: 0,
+    minHeight: 0,
+  },
+  dragging: { cursor: "col-resize", userSelect: "none" },
+  pane: {
+    boxSizing: "border-box",
+    minWidth: 0,
+    minHeight: 0,
+    overflowY: "auto",
+    overscrollBehavior: "contain",
+    outlineStyle: "none",
+  },
+  list: { flexShrink: 0 },
+  listWidth: (width: number) => ({ width }),
+  fill: { flexGrow: 1, width: "100%" },
+  detail: { flexGrow: 1, flexBasis: 0 },
+  backRow: { paddingTop: 8, paddingInline: 8 },
+  // A thin line with a wider target: 9px to point at, 24px to touch.
+  splitter: {
+    position: "relative",
+    flexShrink: 0,
+    zIndex: 1,
+    width: { default: 9, [media.coarse]: 24 },
+    marginInline: { default: -4, [media.coarse]: -11.5 },
+    cursor: "col-resize",
+    touchAction: "none",
+    outlineStyle: "none",
+    WebkitTapHighlightColor: "transparent",
+  },
+  line: {
+    position: "absolute",
+    insetBlock: 0,
+    insetInlineStart: "50%",
+    translate: "-50% 0",
+    backgroundColor: {
+      default: color.strokeSubtle,
+      [stylex.when.ancestor(":hover")]: {
+        default: null,
+        [media.hover]: color.accentSolid,
+      },
+      [stylex.when.ancestor(":focus-visible")]: color.accentSolid,
+    },
+    width: {
+      default: 1,
+      [stylex.when.ancestor(":hover")]: { default: null, [media.hover]: 3 },
+      [stylex.when.ancestor(":focus-visible")]: 3,
+    },
+    transitionProperty: "background-color, width",
+    transitionDuration: { default: "120ms", [media.reducedMotion]: "0s" },
+  },
+  lineActive: { backgroundColor: color.accentSolid, width: 3 },
+  edge: {
+    flexShrink: 0,
+    width: 1,
+    backgroundColor: color.strokeSubtle,
+  },
+});

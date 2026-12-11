@@ -37,6 +37,20 @@ export {
   type RangeCalendarProps,
 } from "./calendar.tsx";
 export { Callout, type CalloutProps } from "./callout.tsx";
+export {
+  Card,
+  CardBody,
+  type CardBodyProps,
+  CardFooter,
+  type CardFooterProps,
+  CardHeader,
+  type CardHeaderProps,
+  CardLink,
+  type CardLinkProps,
+  CardMedia,
+  type CardMediaProps,
+  type CardProps,
+} from "./card.tsx";
 export { Checkbox, type CheckboxProps } from "./checkbox.tsx";
 export {
   Chip,
@@ -63,6 +77,18 @@ export {
   type MultipleComboboxProps,
   type SingleComboboxProps,
 } from "./combobox.tsx";
+export {
+  type Command,
+  CommandPalette,
+  type CommandPaletteProps,
+  CommandProvider,
+  type CommandProviderProps,
+  type MatchRange,
+  matchCommand,
+  matchText,
+  useCommandPalette,
+  useRegisterCommands,
+} from "./command-palette.tsx";
 export { type Confirm, type ConfirmOptions, useConfirm } from "./confirm.tsx";
 export { ContextMenu, type ContextMenuProps } from "./context-menu.tsx";
 export type { ControlSize } from "./control.ts";
@@ -101,6 +127,14 @@ export {
 } from "./dialog.tsx";
 export { Disclosure, type DisclosureProps } from "./disclosure.tsx";
 export {
+  type DragState,
+  DropZone,
+  type DropZoneOptions,
+  type DropZoneProps,
+  type DropZoneState,
+  useDropZone,
+} from "./drop-zone.tsx";
+export {
   EmptyState,
   type EmptyStateProps,
   type EmptyStateSize,
@@ -112,6 +146,61 @@ export {
   type TimelineGroup,
 } from "./event-timeline.tsx";
 export { type Constraint, Field, type FieldProps } from "./field.tsx";
+export {
+  FileInput,
+  type FileInputProps,
+  FileTrigger,
+  type FileTriggerProps,
+} from "./file-input.tsx";
+export {
+  FileList,
+  type FileListProps,
+  type FileQueue,
+  type FileQueueOptions,
+  FileRow,
+  type FileRowProps,
+  type FileStatus,
+  type QueuedFile,
+  type UploadContext,
+  useFileQueue,
+} from "./file-list.tsx";
+export {
+  acceptNames,
+  acceptsFile,
+  checkFiles,
+  describeAccept,
+  describeRules,
+  type FileDialogOptions,
+  type FileRejection,
+  type FileRejectionCode,
+  type FileRules,
+  formatFileSize,
+  useFileDialog,
+  useObjectUrl,
+} from "./files.ts";
+export {
+  FilterBar,
+  type FilterBarProps,
+  type FilterStateControls,
+  useFilterState,
+} from "./filter-bar.tsx";
+export {
+  emptyFilterState,
+  type FieldReader,
+  type Filter,
+  type FilterField,
+  type FilterFieldType,
+  type FilterOperator,
+  type FilterSort,
+  type FilterState,
+  filtersFromSearchParams,
+  filtersToSearchParams,
+  isActive as isFilterActive,
+  matchesFilters,
+  operatorsOf,
+  optionOperators,
+  textOperators,
+} from "./filters.ts";
 export { Form, type FormProps } from "./form.tsx";
 export {
   defineIcon,
@@ -129,6 +218,14 @@ export {
   iconSizes,
   strokeFor,
 } from "./icon.tsx";
+export {
+  Image,
+  type ImageProps,
+  type ImageSource,
+  type ImageStatus,
+  type RenderImage,
+  useImageStatus,
+} from "./image.tsx";
 export { InlineEdit, type InlineEditProps } from "./inline-edit.tsx";
 export { Input, type InputProps, type InputSlotState } from "./input.tsx";
 export {
@@ -139,6 +236,15 @@ export {
   whenScreenReady,
 } from "./installed.ts";
 export { Kbd, type KbdProps } from "./kbd.tsx";
+export {
+  Link,
+  type LinkProps,
+  LinkProvider,
+  type LinkProviderProps,
+  type Navigate,
+  shouldClientNavigate,
+  useRenderLink,
+} from "./link.tsx";
 export { List, type ListProps, ListRow, type ListRowProps } from "./list.tsx";
 export {
   Menu,
@@ -180,7 +286,9 @@ export {
   startNavigation,
   useScrollMemory,
 } from "./navigation.ts";
+export { NextAction, type NextActionProps } from "./next-action.tsx";
 export { NumberField, type NumberFieldProps } from "./number-field.tsx";
+export { optionIcon } from "./option-content.tsx";
 export type {
   Option,
   OptionGroup,
@@ -188,6 +296,16 @@ export type {
   OptionValue,
 } from "./options.ts";
 export { PageHeader, type PageHeaderProps } from "./page-header.tsx";
+export {
+  Pagination,
+  type PaginationItem,
+  type PaginationLabels,
+  type PaginationOptions,
+  type PaginationProps,
+  type PaginationState,
+  pageRange,
+  usePagination,
+} from "./pagination.tsx";
 export { Popover, type PopoverProps } from "./popover.tsx";
 export {
   haptic,
@@ -197,6 +315,17 @@ export {
   type PointerKind,
   useLongPress,
 } from "./press.ts";
+export {
+  Masked,
+  type MaskedProps,
+  maskText,
+  PrivacyProvider,
+  type PrivacyProviderProps,
+  PrivacyToggle,
+  type PrivacyToggleProps,
+  useMasked,
+  usePrivacy,
+} from "./privacy.tsx";
 export {
   Progress,
   type ProgressProps,
@@ -211,6 +340,7 @@ export {
 } from "./radio.tsx";
 export { Rail, type RailProps } from "./rail.tsx";
 export { SearchField, type SearchFieldProps } from "./search-field.tsx";
+export { Section, type SectionProps } from "./section.tsx";
 export {
   Segment,
   SegmentedControl,
@@ -223,7 +353,16 @@ export {
   type SelectProps,
   type SingleSelectProps,
 } from "./select.tsx";
+export { Separator, type SeparatorProps } from "./separator.tsx";
 export { Sheet, type SheetProps } from "./sheet.tsx";
+export {
+  ariaShortcut,
+  formatShortcut,
+  isApplePlatform,
+  matchShortcut,
+  type ShortcutOptions,
+  useShortcut,
+} from "./shortcut.ts";
 export { Skeleton, type SkeletonProps } from "./skeleton.tsx";
 export type { SliderTone } from "./slider.tsx";
 export {
@@ -233,7 +372,20 @@ export {
   type SliderSpan,
 } from "./slider.tsx";
 export { Spinner, type SpinnerProps } from "./spinner.tsx";
+export {
+  SplitView,
+  type SplitViewProps,
+  type SplitViewState,
+  useSplitView,
+} from "./split-view.tsx";
 export { StackPage, type StackPageProps } from "./stack-page.tsx";
+export {
+  type Stage,
+  type StageStatus,
+  StageStepper,
+  type StageStepperProps,
+  stageStatuses,
+} from "./stage-stepper.tsx";
 export { Switch, type SwitchProps } from "./switch.tsx";
 export {
   type Align,

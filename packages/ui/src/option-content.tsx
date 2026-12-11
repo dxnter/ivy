@@ -1,5 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
 import type { ReactNode } from "react";
+import { type IconSize, isIconDefinition, renderIcon } from "./icon.tsx";
 import { matchRange, type Option, type OptionValue } from "./options.ts";
 import { popup } from "./popup.ts";
 
@@ -17,6 +18,14 @@ export function Highlight({ text, query }: { text: string; query: string }) {
   );
 }
 
+/** An option's icon: one from the set drawn at `size`, or the element given. */
+export function optionIcon(
+  icon: Option<OptionValue>["icon"],
+  size: IconSize = "md",
+): ReactNode {
+  return isIconDefinition(icon) ? renderIcon(icon, size) : (icon as ReactNode);
+}
+
 /** An option's icon, label and description, as a popup row shows them. */
 export function OptionContent<V extends OptionValue>({
   option,
@@ -32,7 +41,7 @@ export function OptionContent<V extends OptionValue>({
   return (
     <span {...stylex.props(popup.body)}>
       {option.icon != null && (
-        <span {...stylex.props(popup.icon)}>{option.icon}</span>
+        <span {...stylex.props(popup.icon)}>{optionIcon(option.icon)}</span>
       )}
       <span {...stylex.props(popup.text)}>
         <span {...stylex.props(popup.label)}>

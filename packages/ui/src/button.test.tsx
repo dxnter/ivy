@@ -1,7 +1,9 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import type { ComponentProps } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Button, IconButton } from "./button.tsx";
 import { iconCheck, iconPlay } from "./icon-set.ts";
+import { Link, LinkProvider } from "./link.tsx";
 
 afterEach(cleanup);
 
@@ -127,5 +129,125 @@ describe("IconButton", () => {
     expect(
       screen.getByRole("link", { name: "Play" }).getAttribute("href"),
     ).toBe("/media/1");
+  });
+});
+
+describe("Link", () => {
+  it("is a link named by its text", () => {
+    render(<Link href="/guides">Watering guide</Link>);
+    const link = screen.getByRole("link", { name: "Watering guide" });
+    expect(link.getAttribute("href")).toBe("/guides");
+  });
+
+  it("says it opens a new tab and keeps the opener out of reach", () => {
+    render(
+      <Link href="https://example.org" target="_blank" rel="external">
+        Almanac
+      </Link>,
+    );
+    const link = screen.getByRole("link", {
+      name: "Almanac (opens in new tab)",
+    });
+    expect(link.getAttribute("rel")).toBe("external noopener noreferrer");
+    expect(link.querySelector('[aria-hidden="true"] svg')).not.toBeNull();
+  });
+
+  it("leaves out the new-tab icon on request but still says so", () => {
+    render(
+      <Link href="https://example.org" target="_blank" externalIcon={false}>
+        Almanac
+      </Link>,
+    );
+    const link = screen.getByRole("link", {
+      name: "Almanac (opens in new tab)",
+    });
+    expect(link.querySelector("svg")).toBeNull();
+  });
+
+  it("drops its address and leaves the tab order when disabled", () => {
+    render(
+      <Link href="/archive" disabled>
+        Archive
+      </Link>,
+    );
+    const link = screen.getByRole("link", { name: "Archive" });
+    expect(link.hasAttribute("href")).toBe(false);
+    expect(link.getAttribute("aria-disabled")).toBe("true");
+  });
+
+  it("marks the current page", () => {
+    render(
+      <Link href="/beds" current>
+        Beds
+      </Link>,
+    );
+    expect(screen.getByRole("link").getAttribute("aria-current")).toBe("page");
+  });
+});
+
+describe("LinkProvider", () => {
+  it("draws every link below it with the router's link", () => {
+    const routerLink = vi.fn((props: ComponentProps<"a">) => (
+      <a data-router="" {...props} />
+    ));
+    render(
+      <LinkProvider renderLink={routerLink}>
+        <Link href="/a">A</Link>
+        <Button href="/b">B</Button>
+      </LinkProvider>,
+    );
+    expect(routerLink).toHaveBeenCalledTimes(2);
+    for (const name of ["A", "B"]) {
+      expect(
+        screen.getByRole("link", { name }).hasAttribute("data-router"),
+      ).toBe(true);
+    }
+  });
+
+  it("lets a component's own renderLink win", () => {
+    render(
+      <LinkProvider renderLink={(props) => <a data-router="" {...props} />}>
+        <Link href="/a" renderLink={(props) => <a data-own="" {...props} />}>
+          A
+        </Link>
+      </LinkProvider>,
+    );
+    const link = screen.getByRole("link", { name: "A" });
+    expect(link.hasAttribute("data-own")).toBe(true);
+    expect(link.hasAttribute("data-router")).toBe(false);
+  });
+
+  it("hands a plain click to navigate and leaves modified clicks alone", () => {
+    const navigate = vi.fn();
+    render(
+      <LinkProvider navigate={navigate}>
+        <Link href="/beds/north">North bed</Link>
+        <Link href="/beds/south" target="_blank">
+          South bed
+        </Link>
+        <Link href="#notes">Notes</Link>
+      </LinkProvider>,
+    );
+    const north = screen.getByRole("link", { name: "North bed" });
+    expect(fireEvent.click(north)).toBe(false);
+    expect(navigate).toHaveBeenCalledWith("/beds/north", expect.anything());
+
+    navigate.mockClear();
+    expect(fireEvent.click(north, { metaKey: true })).toBe(true);
+    expect(fireEvent.click(north, { button: 1 })).toBe(true);
+    fireEvent.click(screen.getByRole("link", { name: /South bed/ }));
+    fireEvent.click(screen.getByRole("link", { name: "Notes" }));
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it("does not hand over a link to another origin", () => {
+    const navigate = vi.fn();
+    render(
+      <LinkProvider navigate={navigate}>
+        <Link href="https://example.org/elsewhere">Elsewhere</Link>
+      </LinkProvider>,
+    );
+    fireEvent.click(screen.getByRole("link", { name: "Elsewhere" }));
+    expect(navigate).not.toHaveBeenCalled();
   });
 });
