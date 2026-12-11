@@ -1,6 +1,6 @@
 {
   "name": "@dxnter/charts",
-  "version": "0.8.0",
+  "version": "0.8.1",
   "description": "Ivy's charts for React, on Recharts and the tokens of @dxnter/ui.",
   "license": "MIT",
   "repository": {
