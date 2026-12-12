@@ -10,6 +10,16 @@ import {
 } from "./format.ts";
 import { logScale, position, roundScale, scaleFor } from "./scale.ts";
 
+it("positions finite extremes even when a unit rescale overflows", () => {
+  const limit = Number.MAX_VALUE;
+  for (const unit of [1, 10, 0.1]) {
+    const scale = roundScale(-limit, limit, 5, unit);
+    expect(scale.ticks.every(Number.isFinite)).toBe(true);
+    expect(position(scale, 0)).toBe(0.5);
+    expect(position(scale, limit)).toBe(1);
+  }
+});
+
 describe("numberFormat", () => {
   const us = numberFormat({}, "en-US");
 
@@ -116,4 +126,28 @@ describe("logScale", () => {
     expect(scale.ticks).toEqual([1, 10, 100, 1000, 10_000]);
     expect(position(scale, 100)).toBeCloseTo(0.5);
   });
+});
+
+it("avoids a sign on missing changes and changes rounded to zero", () => {
+  const change = signed(formatPercent);
+  expect(change(Infinity)).toBe("–");
+  expect(change(-0.001)).toBe(change(0));
+  expect(change(0.001)).toBe(change(0));
+});
+
+it("bounds tick generation for collapsed, reversed and invalid domains", () => {
+  for (const scale of [
+    roundScale(1e9, 1e9),
+    roundScale(4, -2),
+    roundScale(-2, 3, 1),
+    roundScale(3, 4, 0),
+    logScale(Infinity, 0),
+    logScale(0, 0),
+    logScale(Number.MIN_VALUE, Number.MAX_VALUE),
+  ]) {
+    expect(scale.maximum).toBeGreaterThan(scale.minimum);
+    expect(
+      [scale.minimum, scale.maximum, ...scale.ticks].every(Number.isFinite),
+    ).toBe(true);
+  }
 });

@@ -235,6 +235,19 @@ describe("CountStrip", () => {
     expect(table.textContent).toContain("Failed");
   });
 
+  it("distinguishes explicit gaps from omitted counts", () => {
+    const { container } = render(
+      strip({ data: [{ at: 0, done: 2, failed: null }, { at: 1 }] }),
+    );
+    expect(readout(container)).toContain("Partial total");
+    fireEvent.keyDown(screen.getByRole("img"), { key: "Home" });
+    expect(readout(container)).toContain("No reading");
+    const table = screen.getByRole("table", { hidden: true });
+    expect(table.textContent).toContain(
+      "Period 0 (partial)2No readingPeriod 100",
+    );
+  });
+
   it("is empty with no periods", () => {
     const { container } = render(
       strip({ data: [], emptyMessage: "No tasks yet." }),

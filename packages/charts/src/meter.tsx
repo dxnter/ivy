@@ -1,5 +1,5 @@
 import { media } from "@dxnter/ui/media.stylex";
-import { color, radius, text } from "@dxnter/ui/tokens.stylex";
+import { motion, color, radius, text } from "@dxnter/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { useId } from "react";
 import type { ReactNode } from "react";
@@ -276,7 +276,7 @@ const s = stylex.create({
     insetInlineStart: 0,
     borderRadius: radius.pill,
     transitionProperty: "width",
-    transitionDuration: { default: "240ms", [media.reducedMotion]: "0s" },
+    transitionDuration: { default: motion.panel, [media.reducedMotion]: "0s" },
   },
   span: (width: string) => ({ width }),
   fill: (fill: string) => ({ backgroundColor: fill }),

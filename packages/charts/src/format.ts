@@ -71,7 +71,16 @@ export const formatPercent: Formatter = numberFormat({
  * Zero stays bare, since it went neither way.
  */
 export function signed(format: Formatter): Formatter {
-  return (value) => (value > 0 ? `+${format(value)}` : format(value));
+  return (value) => {
+    if (!Number.isFinite(value)) {
+      return "–";
+    }
+    const zero = format(0);
+    if (format(Math.abs(value)) === zero) {
+      return zero;
+    }
+    return value > 0 ? `+${format(value)}` : format(value);
+  };
 }
 
 /**

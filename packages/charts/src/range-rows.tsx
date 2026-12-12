@@ -1,3 +1,4 @@
+import { Delta } from "@dxnter/ui";
 import { media } from "@dxnter/ui/media.stylex";
 import { color, text } from "@dxnter/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
@@ -28,7 +29,11 @@ export interface RangeRow {
   /** The high end a period before, drawn as a gray tick to compare with. */
   previous?: number | null;
   /** The high end's move from the period before. */
-  change?: { label: string; sentiment?: Sentiment };
+  change?: {
+    label: string;
+    direction?: "up" | "down" | "flat";
+    sentiment?: Sentiment;
+  };
 }
 
 export interface RangeRowsProps {
@@ -87,10 +92,16 @@ export function RangeRows({
         (kind === "linear" || value > 0),
     ),
   );
+  const unavailable = kind === "log" && readings.length === 0;
   const [low, high] = domain ?? [Math.min(...readings), Math.max(...readings)];
   const scale: Scale =
     kind === "log"
-      ? logScale(Math.max(low, Number.MIN_VALUE), Math.max(high, low * 10))
+      ? unavailable
+        ? logScale(1, 10)
+        : logScale(
+            Math.max(low, Number.MIN_VALUE),
+            Math.max(high, Math.min(Number.MAX_VALUE, low * 10)),
+          )
       : roundScale(Math.min(0, low), high);
   const at = (value: number) =>
     `${Math.min(100, Math.max(0, position(scale, value) * 100))}%`;
@@ -107,25 +118,31 @@ export function RangeRows({
       : 1;
   return (
     <div {...stylex.props(s.wrap)}>
+      {unavailable && (
+        <p {...stylex.props(s.empty)}>
+          No positive readings for a logarithmic scale.
+        </p>
+      )}
       <ul aria-label={label} {...stylex.props(s.list)}>
         <li aria-hidden="true" {...stylex.props(s.row, s.axis)}>
           <span {...stylex.props(s.axisName)} />
           <span ref={axis} {...stylex.props(s.plot)}>
-            {scale.ticks.map((tick, i) =>
-              i % every === 0 ? (
-                <span
-                  key={tick}
-                  {...stylex.props(
-                    s.tickLabel(at(tick)),
-                    // The end labels stay inside the plot's edges.
-                    i === 0 && s.tickFirst,
-                    i === scale.ticks.length - 1 && s.tickLast,
-                  )}
-                >
-                  {tickFormat(tick)}
-                </span>
-              ) : null,
-            )}
+            {!unavailable &&
+              scale.ticks.map((tick, i) =>
+                i % every === 0 ? (
+                  <span
+                    key={tick}
+                    {...stylex.props(
+                      s.tickLabel(at(tick)),
+                      // The end labels stay inside the plot's edges.
+                      i === 0 && s.tickFirst,
+                      i === scale.ticks.length - 1 && s.tickLast,
+                    )}
+                  >
+                    {tickFormat(tick)}
+                  </span>
+                ) : null,
+              )}
           </span>
         </li>
         {rows.map((row) => (
@@ -154,23 +171,33 @@ export function RangeRows({
               </div>
             </div>
             <div aria-hidden="true" {...stylex.props(s.plot)}>
-              {scale.ticks.map((tick) => (
-                <span key={tick} {...stylex.props(s.tick(at(tick)))} />
-              ))}
-              {row.previous != null && Number.isFinite(row.previous) && (
-                <span {...stylex.props(s.previous(at(row.previous)))} />
-              )}
-              <span
-                {...stylex.props(
-                  s.span(
-                    at(row.low),
-                    `calc(${at(row.high)} - ${at(row.low)})`,
-                    fill,
-                  ),
+              {!unavailable &&
+                scale.ticks.map((tick) => (
+                  <span key={tick} {...stylex.props(s.tick(at(tick)))} />
+                ))}
+              {row.previous != null &&
+                Number.isFinite(row.previous) &&
+                (kind === "linear" || row.previous > 0) && (
+                  <span {...stylex.props(s.previous(at(row.previous)))} />
                 )}
-              />
-              <span {...stylex.props(s.low(at(row.low), fill))} />
-              <span {...stylex.props(s.high(at(row.high), fill))} />
+              {!unavailable &&
+                Number.isFinite(row.low) &&
+                Number.isFinite(row.high) &&
+                (kind === "linear" || (row.low > 0 && row.high > 0)) && (
+                  <>
+                    <span
+                      {...stylex.props(
+                        s.span(
+                          at(row.low),
+                          `calc(${at(row.high)} - ${at(row.low)})`,
+                          fill,
+                        ),
+                      )}
+                    />
+                    <span {...stylex.props(s.low(at(row.low), fill))} />
+                    <span {...stylex.props(s.high(at(row.high), fill))} />
+                  </>
+                )}
             </div>
             <div {...stylex.props(s.reading)}>
               <span {...stylex.props(s.hidden)}>{`${names.low} `}</span>
@@ -179,18 +206,13 @@ export function RangeRows({
               <span {...stylex.props(s.hidden)}>{`, ${names.high} `}</span>
               {format(row.high)}
             </div>
-            <span
-              {...stylex.props(
-                s.change,
-                tones[row.change?.sentiment ?? "neutral"],
-              )}
-            >
+            <span {...stylex.props(s.change)}>
               {row.change && (
                 <>
                   <span {...stylex.props(s.hidden)}>
                     {`${names.high} change `}
                   </span>
-                  {row.change.label}
+                  <Delta {...row.change} />
                 </>
               )}
             </span>
@@ -422,10 +444,4 @@ const s = stylex.create({
     lineHeight: text.smallLeading,
     color: color.textMuted,
   },
-});
-
-const tones = stylex.create({
-  positive: { color: color.successText },
-  negative: { color: color.dangerText },
-  neutral: { color: color.textMuted },
 });

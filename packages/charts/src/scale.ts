@@ -30,27 +30,49 @@ export function roundScale(
   intervals = 5,
   unit = 1,
 ): Scale {
-  if (unit !== 1 && unit > 0) {
-    const inUnits = roundScale(low / unit, high / unit, intervals);
-    return {
-      minimum: tidy(inUnits.minimum * unit),
-      maximum: tidy(inUnits.maximum * unit),
-      ticks: inUnits.ticks.map((tick) => tidy(tick * unit)),
-      log: false,
-    };
+  if (!Number.isFinite(low) || !Number.isFinite(high)) {
+    return roundScale(0, 1);
   }
-  const from = Math.min(low, high);
-  const to = Math.max(high, from + 1e-9);
+  if (!Number.isSafeInteger(intervals) || intervals < 1 || intervals > 1000) {
+    return roundScale(low, high, 5, unit);
+  }
+  if (
+    unit !== 1 &&
+    unit > 0 &&
+    Number.isFinite(unit) &&
+    Number.isFinite(low / unit) &&
+    Number.isFinite(high / unit)
+  ) {
+    const inUnits = roundScale(low / unit, high / unit, intervals);
+    const ticks = inUnits.ticks.map((tick) => tidy(tick * unit));
+    const minimum = ticks[0] ?? 0;
+    const maximum = ticks.at(-1) ?? 0;
+    if (
+      ticks.every(Number.isFinite) &&
+      minimum < maximum &&
+      minimum <= Math.min(low, high) &&
+      maximum >= Math.max(low, high)
+    ) {
+      return { minimum, maximum, ticks, log: false };
+    }
+  }
+  // At large magnitudes adding a fixed epsilon leaves the endpoint unchanged.
+  const pad = Math.max(1e-9, Math.abs(low) * 1e-9);
+  const from = low === high && low > 0 ? low - pad : Math.min(low, high);
+  const to = low === high && low <= 0 ? high + pad : Math.max(low, high);
   let decade = Math.floor(Math.log10((to - from) / intervals));
-  for (;;) {
+  for (let attempt = 0; attempt < 6 && Number.isFinite(decade); attempt++) {
     for (const multiple of [1, 2, 5]) {
       const step = tidy(multiple * 10 ** decade);
       const first = Math.floor(tidy(from / step));
       const last = Math.ceil(tidy(to / step));
-      if (last - first <= intervals) {
+      if (last > first && last - first <= intervals) {
         const ticks = Array.from({ length: last - first + 1 }, (_, i) =>
           tidy((first + i) * step),
         );
+        if (!ticks.every(Number.isFinite) || ticks[0] === ticks.at(-1)) {
+          continue;
+        }
         return {
           minimum: ticks[0] ?? from,
           maximum: ticks.at(-1) ?? to,
@@ -61,6 +83,7 @@ export function roundScale(
     }
     decade += 1;
   }
+  return { minimum: from, maximum: to, ticks: [from, to], log: false };
 }
 
 /**
@@ -99,6 +122,9 @@ export function logTicks([low, high]: readonly [
   number,
   number,
 ]): Array<number> {
+  if (!(low > 0 && high >= low && Number.isFinite(high))) {
+    return [];
+  }
   const all: Array<number> = [];
   for (
     let decade = Math.floor(Math.log10(low));
@@ -123,12 +149,22 @@ export function logTicks([low, high]: readonly [
  * beside seconds.
  */
 export function logScale(low: number, high: number): Scale {
-  const minimum = tidy(10 ** Math.floor(Math.log10(low) + 1e-9));
+  if (!(low > 0 && high > 0 && Number.isFinite(low) && Number.isFinite(high))) {
+    return logScale(1, 10);
+  }
+  if (low > high) {
+    return logScale(high, low);
+  }
+  const minimum = Math.max(
+    Number.MIN_VALUE,
+    tidy(10 ** Math.floor(Math.log10(low) + 1e-9)),
+  );
   const maximum = Math.max(
     tidy(10 ** Math.ceil(Math.log10(high) - 1e-9)),
     minimum * 10,
   );
-  return { minimum, maximum, ticks: logTicks([minimum, maximum]), log: true };
+  const end = Math.min(Number.MAX_VALUE, maximum);
+  return { minimum, maximum: end, ticks: logTicks([minimum, end]), log: true };
 }
 
 /** Where a value sits along a scale, from 0 at its start to 1 at its end. */
@@ -138,5 +174,9 @@ export function position(scale: Scale, value: number): number {
     const to = Math.log10(scale.maximum);
     return (Math.log10(Math.max(value, scale.minimum)) - from) / (to - from);
   }
-  return (value - scale.minimum) / (scale.maximum - scale.minimum || 1);
+  const width = scale.maximum - scale.minimum;
+  // Opposite finite extremes can overflow when subtracted.
+  return Number.isFinite(width)
+    ? (value - scale.minimum) / (width || 1)
+    : (value / 2 - scale.minimum / 2) / (scale.maximum / 2 - scale.minimum / 2);
 }
