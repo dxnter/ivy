@@ -473,6 +473,10 @@ never floods a screen reader. The chart writes a summary for screen
 readers, such as its scale, window and marks; pass `summary` to say what
 matters instead. "View as table" under the chart lists every reading.
 
+## Inspecting events
+
+Open Events and focus a label to locate it on the plot. Escape clears the marker. An event between samples has its own time in the table and shows “No reading” for the primary series. The table and readout use the nearest previous reading within half the gap and the exact spread at each time.
+
 ## Props
 
 <Props name="TrendChartProps" package="charts" />

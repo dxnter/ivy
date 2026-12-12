@@ -5,6 +5,13 @@ description: A data table under a filter bar, with search, sorting, pagination a
 
 import {
   AppShell,
+  Checkbox,
+  MetricCard,
+  MetricGroup,
+  List,
+  ListRow,
+  SegmentedControl,
+  Segment,
   Avatar,
   Badge,
   Button,
@@ -29,6 +36,7 @@ import {
   iconUsers,
 } from "@dxnter/ui/icons";
 import { useState } from "react";
+import { Histogram } from "@dxnter/charts";
 
 export const frame = {
   height: 640,
@@ -100,6 +108,7 @@ export const money = new Intl.NumberFormat("en-US", {
 export const columns = [
   {
     key: "id",
+    rowHeader: true,
     header: "Order",
     mono: true,
     sortable: true,
@@ -112,7 +121,7 @@ export const columns = [
     cell: (order) => {
       const status = statuses.find((each) => each.value === order.status);
       return (
-        <Badge size="sm" tone={status.tone} dot>
+        <Badge variant="plain" size="sm" tone={status.tone}>
           {status.label}
         </Badge>
       );
@@ -159,6 +168,9 @@ export function OrdersTable() {
   });
   const { state } = filters;
   const [page, setPage] = useState(1);
+  const [view, setView] = useState("table");
+  const [selected, setSelected] = useState([]);
+  const [density, setDensity] = useState("regular");
   const matching = orders.filter((order) =>
     matchesFilters(order, state, readers),
   );
@@ -235,56 +247,138 @@ export function OrdersTable() {
             totalCount={orders.length}
             resultLabel={(count, total) => `${count} of ${total} orders`}
           />
-          <DataTable
-            aria-label="Orders"
-            columns={columns}
-            rows={rows}
-            getRowId={(order) => order.id}
-            manualSort
-            sort={
-              state.sort === undefined
-                ? null
-                : {
-                    key: state.sort.field,
-                    direction:
-                      state.sort.direction === "asc"
-                        ? "ascending"
-                        : "descending",
-                  }
-            }
-            onSortChange={(next) => {
-              filters.setSort(
-                next === null
-                  ? undefined
-                  : {
-                      field: next.key,
-                      direction:
-                        next.direction === "ascending" ? "asc" : "desc",
-                    },
-              );
-              setPage(1);
+          <MetricGroup
+            label="Matching orders"
+            period="All matching orders in March"
+          >
+            <MetricCard label="Orders" value={matching.length} />
+            <MetricCard
+              label="Total"
+              value={money.format(
+                matching.reduce((sum, row) => sum + row.total, 0),
+              )}
+            />
+          </MetricGroup>
+          {matching.length > 0 && (
+            <Histogram
+              title="Order totals"
+              samples={matching.map((row) => row.total)}
+              edges={[0, 100, 200, 300, 400, 500, 600]}
+              format={(amount) => money.format(amount)}
+            />
+          )}
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: 8,
+              flexWrap: "wrap",
             }}
-            empty={
-              <EmptyState
-                size="sm"
-                icon={iconSearchX}
-                titleAs="p"
-                title="No orders match"
-                description="Try fewer filters, or a shorter search."
-                actions={
-                  <Button
-                    size="sm"
-                    onClick={() => {
-                      filters.clear();
-                      setPage(1);
-                    }}
-                  >
-                    Clear filters
-                  </Button>
-                }
-              />
-            }
-          />
+          >
+            <SegmentedControl
+              label="Records"
+              value={view}
+              onValueChange={setView}
+            >
+              <Segment value="table">Table</Segment>
+              <Segment value="list">List</Segment>
+            </SegmentedControl>
+            {view === "table" && (
+              <SegmentedControl
+                label="Row spacing"
+                value={density}
+                onValueChange={setDensity}
+              >
+                <Segment value="compact">Compact</Segment>
+                <Segment value="regular">Regular</Segment>
+                <Segment value="relaxed">Relaxed</Segment>
+              </SegmentedControl>
+            )}
+            <span>{selected.length} selected</span>
+          </div>
+          {view === "list" && rows.length > 0 ? (
+            <List aria-label="Orders">
+              {rows.map((row) => (
+                <ListRow
+                  key={row.id}
+                  title={`#${row.id} · ${row.customer}`}
+                  description={
+                    statuses.find((item) => item.value === row.status)?.label
+                  }
+                  meta={money.format(row.total)}
+                  leading={
+                    <Checkbox
+                      aria-label={`Select ${row.id}`}
+                      checked={selected.includes(row.id)}
+                      onCheckedChange={(checked) =>
+                        setSelected((ids) =>
+                          checked
+                            ? [...ids, row.id]
+                            : ids.filter((id) => id !== row.id),
+                        )
+                      }
+                    />
+                  }
+                />
+              ))}
+            </List>
+          ) : (
+            <DataTable
+              selectable
+              selected={selected}
+              onSelectedChange={setSelected}
+              stickyFirstColumn
+              density={density}
+              aria-label="Orders"
+              columns={columns}
+              rows={rows}
+              getRowId={(order) => order.id}
+              manualSort
+              sort={
+                state.sort === undefined
+                  ? null
+                  : {
+                      key: state.sort.field,
+                      direction:
+                        state.sort.direction === "asc"
+                          ? "ascending"
+                          : "descending",
+                    }
+              }
+              onSortChange={(next) => {
+                filters.setSort(
+                  next === null
+                    ? undefined
+                    : {
+                        field: next.key,
+                        direction:
+                          next.direction === "ascending" ? "asc" : "desc",
+                      },
+                );
+                setPage(1);
+              }}
+              empty={
+                <EmptyState
+                  size="sm"
+                  icon={iconSearchX}
+                  titleAs="p"
+                  title="No orders match"
+                  description="Try fewer filters, or a shorter search."
+                  actions={
+                    <Button
+                      size="sm"
+                      onClick={() => {
+                        filters.clear();
+                        setPage(1);
+                      }}
+                    >
+                      Clear filters
+                    </Button>
+                  }
+                />
+              }
+            />
+          )}
           {matching.length > pageSize && (
             <Pagination
               count={matching.length}

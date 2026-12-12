@@ -3,7 +3,7 @@ title: Image
 description: A picture in a frame that holds its size before it arrives.
 ---
 
-import { Image } from "@dxnter/ui";
+import { Button, Image } from "@dxnter/ui";
 import { iconPackage } from "@dxnter/ui/icons";
 import { useEffect, useState } from "react";
 
@@ -64,7 +64,7 @@ export function Row({ children }) {
 </Example>
 
 ```tsx
-import { Image } from "@dxnter/ui";
+import { Button, Image } from "@dxnter/ui";
 
 <Image
   src="/photos/hills.jpg"
@@ -224,6 +224,40 @@ With no `src`, or when the picture fails to load, the frame shows
 starts, arrives or fails. For a picture drawn some other way, such as a CSS
 background, `useImageStatus(src)` loads it off-screen and returns the same
 status.
+
+## Gallery
+
+export function Gallery() {
+  const [all, setAll] = useState(false);
+  const captions = [
+    "Morning mist",
+    "Warm afternoon",
+    "Evening light",
+    "Distant hills",
+    "The last ridge",
+  ];
+  return (
+    <div style={{ display: "grid", gap: 12 }}>
+      <Row>
+        {captions.slice(0, all ? captions.length : 2).map((caption, index) => (
+          <div key={caption}>
+            <Picture index={index} alt="" aspectRatio="3 / 2" radius="card" />
+            {caption}
+          </div>
+        ))}
+      </Row>
+      <Button aria-expanded={all} onClick={() => setAll(!all)}>
+        {all ? "Show fewer images" : "Show 3 more images"}
+      </Button>
+    </div>
+  );
+}
+
+<Example layout="fill">
+  <Gallery />
+</Example>
+
+Keep the count inside a named button and the caption outside the picture. Each slot holds its aspect ratio while the image loads.
 
 ## Accessibility
 

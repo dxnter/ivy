@@ -3,7 +3,7 @@ title: MetricCard
 description: One number with its label, change and context, as a tile on an overview.
 ---
 
-import { IconButton, MetricCard } from "@dxnter/ui";
+import { Delta, MetricGroup, IconButton, MetricCard } from "@dxnter/ui";
 import { Sparkline } from "@dxnter/charts";
 import {
   iconArrowUpRight,
@@ -78,11 +78,7 @@ phone's row, sets its value a size down and gives its note two lines.
 
 ## Change
 
-`change` shows how the reading moved: a `label` written with its sign, and a
-`direction` of `up`, `down` or `flat`, drawn as an arrow. Up reads as good
-news in green and down as bad in red. For a metric where less is better,
-such as response time or refunds, set `sentiment` to `positive`,
-`negative` or `neutral` to say what the change means.
+A signed label tells the reader how far a value moved. An optional `direction` adds an arrow. Changes are neutral by default. Set `sentiment` when the interpretation is known. A shorter wait may be an improvement.
 
 <Example layout="fill">
   <Tiles>
@@ -215,7 +211,7 @@ import { iconArrowUpRight, iconShoppingCart } from "@dxnter/ui/icons";
 keeps its height; the label and icon show at once, and the value fades in
 when it arrives. `stale` marks a reading that cannot be confirmed as current,
 such as one from a device that stopped reporting: the value is muted whatever
-its tone, and the note should say why. Pass `stale` to the chart too.
+its tone, and the note should say why. The chart and change are muted with the value.
 
 <Example layout="fill">
   <Tiles>
@@ -229,12 +225,7 @@ its tone, and the note should say why. Pass `stale` to the chart too.
       stale
       note="No readings since 9:40"
       chart={
-        <Sparkline
-          label="Queue time, last readings"
-          values={hourly}
-          area
-          stale
-        />
+        <Sparkline label="Queue time, last readings" values={hourly} area />
       }
     />
   </Tiles>
@@ -249,14 +240,13 @@ its tone, and the note should say why. Pass `stale` to the chart too.
   tone="danger"
   stale
   note="No readings since 9:40"
-  chart={<Sparkline label="Queue time, last readings" values={values} area stale />}
+  chart={<Sparkline label="Queue time, last readings" values={values} area />}
 />
 ```
 
 ## Accessibility
 
-The change is read in words, "Up +12%" or "No change 0", so the arrow and
-its color are not the only signal. A loading card is marked `aria-busy`.
+The signed change is spoken once. An explicit sentiment adds its meaning. A loading card is marked `aria-busy`.
 With `headingLevel`, the label becomes a heading of that level and the card
 a section it names, for a page whose outline lists its tiles:
 
@@ -264,7 +254,74 @@ a section it names, for a page whose outline lists its tiles:
 <MetricCard headingLevel={3} label="Orders today" value="1,904" />
 ```
 
+## MetricGroup
+
+Use one frame for two to four readings that share a comparison period. The group measures its own space. Cards in separate sections keep their own frames.
+
+<Example layout="fill">
+  <MetricGroup label="Service" period="Compared with the preceding week">
+    <MetricCard
+      label="Requests"
+      value="1,204"
+      change={{ label: "+9%", direction: "up" }}
+      chart={
+        <Sparkline label="Requests this week" values={hourly} variant="bar" />
+      }
+    />
+    <MetricCard
+      label="Errors"
+      value="12"
+      change={{ label: "−7", direction: "down", sentiment: "positive" }}
+    />
+    <MetricCard
+      label="Response time"
+      value="180"
+      unit="ms"
+      stale
+      note="Last updated Monday"
+      change={{ label: "+4", direction: "up" }}
+    />
+    <MetricCard
+      label="Pending"
+      loading
+      value="0"
+      note="Waiting for a reading"
+    />
+  </MetricGroup>
+</Example>
+
+```tsx
+import { MetricCard, MetricGroup } from "@dxnter/ui";
+
+<MetricGroup label="Traffic" period="Since Monday">
+  <MetricCard label="Requests" value="1,204" />
+  <MetricCard label="Errors" value="12" />
+</MetricGroup>;
+```
+
+## Delta
+
+<Example>
+  <Delta label="+8%" direction="up" />
+  <Delta label="−12 ms" direction="down" sentiment="positive" />
+  <Delta label="+3 errors" sentiment="negative" />
+  <Delta label="0" direction="flat" />
+  <Delta label={null} />
+</Example>
+
+```tsx
+import { Delta } from "@dxnter/ui";
+
+<Delta label="−12 ms" direction="down" sentiment="positive" />;
+```
+
+Use the same signed label in a table or list. Supply direction to draw an arrow, or omit it for text alone. A dash means the comparison is unavailable.
+
 ## Props
+
+<Props name="MetricGroupProps" />
+
+<Props name="DeltaProps" />
 
 <Props name="MetricCardProps" />
 

@@ -92,18 +92,16 @@ Ivy's `Button` and `Link`) for anything that acts or navigates.
 
 ## Reduced motion
 
-When the system asks for less motion, Ivy's transitions collapse to nothing:
-popups, dialogs and sheets appear without easing, switches flip without a
-slide, page changes from `startNavigation` happen at once, and a spinning
-icon slows down. An app's own motion goes behind `media.reducedMotion`:
+Use the shared `motion` tokens for routine transitions. Feedback and exits take 100 ms, entrances take 160 ms and a panel travels in 240 ms. Keyboard focus stays visible immediately. With reduced motion, the durations become zero. Busy icons and progress rings keep their shape and stop spinning.
 
 ```ts
-import { media } from "@dxnter/ui/media.stylex";
+import { motion } from "@dxnter/ui/tokens.stylex";
 
 const styles = stylex.create({
   panel: {
     transitionProperty: "opacity, translate",
-    transitionDuration: { default: "200ms", [media.reducedMotion]: "0s" },
+    transitionDuration: motion.panel,
+    transitionTimingFunction: motion.ease,
   },
 });
 ```
@@ -126,14 +124,14 @@ shadow.
 Ivy's colors are solved for contrast, and a test fails the build when a
 pairing drops below its minimum:
 
-| Pairing                                           | Minimum |
-| ------------------------------------------------- | ------- |
-| Text on the surfaces it is used on                | 4.5:1   |
-| A tone's text on its subtle fill                  | 4.5:1   |
-| A control's border (`strokeStrong`) on the canvas | 3:1     |
-| The focus ring (`color.focus`) on the canvas      | 3:1     |
+| Pairing                                            | Minimum |
+| -------------------------------------------------- | ------- |
+| Text on the surfaces it is used on                 | 4.5:1   |
+| A tone's text on its subtle fill                   | 4.5:1   |
+| A control's border (`strokeStrong`) on the canvas  | 3:1     |
+| The focus ring (`color.focus`) on all six surfaces | 3:1     |
 
-The focus color is solved to 3.2:1 against the canvas in both themes. Text
+The focus color is solved to 3.2:1 against the selected surface in both themes. Text
 on the orange solid is dark, never white, since white reaches only about 3:1
 there: use the tone's `OnSolid` token for anything on a solid fill.
 [Color](/foundations/color) lists every token and what it pairs with.

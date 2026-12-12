@@ -1,9 +1,19 @@
-import { AppShell, Badge, Button, CommandPalette, Kbd, Link } from "@dxnter/ui";
+import {
+  formatShortcut,
+  isApplePlatform,
+  AppShell,
+  Badge,
+  Button,
+  CommandPalette,
+  Kbd,
+  Link,
+} from "@dxnter/ui";
 import type { Command } from "@dxnter/ui";
 import { iconFileText, iconSearch } from "@dxnter/ui/icons";
+import { media } from "@dxnter/ui/media.stylex";
 import { color, space } from "@dxnter/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
-import { useState } from "react";
+import { useSyncExternalStore, useState } from "react";
 import type { ReactNode } from "react";
 
 import type { SidebarItem, SidebarSection } from "../lib/navigation.ts";
@@ -17,6 +27,7 @@ export interface SearchEntry {
   section: string;
 }
 
+const subscribe = () => () => {};
 const narrow = "@media (max-width: 720px)";
 
 /**
@@ -37,6 +48,7 @@ export function DocsShell({
   version: string;
   children: ReactNode;
 }) {
+  const apple = useSyncExternalStore(subscribe, isApplePlatform, () => false);
   const [open, setOpen] = useState(false);
   const commands: Array<Command> = search.map((entry) => ({
     id: entry.href,
@@ -66,8 +78,10 @@ export function DocsShell({
             xstyle={s.search}
           >
             <span {...stylex.props(s.searchLabel)}>Search</span>
-            <span {...stylex.props(s.wide)}>
-              <Kbd>⌘K</Kbd>
+            <span aria-hidden="true" {...stylex.props(s.keys)}>
+              {formatShortcut("$mod+K", apple).map((key) => (
+                <Kbd key={key}>{key}</Kbd>
+              ))}
             </span>
           </Button>
           <span {...stylex.props(s.wide)}>
@@ -107,5 +121,9 @@ const s = stylex.create({
     justifyContent: "space-between",
   },
   searchLabel: { flexGrow: 1, textAlign: "start", color: color.textMuted },
+  keys: {
+    display: { default: "flex", [narrow]: "none", [media.coarse]: "none" },
+    gap: space[1],
+  },
   wide: { display: { default: "contents", [narrow]: "none" } },
 });

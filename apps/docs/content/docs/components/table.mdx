@@ -5,6 +5,8 @@ description: A table in its own scrolling box, built from semantic parts.
 
 import {
   Badge,
+  Popover,
+  Pressable,
   Table,
   TableBody,
   TableCell,
@@ -169,7 +171,7 @@ export function Shipments() {
       <TableBody>
         {shipments.map((shipment) => (
           <TableRow key={shipment.id}>
-            <TableCell mono>{shipment.id}</TableCell>
+            <TableHead scope="row">{shipment.id}</TableHead>
             <TableCell>{shipment.carrier}</TableCell>
             <TableCell muted>{shipment.origin}</TableCell>
             <TableCell muted>{shipment.destination}</TableCell>
@@ -194,6 +196,8 @@ export function Shipments() {
 ```tsx
 import {
   Badge,
+  Popover,
+  Pressable,
   Table,
   TableBody,
   TableCell,
@@ -381,6 +385,40 @@ scrolls sideways.
   …
 </Table>
 ```
+
+Use a row header for the identifier. If it has to be shortened, let the reader open the complete value and return to that cell with Escape. Use a link for a destination.
+
+<Example layout="fill">
+  <Table caption="Build comparison" stickyFirstColumn density="compact">
+    <TableHeader>
+      <TableRow>
+        <TableHead>Build</TableHead>
+        <TableHead numeric>Files</TableHead>
+        <TableHead numeric>Duration</TableHead>
+      </TableRow>
+    </TableHeader>
+    <TableBody>
+      {["7186", "7187"].map((id, index) => (
+        <TableRow key={id}>
+          <TableHead scope="row">
+            <Popover
+              title="Build identifier"
+              trigger={
+                <Pressable aria-label={`Show full identifier for build ${id}`}>
+                  …{id}
+                </Pressable>
+              }
+            >
+              <code>preview-2026-03-14-{id}</code>
+            </Popover>
+          </TableHead>
+          <TableCell numeric>{104 + index}</TableCell>
+          <TableCell numeric>{36 - index} s</TableCell>
+        </TableRow>
+      ))}
+    </TableBody>
+  </Table>
+</Example>
 
 ## Sorting
 

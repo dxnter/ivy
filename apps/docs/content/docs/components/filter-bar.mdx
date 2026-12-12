@@ -312,14 +312,18 @@ filtered on the server from the same state.
 the search, one `f` per filter as `field.operator:value,value`, and `sort` as
 `field.asc`. Given a `base`, it replaces only those keys. The example above
 writes its state under the bar as it changes.
-`filtersFromSearchParams(params, fields)` reads it back, keeping only fields,
+`filtersFromSearchParams(params, fields, sortOptions)` reads it back, keeping only fields,
 operators and values that exist, so an old or hand-edited link cannot break
 the page.
 
 ```ts
-const state = filtersFromSearchParams(location.search, fields);
+const state = filtersFromSearchParams(location.search, fields, sortOptions);
 navigate(`?${filtersToSearchParams(next, location.search)}`);
 ```
+
+Pass the sort choices used by the view. Without them, only field IDs are valid sort keys. Re-save older links with literal percent escapes, leading tildes or commas in option values. The older encoding could give two values the same URL.
+
+On a phone each condition keeps its operator and can be removed separately. Adding a quick inclusion leaves exclusions intact.
 
 ## Result count
 

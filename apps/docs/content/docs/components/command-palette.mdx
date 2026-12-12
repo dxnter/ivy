@@ -5,6 +5,12 @@ description: Finds and runs any command by typing.
 
 import {
   Button,
+  Dialog,
+  SearchField,
+  DescriptionList,
+  DescriptionItem,
+  Kbd,
+  formatShortcut,
   CommandPalette,
   CommandProvider,
   useCommandPalette,
@@ -76,6 +82,7 @@ export function useDemoCommands() {
       {
         id: "new-doc",
         label: "New document",
+        shortcut: "alt+shift+D",
         section: "Create",
         icon: iconFileText,
         perform: say("New document"),
@@ -97,6 +104,7 @@ export function useDemoCommands() {
       {
         id: "copy-link",
         label: "Copy link",
+        shortcut: "alt+shift+C",
         section: "This project",
         icon: iconCopy,
         perform: say("Link copied"),
@@ -152,11 +160,53 @@ export function OpenPalette() {
   return <Button onClick={palette.toggle}>Open command palette</Button>;
 }
 
+export function ShortcutGuide() {
+  const [query, setQuery] = useState("");
+  const commands = useDemoCommands().filter(
+    (item) =>
+      item.shortcut &&
+      !item.disabled &&
+      item.label.toLowerCase().includes(query.trim().toLowerCase()),
+  );
+  return (
+    <Dialog
+      title="Keyboard shortcuts"
+      trigger={<Button>Keyboard shortcuts</Button>}
+    >
+      <SearchField
+        aria-label="Search shortcuts"
+        value={query}
+        onValueChange={setQuery}
+      />
+      {commands.length === 0 && <p>No shortcuts match.</p>}
+      {Array.from(new Set(commands.map((item) => item.section))).map(
+        (section) => (
+          <div key={section}>
+            <h3>{section}</h3>
+            <DescriptionList>
+              {commands
+                .filter((item) => item.section === section)
+                .map((item) => (
+                  <DescriptionItem key={item.id} label={item.label}>
+                    {formatShortcut(item.shortcut).map((key) => (
+                      <Kbd key={key}>{key}</Kbd>
+                    ))}
+                  </DescriptionItem>
+                ))}
+            </DescriptionList>
+          </div>
+        ),
+      )}
+    </Dialog>
+  );
+}
+
 export function Registered() {
   return (
     <CommandProvider shortcut={false}>
       <AppCommands />
       <OpenPalette />
+      <ShortcutGuide />
       <CommandPalette />
     </CommandProvider>
   );

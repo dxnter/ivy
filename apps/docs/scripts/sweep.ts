@@ -6,7 +6,7 @@
 // - every same-origin link resolves to a built page or file;
 // - every link to a file on GitHub names a file in this repository.
 //
-// In headless Chrome, every page in light at a desktop width and in dark at
+// In headless Chrome, every page in light and dark at a desktop width and at
 // a phone width, failing on:
 // - an uncaught exception;
 // - a console error or warning, which is how React reports a hydration
@@ -48,10 +48,50 @@ const pageTimeout = 20_000;
 const quietPeriod = 500;
 
 const modes = [
-  { name: "light", width: 1280, height: 900, mobile: false },
-  { name: "dark", width: 390, height: 844, mobile: true },
+  { name: "light", theme: "light", width: 1280, height: 900, mobile: false },
+  { name: "dark", theme: "dark", width: 1280, height: 900, mobile: false },
+  {
+    name: "light-phone",
+    theme: "light",
+    width: 390,
+    height: 844,
+    mobile: true,
+  },
+  { name: "dark-phone", theme: "dark", width: 390, height: 844, mobile: true },
 ] as const;
-type Mode = (typeof modes)[number];
+const additionalModes = [
+  {
+    name: "small-light",
+    theme: "light",
+    width: 320,
+    height: 720,
+    mobile: true,
+  },
+  { name: "small-dark", theme: "dark", width: 320, height: 720, mobile: true },
+  {
+    name: "tablet-light",
+    theme: "light",
+    width: 768,
+    height: 1024,
+    mobile: false,
+  },
+  {
+    name: "tablet-dark",
+    theme: "dark",
+    width: 768,
+    height: 1024,
+    mobile: false,
+  },
+  {
+    name: "wide-light",
+    theme: "light",
+    width: 1440,
+    height: 960,
+    mobile: false,
+  },
+  { name: "wide-dark", theme: "dark", width: 1440, height: 960, mobile: false },
+] as const;
+type Mode = (typeof modes)[number] | (typeof additionalModes)[number];
 
 type Kind =
   | "link"
@@ -60,6 +100,7 @@ type Kind =
   | "console"
   | "log"
   | "request"
+  | "interaction"
   | "hydration"
   | "overflow"
   | "timeout"
@@ -445,6 +486,10 @@ interface RemoteObject {
 /** The parameters of the commands this script sends. */
 interface Params {
   url?: string;
+  enabled?: boolean;
+  type?: string;
+  key?: string;
+  text?: string;
   browserContextId?: string;
   targetId?: string;
   flatten?: boolean;
@@ -921,6 +966,7 @@ async function visit(
       send("Runtime.enable"),
       send("Log.enable"),
       send("Network.enable"),
+      send("Emulation.setTouchEmulationEnabled", { enabled: mode.mobile }),
       send("Emulation.setDeviceMetricsOverride", {
         width: mode.width,
         height: mode.height,
@@ -928,7 +974,7 @@ async function visit(
         mobile: mode.mobile,
       }),
       send("Emulation.setEmulatedMedia", {
-        features: [{ name: "prefers-color-scheme", value: mode.name }],
+        features: [{ name: "prefers-color-scheme", value: mode.theme }],
       }),
     ]);
     const { errorText } = await send("Page.navigate", { url: origin + page });
@@ -975,6 +1021,146 @@ async function visit(
     if (typeof overflow === "string") {
       add("overflow", overflow);
     }
+    // Exercise the state behind a trigger. Hydration alone misses failures
+    // that only surface when an overlay mounts.
+    const click = async (label: string) => {
+      const found = await evaluate(`(() => {
+        const button = Array.from(document.querySelectorAll("button")).find(
+          b => b.innerText.trim() === ${JSON.stringify(label)} && b.getClientRects().length);
+        if (!button) return false;
+        button.focus();
+        button.click();
+        return true;
+      })()`);
+      if (!found) {
+        add("interaction", `Missing trigger: ${label}`);
+      }
+    };
+    const expectVisible = async (expression: string, message: string) => {
+      const until = Date.now() + 2000;
+      while (Date.now() < until) {
+        if (await evaluate(expression)) {
+          return;
+        }
+        await sleep(50);
+      }
+      add("interaction", message);
+    };
+    const press = async (key: string) => {
+      await send("Input.dispatchKeyEvent", { type: "keyDown", key });
+      await send("Input.dispatchKeyEvent", { type: "keyUp", key });
+    };
+    if (page === "/components/command-palette") {
+      await click("Open command palette");
+      await expectVisible(
+        'document.querySelector("[role=dialog]")?.innerText.includes("Dashboard")',
+        "Palette did not open",
+      );
+      await expectVisible(
+        String.raw`document.activeElement?.matches("[aria-label=\"Search commands\"]")`,
+        "Search did not receive focus",
+      );
+      await send("Input.insertText", { text: "Assign to" });
+      await expectVisible(
+        'document.querySelector("[role=dialog]")?.innerText.includes("Assign to") && !document.querySelector("[role=dialog]")?.innerText.includes("Dashboard")',
+        "Search did not filter commands",
+      );
+      await press("Enter");
+      await expectVisible(
+        '!!document.querySelector("button[aria-label^=Back]") && document.querySelector("[role=dialog]")?.innerText.includes("Ana Lima")',
+        "Command page did not open",
+      );
+      await press("Backspace");
+      await expectVisible(
+        '!document.querySelector("[role=dialog] button[aria-label^=Back]")',
+        "Back did not return to commands",
+      );
+      await press("Escape");
+      await expectVisible(
+        'document.activeElement?.innerText.trim()==="Open command palette"',
+        "Focus did not return to the palette trigger",
+      );
+      await click("Open command palette");
+      await expectVisible(
+        'document.querySelector("[role=dialog]")?.innerText.includes("Dashboard")',
+        "Palette could not reopen",
+      );
+      await expectVisible(
+        'document.activeElement?.getAttribute("aria-label")==="Search commands"',
+        "Search did not regain focus",
+      );
+      await send("Input.insertText", { text: "New document" });
+      await expectVisible(
+        'document.querySelector("[role=dialog]")?.innerText.includes("New document") && !document.querySelector("[role=dialog]")?.innerText.includes("Dashboard")',
+        "Second query did not apply",
+      );
+      await press("Enter");
+      await expectVisible(
+        '!document.querySelector("[role=dialog] input") && document.activeElement?.innerText.trim()==="Open command palette" && Array.from(document.querySelectorAll("[role=status],[role=alert],[data-type]")).some(el=>el.innerText.includes("New document"))',
+        "Command did not run",
+      );
+    } else if (page === "/components/combobox" && mode.mobile) {
+      const hit = await evaluate(`(()=>{
+       const clear=Array.from(document.querySelectorAll('button[aria-label="Clear all"]')).find(b=>b.getClientRects().length);
+       const trigger=clear?.parentElement.querySelector('[aria-label="Show options"]');
+       if(!clear || !trigger)return false;
+       clear.scrollIntoView({block:"center"});
+       const a=clear.getBoundingClientRect(),b=trigger.getBoundingClientRect();
+       const hits=(button,x,y)=>button.contains(document.elementFromPoint(x,y));
+       return a.width>=44 && a.height>=44 && b.width>=44 && b.height>=44 && a.right<=b.left &&
+         hits(clear,a.right-1,a.top+22) && hits(trigger,b.left+1,b.top+22);
+     })()`);
+      if (!hit) {
+        add("interaction", "Clear and Show options need separate 44px targets");
+      }
+    } else if (page === "/components/page-header" && !mode.mobile) {
+      await evaluate(
+        `(()=>{const group=document.querySelector('[aria-label="Report actions"]');group.querySelector('[data-action="print"] button').focus();group.style.width="205px";})()`,
+      );
+      await expectVisible(
+        'document.activeElement?.innerText.trim()==="More"',
+        "Resize lost the action with focus",
+      );
+      await evaluate(
+        `document.querySelector('[aria-label="Report actions"]').style.removeProperty("width")`,
+      );
+      await expectVisible(
+        '!!document.activeElement?.closest("[data-action]")',
+        "Widening lost focus on More",
+      );
+    } else if (page === "/patterns/filtered-table" && mode.mobile) {
+      await click("Filters (1)");
+      await expectVisible(
+        'document.querySelector("[role=dialog]")?.innerText.includes("is not")',
+        "Phone filters lost the exclusion",
+      );
+      await click("Add status filter");
+      await expectVisible(
+        `document.querySelectorAll('[role=dialog] [aria-label="Status filter"]').length===2`,
+        "Second condition did not appear",
+      );
+      await click("Reset");
+      await expectVisible(
+        `!document.querySelector('[role=dialog] [aria-label="Status filter"]')`,
+        "Reset left a condition behind",
+      );
+    } else if (page === "/components/dialog") {
+      await click("Invite people");
+      await expectVisible(
+        'document.querySelector("[role=dialog]")?.innerText.includes("Review invites")',
+        "Invite dialog did not open",
+      );
+      await click("Review invites");
+      await expectVisible(
+        'document.body.innerText.includes("Send 2 invites?")',
+        "Nested dialog did not open",
+      );
+    }
+    // Measure settled surfaces, never a frame partway through a fade.
+    await send("Runtime.evaluate", {
+      expression: `Promise.allSettled(document.getAnimations().filter(a=>a.playState==="running" && a.effect?.getTiming().iterations!==Infinity).map(a=>a.finished))`,
+      awaitPromise: true,
+    });
     // What axe itself does is not the page's doing.
     browser.unlisten(sessionId);
 
@@ -1027,7 +1213,14 @@ async function sweep(pages: Array<string>, issues: Map<string, Array<Issue>>) {
   const { server, origin } = await serve();
   const { chrome, browser, profile } = await launch();
   try {
-    const jobs = pages.flatMap((page) => modes.map((mode) => ({ page, mode })));
+    const jobs = pages.flatMap((page) =>
+      (page.startsWith("/patterns/") ||
+      page === "/components/metric-card" ||
+      page === "/components/page-header"
+        ? [...modes, ...additionalModes]
+        : modes
+      ).map((mode) => ({ page, mode })),
+    );
     let next = 0;
     await Promise.all(
       Array.from({ length: concurrency }, async () => {
@@ -1114,7 +1307,9 @@ function applyAllowlist(
   return allowed;
 }
 
-const order = { html: 0, light: 1, dark: 2 };
+const order = new Map<string, number>(
+  [...modes, ...additionalModes].map((mode, i) => [mode.name, i + 1]),
+);
 
 async function main(): Promise<number> {
   if (!existsSync(join(root, "index.html"))) {
@@ -1140,7 +1335,7 @@ async function main(): Promise<number> {
       ...new Map(
         list.map((issue) => [`${issue.mode} ${issue.text}`, issue]),
       ).values(),
-    ].sort((a, b) => order[a.mode] - order[b.mode]);
+    ].sort((a, b) => (order.get(a.mode) ?? 0) - (order.get(b.mode) ?? 0));
     problems += unique.length;
     failed += unique.length > 0 ? 1 : 0;
     for (const { rule } of unique) {
@@ -1155,15 +1350,15 @@ async function main(): Promise<number> {
   }
 
   if (axeByRule.size > 0) {
-    console.log("\naxe violations by rule, both modes:");
+    console.log("\naxe violations by rule, all modes:");
     for (const [rule, count] of [...axeByRule].sort(([, a], [, b]) => b - a)) {
       console.log(`    ${String(count).padStart(4)}  ${rule}`);
     }
   }
-  const [light, dark] = modes;
+  const [desktop, , phone] = modes;
   const seconds = ((performance.now() - started) / 1000).toFixed(1);
   console.log(
-    `\n${pages.length} pages, each in light at ${light.width}px and dark at ${dark.width}px: ` +
+    `\n${pages.length} pages, each in light and dark at ${desktop.width}px and ${phone.width}px: ` +
       `${pages.length - failed} passed, ${failed} failed with ${problems} ${problems === 1 ? "problem" : "problems"}, in ${seconds}s.`,
   );
   return failed > 0 ? 1 : 0;

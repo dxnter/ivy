@@ -141,8 +141,8 @@ export function Orders({ width, initial = "1042" }) {
       >
         <div style={{ height: 467 }}>
           <SplitView
-            listLabel="Orders"
-            detailLabel="Order"
+            listLabel={width ? "Orders in the narrow example" : "Orders"}
+            detailLabel={width ? "Order in the narrow example" : "Order"}
             detailOpen={order !== undefined}
             onBack={() => setChosen(null)}
             defaultSize={280}

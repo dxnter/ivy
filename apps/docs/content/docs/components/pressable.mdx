@@ -107,6 +107,13 @@ A disabled Pressable draws its content in the disabled text color, does not
 tint, and leaves the tab order. Hover tints it only under a pointer that can
 hover; a press tints it on any pointer, a finger included.
 
+<Example>
+  <Pressable>Save draft</Pressable>
+  <Pressable loading>Save draft</Pressable>
+</Example>
+
+Set `loading` to block repeat presses while retaining the label, footprint and keyboard focus.
+
 ## Accessibility
 
 A Pressable is a `<button>`, named by the text inside it. When that text

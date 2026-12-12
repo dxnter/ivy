@@ -5,6 +5,7 @@ description: "Pick from a list by typing to filter it: one value, or several as 
 
 import {
   Combobox,
+  Button,
   Field,
   Icon,
   Kbd,
@@ -12,7 +13,7 @@ import {
   useAsyncOptions,
 } from "@dxnter/ui";
 import { iconSearch } from "@dxnter/ui/icons";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 export const regions = [
   { value: "north", label: "North" },
@@ -149,7 +150,7 @@ export const startingLabels = [
   { value: "blocked", label: "Blocked" },
 ];
 
-export async function searchPeople(query, signal) {
+export async function searchPeople(query, signal, retry = false) {
   await new Promise((resolve, reject) => {
     const timer = setTimeout(resolve, 600);
     signal.addEventListener("abort", () => {
@@ -157,7 +158,7 @@ export async function searchPeople(query, signal) {
       reject(new DOMException("Aborted", "AbortError"));
     });
   });
-  if (query.toLowerCase().includes("offline")) {
+  if (!retry && query.toLowerCase().includes("offline")) {
     throw new Error("The directory did not answer.");
   }
   const q = query.toLowerCase();
@@ -190,19 +191,45 @@ export function Creatable() {
 }
 
 export function ServerSearch() {
-  const search = useAsyncOptions(searchPeople, {
-    initialItems: people.slice(0, 3),
-  });
+  const retrying = useRef(false);
+  const search = useAsyncOptions(
+    (query, signal) => {
+      const retry = retrying.current;
+      retrying.current = false;
+      return searchPeople(query, signal, retry);
+    },
+    {
+      initialItems: people.slice(0, 3),
+    },
+  );
   return (
     <Field
       label="Approver"
-      description={'Waits like a server. Type "offline" to see a failure.'}
+      description={
+        search.error ? (
+          <Button
+            size="sm"
+            onClick={() => {
+              retrying.current = true;
+              search.retry();
+            }}
+          >
+            Retry search
+          </Button>
+        ) : (
+          'Type "offline" to see a failure.'
+        )
+      }
     >
       <Combobox
         items={search.items}
         filter={null}
         loading={search.loading}
-        status={search.error ? "Could not load people. Try again." : null}
+        status={
+          search.error
+            ? "Could not load people. Previous results are unavailable."
+            : null
+        }
         onInputValueChange={search.search}
         placeholder="Search the directory"
       />
@@ -467,6 +494,8 @@ heights.
     </Field>
   </Dont>
 </DoDont>
+
+While searching, previous results remain visible but unavailable. After a failure, `search.retry()` repeats the same query without clearing the field.
 
 ## States
 

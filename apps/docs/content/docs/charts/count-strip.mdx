@@ -141,6 +141,23 @@ inspected period, and the table names every part. Say what the colors mean
 in the description when it is not plain. `height` sets the strip's height,
 64 pixels by default.
 
+An omitted category counts as zero. Pass `null` for a missing reading. Hatching marks the affected periods, and the readout and table identify partial totals.
+
+<Example layout="fill">
+  <CountStrip
+    title="Arrivals"
+    x="day"
+    data={[
+      { day: "Mon", count: 4 },
+      { day: "Tue", count: null },
+      { day: "Wed" },
+      { day: "Thu", count: 2 },
+    ]}
+    parts={[{ key: "count", label: "Arrivals" }]}
+    describe={(day) => String(day)}
+  />
+</Example>
+
 ## States
 
 <Example layout="fill">

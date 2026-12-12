@@ -3,7 +3,14 @@ title: PageHeader
 description: "The top of a page: its title, a line of context and its actions."
 ---
 
-import { Badge, Button, Link, LinkProvider, PageHeader } from "@dxnter/ui";
+import {
+  ActionGroup,
+  Badge,
+  Button,
+  Link,
+  LinkProvider,
+  PageHeader,
+} from "@dxnter/ui";
 import { iconChevronLeft, iconDownload, iconPlus } from "@dxnter/ui/icons";
 
 export const stay = ({ children, onClick, ...props }) => (
@@ -153,6 +160,70 @@ on a phone, without a breakpoint: the title keeps at least 240px.
 The header is a `<header>` holding the heading at its `level`. Keep one
 `h1` per page; a PageHeader at level 1 is that heading.
 
+## ActionGroup
+
+export function ReportActions() {
+  return (
+    <ActionGroup
+      label="Report actions"
+      primary={
+        <Button variant="primary" href="#props">
+          View details
+        </Button>
+      }
+      actions={[
+        { id: "ready", label: "Availability", href: "#actions", priority: 2 },
+        {
+          id: "export",
+          label: "Export",
+          icon: iconDownload,
+          disabled: true,
+          onClick: () => {},
+        },
+        {
+          id: "print",
+          label: "Print",
+          onClick: () => window.print(),
+          priority: 1,
+        },
+        {
+          id: "remove",
+          label: "Delete",
+          danger: true,
+          disabled: true,
+          onClick: () => {},
+        },
+      ]}
+    />
+  );
+}
+
+<Example layout="fill">
+  <div style={{ display: "grid", gap: 16 }}>
+    <ReportActions />
+    <div style={{ maxWidth: 280, justifySelf: "end", width: "100%" }}>
+      <ReportActions />
+    </div>
+  </div>
+</Example>
+
+```tsx
+import { ActionGroup, Button } from "@dxnter/ui";
+
+<ActionGroup
+  label="Report actions"
+  primary={<Button onClick={save}>Save</Button>}
+  actions={[
+    { id: "print", label: "Print", onClick: print, priority: 1 },
+    { id: "help", label: "Help", href: "/help" },
+  ]}
+/>;
+```
+
+The primary action stays visible. Larger priorities stay beside it longer. Tab follows the visible actions in order. When a focused action moves into More, focus goes to the trigger. Keep custom controls in the header's `actions` slot.
+
 ## Props
+
+<Props name="ActionGroupProps" />
 
 <Props name="PageHeaderProps" />
