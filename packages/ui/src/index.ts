@@ -304,6 +304,7 @@ export { NextAction, type NextActionProps } from "./next-action.tsx";
 export { NumberField, type NumberFieldProps } from "./number-field.tsx";
 export { optionIcon } from "./option-content.tsx";
 export type { Option, OptionGroup, Options, OptionValue } from "./options.ts";
+export { Page, type PageProps } from "./page.tsx";
 export { PageHeader, type PageHeaderProps } from "./page-header.tsx";
 export {
   Pagination,

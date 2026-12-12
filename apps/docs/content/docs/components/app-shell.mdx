@@ -11,6 +11,7 @@ import {
   IconTile,
   List,
   ListRow,
+  Page,
   PageHeader,
   Segment,
   SegmentedControl,
@@ -65,11 +66,9 @@ export const tasks = [
   },
 ];
 
-export function Page({ title }) {
+export function TaskPage({ title }) {
   return (
-    <div
-      style={{ padding: 20, display: "flex", flexDirection: "column", gap: 16 }}
-    >
+    <Page>
       <PageHeader
         level={2}
         title={title}
@@ -86,7 +85,7 @@ export function Page({ title }) {
           />
         ))}
       </List>
-    </div>
+    </Page>
   );
 }
 
@@ -217,7 +216,7 @@ export function Shell({
               footer ? <Badge>Team plan, 4 of 10 seats</Badge> : undefined
             }
           >
-            <Page title={page?.label ?? "Tasks"} />
+            <TaskPage title={page?.label ?? "Tasks"} />
           </AppShell>
         </div>
       </div>

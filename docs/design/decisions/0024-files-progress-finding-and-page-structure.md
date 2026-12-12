@@ -87,6 +87,14 @@ value, so a hand-edited link cannot break the bar.
 - **`Link`** is text that goes somewhere; an action on the page is a button.
   `LinkProvider` hands every link Ivy draws to the app's router, but only for
   a plain primary click on a same-origin link that opens in the same tab.
+- **`Page`** is the body of a screen: AppShell leaves its main area bare,
+  and a Page gives it a gutter (16px on a phone, 32px from 600px up, never
+  less than the safe area) and the room between its blocks. It measures its
+  own width, so it lays out for the room beside a sidebar. Content fills the
+  width by default and starts at the gutter at every width; `wide` (1200px)
+  and `narrow` (720px) cap it without centering it, so moving between pages
+  never shifts the content sideways. Chosen by looking, over a centered
+  960px column and a capped column as the default.
 - **`Separator`** marks a change of group, not every row. It can carry words
   in the middle ("or") and can be decorative.
 - **`Section`** is each titled part below a `PageHeader`, a step down in size,

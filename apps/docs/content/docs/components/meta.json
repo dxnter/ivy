@@ -42,6 +42,7 @@
     "toast",
     "---Layout---",
     "app-shell",
+    "page",
     "page-header",
     "section",
     "card",
