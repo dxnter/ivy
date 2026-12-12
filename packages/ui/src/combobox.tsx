@@ -76,7 +76,11 @@ interface ComboboxBaseProps<V extends OptionValue> extends Pick<
   /** The typed text. Control it to search on a server. */
   inputValue?: string;
   defaultInputValue?: string;
-  onInputValueChange?: (query: string) => void;
+  /** The reason distinguishes typing from a reset when the list closes. */
+  onInputValueChange?: (
+    query: string,
+    reason: BaseCombobox.Root.ChangeEventReason,
+  ) => void;
   /**
    * Whether an option matches the typed text. The default matches the label
    * and keywords anywhere, ignoring case and accents. `null` shows every
@@ -329,7 +333,10 @@ export function Combobox<V extends OptionValue = string>(
     }
   };
 
-  const handleValueChange = (next: V | null | Array<V>) => {
+  const handleValueChange = (
+    next: V | null | Array<V>,
+    details: BaseCombobox.Root.ChangeEventDetails,
+  ) => {
     if (Array.isArray(next)) {
       if (next.some((v) => v === CREATE)) {
         void create(
@@ -340,7 +347,7 @@ export function Combobox<V extends OptionValue = string>(
       }
       commit(next);
       setQuery("");
-      onInputValueChange?.("");
+      onInputValueChange?.("", details.reason);
       return;
     }
     if (next === CREATE) {
@@ -459,9 +466,9 @@ export function Combobox<V extends OptionValue = string>(
       filter={filter === null ? null : matches}
       autoHighlight={autoHighlight}
       inputValue={query}
-      onInputValueChange={(next: string) => {
+      onInputValueChange={(next, details) => {
         setQuery(next);
-        onInputValueChange?.(next);
+        onInputValueChange?.(next, details.reason);
       }}
     >
       {searchInPopup ? (

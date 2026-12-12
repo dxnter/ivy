@@ -192,6 +192,8 @@ export function Creatable() {
 
 export function ServerSearch() {
   const retrying = useRef(false);
+  const input = useRef(null);
+  const [open, setOpen] = useState(false);
   const search = useAsyncOptions(
     (query, signal) => {
       const retry = retrying.current;
@@ -207,15 +209,20 @@ export function ServerSearch() {
       label="Approver"
       description={
         search.error ? (
-          <Button
-            size="sm"
-            onClick={() => {
-              retrying.current = true;
-              search.retry();
-            }}
-          >
-            Retry search
-          </Button>
+          <>
+            <span role="status">Could not load people. </span>
+            <Button
+              size="sm"
+              onClick={() => {
+                retrying.current = true;
+                search.retry();
+                input.current?.focus();
+                setOpen(true);
+              }}
+            >
+              Retry search
+            </Button>
+          </>
         ) : (
           'Type "offline" to see a failure.'
         )
@@ -225,12 +232,16 @@ export function ServerSearch() {
         items={search.items}
         filter={null}
         loading={search.loading}
-        status={
-          search.error
-            ? "Could not load people. Previous results are unavailable."
-            : null
-        }
-        onInputValueChange={search.search}
+        inputRef={input}
+        open={open && !search.error}
+        onOpenChange={setOpen}
+        inputValue={search.query}
+        onInputValueChange={(next, reason) => {
+          if (search.error && (reason === "input-clear" || reason === "none")) {
+            return;
+          }
+          search.search(next);
+        }}
         placeholder="Search the directory"
       />
     </Field>
@@ -380,7 +391,12 @@ newer one replaces, and shows `initialItems` until the query reaches
 `minLength`. Pass its `search` to `onInputValueChange`, its `items` and
 `loading` to the combobox, and `filter={null}`, since the server has already
 filtered. `status` puts a message above the list, such as a failure, and is
-read out when it changes.
+read out when it changes. If the retry button sits below the field, close
+the list on failure so it cannot cover the button. Return focus to the
+input and reopen the list when retrying. The second argument to
+`onInputValueChange` identifies why the input changed. A controlled search
+can ignore `input-clear` and `none` while showing an error, so closing the
+list does not replace the failed query with the selected label.
 
 <Example layout="stack">
   <ServerSearch />

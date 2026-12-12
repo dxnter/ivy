@@ -67,6 +67,22 @@ describe("Combobox", () => {
     expect(screen.queryByRole("button", { name: "Owner" })).toBeNull();
   });
 
+  it("distinguishes a typed query from a reset after dismissal", async () => {
+    const change = vi.fn();
+    render(
+      <Combobox
+        items={people}
+        aria-label="Owner"
+        onInputValueChange={change}
+      />,
+    );
+    const input = screen.getByRole("combobox", { name: "Owner" });
+    await type(input, "platform");
+    expect(change).toHaveBeenCalledWith("platform", "input-change");
+    fireEvent.keyDown(input, { key: "Escape" });
+    await waitFor(() => expect(change).toHaveBeenCalledWith("", "input-clear"));
+  });
+
   it("filters by label and by keyword", async () => {
     render(<Combobox items={people} aria-label="Owner" />);
     const input = screen.getByRole("combobox", { name: "Owner" });

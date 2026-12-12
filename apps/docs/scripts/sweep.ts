@@ -489,6 +489,10 @@ interface Params {
   enabled?: boolean;
   type?: string;
   key?: string;
+  x?: number;
+  y?: number;
+  button?: string;
+  clickCount?: number;
   text?: string;
   browserContextId?: string;
   targetId?: string;
@@ -1099,8 +1103,9 @@ async function visit(
         '!document.querySelector("[role=dialog] input") && document.activeElement?.innerText.trim()==="Open command palette" && Array.from(document.querySelectorAll("[role=status],[role=alert],[data-type]")).some(el=>el.innerText.includes("New document"))',
         "Command did not run",
       );
-    } else if (page === "/components/combobox" && mode.mobile) {
-      const hit = await evaluate(`(()=>{
+    } else if (page === "/components/combobox") {
+      if (mode.mobile) {
+        const hit = await evaluate(`(()=>{
        const clear=Array.from(document.querySelectorAll('button[aria-label="Clear all"]')).find(b=>b.getClientRects().length);
        const trigger=clear?.parentElement.querySelector('[aria-label="Show options"]');
        if(!clear || !trigger)return false;
@@ -1110,8 +1115,49 @@ async function visit(
        return a.width>=44 && a.height>=44 && b.width>=44 && b.height>=44 && a.right<=b.left &&
          hits(clear,a.right-1,a.top+22) && hits(trigger,b.left+1,b.top+22);
      })()`);
-      if (!hit) {
-        add("interaction", "Clear and Show options need separate 44px targets");
+        if (!hit) {
+          add(
+            "interaction",
+            "Clear and Show options need separate 44px targets",
+          );
+        }
+      }
+      const directory = `document.querySelector('input[placeholder="Search the directory"]')`;
+      await evaluate(
+        `${directory}.scrollIntoView({block:"center",behavior:"instant"});${directory}.focus()`,
+      );
+      await send("Input.insertText", { text: "offline" });
+      const retry = `Array.from(document.querySelectorAll("button")).find(b=>b.innerText.trim()==="Retry search")`;
+      await expectVisible(
+        `(${retry}) != null && ${directory}.getAttribute("aria-expanded")==="false" && !document.querySelector('[role=listbox]')`,
+        "Directory lookup did not offer a retry",
+      );
+      const point = await evaluate(`(()=>{
+        const button=${retry};
+        if(!button)return null;
+        const rect=button.getBoundingClientRect(), x=rect.x+rect.width/2,y=rect.y+rect.height/2;
+        return button.contains(document.elementFromPoint(x,y)) ? {x,y} : null;
+      })()`);
+      if (!point) {
+        add("interaction", "Retry search is covered or missing");
+      } else {
+        for (const type of ["mousePressed", "mouseReleased"]) {
+          await send("Input.dispatchMouseEvent", {
+            type,
+            ...point,
+            button: "left",
+            clickCount: 1,
+          });
+        }
+        await expectVisible(
+          `document.activeElement===${directory} && ${directory}.value==="offline" && ${directory}.getAttribute("aria-expanded")==="true" && ! (${retry}) && document.body.innerText.includes("No matches.")`,
+          "Retry did not return to the same query with fresh results",
+        );
+        await press("Escape");
+        await expectVisible(
+          `!document.querySelector('[role=listbox]')`,
+          "Escape left the results open",
+        );
       }
     } else if (page === "/components/page-header" && !mode.mobile) {
       await evaluate(
