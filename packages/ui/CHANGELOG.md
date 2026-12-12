@@ -1,5 +1,11 @@
 # @dxnter/ui
 
+## 0.8.2
+
+### Patch Changes
+
+- dd5b0b3: The README shows how to render Ivy's components in Vitest: the StyleX plugin, and `server.deps.inline` for `@dxnter/ui`, without which the first test fails because Ivy's styles reach the test uncompiled.
+
 ## 0.8.1
 
 ### Patch Changes
