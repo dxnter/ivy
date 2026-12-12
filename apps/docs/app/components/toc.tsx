@@ -1,4 +1,4 @@
-import { focusRing } from "@dxnter/ui";
+import { Link, focusRing } from "@dxnter/ui";
 import { media } from "@dxnter/ui/media.stylex";
 import { color, space, text } from "@dxnter/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
@@ -28,17 +28,15 @@ export function TableOfContents({
           </AnchorProvider>
         </>
       )}
-      <a
+      <Link
         href={markdownUrl}
-        {...stylex.props(
-          s.link,
-          s.markdown,
-          toc.length > 0 && s.afterHeadings,
-          focusRing,
-        )}
+        variant="standalone"
+        tone="muted"
+        size="sm"
+        xstyle={[s.markdown, toc.length > 0 && s.afterHeadings]}
       >
         This page as Markdown
-      </a>
+      </Link>
     </nav>
   );
 }
@@ -89,10 +87,6 @@ const s = stylex.create({
     borderTopStyle: "solid",
     borderTopColor: color.strokeSubtle,
   },
-  markdown: {
-    color: {
-      default: color.textMuted,
-      ":hover": { default: null, [media.hover]: color.textPrimary },
-    },
-  },
+  // In the weight of the headings above it.
+  markdown: { fontWeight: 400 },
 });

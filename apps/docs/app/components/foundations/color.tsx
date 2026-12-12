@@ -1,4 +1,11 @@
-import { focusRing } from "@dxnter/ui";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@dxnter/ui";
 import { color, font, radius, space, text } from "@dxnter/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 
@@ -62,61 +69,53 @@ const roles = [
 /**
  * The accent and the four statuses side by side: one row per tone, one
  * column per role, so the same role reads across every tone. On a phone the
- * table scrolls sideways, so its box takes focus, as Ivy's Table does, for a
- * keyboard to scroll it.
+ * table scrolls sideways, and its box takes focus for a keyboard to scroll
+ * it.
  */
 export function ToneMatrix() {
   return (
-    <div
-      role="region"
-      aria-label="Tones by role"
-      // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a box that scrolls takes focus so a keyboard can scroll it (WCAG 2.1.1)
-      tabIndex={0}
-      {...stylex.props(s.scroll, focusRing)}
-    >
-      <table {...stylex.props(s.matrix)}>
-        <thead>
-          <tr>
-            <td />
-            {roles.map((role) => (
-              <th key={role} scope="col" {...stylex.props(s.head)}>
-                {role.charAt(0).toLowerCase() + role.slice(1)}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {tones.map((tone) => (
-            <tr key={tone}>
-              <th scope="row" {...stylex.props(s.head, s.rowHead)}>
-                {tone}
-              </th>
-              {roles.map((role) => {
-                // Only the accent has a hover for its subtle fill.
-                const token: ColorToken | null =
-                  role === "SubtleHover"
-                    ? tone === "accent"
-                      ? "accentSubtleHover"
-                      : null
-                    : (`${tone}${role}` as const);
-                return (
-                  <td key={role} {...stylex.props(s.cell)}>
-                    {token !== null ? (
-                      <span
-                        title={`--ivy-${cssName(token)}`}
-                        {...stylex.props(s.cellChip, s.fill(cssVar(token)))}
-                      />
-                    ) : (
-                      <span {...stylex.props(s.none)}>–</span>
-                    )}
-                  </td>
-                );
-              })}
-            </tr>
+    <Table aria-label="Tones by role" density="relaxed">
+      <TableHeader>
+        <TableRow>
+          <TableHead xstyle={s.head}>tone</TableHead>
+          {roles.map((role) => (
+            <TableHead key={role} xstyle={s.head}>
+              {role.charAt(0).toLowerCase() + role.slice(1)}
+            </TableHead>
           ))}
-        </tbody>
-      </table>
-    </div>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {tones.map((tone) => (
+          <TableRow key={tone}>
+            <TableHead scope="row" xstyle={[s.head, s.rowHead]}>
+              {tone}
+            </TableHead>
+            {roles.map((role) => {
+              // Only the accent has a hover for its subtle fill.
+              const token: ColorToken | null =
+                role === "SubtleHover"
+                  ? tone === "accent"
+                    ? "accentSubtleHover"
+                    : null
+                  : (`${tone}${role}` as const);
+              return (
+                <TableCell key={role}>
+                  {token !== null ? (
+                    <span
+                      title={`--ivy-${cssName(token)}`}
+                      {...stylex.props(s.cellChip, s.fill(cssVar(token)))}
+                    />
+                  ) : (
+                    <span {...stylex.props(s.none)}>–</span>
+                  )}
+                </TableCell>
+              );
+            })}
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
   );
 }
 
@@ -172,31 +171,16 @@ const s = stylex.create({
     textOverflow: "ellipsis",
     whiteSpace: "nowrap",
   },
-  scroll: { overflowX: "auto" },
-  matrix: {
-    width: "100%",
-    minWidth: "30rem",
-    borderCollapse: "separate",
-    borderSpacing: space[1],
-  },
-  head: {
-    paddingBlock: space[1],
-    fontFamily: font.mono,
-    fontSize: text.captionSize,
-    lineHeight: text.captionLeading,
-    fontWeight: 400,
-    color: color.textMuted,
-    textAlign: "start",
-  },
-  rowHead: { paddingInlineEnd: space[2], color: color.textSecondary },
-  cell: { padding: 0 },
+  head: { fontFamily: font.mono, fontWeight: 400 },
+  rowHead: { color: color.textSecondary },
   cellChip: {
     display: "block",
+    minWidth: space[12],
     height: space[8],
     borderRadius: radius.control,
     borderWidth: 1,
     borderStyle: "solid",
     borderColor: color.strokeSubtle,
   },
-  none: { color: color.textDisabled, paddingInlineStart: space[2] },
+  none: { color: color.textDisabled },
 });

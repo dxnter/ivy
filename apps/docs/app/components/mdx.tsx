@@ -1,11 +1,19 @@
-import { focusRing, useRenderLink } from "@dxnter/ui";
+import {
+  Link,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  focusRing,
+} from "@dxnter/ui";
 import { color, font, radius, space, text } from "@dxnter/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import type { MDXComponents } from "mdx/types";
 import { use, useEffect, useRef, useState } from "react";
 import type { ComponentProps, ReactNode } from "react";
 
-import { isSitePage } from "../lib/links.ts";
 import { Card, Cards } from "./cards.tsx";
 import {
   CodeBlock,
@@ -58,16 +66,15 @@ function TableFrame({ children }: { children: ReactNode }) {
   );
 }
 
-/** A link in running text; one to this site moves through the router. */
+/**
+ * A link in running text. One to a page of this site moves through the
+ * router, by the LinkProvider in the root.
+ */
 function InlineLink({ children, href = "", ...props }: ComponentProps<"a">) {
-  const renderLink = useRenderLink();
-  const style = stylex.props(s.a, focusRing);
-  return isSitePage(href) ? (
-    renderLink({ ...props, href, ...style, children })
-  ) : (
-    <a {...props} href={href} {...style}>
+  return (
+    <Link {...props} href={href}>
       {children}
-    </a>
+    </Link>
   );
 }
 
@@ -103,16 +110,27 @@ export const mdxComponents = {
   a: InlineLink,
   code: InlineCode,
   pre: CodeBlock,
-  table: (props: ComponentProps<"table">) => (
+  table: ({ children }: ComponentProps<"table">) => (
     <TableFrame>
-      <table {...props} {...stylex.props(s.table)} />
+      <Table density="compact" xstyle={s.table}>
+        {children}
+      </Table>
     </TableFrame>
   ),
-  th: (props: ComponentProps<"th">) => (
-    <th {...props} {...stylex.props(s.th)} />
+  thead: ({ children }: ComponentProps<"thead">) => (
+    <TableHeader>{children}</TableHeader>
   ),
-  td: (props: ComponentProps<"td">) => (
-    <td {...props} {...stylex.props(s.td)} />
+  tbody: ({ children }: ComponentProps<"tbody">) => (
+    <TableBody>{children}</TableBody>
+  ),
+  tr: ({ children }: ComponentProps<"tr">) => <TableRow>{children}</TableRow>,
+  th: ({ children }: ComponentProps<"th">) => (
+    <TableHead xstyle={s.th}>{children}</TableHead>
+  ),
+  td: ({ children }: ComponentProps<"td">) => (
+    <TableCell wrap xstyle={s.td}>
+      {children}
+    </TableCell>
   ),
   CodeBlockTabs,
   CodeBlockTabsList,
@@ -158,11 +176,6 @@ const s = stylex.create({
     color: color.textSecondary,
   },
   li: { marginBlock: space[1] },
-  a: {
-    color: color.accentText,
-    textDecorationLine: "underline",
-    textUnderlineOffset: "0.2em",
-  },
   code: {
     fontFamily: font.mono,
     fontSize: "0.9em",
@@ -177,29 +190,8 @@ const s = stylex.create({
     boxDecorationBreak: "clone",
   },
   tableFrame: { marginBlock: space[4], overflowX: "auto" },
-  table: {
-    width: "100%",
-    borderCollapse: "collapse",
-    fontSize: text.smallSize,
-    lineHeight: text.smallLeading,
-  },
-  th: {
-    paddingBlock: space[2],
-    paddingInlineEnd: space[4],
-    textAlign: "start",
-    fontWeight: 600,
-    color: color.textPrimary,
-    borderBottomWidth: 1,
-    borderBottomStyle: "solid",
-    borderBottomColor: color.strokeDefault,
-  },
-  td: {
-    paddingBlock: space[2],
-    paddingInlineEnd: space[4],
-    verticalAlign: "top",
-    color: color.textSecondary,
-    borderBottomWidth: 1,
-    borderBottomStyle: "solid",
-    borderBottomColor: color.strokeSubtle,
-  },
+  // The frame scrolls a wide table, so the table's own box does not.
+  table: { overflow: "visible" },
+  th: { verticalAlign: "bottom" },
+  td: { verticalAlign: "top", color: color.textSecondary },
 });

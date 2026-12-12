@@ -1,4 +1,4 @@
-import { Button, focusRing, Icon, PageHeader, useRenderLink } from "@dxnter/ui";
+import { Button, focusRing, Link, PageHeader, useRenderLink } from "@dxnter/ui";
 import { iconCheck, iconCopy, iconPencil } from "@dxnter/ui/icons";
 import { media } from "@dxnter/ui/media.stylex";
 import { version } from "@dxnter/ui/package.json";
@@ -231,25 +231,27 @@ export default function Page({ loaderData }: Route.ComponentProps) {
               <code {...stylex.props(s.mono)}>{loaderData.package.name}</code>
             </span>
             {loaderData.package.source !== null && (
-              <a
+              <Link
                 href={`${repository}/${loaderData.package.source}`}
-                {...stylex.props(s.factLink, focusRing)}
+                tone="muted"
               >
                 Source
-              </a>
+              </Link>
             )}
           </p>
         )}
       </Document>
       <footer {...stylex.props(s.footer)}>
         <div {...stylex.props(s.pageFacts)}>
-          <a
+          <Link
             href={loaderData.edit}
-            {...stylex.props(s.factLink, s.edit, focusRing)}
+            variant="standalone"
+            tone="muted"
+            size="sm"
+            icon={iconPencil}
           >
-            <Icon icon={iconPencil} size="sm" />
             Edit this page
-          </a>
+          </Link>
           {loaderData.updated !== null && (
             <span>
               Last updated{" "}
@@ -335,15 +337,6 @@ const s = stylex.create({
     color: color.textSecondary,
   },
   mono: { fontFamily: font.mono, color: color.textPrimary },
-  factLink: {
-    color: {
-      default: color.textSecondary,
-      ":hover": { default: null, [media.hover]: color.textPrimary },
-    },
-    textDecorationLine: "underline",
-    textUnderlineOffset: "0.2em",
-    borderRadius: 2,
-  },
   footer: {
     display: "flex",
     flexDirection: "column",
@@ -366,15 +359,6 @@ const s = stylex.create({
     fontSize: text.smallSize,
     lineHeight: text.smallLeading,
     color: color.textSecondary,
-  },
-  edit: {
-    display: "inline-flex",
-    alignItems: "center",
-    gap: space[2],
-    textDecorationLine: {
-      default: "none",
-      ":hover": { default: null, [media.hover]: "underline" },
-    },
   },
   pager: {
     display: "grid",

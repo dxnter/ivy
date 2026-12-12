@@ -8,6 +8,12 @@ import {
   iconSizes,
   Spinner,
   strokeFor,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
   useToast,
 } from "@dxnter/ui";
 import type {
@@ -49,7 +55,6 @@ import {
   iconUserRound,
   iconWallet,
 } from "@dxnter/ui/icons";
-import { media } from "@dxnter/ui/media.stylex";
 import { color, font, radius, text } from "@dxnter/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { useDeferredValue, useState } from "react";
@@ -117,23 +122,25 @@ export function IconSections() {
         note="The stroke is set in pixels for the size, not scaled with it: 1.25px at 12, 1.5 at 16, 2 at 24 for regular. Light and bold scale that by three quarters and four thirds. Regular is the default; compare it with the others here."
       >
         <Themes>
-          <table {...stylex.props(s.matrix)}>
-            <thead>
-              <tr>
-                <th />
+          <Table aria-label="Icon sizes and weights">
+            <TableHeader>
+              <TableRow>
+                <TableHead>weight</TableHead>
                 {sizes.map((size) => (
-                  <th key={size} {...stylex.props(s.colHead)}>
+                  <TableHead key={size}>
                     {size} · {iconSizes[size]}
-                  </th>
+                  </TableHead>
                 ))}
-              </tr>
-            </thead>
-            <tbody>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {weights.map((weight) => (
-                <tr key={weight}>
-                  <th {...stylex.props(s.rowHead)}>{weight}</th>
+                <TableRow key={weight}>
+                  <TableHead scope="row" xstyle={s.rowHead}>
+                    {weight}
+                  </TableHead>
                   {sizes.map((size) => (
-                    <td key={size} {...stylex.props(s.matrixCell)}>
+                    <TableCell key={size} xstyle={s.matrixCell}>
                       <span {...stylex.props(s.samples)}>
                         {samples.slice(0, 3).map((icon) => (
                           <Icon
@@ -147,12 +154,12 @@ export function IconSections() {
                       <span {...stylex.props(s.stroke)}>
                         {round(strokeFor(iconSizes[size], weight))}px
                       </span>
-                    </td>
+                    </TableCell>
                   ))}
-                </tr>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </Themes>
       </Section>
 
@@ -388,16 +395,18 @@ function Gallery() {
             <Demo key={group} title={group}>
               <div {...stylex.props(s.gallery)}>
                 {icons.map((icon) => (
-                  <button
+                  <Button
                     key={icon.name}
-                    type="button"
+                    variant="ghost"
                     title={exportName(icon.name)}
                     onClick={() => copy(icon)}
-                    {...stylex.props(s.cell)}
+                    xstyle={s.cell}
                   >
-                    <Icon icon={icon} />
-                    <span {...stylex.props(s.name)}>{icon.name}</span>
-                  </button>
+                    <span {...stylex.props(s.tile)}>
+                      <Icon icon={icon} />
+                      <span {...stylex.props(s.name)}>{icon.name}</span>
+                    </span>
+                  </Button>
                 ))}
               </div>
             </Demo>
@@ -444,27 +453,22 @@ const s = stylex.create({
     gridTemplateColumns: "repeat(auto-fill, minmax(88px, 1fr))",
     gap: 2,
   },
+  // A ghost button drawn as a tile: the icon over its name.
   cell: {
+    height: "auto",
+    minWidth: 0,
+    paddingBlock: 12,
+    paddingInline: 4,
+    color: color.textPrimary,
+    fontWeight: 400,
+    whiteSpace: "normal",
+  },
+  tile: {
     display: "flex",
     flexDirection: "column",
     alignItems: "center",
     gap: 8,
     minWidth: 0,
-    paddingBlock: 12,
-    paddingInline: 4,
-    borderWidth: 0,
-    borderRadius: radius.control,
-    backgroundColor: {
-      default: "transparent",
-      ":hover": { default: null, [media.hover]: color.surfaceHover },
-    },
-    color: color.textPrimary,
-    fontFamily: "inherit",
-    cursor: "pointer",
-    outlineStyle: { default: "none", ":focus-visible": "solid" },
-    outlineWidth: 2,
-    outlineColor: color.focus,
-    outlineOffset: -2,
   },
   name: {
     maxWidth: "100%",
@@ -475,24 +479,8 @@ const s = stylex.create({
     color: color.textMuted,
   },
   empty: { margin: 0, color: color.textMuted },
-  matrix: { borderCollapse: "collapse" },
-  colHead: {
-    paddingBlock: 6,
-    paddingInline: 12,
-    fontSize: text.captionSize,
-    fontWeight: 500,
-    color: color.textMuted,
-    textAlign: "start",
-    whiteSpace: "nowrap",
-  },
-  rowHead: {
-    paddingInlineEnd: 12,
-    fontSize: text.smallSize,
-    fontWeight: 500,
-    color: color.textSecondary,
-    textAlign: "start",
-  },
-  matrixCell: { paddingBlock: 10, paddingInline: 12, verticalAlign: "middle" },
+  rowHead: { fontSize: text.smallSize, color: color.textSecondary },
+  matrixCell: { paddingBlock: 10 },
   samples: { display: "flex", alignItems: "center", gap: 8 },
   stroke: {
     display: "block",

@@ -1,3 +1,4 @@
+import { Link } from "@dxnter/ui";
 import { media } from "@dxnter/ui/media.stylex";
 import { color, radius } from "@dxnter/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
@@ -15,14 +16,16 @@ export function SiteNav<P extends string>({
     <nav {...stylex.props(s.nav)} aria-label="Workbench">
       <span {...stylex.props(s.name)}>Ivy</span>
       {keysOf(pages).map((path) => (
-        <a
+        <Link
           key={path}
           href={path}
-          aria-current={path === current ? "page" : undefined}
-          {...stylex.props(s.link, path === current && s.current)}
+          variant="standalone"
+          tone="muted"
+          current={path === current}
+          xstyle={[s.link, path === current && s.current]}
         >
           {pages[path].label}
-        </a>
+        </Link>
       ))}
     </nav>
   );
@@ -48,16 +51,14 @@ const s = stylex.create({
     paddingBlock: 4,
     paddingInline: 10,
     borderRadius: radius.control,
-    color: color.textSecondary,
-    textDecoration: "none",
+    fontWeight: 400,
+    textDecorationLine: "none",
     backgroundColor: {
       default: "transparent",
       ":hover": { default: null, [media.hover]: color.surfaceHover },
     },
-    outline: { ":focus-visible": `2px solid ${color.focus}` },
   },
   current: {
-    color: color.textPrimary,
     fontWeight: 500,
     backgroundColor: {
       default: color.surfaceSelected,

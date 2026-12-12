@@ -1,4 +1,4 @@
-import { media } from "@dxnter/ui/media.stylex";
+import { Button, Segment, SegmentedControl } from "@dxnter/ui";
 import { color, font, radius, text } from "@dxnter/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { useEffect, useState } from "react";
@@ -118,21 +118,25 @@ export function Picker<K extends string>({
 }) {
   return (
     <div {...stylex.props(s.picker)}>
-      <span {...stylex.props(s.pickerLabel)}>{label}</span>
-      <div {...stylex.props(s.segments)} role="radiogroup" aria-label={label}>
+      <span aria-hidden="true" {...stylex.props(s.pickerLabel)}>
+        {label}
+      </span>
+      <SegmentedControl
+        label={label}
+        size="sm"
+        value={value}
+        onValueChange={(next) => {
+          if (isKeyOf(options, next)) {
+            onChange(next);
+          }
+        }}
+      >
         {keysOf(options).map((key) => (
-          <button
-            key={key}
-            type="button"
-            role="radio"
-            aria-checked={key === value}
-            onClick={() => onChange(key)}
-            {...stylex.props(s.segment, key === value && s.segmentOn)}
-          >
+          <Segment key={key} value={key}>
             {options[key].label}
-          </button>
+          </Segment>
         ))}
-      </div>
+      </SegmentedControl>
     </div>
   );
 }
@@ -150,10 +154,16 @@ export function Option({
 }) {
   return (
     <div {...stylex.props(s.option, selected && s.optionOn)}>
-      <button type="button" onClick={onSelect} {...stylex.props(s.optionLabel)}>
-        <span {...stylex.props(s.radio, selected && s.radioOn)} />
+      <Button
+        variant="ghost"
+        size="sm"
+        aria-pressed={selected}
+        icon={<span {...stylex.props(s.radio, selected && s.radioOn)} />}
+        onClick={onSelect}
+        xstyle={s.optionLabel}
+      >
         {label}
-      </button>
+      </Button>
       <div {...stylex.props(s.optionBody)}>{children}</div>
     </div>
   );
@@ -185,38 +195,6 @@ const s = stylex.create({
     fontWeight: 500,
     color: color.textMuted,
   },
-  segments: {
-    display: "inline-flex",
-    padding: 2,
-    gap: 2,
-    borderRadius: 8,
-    backgroundColor: color.surfaceSunken,
-    borderWidth: 1,
-    borderStyle: "solid",
-    borderColor: color.strokeSubtle,
-  },
-  segment: {
-    height: 28,
-    paddingInline: 10,
-    borderWidth: 0,
-    borderRadius: 6,
-    backgroundColor: {
-      default: "transparent",
-      ":hover": { default: null, [media.hover]: color.surfaceHover },
-    },
-    color: color.textSecondary,
-    cursor: "pointer",
-    outline: { ":focus-visible": `2px solid ${color.focus}` },
-  },
-  segmentOn: {
-    backgroundColor: {
-      default: color.surfaceRaised,
-      ":hover": color.surfaceRaised,
-    },
-    color: color.textPrimary,
-    fontWeight: 500,
-    boxShadow: `0 0 0 1px ${color.strokeDefault}`,
-  },
   section: { display: "flex", flexDirection: "column", gap: 16 },
   sectionHead: { display: "flex", flexDirection: "column", gap: 4 },
   h2: { fontSize: 18, lineHeight: "24px", fontWeight: 600 },
@@ -246,29 +224,13 @@ const s = stylex.create({
     borderColor: color.strokeStrong,
     backgroundColor: color.surfaceSunken,
   },
-  optionLabel: {
-    display: "flex",
-    alignItems: "start",
-    gap: 8,
-    alignSelf: "start",
-    minHeight: 28,
-    paddingBlock: 4,
-    textAlign: "start",
-    lineHeight: "20px",
-    paddingInline: 0,
-    borderWidth: 0,
-    backgroundColor: "transparent",
-    color: color.textPrimary,
-    fontWeight: 500,
-    cursor: "pointer",
-    outline: { ":focus-visible": `2px solid ${color.focus}` },
-    outlineOffset: 2,
-  },
+  // The option's name, on its own line above the preview on a phone.
+  optionLabel: { justifySelf: "start", color: color.textPrimary },
   radio: {
     width: 14,
     height: 14,
     flexShrink: 0,
-    marginTop: 3,
+    boxSizing: "border-box",
     borderRadius: 999,
     borderWidth: 1,
     borderStyle: "solid",

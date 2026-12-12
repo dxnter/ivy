@@ -15,6 +15,7 @@ import {
 
 import type { Route } from "./+types/root.ts";
 import { RouteError } from "./components/not-found.tsx";
+import { isSitePage } from "./lib/links.ts";
 import { themeScript } from "./lib/theme.ts";
 
 export function Layout({ children }: { children: ReactNode }) {
@@ -50,7 +51,12 @@ export function Layout({ children }: { children: ReactNode }) {
 export default function App() {
   const navigate = useNavigate();
   return (
-    <LinkProvider navigate={(href) => void navigate(href)}>
+    <LinkProvider
+      // A file such as llms.txt is not a route: the browser loads it.
+      navigate={(href) =>
+        isSitePage(href) ? void navigate(href) : window.location.assign(href)
+      }
+    >
       <TooltipProvider>
         <ToastProvider>
           <Outlet />

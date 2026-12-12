@@ -1,4 +1,4 @@
-import { LinkProvider, useToast } from "@dxnter/ui";
+import { Link, LinkProvider, useToast } from "@dxnter/ui";
 import { color, radius, text } from "@dxnter/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { useLayoutEffect } from "react";
@@ -80,13 +80,9 @@ export function ReviewPage() {
               <span {...stylex.props(s.tocTitle)}>{group.title}</span>
               <div {...stylex.props(s.tocLinks)}>
                 {group.entries.map((entry) => (
-                  <a
-                    key={entry.id}
-                    href={`#${entry.id}`}
-                    {...stylex.props(s.tocLink)}
-                  >
+                  <Link key={entry.id} href={`#${entry.id}`}>
                     {entry.title}
-                  </a>
+                  </Link>
                 ))}
               </div>
             </div>
@@ -140,6 +136,5 @@ const s = stylex.create({
     letterSpacing: "0.04em",
   },
   tocLinks: { display: "flex", flexWrap: "wrap", gap: 12 },
-  tocLink: { color: color.textPrimary },
   group: { display: "flex", flexDirection: "column", gap: 64 },
 });

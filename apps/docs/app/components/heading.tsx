@@ -67,6 +67,7 @@ export function Heading({
       {...stylex.props(xstyle, s.heading, stylex.defaultMarker())}
     >
       {children}
+      {/* oxlint-disable-next-line ivy/no-raw-element -- a heading's own anchor: a real link to the section that copies its address on click, drawn as a quiet icon rather than Link's text styles */}
       <a
         href={`#${id}`}
         aria-label={`Copy link to “${textOf(children)}”`}
