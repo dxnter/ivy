@@ -1,5 +1,11 @@
 # @dxnter/charts
 
+## 0.10.0
+
+### Patch Changes
+
+- Updated `@dxnter/ui` to 0.10.0.
+
 ## 0.9.0
 
 ### Patch Changes
