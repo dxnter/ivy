@@ -456,9 +456,10 @@ Loading rows, an empty state and selection by checkbox come built into
 
 ## Accessibility
 
-Name every table, with `caption` or `aria-label`. A named table's scrolling
-box becomes a focusable region with that name, so a keyboard user can
-scroll a wide or tall table without a pointer. Header cells are `<th
+Name every table, with `caption` or `aria-label`; its scrolling box becomes
+a region with that name. When the table is wider or taller than its box and
+holds nothing a keyboard can focus, such as a link or a sort button, the box
+takes focus itself, so a keyboard user can scroll it with the arrow keys. Header cells are `<th
 scope="col">`, and a sortable header's button sits inside it with the
 direction in `aria-sort`.
 

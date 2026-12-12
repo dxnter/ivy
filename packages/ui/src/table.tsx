@@ -1,5 +1,14 @@
+"use client";
+
 import * as stylex from "@stylexjs/stylex";
-import { createContext, useContext, useId } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from "react";
 import type { ComponentProps, ReactNode } from "react";
 
 import { focus } from "./focus.ts";
@@ -56,12 +65,53 @@ export interface TableProps extends Omit<
   maxHeight?: number | string;
   /** A visible title for the table, which also names it. */
   caption?: ReactNode;
+  /** Styles the box the table scrolls in. */
   xstyle?: stylex.StyleXStyles;
+  /** Styles the `<table>` itself, such as its width. */
+  tableXstyle?: stylex.StyleXStyles;
+}
+
+// What takes keyboard focus inside a table.
+const focusable =
+  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+/**
+ * Whether the box scrolls with nothing in it a keyboard can reach, so the
+ * box must take focus itself for the arrow keys to scroll it (WCAG 2.1.1).
+ */
+function useNeedsFocus(box: { current: HTMLDivElement | null }) {
+  const [needsFocus, setNeedsFocus] = useState(false);
+  useEffect(() => {
+    const element = box.current;
+    if (element === null) {
+      return;
+    }
+    const measure = () =>
+      setNeedsFocus(
+        (element.scrollWidth > element.clientWidth + 1 ||
+          element.scrollHeight > element.clientHeight + 1) &&
+          element.querySelector(focusable) === null,
+      );
+    measure();
+    if (typeof ResizeObserver === "undefined") {
+      return;
+    }
+    // The box resizes with the page; the table, with its rows.
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    if (element.firstElementChild !== null) {
+      observer.observe(element.firstElementChild);
+    }
+    return () => observer.disconnect();
+  }, [box]);
+  return needsFocus;
 }
 
 /**
- * A table in its own scrolling box. The box takes keyboard focus when the
- * table is named, so it can be scrolled without a pointer.
+ * A table in its own scrolling box. When the table is wider or taller than
+ * the box and holds nothing a keyboard can focus, the box takes focus, so it
+ * can be scrolled without a pointer. A named table's box is a region with
+ * its name.
  */
 export function Table({
   density = "regular",
@@ -71,10 +121,13 @@ export function Table({
   maxHeight,
   caption,
   xstyle,
+  tableXstyle,
   children,
   ...props
 }: TableProps) {
   const captionId = useId();
+  const box = useRef<HTMLDivElement>(null);
+  const needsFocus = useNeedsFocus(box);
   const named = caption != null || props["aria-label"] !== undefined;
   return (
     <LookContext.Provider
@@ -87,10 +140,12 @@ export function Table({
       }}
     >
       <div
+        ref={box}
+        // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a box that scrolls with nothing focusable in it takes focus, so a keyboard can scroll it (WCAG 2.1.1)
+        tabIndex={needsFocus ? 0 : undefined}
         {...(named
           ? {
               role: "region",
-              tabIndex: 0,
               ...(caption != null
                 ? { "aria-labelledby": captionId }
                 : { "aria-label": props["aria-label"] }),
@@ -104,7 +159,7 @@ export function Table({
           xstyle,
         )}
       >
-        <table {...props} {...stylex.props(s.table)}>
+        <table {...props} {...stylex.props(s.table, tableXstyle)}>
           {caption != null && (
             <caption id={captionId} {...stylex.props(s.caption)}>
               {caption}

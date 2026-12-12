@@ -6,12 +6,11 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-  focusRing,
 } from "@dxnter/ui";
 import { color, font, radius, space, text } from "@dxnter/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import type { MDXComponents } from "mdx/types";
-import { use, useEffect, useRef, useState } from "react";
+import { use } from "react";
 import type { ComponentProps, ReactNode } from "react";
 
 import { Card, Cards } from "./cards.tsx";
@@ -27,44 +26,6 @@ import { Do, DoDont, Dont } from "./do-dont.tsx";
 import { Example, ExampleCode } from "./example.tsx";
 import { Heading } from "./heading.tsx";
 import { InheritedProps } from "./inherited-props.tsx";
-
-// What takes keyboard focus inside a table.
-const focusable =
-  'a[href], button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])';
-
-/**
- * Scrolls a table sideways when it is wider than the page, as on a phone.
- * When it overflows and holds nothing a keyboard can focus, such as a link,
- * the frame takes focus itself, so the arrow keys can scroll it.
- */
-function TableFrame({ children }: { children: ReactNode }) {
-  const frame = useRef<HTMLDivElement>(null);
-  const [unreachable, setUnreachable] = useState(false);
-  useEffect(() => {
-    const element = frame.current;
-    if (element === null) {
-      return;
-    }
-    const measure = () =>
-      setUnreachable(
-        element.scrollWidth > element.clientWidth + 1 &&
-          element.querySelector(focusable) === null,
-      );
-    const observer = new ResizeObserver(measure);
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, []);
-  return (
-    <div
-      ref={frame}
-      // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a table that scrolls with nothing focusable in it takes focus itself, so a keyboard can scroll it (WCAG 2.1.1)
-      tabIndex={unreachable ? 0 : undefined}
-      {...stylex.props(s.tableFrame, focusRing)}
-    >
-      {children}
-    </div>
-  );
-}
 
 /**
  * A link in running text. One to a page of this site moves through the
@@ -111,11 +72,9 @@ export const mdxComponents = {
   code: InlineCode,
   pre: CodeBlock,
   table: ({ children }: ComponentProps<"table">) => (
-    <TableFrame>
-      <Table density="compact" xstyle={s.table}>
-        {children}
-      </Table>
-    </TableFrame>
+    <Table density="compact" xstyle={s.table}>
+      {children}
+    </Table>
   ),
   thead: ({ children }: ComponentProps<"thead">) => (
     <TableHeader>{children}</TableHeader>
@@ -189,9 +148,7 @@ const s = stylex.create({
     boxShadow: `inset 0 0 0 1px ${color.strokeSubtle}`,
     boxDecorationBreak: "clone",
   },
-  tableFrame: { marginBlock: space[4], overflowX: "auto" },
-  // The frame scrolls a wide table, so the table's own box does not.
-  table: { overflow: "visible" },
+  table: { marginBlock: space[4] },
   th: { verticalAlign: "bottom" },
   td: { verticalAlign: "top", color: color.textSecondary },
 });

@@ -19,6 +19,14 @@ import {
 import type { FilterField, FilterState } from "./filters.ts";
 import { LinkProvider } from "./link.tsx";
 import { Pagination, pageRange } from "./pagination.tsx";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "./table.tsx";
 
 afterEach(cleanup);
 
@@ -46,6 +54,75 @@ const firstColumn = () =>
     .getAllByRole("row")
     .slice(1)
     .map((row) => row.querySelectorAll("td")[0]?.textContent);
+
+/** Makes every element report itself as `scroll` wide inside `client`. */
+function overflow(scroll: number, client: number) {
+  const spies = [
+    vi
+      .spyOn(HTMLElement.prototype, "scrollWidth", "get")
+      .mockReturnValue(scroll),
+    vi
+      .spyOn(HTMLElement.prototype, "clientWidth", "get")
+      .mockReturnValue(client),
+  ];
+  return () => {
+    for (const spy of spies) {
+      spy.mockRestore();
+    }
+  };
+}
+
+function Orders({
+  label,
+  action = false,
+}: {
+  label?: string;
+  action?: boolean;
+}) {
+  return (
+    <Table {...(label === undefined ? {} : { "aria-label": label })}>
+      <TableHeader>
+        <TableRow>
+          <TableHead>Order</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        <TableRow>
+          <TableCell>
+            {action ? <button type="button">#1042</button> : "#1042"}
+          </TableCell>
+        </TableRow>
+      </TableBody>
+    </Table>
+  );
+}
+
+describe("Table", () => {
+  it("is a region named by its label, out of the tab order while it fits", () => {
+    const restore = overflow(400, 400);
+    render(<Orders label="Orders" />);
+    const region = screen.getByRole("region", { name: "Orders" });
+    expect(region.hasAttribute("tabindex")).toBe(false);
+    restore();
+  });
+
+  it("takes focus when it scrolls, named or not", async () => {
+    const restore = overflow(900, 400);
+    const { container } = render(<Orders />);
+    expect(screen.queryByRole("region")).toBeNull();
+    const box = container.firstElementChild;
+    await waitFor(() => expect(box?.getAttribute("tabindex")).toBe("0"));
+    restore();
+  });
+
+  it("leaves focus to what it holds when that can be focused", () => {
+    const restore = overflow(900, 400);
+    render(<Orders label="Orders" action />);
+    const region = screen.getByRole("region", { name: "Orders" });
+    expect(region.hasAttribute("tabindex")).toBe(false);
+    restore();
+  });
+});
 
 describe("DataTable", () => {
   it("renders a named table with column headers and rows", () => {
