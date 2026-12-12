@@ -9,28 +9,30 @@ pressed, disabled and loading states, touch targets, and the accessible
 wiring to `Field`. The rule flags a JSX element written in lower case when
 `@dxnter/ui` exports a component for it, and names that component:
 
-| Element                   | Component     |
-| ------------------------- | ------------- |
-| `<a>`                     | `Link`        |
-| `<button>`                | `Button`      |
-| `<details>`               | `Disclosure`  |
-| `<dialog>`                | `Dialog`      |
-| `<form>`                  | `Form`        |
-| `<hr>`                    | `Separator`   |
-| `<kbd>`                   | `Kbd`         |
-| `<progress>`              | `Progress`    |
-| `<select>`                | `Select`      |
-| `<table>`                 | `Table`       |
-| `<textarea>`              | `Textarea`    |
-| `<input>`                 | `Input`       |
-| `<input type="checkbox">` | `Checkbox`    |
-| `<input type="radio">`    | `Radio`       |
-| `<input type="range">`    | `Slider`      |
-| `<input type="file">`     | `FileInput`   |
-| `<input type="number">`   | `NumberField` |
-| `<input type="search">`   | `SearchField` |
+| Element                   | Component               |
+| ------------------------- | ----------------------- |
+| `<a>`                     | `Link`                  |
+| `<button>`                | `Button` or `Pressable` |
+| `<details>`               | `Disclosure`            |
+| `<dialog>`                | `Dialog`                |
+| `<form>`                  | `Form`                  |
+| `<hr>`                    | `Separator`             |
+| `<kbd>`                   | `Kbd`                   |
+| `<progress>`              | `Progress`              |
+| `<select>`                | `Select`                |
+| `<table>`                 | `Table`                 |
+| `<textarea>`              | `Textarea`              |
+| `<input>`                 | `Input`                 |
+| `<input type="checkbox">` | `Checkbox`              |
+| `<input type="radio">`    | `Radio`                 |
+| `<input type="range">`    | `Slider`                |
+| `<input type="file">`     | `FileInput`             |
+| `<input type="number">`   | `NumberField`           |
+| `<input type="search">`   | `SearchField`           |
 
-An `<input type="hidden">` has no component and is not flagged.
+A `<button>` that holds more than a label, such as an icon over its name or
+a title over a line of detail, is a `Pressable`. An `<input type="hidden">`
+has no component and is not flagged.
 
 ```tsx
 // Flagged

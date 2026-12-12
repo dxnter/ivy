@@ -3,6 +3,7 @@
   "pages": [
     "---Actions---",
     "button",
+    "pressable",
     "link",
     "menu",
     "context-menu",

@@ -325,6 +325,7 @@ export {
   type PointerKind,
   useLongPress,
 } from "./press.ts";
+export { Pressable, type PressableProps } from "./pressable.tsx";
 export {
   Masked,
   type MaskedProps,

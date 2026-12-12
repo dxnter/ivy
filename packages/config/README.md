@@ -196,8 +196,8 @@ layout or color change elsewhere does not animate by accident.
 ### `ivy/no-raw-element`
 
 A JSX element in lower case where `@dxnter/ui` exports a component for it:
-`<button>` for `Button`, `<a>` for `Link`, `<input type="checkbox">` for
-`Checkbox`, and the rest of the list on its
+`<button>` for `Button` or `Pressable`, `<a>` for `Link`,
+`<input type="checkbox">` for `Checkbox`, and the rest of the list on its
 [page](https://ivy.foster.sh/config/no-raw-element). The message names the
 component. A hidden input is allowed.
 

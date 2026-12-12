@@ -4,6 +4,7 @@ import {
   IconButton,
   MenuItem,
   MenuSeparator,
+  Pressable,
   useToast,
 } from "@dxnter/ui";
 import {
@@ -117,24 +118,21 @@ function LongPressList() {
             </>
           }
         >
-          <Button
-            variant="ghost"
+          <Pressable
             onClick={() => toast.add({ title: `Opened ${note.title}` })}
             xstyle={s.open}
           >
-            <span {...stylex.props(s.openRow)}>
-              <span
-                aria-hidden="true"
-                {...stylex.props(s.swatch)}
-                // oxlint-disable-next-line ivy/color-literal -- fixture artwork, not interface color
-                style={{ backgroundColor: `oklch(0.72 0.12 ${note.hue})` }}
-              />
-              <span {...stylex.props(s.text)}>
-                <span {...stylex.props(s.title)}>{note.title}</span>
-                <span {...stylex.props(s.detail)}>{note.detail}</span>
-              </span>
+            <span
+              aria-hidden="true"
+              {...stylex.props(s.swatch)}
+              // oxlint-disable-next-line ivy/color-literal -- fixture artwork, not interface color
+              style={{ backgroundColor: `oklch(0.72 0.12 ${note.hue})` }}
+            />
+            <span {...stylex.props(s.text)}>
+              <span {...stylex.props(s.title)}>{note.title}</span>
+              <span {...stylex.props(s.detail)}>{note.detail}</span>
             </span>
-          </Button>
+          </Pressable>
         </ContextMenu>
       ))}
     </div>
@@ -145,20 +143,16 @@ const s = stylex.create({
   row: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8 },
   list: { display: "flex", flexDirection: "column", gap: 4 },
   item: { borderRadius: radius.card },
-  // A ghost button as tall as its row, its content at the start, with room
-  // at the end for the item's own button.
+  // A row of the swatch, title and detail, with room at the end for the
+  // item's own button.
   open: {
+    display: "flex",
+    alignItems: "center",
+    gap: 12,
     width: "100%",
-    height: "auto",
-    justifyItems: "start",
-    paddingBlock: 8,
     paddingInline: "8px 48px",
     borderRadius: radius.card,
-    color: color.textPrimary,
-    whiteSpace: "normal",
-    textAlign: "start",
   },
-  openRow: { display: "flex", alignItems: "center", gap: 12, minWidth: 0 },
   swatch: {
     width: 40,
     height: 40,
@@ -168,7 +162,6 @@ const s = stylex.create({
   text: { display: "flex", flexDirection: "column", minWidth: 0 },
   title: { fontWeight: 500 },
   detail: {
-    fontWeight: 400,
     fontSize: text.smallSize,
     lineHeight: text.smallLeading,
     color: color.textMuted,

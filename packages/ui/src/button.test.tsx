@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { Button, IconButton } from "./button.tsx";
 import { iconCheck, iconPlay } from "./icon-set.ts";
 import { Link, LinkProvider } from "./link.tsx";
+import { Pressable } from "./pressable.tsx";
 
 afterEach(cleanup);
 
@@ -134,6 +135,36 @@ describe("IconButton", () => {
     expect(
       screen.getByRole("link", { name: "Play" }).getAttribute("href"),
     ).toBe("/media/1");
+  });
+});
+
+describe("Pressable", () => {
+  it("is a button named by what it holds, and activates", () => {
+    const onClick = vi.fn();
+    render(
+      <Pressable onClick={onClick}>
+        <span>Planting plan</span>
+        <span>Beds and dates</span>
+      </Pressable>,
+    );
+    const button = screen.getByRole("button", {
+      name: "Planting plan Beds and dates",
+    });
+    fireEvent.click(button);
+    expect(onClick).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not activate while disabled", () => {
+    const onClick = vi.fn();
+    render(
+      <Pressable disabled onClick={onClick}>
+        Calendar
+      </Pressable>,
+    );
+    const button = screen.getByRole("button", { name: "Calendar" });
+    fireEvent.click(button);
+    expect(onClick).not.toHaveBeenCalled();
+    expect(button.hasAttribute("disabled")).toBe(true);
   });
 });
 

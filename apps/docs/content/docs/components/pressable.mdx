@@ -1,0 +1,127 @@
+---
+title: Pressable
+description: A quiet button for content a Button's one line cannot hold, such as an icon over its name.
+---
+
+import { Icon, Kbd, Pressable } from "@dxnter/ui";
+import { iconCalendar } from "@dxnter/ui/icons";
+import { Rows, Tiles } from "../../../app/components/examples/pressable.tsx";
+
+<Example layout="fill">
+  <Tiles />
+</Example>
+
+```tsx
+import { Icon, Pressable } from "@dxnter/ui";
+import * as stylex from "@stylexjs/stylex";
+
+const s = stylex.create({
+  gallery: {
+    display: "grid",
+    gridTemplateColumns: "repeat(auto-fill, minmax(88px, 1fr))",
+    gap: 2,
+  },
+  tile: {
+    display: "flex",
+    flexDirection: "column",
+    alignItems: "center",
+    gap: 8,
+    paddingBlock: 12,
+  },
+});
+
+<div {...stylex.props(s.gallery)}>
+  {kinds.map((kind) => (
+    <Pressable key={kind.name} onClick={() => open(kind)} xstyle={s.tile}>
+      <Icon icon={kind.icon} size="lg" />
+      {kind.name}
+    </Pressable>
+  ))}
+</div>;
+```
+
+A Pressable is a button with no shape of its own: it tints under the
+pointer and when pressed, as a ghost [Button](/components/button) does, and
+leaves the layout of what it holds to `xstyle`. Use it when the thing
+pressed is more than a label, such as a tile in a gallery or a row of a
+picture, a title and a line of detail. An action named in a word or two is a
+Button. A record in a list a person manages is a
+[ListRow](/components/list) with `onPress`, which brings its own layout and
+actions, and a card that leads somewhere has a
+[CardLink](/components/card).
+
+## Rows
+
+<Example layout="fill">
+  <Rows />
+</Example>
+
+```tsx
+const s = stylex.create({
+  row: { display: "flex", alignItems: "center", gap: 12 },
+  text: { display: "flex", flexDirection: "column", minWidth: 0 },
+});
+
+<Pressable onClick={() => open(note)} xstyle={s.row}>
+  <IconTile icon={note.icon} size="lg" />
+  <span {...stylex.props(s.text)}>
+    <span>{note.title}</span>
+    <span>{note.detail}</span>
+  </span>
+</Pressable>;
+```
+
+A Pressable has 8px of padding on every side and the control radius. Set
+`padding` or `width` in `xstyle` to fit it to its column; in a flex column,
+as here, each row already stretches to the column's width.
+
+## Guidelines
+
+<DoDont>
+  <Do caption="Show the name a person would say beside the icon.">
+    <Pressable>
+      <Icon icon={iconCalendar} size="lg" /> Calendar
+    </Pressable>
+  </Do>
+  <Dont caption="Don’t hold a lone icon; that is an IconButton with a label.">
+    <Pressable aria-label="Calendar">
+      <Icon icon={iconCalendar} size="lg" />
+    </Pressable>
+  </Dont>
+</DoDont>
+
+## States
+
+<Example layout="fill">
+  <Tiles disabled />
+</Example>
+
+```tsx
+<Pressable disabled xstyle={s.tile}>
+  <Icon icon={iconCalendar} size="lg" />
+  Calendar
+</Pressable>
+```
+
+A disabled Pressable draws its content in the disabled text color, does not
+tint, and leaves the tab order. Hover tints it only under a pointer that can
+hover; a press tints it on any pointer, a finger included.
+
+## Accessibility
+
+A Pressable is a `<button>`, named by the text inside it. When that text
+does not say what pressing it does, name it with `aria-label`, and keep the
+visible words at the start of the name so someone who speaks what they see
+reaches it. The focus ring is drawn inside its edge, so tiles packed two
+pixels apart each keep a ring that a neighbor does not cover.
+
+### Keyboard
+
+| Key              | Action      |
+| ---------------- | ----------- |
+| <Kbd>Enter</Kbd> | Presses it. |
+| <Kbd>Space</Kbd> | Presses it. |
+
+## Props
+
+<Props name="PressableProps" />

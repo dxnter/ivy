@@ -6,7 +6,7 @@ import { docsUrl } from "../../docs.ts";
 /** Elements @dxnter/ui replaces, and the component that replaces each. */
 const replacements = new Map([
   ["a", "Link"],
-  ["button", "Button"],
+  ["button", "Button or Pressable"],
   ["details", "Disclosure"],
   ["dialog", "Dialog"],
   ["form", "Form"],

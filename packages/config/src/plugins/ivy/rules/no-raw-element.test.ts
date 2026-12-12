@@ -20,7 +20,10 @@ new RuleTester().run("no-raw-element", noRawElement, {
       ...jsx,
       code: "const view = <button type='submit'>Save</button>;",
       errors: [
-        { messageId: "raw", data: { element: "button", component: "Button" } },
+        {
+          messageId: "raw",
+          data: { element: "button", component: "Button or Pressable" },
+        },
       ],
     },
     {

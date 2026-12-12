@@ -6,6 +6,7 @@ import {
   IconTile,
   Input,
   iconSizes,
+  Pressable,
   Spinner,
   strokeFor,
   Table,
@@ -395,18 +396,15 @@ function Gallery() {
             <Demo key={group} title={group}>
               <div {...stylex.props(s.gallery)}>
                 {icons.map((icon) => (
-                  <Button
+                  <Pressable
                     key={icon.name}
-                    variant="ghost"
                     title={exportName(icon.name)}
                     onClick={() => copy(icon)}
-                    xstyle={s.cell}
+                    xstyle={s.tile}
                   >
-                    <span {...stylex.props(s.tile)}>
-                      <Icon icon={icon} />
-                      <span {...stylex.props(s.name)}>{icon.name}</span>
-                    </span>
-                  </Button>
+                    <Icon icon={icon} />
+                    <span {...stylex.props(s.name)}>{icon.name}</span>
+                  </Pressable>
                 ))}
               </div>
             </Demo>
@@ -453,22 +451,14 @@ const s = stylex.create({
     gridTemplateColumns: "repeat(auto-fill, minmax(88px, 1fr))",
     gap: 2,
   },
-  // A ghost button drawn as a tile: the icon over its name.
-  cell: {
-    height: "auto",
-    minWidth: 0,
-    paddingBlock: 12,
-    paddingInline: 4,
-    color: color.textPrimary,
-    fontWeight: 400,
-    whiteSpace: "normal",
-  },
+  // The icon over its name.
   tile: {
     display: "flex",
     flexDirection: "column",
     alignItems: "center",
     gap: 8,
-    minWidth: 0,
+    paddingBlock: 12,
+    paddingInline: 4,
   },
   name: {
     maxWidth: "100%",
