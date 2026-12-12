@@ -10,7 +10,7 @@ import {
 } from "react";
 import type { ComponentProps, ReactNode } from "react";
 
-import { IconButton } from "./button.tsx";
+import { Button, IconButton } from "./button.tsx";
 import { fileType, formatFileSize, useObjectUrl } from "./files.ts";
 import {
   iconCircleAlert,
@@ -34,9 +34,15 @@ import { visuallyHidden } from "./visually-hidden.ts";
 
 /**
  * Where a file stands: held and going nowhere (`idle`), waiting its turn,
- * on its way, there, or failed.
+ * on its way, there, failed or canceled.
  */
-export type FileStatus = "idle" | "queued" | "uploading" | "done" | "error";
+export type FileStatus =
+  | "idle"
+  | "queued"
+  | "uploading"
+  | "done"
+  | "error"
+  | "canceled";
 
 export interface QueuedFile<Result = unknown> {
   /** Stable for the file's life in the queue; use it as the row's key. */
@@ -84,10 +90,14 @@ export interface FileQueue<Result> {
   add: (files: ReadonlyArray<File>) => Array<QueuedFile<Result>>;
   /** Takes a file out, stopping its upload. */
   remove: (id: string) => void;
-  /** Stops a file's upload and marks it failed, so it can be retried. */
+  /** Stops a waiting or active upload. A canceled file can be retried individually. */
   cancel: (id: string) => void;
   /** Sends a failed file again. */
   retry: (id: string) => void;
+  /** Stops active and waiting uploads, leaving settled files alone. */
+  cancelPending: () => void;
+  /** Requeues failures, skipping files canceled on purpose. */
+  retryFailed: () => void;
   /** Takes every file out, stopping any upload. */
   clear: () => void;
   /** Changes a file's state by hand, for uploads run elsewhere. */
@@ -164,7 +174,12 @@ export function useFileQueue<Result = unknown>({
         signal: controller.signal,
         onProgress: (fraction) => {
           if (!controller.signal.aborted) {
-            update(item.id, { progress: fraction });
+            update(item.id, {
+              progress:
+                fraction === null || !Number.isFinite(fraction)
+                  ? null
+                  : Math.min(1, Math.max(0, fraction)),
+            });
           }
         },
       }).then(
@@ -225,6 +240,48 @@ export function useFileQueue<Result = unknown>({
     return added;
   };
 
+  const cancel = (id?: string) => {
+    const pending = items.filter(
+      (item) =>
+        (id === undefined || item.id === id) &&
+        (item.status === "queued" || item.status === "uploading"),
+    );
+    if (!pending.length) {
+      return;
+    }
+    for (const item of pending) {
+      stop(item.id);
+    }
+    const ids = new Set(pending.map((item) => item.id));
+    setItems((list) =>
+      list.map((item) =>
+        ids.has(item.id) &&
+        (item.status === "queued" || item.status === "uploading")
+          ? { ...item, status: "canceled", progress: null, error: null }
+          : item,
+      ),
+    );
+    setAnnouncement(
+      pending.length === 1
+        ? `${pending[0]?.file.name} canceled.`
+        : `${pending.length} uploads canceled.`,
+    );
+  };
+  const retry = (id?: string) => {
+    setItems((list) =>
+      list.map((item) =>
+        (
+          id === undefined
+            ? item.status === "error"
+            : item.id === id &&
+              (item.status === "error" || item.status === "canceled")
+        )
+          ? { ...item, status: "queued", error: null, progress: null }
+          : item,
+      ),
+    );
+    setAnnouncement("");
+  };
   return {
     items,
     add,
@@ -232,23 +289,16 @@ export function useFileQueue<Result = unknown>({
       stop(id);
       setItems((list) => list.filter((item) => item.id !== id));
     },
-    cancel: (id) => {
-      stop(id);
-      update(id, {
-        status: "error",
-        error: "Upload canceled",
-        progress: null,
-      });
-    },
-    retry: (id) => {
-      stop(id);
-      update(id, { status: "queued", error: null, progress: null });
-    },
+    cancel,
+    retry,
+    cancelPending: () => cancel(),
+    retryFailed: () => retry(),
     clear: () => {
       for (const id of controllers.current.keys()) {
         stop(id);
       }
       setItems([]);
+      setAnnouncement("");
     },
     update,
     busy: items.some(
@@ -267,6 +317,11 @@ export interface FileListProps extends Omit<
    * `announcement`, so an upload that ends out of sight is still heard.
    */
   announcement?: string;
+  /** Shows batch progress and actions, sharing the queue's live region. */
+  queue?: Pick<
+    FileQueue<unknown>,
+    "items" | "announcement" | "cancelPending" | "retryFailed" | "busy"
+  >;
   xstyle?: stylex.StyleXStyles;
   /** `FileRow`s. */
   children: ReactNode;
@@ -277,13 +332,15 @@ export interface FileListProps extends Omit<
  * `aria-label` when nothing nearby does.
  */
 export function FileList({
-  announcement,
+  queue,
+  announcement = queue?.announcement,
   xstyle,
   children,
   ...props
 }: FileListProps) {
   return (
     <>
+      {queue && queue.items.length > 0 && <Batch queue={queue} />}
       <ul {...props} {...stylex.props(s.list, xstyle)}>
         {children}
       </ul>
@@ -398,6 +455,9 @@ export function FileRow({
   if (bytes !== undefined) {
     meta.push(formatFileSize(bytes, locale));
   }
+  if (status === "canceled") {
+    meta.push("Canceled");
+  }
   if (status === "queued") {
     meta.push("Waiting");
   }
@@ -467,7 +527,7 @@ export function FileRow({
             size="md"
           />
         )}
-        {status === "uploading" && onCancel && (
+        {(status === "uploading" || status === "queued") && onCancel && (
           <IconButton
             label={`Cancel upload of ${name}`}
             icon={iconX}
@@ -475,7 +535,7 @@ export function FileRow({
             onClick={onCancel}
           />
         )}
-        {failed && onRetry && (
+        {(failed || status === "canceled") && onRetry && (
           <IconButton
             label={`Retry ${name}`}
             icon={iconRotateCw}
@@ -484,20 +544,30 @@ export function FileRow({
           />
         )}
         {actions}
-        {onRemove && !(status === "uploading" && onCancel) && (
-          <IconButton
-            label={`Remove ${name}`}
-            icon={iconX}
-            size="sm"
-            onClick={onRemove}
-          />
-        )}
+        {onRemove &&
+          !((status === "uploading" || status === "queued") && onCancel) && (
+            <IconButton
+              label={`Remove ${name}`}
+              icon={iconX}
+              size="sm"
+              onClick={onRemove}
+            />
+          )}
       </span>
     </li>
   );
 }
 
 const s = stylex.create({
+  batch: {
+    display: "flex",
+    alignItems: "center",
+    flexWrap: "wrap",
+    gap: 8,
+    fontSize: text.smallSize,
+    fontVariantNumeric: "tabular-nums",
+  },
+  summary: { marginInlineEnd: "auto" },
   list: {
     display: "flex",
     flexDirection: "column",
@@ -600,3 +670,48 @@ const s = stylex.create({
     flexShrink: 0,
   },
 });
+
+function Batch({ queue }: { queue: NonNullable<FileListProps["queue"]> }) {
+  const { items } = queue;
+  const done = items.filter((item) => item.status === "done").length;
+  const failed = items.filter((item) => item.status === "error").length;
+  const known = items.every(
+    (item) =>
+      Number.isFinite(item.file.size) &&
+      (item.status !== "uploading" || Number.isFinite(item.progress)),
+  );
+  const total = items.reduce((sum, item) => sum + item.file.size, 0);
+  const sent = items.reduce(
+    (sum, item) =>
+      sum +
+      item.file.size *
+        (item.status === "done"
+          ? 1
+          : item.status === "uploading"
+            ? (item.progress ?? 0)
+            : 0),
+    0,
+  );
+  return (
+    <div {...stylex.props(s.batch)}>
+      <span {...stylex.props(s.summary)}>
+        {done} of {items.length} uploaded
+        {known &&
+          total > 0 &&
+          queue.busy &&
+          ` · ${formatFileSize(sent)} of ${formatFileSize(total)}`}
+        {failed > 0 && ` · ${failed} failed`}
+      </span>
+      {failed > 0 && (
+        <Button size="sm" onClick={queue.retryFailed}>
+          Retry failed uploads
+        </Button>
+      )}
+      {queue.busy && (
+        <Button size="sm" onClick={queue.cancelPending}>
+          Cancel pending
+        </Button>
+      )}
+    </div>
+  );
+}

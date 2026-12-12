@@ -188,19 +188,21 @@ const s = stylex.create({
       [narrow]: '"lead main end" "lead meta end"',
     },
     alignItems: "center",
-    columnGap: { default: 14, [narrow]: 12 },
-    rowGap: 2,
+    columnGap: 12,
+    rowGap: 4,
     minHeight: 64,
-    paddingBlock: 10,
-    // The hairline above each row but the first, drawn as an image so it
-    // keeps to the text's width when a pressable row's tint reaches past it.
-    backgroundImage: {
-      default: `linear-gradient(${color.strokeSubtle}, ${color.strokeSubtle})`,
-      ":first-child": "none",
+    paddingBlock: 12,
+    // Position the divider on the text track, whatever the leading slot holds.
+    "::after": {
+      content: { default: '""', ":first-child": "none" },
+      pointerEvents: "none",
+      position: "absolute",
+      insetBlockStart: 0,
+      insetInline: 0,
+      height: 1,
+      gridColumn: "main-start / end-end",
+      backgroundColor: color.strokeSubtle,
     },
-    backgroundRepeat: "no-repeat",
-    backgroundPosition: "top center",
-    backgroundSize: "100% 1px",
   },
   noLead: {
     gridTemplateColumns: {
@@ -226,7 +228,6 @@ const s = stylex.create({
     marginInline: -8,
     paddingInline: 8,
     borderRadius: 8,
-    backgroundSize: "calc(100% - 16px) 1px",
   },
   current: {
     backgroundColor: {
@@ -245,7 +246,7 @@ const s = stylex.create({
     gridArea: "main",
     display: "flex",
     flexDirection: "column",
-    gap: 2,
+    gap: 4,
     minWidth: 0,
   },
   button: {

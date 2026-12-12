@@ -9,7 +9,7 @@ import { iconExternalLink } from "./icon-set.ts";
 import { renderIcon } from "./icon.tsx";
 import type { IconSlot } from "./icon.tsx";
 import { media } from "./media.stylex.ts";
-import { color, text } from "./tokens.stylex.ts";
+import { motion, color, text } from "./tokens.stylex.ts";
 import { visuallyHidden } from "./visually-hidden.ts";
 
 // Links, and how an app's router draws them. Ivy has no router: an app hands
@@ -276,7 +276,7 @@ const s = stylex.create({
     textUnderlineOffset: "0.2em",
     textDecorationThickness: 1,
     transitionProperty: "color, text-decoration-color",
-    transitionDuration: { default: "120ms", [media.reducedMotion]: "0s" },
+    transitionDuration: { default: motion.fast, [media.reducedMotion]: "0s" },
   },
   inline: {
     textDecorationLine: "underline",

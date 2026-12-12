@@ -6,7 +6,6 @@ import type { ReactNode } from "react";
 
 import { Button } from "./button.tsx";
 import { Combobox } from "./combobox.tsx";
-import { Field } from "./field.tsx";
 import { emptyFilterState, isActive, operatorsOf } from "./filters.ts";
 import type {
   Filter,
@@ -30,6 +29,7 @@ import {
 } from "./menu.tsx";
 import type { Option } from "./options.ts";
 import { SearchField } from "./search-field.tsx";
+import { Select } from "./select.tsx";
 import { Sheet, useNarrow } from "./sheet.tsx";
 import { color, radius, size as sizes, text } from "./tokens.stylex.ts";
 import { useControlled } from "./use-controlled.ts";
@@ -90,7 +90,14 @@ export function useFilterState({
     setQuery: (query) => patch({ query }),
     addFilter: (field, initial) => {
       const id = newId();
-      const operator = operatorsOf(field)[0]?.value ?? "is";
+      const operators = operatorsOf(field);
+      const operator =
+        (Array.isArray(initial)
+          ? operators.find((op) => op.value !== "is-not")
+          : operators[0]
+        )?.value ??
+        operators[0]?.value ??
+        "is";
       const filterValue = initial ?? (field.type === "text" ? "" : []);
       patch({
         filters: [
@@ -183,16 +190,24 @@ export function FilterBar({
   const { state } = controls;
   const narrow = useNarrow();
   const [sheetOpen, setSheetOpen] = useState(false);
+  if (!narrow && sheetOpen) {
+    setSheetOpen(false);
+  }
   const [focusId, setFocusId] = useState<string | null>(null);
   const statusId = useId();
   const fieldOf = (id: string) => fields.find((f) => f.id === id);
 
-  // Checking an option in the Filter menu adds it to the field's first
-  // filter, or starts one.
-  const toggleOption = (field: FilterField, option: string, on: boolean) => {
-    const existing = controls.state.filters.find(
-      (f) => f.field === field.id && typeof f.value !== "string",
+  // A quick pick edits one inclusion. An exclusion on the same field stays intact.
+  const inclusionFor = (field: FilterField) =>
+    state.filters.find(
+      (filter) =>
+        filter.field === field.id &&
+        typeof filter.value !== "string" &&
+        filter.operator ===
+          operatorsOf(field).find((op) => op.value !== "is-not")?.value,
     );
+  const toggleOption = (field: FilterField, option: string, on: boolean) => {
+    const existing = inclusionFor(field);
     if (!existing) {
       if (on) {
         controls.addFilter(field, [option]);
@@ -217,7 +232,8 @@ export function FilterBar({
       }
     >
       {fields.map((field) =>
-        field.type === "text" ? (
+        field.type === "text" ||
+        operatorsOf(field).every((op) => op.value === "is-not") ? (
           <MenuItem
             key={field.id}
             icon={field.icon}
@@ -228,16 +244,15 @@ export function FilterBar({
         ) : (
           <MenuSubmenu key={field.id} label={field.label} icon={field.icon}>
             {(field.options ?? []).map((option) => {
-              const checked = state.filters.some(
-                (f) =>
-                  f.field === field.id &&
-                  typeof f.value !== "string" &&
-                  f.value.includes(option.value),
-              );
+              const inclusion = inclusionFor(field);
               return (
                 <MenuCheckboxItem
                   key={option.value}
-                  checked={checked}
+                  checked={
+                    inclusion !== undefined &&
+                    typeof inclusion.value !== "string" &&
+                    inclusion.value.includes(option.value)
+                  }
                   onCheckedChange={(on) =>
                     toggleOption(field, option.value, on)
                   }
@@ -415,40 +430,66 @@ export function FilterBar({
   const sheetFields = (
     <div {...stylex.props(s.sheetFields)}>
       {fields.map((field) => {
-        const existing = state.filters.find((f) => f.field === field.id);
-        return field.type === "text" ? (
-          <Field key={field.id} label={field.label}>
-            <Input
-              value={typeof existing?.value === "string" ? existing.value : ""}
-              onValueChange={(text: string) => {
-                if (existing) {
-                  controls.updateFilter(existing.id, { value: text });
-                } else {
-                  controls.addFilter(field, text);
-                }
-              }}
-            />
-          </Field>
-        ) : (
-          <Field key={field.id} label={field.label}>
-            <Combobox
-              multiple
-              items={field.options ?? []}
-              placeholder="Any"
-              value={
-                existing && typeof existing.value !== "string"
-                  ? existing.value
-                  : []
-              }
-              onValueChange={(next: Array<string>) => {
-                if (existing) {
-                  controls.updateFilter(existing.id, { value: next });
-                } else {
-                  controls.addFilter(field, next);
-                }
-              }}
-            />
-          </Field>
+        const conditions = state.filters.filter((f) => f.field === field.id);
+        const operators = operatorsOf(field);
+        return (
+          <div key={field.id} {...stylex.props(s.conditions)}>
+            <span {...stylex.props(s.fieldName)}>{field.label}</span>
+            {conditions.map((filter) => (
+              <div
+                key={filter.id}
+                role="group"
+                aria-label={field.label + " filter"}
+                {...stylex.props(s.condition)}
+              >
+                <div {...stylex.props(s.conditionHead)}>
+                  <Select
+                    aria-label={field.label + " operator"}
+                    items={operators}
+                    value={filter.operator}
+                    onValueChange={(value) => {
+                      if (value !== null) {
+                        controls.updateFilter(filter.id, { operator: value });
+                      }
+                    }}
+                  />
+                  <Button
+                    variant="ghost"
+                    aria-label={"Remove " + field.label + " filter"}
+                    onClick={() => controls.removeFilter(filter.id)}
+                  >
+                    Remove
+                  </Button>
+                </div>
+                {typeof filter.value === "string" ? (
+                  <Input
+                    aria-label={field.label + " text"}
+                    value={filter.value}
+                    onValueChange={(value) =>
+                      controls.updateFilter(filter.id, { value })
+                    }
+                  />
+                ) : (
+                  <Combobox
+                    multiple
+                    aria-label={field.label + " values"}
+                    items={field.options ?? []}
+                    value={filter.value}
+                    placeholder="Any"
+                    onValueChange={(value: Array<string>) =>
+                      controls.updateFilter(filter.id, { value })
+                    }
+                  />
+                )}
+              </div>
+            ))}
+            <Button
+              variant="secondary"
+              onClick={() => controls.addFilter(field)}
+            >
+              Add {field.label.toLowerCase()} filter
+            </Button>
+          </div>
         );
       })}
     </div>
@@ -637,6 +678,10 @@ const s = stylex.create({
     fontVariantNumeric: "tabular-nums",
     whiteSpace: "nowrap",
   },
+  conditions: { display: "flex", flexDirection: "column", gap: 8 },
+  fieldName: { fontWeight: 500 },
+  condition: { display: "flex", flexDirection: "column", gap: 8 },
+  conditionHead: { display: "flex", gap: 8 },
   sheetFields: { display: "flex", flexDirection: "column", gap: 16 },
   sheetFooter: {
     display: "flex",

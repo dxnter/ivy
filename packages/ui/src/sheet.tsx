@@ -12,7 +12,7 @@ import { media } from "./media.stylex.ts";
 import { CloseOverMedia, mediaClose, OverlayMedia } from "./overlay-media.tsx";
 import { overlay } from "./overlay.ts";
 import { PortalContainer, usePortalContainer } from "./theme-scope.tsx";
-import { color, radius, shadow, text } from "./tokens.stylex.ts";
+import { motion, color, radius, shadow, text } from "./tokens.stylex.ts";
 
 type RootProps = ComponentProps<typeof BaseDrawer.Root>;
 type PopupProps = ComponentProps<typeof BaseDrawer.Popup>;
@@ -318,7 +318,7 @@ const ease = "cubic-bezier(0.32, 0.72, 0, 1)";
  * behind looked lit. It fades by `p²` instead, so it holds while the sheet
  * is mostly on screen and leaves as the sheet does: 85% of the dim at that
  * same 40%, half at 70%, none once the sheet is gone. It follows the finger
- * with no easing, and eases back in over the spring's 400ms when the sheet
+ * with no easing, and eases back in over the panel transition when the sheet
  * is let go and returns. Reduced motion drops the easing.
  */
 export const sheetDim = stylex.create({
@@ -326,10 +326,9 @@ export const sheetDim = stylex.create({
     opacity:
       "calc(1 - var(--drawer-swipe-progress, 0) * var(--drawer-swipe-progress, 0))",
     // While a drag reports any progress the duration is 0, so the scrim
-    // tracks the sheet frame for frame; at rest it is 400ms.
+    // tracks the sheet frame for frame; at rest it matches the panel.
     transitionDuration: {
-      default:
-        "calc(400ms - min(400ms, var(--drawer-swipe-progress, 0) * 400000ms))",
+      default: `calc(${motion.panel} * (1 - min(1, var(--drawer-swipe-progress, 0) * 1000)))`,
       [media.reducedMotion]: "0s",
     },
   },
@@ -363,7 +362,7 @@ const s = stylex.create({
     willChange: "transform",
     transitionProperty: "transform",
     transitionDuration: {
-      default: "400ms",
+      default: motion.panel,
       [media.reducedMotion]: "0s",
     },
     transitionTimingFunction: ease,
@@ -413,7 +412,7 @@ const s = stylex.create({
   },
   // A fast flick leaves faster than a slow drag.
   release: {
-    transitionDuration: "calc(var(--drawer-swipe-strength, 1) * 400ms)",
+    transitionDuration: `calc(var(--drawer-swipe-strength, 1) * ${motion.panel})`,
   },
   swiping: { transitionDuration: "0s" },
   content: {

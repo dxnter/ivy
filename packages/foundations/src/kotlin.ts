@@ -71,6 +71,7 @@ function place(
     return ["IvySpace", `s${name.slice(6)}`, pixels(value, "dp")];
   }
   if (
+    name.startsWith("motion-") ||
     name.startsWith("font-") ||
     name.startsWith("control-") ||
     name === "row"

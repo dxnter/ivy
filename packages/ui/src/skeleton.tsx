@@ -1,7 +1,7 @@
 import * as stylex from "@stylexjs/stylex";
 
 import { media } from "./media.stylex.ts";
-import { color, radius } from "./tokens.stylex.ts";
+import { motion, color, radius } from "./tokens.stylex.ts";
 
 export interface SkeletonProps {
   /**
@@ -71,6 +71,7 @@ const s = stylex.create({
       default: pulse,
       [media.reducedMotion]: "none",
     },
+    animationDelay: motion.enter,
     animationDuration: "1.6s",
     animationTimingFunction: "ease-in-out",
     animationIterationCount: "infinite",

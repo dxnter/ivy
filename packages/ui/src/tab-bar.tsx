@@ -10,7 +10,7 @@ import { focus } from "./focus.ts";
 import { renderIcon } from "./icon.tsx";
 import { media } from "./media.stylex.ts";
 import { scrollToTop } from "./navigation.ts";
-import { color, radius, shadow } from "./tokens.stylex.ts";
+import { motion, color, radius, shadow } from "./tokens.stylex.ts";
 import { visuallyHidden } from "./visually-hidden.ts";
 
 // A phone's navigation, as iOS draws its own: a capsule of glass floating
@@ -504,7 +504,7 @@ const s = stylex.create({
     touchAction: "manipulation",
     userSelect: "none",
     transitionProperty: "background-color, color",
-    transitionDuration: { default: "120ms", [media.reducedMotion]: "0s" },
+    transitionDuration: { default: motion.fast, [media.reducedMotion]: "0s" },
   },
   inCapsule: {
     height: "100%",

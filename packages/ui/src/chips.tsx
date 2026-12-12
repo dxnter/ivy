@@ -27,7 +27,7 @@ import { useRenderLink } from "./link.tsx";
 import type { RenderLink } from "./link.tsx";
 import { media } from "./media.stylex.ts";
 import { itemOf, useScrollRow } from "./scroll-row.ts";
-import { color, radius, text } from "./tokens.stylex.ts";
+import { motion, color, radius, text } from "./tokens.stylex.ts";
 import { useControlled } from "./use-controlled.ts";
 
 // Chips are small, pill-shaped controls in a row. Four kinds share one look:
@@ -701,7 +701,7 @@ const s = stylex.create({
     WebkitTapHighlightColor: "transparent",
     transitionProperty: "background-color, border-color, color",
     transitionDuration: {
-      default: "120ms",
+      default: motion.fast,
       [media.reducedMotion]: "0s",
     },
   },
@@ -873,7 +873,7 @@ const s = stylex.create({
     marginInlineStart: -2,
     transitionProperty: "rotate",
     transitionDuration: {
-      default: "120ms",
+      default: motion.fast,
       [media.reducedMotion]: "0s",
     },
   },

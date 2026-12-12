@@ -90,8 +90,9 @@ export const controlButton = stylex.create({
     display: "grid",
     placeItems: "center",
     flexShrink: 0,
-    width: 24,
-    height: 24,
+    width: { default: 24, [media.coarse]: 44 },
+    marginBlock: { default: 0, [media.coarse]: -1 },
+    height: { default: 24, [media.coarse]: 44 },
     padding: 0,
     borderWidth: 0,
     borderRadius: `calc(${radius.control} - 2px)`,
@@ -109,11 +110,9 @@ export const controlButton = stylex.create({
     userSelect: "none",
     touchAction: "manipulation",
     WebkitTapHighlightColor: "transparent",
-    "::before": {
-      content: '""',
-      position: "absolute",
-      inset: { default: 0, [media.coarse]: -10 },
-    },
   },
-  sm: { width: 20, height: 20 },
+  sm: {
+    width: { default: 20, [media.coarse]: 44 },
+    height: { default: 20, [media.coarse]: 44 },
+  },
 });

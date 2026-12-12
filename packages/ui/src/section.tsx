@@ -115,7 +115,7 @@ const s = stylex.create({
   heading: {
     display: "flex",
     flexDirection: "column",
-    gap: 2,
+    gap: 4,
     minWidth: 0,
     flexBasis: 240,
     flexGrow: 1,

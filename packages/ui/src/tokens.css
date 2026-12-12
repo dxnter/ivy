@@ -16,7 +16,7 @@
   --ivy-stroke-subtle: #d8dde3;
   --ivy-stroke-default: #cdd1d8;
   --ivy-stroke-strong: #82868c;
-  --ivy-focus: #e96800;
+  --ivy-focus: #d45e00;
   --ivy-accent-solid: #f97315;
   --ivy-accent-solid-hover: #ff8742;
   --ivy-accent-on-solid: #191d21;
@@ -90,7 +90,7 @@
     --ivy-stroke-subtle: #2a2e33;
     --ivy-stroke-default: #363a3e;
     --ivy-stroke-strong: #72777c;
-    --ivy-focus: #a74800;
+    --ivy-focus: #ca5900;
     --ivy-accent-solid: #f97315;
     --ivy-accent-solid-hover: #ff8742;
     --ivy-accent-on-solid: #191d21;
@@ -164,7 +164,7 @@
   --ivy-stroke-subtle: #2a2e33;
   --ivy-stroke-default: #363a3e;
   --ivy-stroke-strong: #72777c;
-  --ivy-focus: #a74800;
+  --ivy-focus: #ca5900;
   --ivy-accent-solid: #f97315;
   --ivy-accent-solid-hover: #ff8742;
   --ivy-accent-on-solid: #191d21;
@@ -223,6 +223,10 @@
 }
 
 :root {
+  --ivy-motion-fast: 100ms;
+  --ivy-motion-enter: 160ms;
+  --ivy-motion-panel: 240ms;
+  --ivy-motion-ease: cubic-bezier(0.2, 0, 0, 1);
   --ivy-font-sans: "Inter Variable", system-ui, sans-serif;
   --ivy-font-mono: "Geist Mono Variable", ui-monospace, monospace;
   --ivy-tracking-heading: -0.015em;
@@ -267,6 +271,14 @@
     --ivy-control-sm: 44px;
     --ivy-control-md: 44px;
     --ivy-control-lg: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --ivy-motion-fast: 0s;
+    --ivy-motion-enter: 0s;
+    --ivy-motion-panel: 0s;
   }
 }
 

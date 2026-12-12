@@ -15,7 +15,7 @@ import { iconImage } from "./icon-set.ts";
 import { isIconDefinition, renderIcon } from "./icon.tsx";
 import type { IconSlot } from "./icon.tsx";
 import { media } from "./media.stylex.ts";
-import { color, radius as radii } from "./tokens.stylex.ts";
+import { motion, color, radius as radii } from "./tokens.stylex.ts";
 
 // A picture in a frame that holds its size before it arrives, so nothing on
 // the page moves when it does. While it loads the frame shows a placeholder;
@@ -395,7 +395,7 @@ const s = stylex.create({
   hidden: { opacity: 0 },
   fade: {
     animationName: { default: enter, [media.reducedMotion]: "none" },
-    animationDuration: "240ms",
+    animationDuration: motion.panel,
     animationTimingFunction: "ease-out",
   },
   layer: { position: "absolute", inset: 0 },

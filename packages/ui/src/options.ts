@@ -18,6 +18,8 @@ export interface Option<V extends OptionValue = string> {
    */
   icon?: IconDefinition | ReactNode;
   disabled?: boolean;
+  /** Optional shortcut hint, supplied by the caller. */
+  shortcut?: ReactNode;
   /** Other words that should find this option when typed, such as aliases. */
   keywords?: ReadonlyArray<string>;
 }

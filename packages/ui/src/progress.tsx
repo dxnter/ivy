@@ -7,7 +7,7 @@ import type { ReactNode } from "react";
 import { renderIcon } from "./icon.tsx";
 import type { IconSlot } from "./icon.tsx";
 import { media } from "./media.stylex.ts";
-import { color, radius, text } from "./tokens.stylex.ts";
+import { motion, color, radius, text } from "./tokens.stylex.ts";
 import type { Tone } from "./tone.ts";
 
 export type ProgressSize = "sm" | "md" | "lg";
@@ -269,7 +269,7 @@ const s = stylex.create({
     borderRadius: radius.pill,
     transitionProperty: "width",
     transitionDuration: {
-      default: "240ms",
+      default: motion.panel,
       [media.reducedMotion]: "0s",
     },
     transitionTimingFunction: "ease-out",
@@ -296,11 +296,8 @@ const s = stylex.create({
   },
   stop: { display: "block" },
   spin: {
-    animationName: turn,
-    animationDuration: {
-      default: "900ms",
-      [media.reducedMotion]: "2s",
-    },
+    animationName: { default: turn, [media.reducedMotion]: "none" },
+    animationDuration: "900ms",
     animationTimingFunction: "linear",
     animationIterationCount: "infinite",
   },
@@ -308,7 +305,7 @@ const s = stylex.create({
   ringArc: {
     transitionProperty: "stroke-dasharray",
     transitionDuration: {
-      default: "240ms",
+      default: motion.panel,
       [media.reducedMotion]: "0s",
     },
   },

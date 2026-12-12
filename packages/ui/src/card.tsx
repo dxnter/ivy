@@ -14,7 +14,7 @@ import type { ComponentProps, HTMLAttributes, ReactNode } from "react";
 import { useRenderLink } from "./link.tsx";
 import type { RenderLink } from "./link.tsx";
 import { media } from "./media.stylex.ts";
-import { color, font, radius, shadow, text } from "./tokens.stylex.ts";
+import { motion, color, font, radius, shadow, text } from "./tokens.stylex.ts";
 
 // A surface that holds one thing: a record, a setting, a summary. Its parts
 // (header, media, body, footer) share the card's padding, so their edges
@@ -419,7 +419,7 @@ const s = stylex.create({
     borderStyle: "solid",
     color: color.textPrimary,
     transitionProperty: "background-color, border-color, box-shadow",
-    transitionDuration: { default: "120ms", [media.reducedMotion]: "0s" },
+    transitionDuration: { default: motion.fast, [media.reducedMotion]: "0s" },
   },
   stack: { display: "flex", flexDirection: "column" },
   // Room at the start for a horizontal card's media, and at least its
@@ -474,7 +474,7 @@ const s = stylex.create({
   heading: {
     display: "flex",
     flexDirection: "column",
-    gap: 2,
+    gap: 4,
     flexGrow: 1,
     minWidth: 0,
   },

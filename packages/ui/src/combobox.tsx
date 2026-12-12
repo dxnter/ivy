@@ -590,7 +590,7 @@ export function Combobox<V extends OptionValue = string>(
               )}
             </BaseCombobox.Status>
             <BaseCombobox.Empty {...stylex.props(popup.message)}>
-              {loading ? null : emptyMessage}
+              {loading || status != null ? null : emptyMessage}
             </BaseCombobox.Empty>
             <BaseCombobox.List
               className={(state) => listStyle(state).className}
@@ -654,13 +654,17 @@ const s = stylex.create({
     flexGrow: 1,
     minWidth: 0,
   },
-  chipInput: { minWidth: 64, height: 24, paddingInlineStart: 4 },
+  chipInput: {
+    minWidth: 64,
+    height: { default: 24, [media.coarse]: 44 },
+    paddingInlineStart: 4,
+  },
   chip: {
     display: "inline-flex",
     alignItems: "center",
     gap: 4,
     maxWidth: "100%",
-    height: 24,
+    height: { default: 24, [media.coarse]: 44 },
     paddingInlineStart: 8,
     paddingInlineEnd: 2,
     borderRadius: `calc(${radius.control} - 2px)`,
@@ -681,10 +685,11 @@ const s = stylex.create({
     whiteSpace: "nowrap",
   },
   chipRemove: {
+    flexShrink: 0,
     display: "grid",
     placeItems: "center",
-    width: 20,
-    height: 20,
+    width: { default: 20, [media.coarse]: 44 },
+    height: { default: 20, [media.coarse]: 44 },
     padding: 0,
     borderWidth: 0,
     borderRadius: `calc(${radius.control} - 4px)`,

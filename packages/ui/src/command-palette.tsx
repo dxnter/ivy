@@ -35,7 +35,7 @@ import {
 } from "./shortcut.ts";
 import { Spinner } from "./spinner.tsx";
 import { usePortalContainer } from "./theme-scope.tsx";
-import { color, radius, shadow, text } from "./tokens.stylex.ts";
+import { motion, color, radius, shadow, text } from "./tokens.stylex.ts";
 import { visuallyHidden } from "./visually-hidden.ts";
 
 /** Something the palette can do, or a page of more commands. */
@@ -822,8 +822,15 @@ const s = stylex.create({
     overflow: "hidden",
     outline: "none",
     transitionProperty: "opacity, scale",
-    transitionDuration: { default: "140ms", [media.reducedMotion]: "0s" },
-    transitionTimingFunction: "cubic-bezier(0.2, 0, 0, 1)",
+    transitionDuration: {
+      default: motion.enter,
+      ":focus-visible": "0s",
+      ":has(:focus-visible)": "0s",
+      ":is([data-instant])": "0s",
+      ":is([data-ending-style])": motion.fast,
+      [media.reducedMotion]: "0s",
+    },
+    transitionTimingFunction: motion.ease,
   },
   popupHidden: { opacity: 0, scale: 0.98 },
   head: {

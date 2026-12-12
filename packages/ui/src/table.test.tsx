@@ -528,7 +528,9 @@ describe("filter URLs", () => {
       "status.is-not:ready,failed",
       "owner.contains:~Quill, M",
     ]);
-    const back = filtersFromSearchParams(params, filterFields);
+    const back = filtersFromSearchParams(params, filterFields, [
+      { value: "name" },
+    ]);
     expect(back.query).toBe("digest");
     expect(back.sort).toEqual(state.sort);
     expect(back.filters.map(({ id: _, ...rest }) => rest)).toEqual(
@@ -589,6 +591,49 @@ describe("FilterBar", () => {
     fireEvent.click(screen.getByRole("button", { name: "Clear all" }));
     expect(onValueChange).toHaveBeenLastCalledWith({ query: "", filters: [] });
     expect(screen.queryByRole("button", { name: "Clear all" })).toBeNull();
+  });
+
+  it("edits the inclusion without changing an exclusion on the same field", async () => {
+    const exclude = {
+      id: "skip",
+      field: "status",
+      operator: "is-not",
+      value: ["ready"],
+    };
+    const change = vi.fn();
+    render(
+      <FilterBar
+        fields={filterFields}
+        defaultValue={{
+          query: "",
+          filters: [
+            exclude,
+            { id: "only", field: "status", operator: "is", value: ["failed"] },
+          ],
+        }}
+        onValueChange={change}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Filter" }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Status" }));
+    expect(
+      (
+        await screen.findByRole("menuitemcheckbox", { name: "Ready" })
+      ).getAttribute("aria-checked"),
+    ).toBe("false");
+    fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "Running" }));
+    expect(change).toHaveBeenCalledWith({
+      query: "",
+      filters: [
+        exclude,
+        {
+          id: "only",
+          field: "status",
+          operator: "is",
+          value: ["failed", "running"],
+        },
+      ],
+    });
   });
 
   it("adds a filter from the Filter menu", async () => {
@@ -662,4 +707,82 @@ describe("useFilterState", () => {
     expect(latest?.query).toBe("index");
     expect(screen.getByRole("button").textContent).toBe("Apply 2");
   });
+});
+
+it("extends selection from the same record across a sort", () => {
+  const changed = vi.fn();
+  render(
+    <DataTable
+      rows={jobs}
+      columns={columns}
+      getRowId={(j) => j.id}
+      selectable
+      onSelectedChange={changed}
+    />,
+  );
+  fireEvent.click(screen.getByRole("checkbox", { name: "Select a" }));
+  fireEvent.click(screen.getByRole("button", { name: "Runs" }));
+  fireEvent.click(screen.getByRole("button", { name: "Runs" }));
+  fireEvent.click(screen.getByRole("checkbox", { name: "Select b" }), {
+    shiftKey: true,
+  });
+  expect(changed).toHaveBeenLastCalledWith(["a", "b"]);
+});
+it("places missing numbers last in either order", () => {
+  render(
+    <DataTable
+      rows={jobs}
+      columns={[
+        { key: "name", header: "Job" },
+        {
+          key: "runs",
+          header: "Runs",
+          sortable: true,
+          numeric: true,
+          value: (row: Job) => (row.id === "a" ? null : row.runs),
+        },
+      ]}
+      getRowId={(j) => j.id}
+    />,
+  );
+  const sort = screen.getByRole("button", { name: "Runs" });
+  fireEvent.click(sort);
+  expect(firstColumn().at(-1)).toBe("Search index");
+  fireEvent.click(sort);
+  expect(firstColumn().at(-1)).toBe("Search index");
+});
+it("preserves literal option markers and rejects malformed sorts", () => {
+  const fields = [{ id: "tag", label: "Tag" }];
+  const value = ["~ready", "a%2Cb", "a,b", "a%252C"];
+  const params = filtersToSearchParams({
+    filters: [{ id: "a", field: "tag", operator: "is", value }],
+    query: "",
+  });
+  expect(
+    filtersFromSearchParams(params.toString(), fields).filters[0]?.value,
+  ).toEqual(value);
+  expect(filtersFromSearchParams("sort=foo", fields).sort).toBeUndefined();
+  expect(
+    filtersFromSearchParams("sort=unknown.asc", fields).sort,
+  ).toBeUndefined();
+  expect(
+    filtersFromSearchParams("f=status.is:~ea", filterFields).filters,
+  ).toEqual([]);
+});
+
+it("identifies selectable records with row headings", () => {
+  render(
+    <DataTable
+      columns={[{ key: "name", header: "Job", rowHeader: true }]}
+      rows={jobs}
+      getRowId={(j) => j.id}
+      selectable
+      stickyFirstColumn
+    />,
+  );
+  expect(
+    screen
+      .getByRole("rowheader", { name: "Search index" })
+      .getAttribute("scope"),
+  ).toBe("row");
 });

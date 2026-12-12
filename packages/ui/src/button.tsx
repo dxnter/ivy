@@ -11,7 +11,7 @@ import { useRenderLink } from "./link.tsx";
 import type { RenderLink } from "./link.tsx";
 import { media } from "./media.stylex.ts";
 import { Spinner } from "./spinner.tsx";
-import { color, radius, size, text } from "./tokens.stylex.ts";
+import { motion, color, radius, size, text } from "./tokens.stylex.ts";
 
 type Size = "sm" | "md" | "lg" | "xl";
 
@@ -255,7 +255,7 @@ const s = stylex.create({
     WebkitTapHighlightColor: "transparent",
     transitionProperty: "background-color, border-color, color",
     transitionDuration: {
-      default: "120ms",
+      default: motion.fast,
       [media.reducedMotion]: "0s",
     },
   },

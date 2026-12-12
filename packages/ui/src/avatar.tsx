@@ -5,7 +5,7 @@ import * as stylex from "@stylexjs/stylex";
 import { useState } from "react";
 
 import { media } from "./media.stylex.ts";
-import { radius } from "./tokens.stylex.ts";
+import { motion, radius } from "./tokens.stylex.ts";
 import { subtle } from "./tone.ts";
 import type { Tone } from "./tone.ts";
 
@@ -158,8 +158,8 @@ const s = stylex.create({
   },
   fade: {
     transitionProperty: "opacity",
-    transitionDuration: { default: "160ms", [media.reducedMotion]: "0s" },
-    transitionTimingFunction: "cubic-bezier(0.2, 0, 0, 1)",
+    transitionDuration: { default: motion.enter, [media.reducedMotion]: "0s" },
+    transitionTimingFunction: motion.ease,
   },
   hidden: { opacity: 0 },
   initials: {

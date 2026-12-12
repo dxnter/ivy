@@ -490,6 +490,7 @@ const sortOptions = [
 const startState = filtersFromSearchParams(
   "f=status.is:todo,doing,review&sort=priority.asc",
   fields,
+  sortOptions,
 );
 
 function FilterDemo() {

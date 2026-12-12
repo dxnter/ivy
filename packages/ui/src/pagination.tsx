@@ -10,7 +10,7 @@ import { useRenderLink } from "./link.tsx";
 import type { RenderLink } from "./link.tsx";
 import { media } from "./media.stylex.ts";
 import { Select } from "./select.tsx";
-import { color, radius, size as sizes, text } from "./tokens.stylex.ts";
+import { motion, color, radius, size as sizes, text } from "./tokens.stylex.ts";
 import { useControlled } from "./use-controlled.ts";
 
 /** One slot in a row of page numbers. */
@@ -519,7 +519,7 @@ const s = stylex.create({
     touchAction: "manipulation",
     WebkitTapHighlightColor: "transparent",
     transitionProperty: "background-color, color",
-    transitionDuration: { default: "120ms", [media.reducedMotion]: "0s" },
+    transitionDuration: { default: motion.fast, [media.reducedMotion]: "0s" },
   },
   // Every number is as wide as the widest, so the row does not shift as
   // 9 becomes 10.

@@ -17,7 +17,7 @@ import { renderIcon } from "./icon.tsx";
 import type { IconSlot } from "./icon.tsx";
 import { media } from "./media.stylex.ts";
 import { segmented, segmentedSize } from "./segmented.ts";
-import { color } from "./tokens.stylex.ts";
+import { motion, color } from "./tokens.stylex.ts";
 import { useControlled } from "./use-controlled.ts";
 
 // One value from a few, every option in view, in the segmented look. It is a
@@ -267,7 +267,7 @@ const s = stylex.create({
       default: "200ms",
       [media.reducedMotion]: "0s",
     },
-    transitionTimingFunction: "cubic-bezier(0.2, 0, 0, 1)",
+    transitionTimingFunction: motion.ease,
   },
   thumbDisabled: { opacity: 0.6 },
   segment: {
@@ -305,7 +305,7 @@ const s = stylex.create({
     },
     // The press shows at once and fades on release.
     transitionDuration: {
-      default: "120ms",
+      default: motion.fast,
       ":active": "0s",
       [media.reducedMotion]: "0s",
     },

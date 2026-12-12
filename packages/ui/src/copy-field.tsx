@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 
 import { Button } from "./button.tsx";
 import { iconCheck, iconCopy, iconShare } from "./icon-set.ts";
+import { Masked, usePrivacy } from "./privacy.tsx";
 import { useToast } from "./toast.tsx";
 import type { ToastOptions } from "./toast.tsx";
 import { color, font, radius, text } from "./tokens.stylex.ts";
@@ -55,12 +56,19 @@ export async function writeClipboard(value: string) {
   area.style.position = "fixed";
   area.style.opacity = "0";
   document.body.append(area);
-  area.select();
-  // oxlint-disable-next-line typescript/no-deprecated -- the fallback for browsers without the Clipboard API, which have nothing newer
-  const copied = document.execCommand("copy");
-  area.remove();
-  if (!copied) {
-    throw new Error("Copy was refused");
+  const previous = document.activeElement;
+  try {
+    area.select();
+    // oxlint-disable-next-line typescript/no-deprecated -- the fallback for browsers without the Clipboard API, which have nothing newer
+    const copied = document.execCommand("copy");
+    if (!copied) {
+      throw new Error("Copy was refused");
+    }
+  } finally {
+    area.remove();
+    if (previous instanceof HTMLElement) {
+      previous.focus({ preventScroll: true });
+    }
   }
 }
 
@@ -85,22 +93,33 @@ export function CopyField({
   xstyle,
 }: CopyFieldProps) {
   const toast = useToast();
+  const { hidden } = usePrivacy();
+  const [manual, setManual] = useState(false);
+  const [pending, setPending] = useState(false);
   const [copied, setCopied] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const sharing = useSyncExternalStore(subscribeNothing, canShare, () => false);
   useEffect(() => () => clearTimeout(timer.current), []);
 
   const copy = async () => {
+    if (pending || hidden) {
+      return;
+    }
+    setPending(true);
     try {
       await writeClipboard(value);
     } catch {
+      setManual(true);
       toast.add({
         title: "Could not copy",
         description: "Select the text and copy it instead.",
         tone: "danger",
       });
       return;
+    } finally {
+      setPending(false);
     }
+    setManual(false);
     setCopied(true);
     clearTimeout(timer.current);
     timer.current = setTimeout(() => setCopied(false), 2000);
@@ -122,9 +141,11 @@ export function CopyField({
 
   return (
     <div {...stylex.props(s.box, boxSizes[size], xstyle)}>
-      <span {...stylex.props(s.value)}>{children ?? value}</span>
+      <span {...stylex.props(s.value, manual && s.manual)}>
+        <Masked>{manual ? value : (children ?? value)}</Masked>
+      </span>
       <span {...stylex.props(s.actions)}>
-        {sharing && shareTitle !== undefined && (
+        {!hidden && sharing && shareTitle !== undefined && (
           <Button
             size="sm"
             variant="ghost"
@@ -138,11 +159,20 @@ export function CopyField({
         <Button
           size="sm"
           variant="ghost"
+          disabled={hidden}
+          loading={pending}
           icon={copied ? iconCheck : iconCopy}
           aria-label={copied ? `Copied ${label}` : `${copyLabel} ${label}`}
           onClick={() => void copy()}
         >
-          {copied ? "Copied" : copyLabel}
+          <span {...stylex.props(s.labels)}>
+            <span {...stylex.props(s.layer, copied && s.invisible)}>
+              {copyLabel}
+            </span>
+            <span {...stylex.props(s.layer, !copied && s.invisible)}>
+              Copied
+            </span>
+          </span>
         </Button>
       </span>
     </div>
@@ -175,6 +205,10 @@ const s = stylex.create({
     userSelect: "text",
     WebkitUserSelect: "text",
   },
+  manual: { whiteSpace: "pre-wrap", overflowWrap: "anywhere" },
+  labels: { display: "grid" },
+  layer: { gridArea: "1 / 1" },
+  invisible: { visibility: "hidden" },
   actions: { display: "flex", flexShrink: 0, gap: 2 },
 });
 

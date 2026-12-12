@@ -77,6 +77,13 @@ export const shadow = stylex.defineConsts({
   modal: "var(--ivy-shadow-modal)",
 });
 
+export const motion = stylex.defineConsts({
+  fast: "var(--ivy-motion-fast)",
+  enter: "var(--ivy-motion-enter)",
+  panel: "var(--ivy-motion-panel)",
+  ease: "var(--ivy-motion-ease)",
+});
+
 export const font = stylex.defineConsts({
   sans: "var(--ivy-font-sans)",
   mono: "var(--ivy-font-mono)",
