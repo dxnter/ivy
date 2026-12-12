@@ -46,6 +46,15 @@ bundler, or a change to those settings, has to reach every app.
 - Peers: StyleX `^0.19.2`, since a 0.x minor can change compiled output;
   React `^19.3.1`; charts on `@dxnter/ui` by caret, the same release line.
 
+## A mirror on GitHub Packages
+
+npm sets a registry per scope, not per package. An app that installs private
+`@dxnter` packages from GitHub Packages therefore routes the whole scope there,
+Ivy included. After publishing to npm, the `release` job publishes each
+version to GitHub Packages as well, with the workflow's own token. npm stays
+the source: provenance and trusted publishing apply there, and the mirror
+carries the same files.
+
 ## Consequences
 
 - A release is: `pnpm changeset` as changes land, `pnpm changeset version`,
@@ -54,3 +63,5 @@ bundler, or a change to those settings, has to reach every app.
   a trusted publisher be set for a package that exists. Every later version
   publishes through trusted publishing alone.
 - A Next app still needs the settings in the notes' Distribution section.
+- An app that routes `@dxnter` to GitHub Packages needs a token with
+  `read:packages`; one that installs from npm needs nothing.
