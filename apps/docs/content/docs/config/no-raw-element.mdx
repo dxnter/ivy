@@ -1,0 +1,70 @@
+---
+title: ivy/no-raw-element
+description: An HTML element written where @dxnter/ui has a component for it.
+---
+
+A raw `<button>`, `<input>` or `<a>` looks like part of the interface but
+skips what the component carries: Ivy's styles and focus ring, the hover,
+pressed, disabled and loading states, touch targets, and the accessible
+wiring to `Field`. The rule flags a JSX element written in lower case when
+`@dxnter/ui` exports a component for it, and names that component:
+
+| Element                   | Component     |
+| ------------------------- | ------------- |
+| `<a>`                     | `Link`        |
+| `<button>`                | `Button`      |
+| `<details>`               | `Disclosure`  |
+| `<dialog>`                | `Dialog`      |
+| `<form>`                  | `Form`        |
+| `<hr>`                    | `Separator`   |
+| `<kbd>`                   | `Kbd`         |
+| `<progress>`              | `Progress`    |
+| `<select>`                | `Select`      |
+| `<table>`                 | `Table`       |
+| `<textarea>`              | `Textarea`    |
+| `<input>`                 | `Input`       |
+| `<input type="checkbox">` | `Checkbox`    |
+| `<input type="radio">`    | `Radio`       |
+| `<input type="range">`    | `Slider`      |
+| `<input type="file">`     | `FileInput`   |
+| `<input type="number">`   | `NumberField` |
+| `<input type="search">`   | `SearchField` |
+
+An `<input type="hidden">` has no component and is not flagged.
+
+```tsx
+// Flagged
+<button type="submit">Save</button>
+<a href="/projects">Projects</a>
+<input type="checkbox" checked={done} />
+
+// Fine
+<Button type="submit">Save</Button>
+<Link href="/projects">Projects</Link>
+<Checkbox label="Done" checked={done} />
+<input type="hidden" name="id" value="1042" />
+```
+
+The rule takes no options.
+
+## What it does not catch
+
+- An element created without JSX, as in `createElement("button")`.
+- An element whose role is set by hand, such as `<div role="button">`.
+
+An element passed to a component's `render` prop is flagged like any other.
+When that element is the point, suppress the line.
+
+## Suppressing it
+
+Mark a deliberate exception on the line before it, with the reason after
+`--`:
+
+```tsx
+// oxlint-disable-next-line ivy/no-raw-element -- Markdown renders its own links, styled by the prose stylesheet
+```
+
+## Presets
+
+`recommended` turns the rule on as an error. `base` leaves it off: without
+`@dxnter/ui` there is no component to use instead.
