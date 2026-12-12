@@ -26,18 +26,22 @@ const rampSteps = [1, 2, 3, 4, 5] as const;
 export function HeatKey({ most, format }: { most: number; format: Formatter }) {
   return (
     <div {...stylex.props(s.key)}>
-      <span>0</span>
-      <span {...stylex.props(s.swatch, s.fill(ink.selected))} />
-      {most > 0 &&
-        rampSteps.map((step) => (
-          <span
-            key={step}
-            {...stylex.props(s.swatch, s.fill(rampColor(step)))}
-          />
-        ))}
-      {most > 0 && <span>{format(most)}</span>}
-      <span {...stylex.props(s.swatch, s.hatch)} />
-      No reading
+      <span {...stylex.props(s.keyItem)}>
+        <span>0</span>
+        <span {...stylex.props(s.swatch, s.fill(ink.selected))} />
+        {most > 0 &&
+          rampSteps.map((step) => (
+            <span
+              key={step}
+              {...stylex.props(s.swatch, s.fill(rampColor(step)))}
+            />
+          ))}
+        {most > 0 && <span>{format(most)}</span>}
+      </span>
+      <span {...stylex.props(s.keyItem)}>
+        <span {...stylex.props(s.swatch, s.hatch)} />
+        No reading
+      </span>
     </div>
   );
 }
@@ -224,6 +228,7 @@ const s = stylex.create({
     lineHeight: text.captionLeading,
   },
   header: {
+    boxSizing: "border-box",
     position: "sticky",
     top: 0,
     zIndex: 1,
@@ -238,8 +243,9 @@ const s = stylex.create({
     insetInlineStart: 0,
     top: "auto",
     textAlign: "start",
+    minWidth: 48,
     maxWidth: 112,
-    overflowWrap: "anywhere",
+    overflowWrap: "break-word",
   },
   corner: { top: 0, zIndex: 2 },
   cell: {
@@ -268,12 +274,14 @@ const s = stylex.create({
   key: {
     display: "flex",
     alignItems: "center",
-    gap: 3,
+    columnGap: 12,
+    rowGap: 4,
     flexWrap: "wrap",
     fontSize: text.captionSize,
     lineHeight: text.captionLeading,
     color: color.textMuted,
   },
-  swatch: { width: 10, height: 10, borderRadius: 2 },
+  keyItem: { display: "inline-flex", alignItems: "center", gap: 4 },
+  swatch: { width: 10, height: 10, borderRadius: 2, flexShrink: 0 },
   fill: (fill: string) => ({ backgroundColor: fill }),
 });

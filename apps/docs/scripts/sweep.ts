@@ -1103,6 +1103,35 @@ async function visit(
         '!document.querySelector("[role=dialog] input") && document.activeElement?.innerText.trim()==="Open command palette" && Array.from(document.querySelectorAll("[role=status],[role=alert],[data-type]")).some(el=>el.innerText.includes("New document"))',
         "Command did not run",
       );
+    } else if (page === "/charts/heatmap") {
+      const grid = `document.querySelector('table[aria-label="Visits by entrance"]')`;
+      const fits = await evaluate(`(() => {
+        const table = ${grid};
+        const headers = table?.querySelectorAll('th[scope=row]');
+        if (!headers?.length || table.scrollWidth > table.parentElement.clientWidth) return false;
+        return Array.from(headers).every(header => {
+          const range = document.createRange();
+          range.selectNodeContents(header);
+          return range.getClientRects().length === 1;
+        });
+      })()`);
+      if (!fits) {
+        add(
+          "interaction",
+          "The weekly heatmap overflows or splits a short row label",
+        );
+      }
+      await evaluate(`${grid}?.querySelector("[data-mark]")?.focus()`);
+      await press("End");
+      await expectVisible(
+        `document.activeElement?.getAttribute("aria-label")==="North, Sun, 0"`,
+        "End did not reach the observed zero",
+      );
+      await press("ArrowDown");
+      await expectVisible(
+        `document.activeElement?.getAttribute("aria-label")==="East, Sun, No reading"`,
+        "Moving down did not identify the missing cell",
+      );
     } else if (page === "/components/combobox") {
       if (mode.mobile) {
         const hit = await evaluate(`(()=>{
