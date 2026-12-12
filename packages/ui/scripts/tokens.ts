@@ -48,6 +48,8 @@ const groups = {
     name.startsWith("control-") || name === "row" ? camel(name) : undefined,
   radius: (name) =>
     name.startsWith("radius-") ? camel(name.slice(7)) : undefined,
+  motion: (name) =>
+    name.startsWith("motion-") ? camel(name.slice(7)) : undefined,
   space: (name) => (name.startsWith("space-") ? name.slice(6) : undefined),
 } satisfies Record<string, (name: string) => string | undefined>;
 
@@ -118,6 +120,7 @@ export function tokenFiles(): Record<"css" | "stylex" | "kotlin", string> {
       stylesheet(light, dark),
       `:root {\n${declarations(rest, "  ")}\n}\n`,
       `@media (pointer: coarse) {\n  :root {\n${declarations(coarsePointerVars, "    ")}\n  }\n}\n`,
+      `@media (prefers-reduced-motion: reduce) {\n  :root {\n    --ivy-motion-fast: 0s;\n    --ivy-motion-enter: 0s;\n    --ivy-motion-panel: 0s;\n  }\n}\n`,
       direction,
     ].join("\n"),
     stylex: `${header("//")}\n\nimport * as stylex from "@stylexjs/stylex";\n\n${stylexGroups(light, rest)}`,

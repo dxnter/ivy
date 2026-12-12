@@ -1,5 +1,5 @@
 import { media } from "@dxnter/ui/media.stylex";
-import { color, text } from "@dxnter/ui/tokens.stylex";
+import { motion, color, text } from "@dxnter/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { useId } from "react";
 import type { ReactNode } from "react";
@@ -94,12 +94,16 @@ export function CountStrip({
   const counts = data.map((datum) =>
     parts.map((part) => {
       const value = datum[part.key];
+      if (value === null) {
+        return null;
+      }
       return finite(value) && value > 0 ? value : 0;
     }),
   );
   const totals = counts.map((row) =>
-    row.reduce((sum, value) => sum + value, 0),
+    row.reduce<number>((sum, value) => sum + (value ?? 0), 0),
   );
+  const partial = counts.map((row) => row.includes(null));
   const tallest = Math.max(0, ...totals);
   const fills = parts.map((part) =>
     part.sentiment
@@ -130,15 +134,32 @@ export function CountStrip({
     return value == null ? "" : describe(value, index);
   };
   const resolved = state === "ready" && !data.length ? "empty" : state;
+  const total = totals.reduce((sum, value) => sum + value, 0);
   const reading =
     selected === null ? (
-      <Readout idle={idle} />
+      <Readout
+        idle={
+          partial.includes(true) ? <>Partial total · {format(total)}</> : idle
+        }
+      />
     ) : (
       <Readout
         value={nameOf(selected)}
-        detail={(totals[selected] ?? 0) > 0 ? undefined : none}
+        detail={
+          partial[selected]
+            ? "Partial total"
+            : (totals[selected] ?? 0) > 0
+              ? undefined
+              : none
+        }
         entries={parts.flatMap((part, i) => {
-          const count = counts[selected]?.[i] ?? 0;
+          const count = counts[selected]?.[i];
+          if (count === null) {
+            return [{ key: part.key, label: part.label, value: "No reading" }];
+          }
+          if (count === undefined) {
+            return [];
+          }
           return count > 0
             ? [
                 {
@@ -155,7 +176,7 @@ export function CountStrip({
         announce={keyboard}
       />
     );
-  const total = totals.reduce((sum, value) => sum + value, 0);
+
   return (
     <ChartFrame
       {...frame}
@@ -163,7 +184,9 @@ export function CountStrip({
       height={height}
       summary={
         summary ??
-        `${format(total)} in all across ${data.length} periods; the most in one period is ${format(tallest)}.`
+        (partial.includes(true)
+          ? `Partial total: ${format(total)} across ${data.length} periods. Missing readings are excluded.`
+          : `${format(total)} in all across ${data.length} periods; the most in one period is ${format(tallest)}.`)
       }
       readout={reading}
       table={{
@@ -174,8 +197,12 @@ export function CountStrip({
         rows: data.map((_, index) => ({
           key: String(index),
           cells: [
-            nameOf(index),
-            ...parts.map((_, i) => format(counts[index]?.[i] ?? 0)),
+            partial[index] ? nameOf(index) + " (partial)" : nameOf(index),
+            ...parts.map((_, i) =>
+              counts[index]?.[i] === null
+                ? "No reading"
+                : format(counts[index]?.[i] ?? 0),
+            ),
           ],
         })),
       }}
@@ -200,12 +227,13 @@ export function CountStrip({
                 data-column={index}
                 {...stylex.props(
                   s.column,
+                  partial[index] && s.missing,
                   selected !== null && selected !== index && s.dimmed,
                 )}
               >
                 {(totals[index] ?? 0) > 0 ? (
                   row.map((count, i) =>
-                    count > 0 ? (
+                    count !== null && count > 0 ? (
                       <span
                         key={parts[i]?.key}
                         {...stylex.props(
@@ -274,7 +302,10 @@ const s = stylex.create({
     borderRadius: 2,
     overflow: "hidden",
     transitionProperty: "opacity",
-    transitionDuration: { default: "120ms", [media.reducedMotion]: "0s" },
+    transitionDuration: { default: motion.fast, [media.reducedMotion]: "0s" },
+  },
+  missing: {
+    backgroundImage: `repeating-linear-gradient(135deg,transparent 0 3px,${color.strokeStrong} 3px 4px)`,
   },
   dimmed: { opacity: 0.35 },
   part: (height: string, fill: string) => ({

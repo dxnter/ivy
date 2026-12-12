@@ -5,7 +5,8 @@ import * as stylex from "@stylexjs/stylex";
 import type { ComponentProps, ReactNode } from "react";
 
 import { media } from "./media.stylex.ts";
-import { color, radius } from "./tokens.stylex.ts";
+import { Spinner } from "./spinner.tsx";
+import { motion, color, radius } from "./tokens.stylex.ts";
 
 export interface PressableProps extends Omit<
   ComponentProps<typeof BaseButton>,
@@ -13,6 +14,8 @@ export interface PressableProps extends Omit<
 > {
   /** Blocks activation and leaves the tab order. */
   disabled?: boolean;
+  /** Keeps focus and the original footprint while work is pending. */
+  loading?: boolean;
   /** Lays out the content: a column for a tile, a row for a list item. */
   xstyle?: stylex.StyleXStyles;
   children: ReactNode;
@@ -30,6 +33,7 @@ export interface PressableProps extends Omit<
  */
 export function Pressable({
   disabled = false,
+  loading = false,
   xstyle,
   children,
   ...props
@@ -37,16 +41,37 @@ export function Pressable({
   return (
     <BaseButton
       {...props}
-      disabled={disabled}
-      {...stylex.props(s.base, disabled ? s.disabled : s.interactive, xstyle)}
+      disabled={disabled || loading}
+      focusableWhenDisabled={loading && !disabled}
+      aria-busy={loading || undefined}
+      {...stylex.props(
+        s.base,
+        disabled ? s.disabled : loading ? s.loading : s.interactive,
+        xstyle,
+      )}
     >
       {children}
+      {loading && (
+        <span {...stylex.props(s.spinner)}>
+          <Spinner />
+        </span>
+      )}
     </BaseButton>
   );
 }
 
 const s = stylex.create({
+  loading: { cursor: "progress" },
+  spinner: {
+    position: "absolute",
+    inset: 0,
+    display: "grid",
+    placeItems: "center",
+    backgroundColor: color.surfaceRaised,
+    borderRadius: "inherit",
+  },
   base: {
+    position: "relative",
     boxSizing: "border-box",
     display: "block",
     minWidth: 0,
@@ -71,7 +96,7 @@ const s = stylex.create({
     outlineColor: color.focus,
     outlineOffset: -2,
     transitionProperty: "background-color",
-    transitionDuration: { default: "120ms", [media.reducedMotion]: "0s" },
+    transitionDuration: { default: motion.fast, [media.reducedMotion]: "0s" },
   },
   // Touch fakes :hover on a tap and leaves it, so hover waits for a pointer
   // that can hover; a press tints at once on any pointer.

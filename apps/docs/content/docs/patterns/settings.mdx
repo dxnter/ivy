@@ -5,6 +5,8 @@ description: A settings page with a profile form that saves on demand and switch
 
 import {
   AppShell,
+  Callout,
+  CharacterCount,
   Avatar,
   Button,
   Field,
@@ -57,6 +59,11 @@ export const wait = (ms) =>
 export function Settings() {
   const toast = useToast();
   const [saving, setSaving] = useState(false);
+  const [offline, setOffline] = useState(false);
+  const [about, setAbout] = useState(
+    "Runs the spring catalog and the June open day.",
+  );
+  const length = Array.from(about).length;
   const [assigned, setAssigned] = useState(true);
   const [summary, setSummary] = useState(false);
   return (
@@ -99,6 +106,7 @@ export function Settings() {
           >
             <Form
               onFormSubmit={async () => {
+                if (saving || offline || length > 160) return;
                 setSaving(true);
                 await wait(600);
                 setSaving(false);
@@ -136,19 +144,52 @@ export function Settings() {
               </Field>
               <Field
                 label="About you"
+                counter={<CharacterCount count={length} limit={160} />}
+                error={
+                  length > 160
+                    ? "Shorten the description to 160 characters."
+                    : null
+                }
                 description="Up to 160 characters, shown on your profile."
               >
                 <Textarea
                   name="about"
                   rows={3}
-                  maxLength={160}
-                  defaultValue="Runs the spring catalog and the June open day."
+                  value={about}
+                  onValueChange={setAbout}
                 />
               </Field>
-              <div>
-                <Button type="submit" variant="primary" loading={saving}>
+              {offline && (
+                <Callout
+                  tone="warning"
+                  title="You’re offline"
+                  action={
+                    <Button size="sm" onClick={() => setOffline(false)}>
+                      Retry
+                    </Button>
+                  }
+                >
+                  Your draft stays here until you can save it.
+                </Callout>
+              )}
+              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                <Button
+                  type="submit"
+                  disabled={offline || length > 160}
+                  variant="primary"
+                  loading={saving}
+                >
                   Save profile
                 </Button>
+                {!offline && (
+                  <Button
+                    variant="ghost"
+                    disabled={saving}
+                    onClick={() => setOffline(true)}
+                  >
+                    Simulate offline
+                  </Button>
+                )}
               </div>
             </Form>
           </Section>

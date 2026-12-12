@@ -28,7 +28,7 @@ import { focus } from "./focus.ts";
 import { iconChevronDown, iconChevronUp } from "./icon-set.ts";
 import { Icon } from "./icon.tsx";
 import { media } from "./media.stylex.ts";
-import { color, radius, size, text } from "./tokens.stylex.ts";
+import { motion, color, radius, size, text } from "./tokens.stylex.ts";
 import { useControlled } from "./use-controlled.ts";
 
 // A year of months for jumping through history: a 3 by 4 grid under the year,
@@ -743,7 +743,7 @@ const s = stylex.create({
     WebkitTapHighlightColor: "transparent",
     transitionProperty: "background-color, color",
     transitionDuration: {
-      default: "100ms",
+      default: motion.fast,
       [media.reducedMotion]: "0s",
     },
   },

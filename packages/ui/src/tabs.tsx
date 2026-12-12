@@ -2,7 +2,7 @@
 
 import { Tabs as BaseTabs } from "@base-ui/react";
 import * as stylex from "@stylexjs/stylex";
-import { createContext, useContext } from "react";
+import { createContext, useContext, useRef, useLayoutEffect } from "react";
 import type { ComponentProps, ReactNode } from "react";
 
 import { Badge } from "./badge.tsx";
@@ -10,8 +10,9 @@ import { focus } from "./focus.ts";
 import { renderIcon } from "./icon.tsx";
 import type { IconSlot } from "./icon.tsx";
 import { media } from "./media.stylex.ts";
+import { reveal as revealItem } from "./scroll-row.ts";
 import { segmented, segmentedSize } from "./segmented.ts";
-import { color, radius, text } from "./tokens.stylex.ts";
+import { motion, color, radius, text } from "./tokens.stylex.ts";
 
 type Variant = "underline" | "segmented";
 type Size = "sm" | "md";
@@ -84,8 +85,42 @@ export interface TabListProps extends Omit<
 export function TabList({ children, xstyle, ...props }: TabListProps) {
   const { variant, size, stretch, vertical } = useContext(LookContext);
   const underline = variant === "underline";
+  const scroller = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const box = scroller.current;
+    if (!box || vertical || typeof ResizeObserver === "undefined") {
+      return;
+    }
+    const reveal = () => {
+      const tab = box.querySelector<HTMLElement>(
+        '[role="tab"][aria-selected="true"]',
+      );
+      if (!tab) {
+        return;
+      }
+      revealItem(box, tab, false);
+    };
+    const observer = new ResizeObserver(reveal);
+    observer.observe(box);
+    for (const tab of box.querySelectorAll('[role="tab"]')) {
+      observer.observe(tab);
+    }
+    const selection = new MutationObserver(reveal);
+    selection.observe(box, {
+      attributes: true,
+      subtree: true,
+      attributeFilter: ["aria-selected"],
+    });
+    return () => {
+      observer.disconnect();
+      selection.disconnect();
+    };
+  }, [vertical, children]);
   return (
-    <div {...stylex.props(s.scroller, vertical && s.scrollerVertical)}>
+    <div
+      ref={scroller}
+      {...stylex.props(s.scroller, vertical && s.scrollerVertical)}
+    >
       <BaseTabs.List
         {...props}
         {...stylex.props(
@@ -180,7 +215,7 @@ const slide = {
     default: "200ms",
     [media.reducedMotion]: "0s",
   },
-  transitionTimingFunction: "cubic-bezier(0.2, 0, 0, 1)",
+  transitionTimingFunction: motion.ease,
 } as const;
 
 const s = stylex.create({
@@ -274,7 +309,7 @@ const s = stylex.create({
     WebkitTapHighlightColor: "transparent",
     transitionProperty: "color",
     transitionDuration: {
-      default: "120ms",
+      default: motion.fast,
       [media.reducedMotion]: "0s",
     },
   },

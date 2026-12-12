@@ -3,7 +3,15 @@ title: Field
 description: A label, a control, and the help and error text that belong to it.
 ---
 
-import { Field, Form, Input, Button } from "@dxnter/ui";
+import { useState } from "react";
+import {
+  CharacterCount,
+  Textarea,
+  Field,
+  Form,
+  Input,
+  Button,
+} from "@dxnter/ui";
 
 <Example layout="stack">
   <Field label="Project name" description="Shown on invoices and in search.">
@@ -193,6 +201,55 @@ are attached with `aria-describedby`. An invalid control has
 `aria-invalid`. A control with no visible label, such as a search box in a
 toolbar, skips `Field` and takes an `aria-label` instead.
 
+## CharacterCount
+
+export function CountedField() {
+  const [value, setValue] = useState("Ready for review");
+  const count = Array.from(value).length;
+  return (
+    <Field
+      label="Summary"
+      description="Up to 24 characters."
+      counter={<CharacterCount count={count} limit={24} warningThreshold={8} />}
+      error={count > 24 ? "Shorten the summary before saving." : null}
+    >
+      <Textarea value={value} onValueChange={setValue} />
+    </Field>
+  );
+}
+
+<Example layout="stack">
+  <CountedField />
+  <Field
+    label="Read-only note"
+    counter={<CharacterCount count={5} limit={8} />}
+  >
+    <Input readOnly value="Draft" />
+  </Field>
+  <Field
+    label="Long title"
+    counter={<CharacterCount count={11} limit={8} />}
+    error="Remove three characters."
+  >
+    <Input defaultValue="Spring plan" />
+  </Field>
+</Example>
+
+```tsx
+import { CharacterCount, Field, Textarea } from "@dxnter/ui";
+
+<Field
+  label="Summary"
+  counter={<CharacterCount count={Array.from(value).length} limit={24} />}
+>
+  <Textarea value={value} onValueChange={setValue} />
+</Field>;
+```
+
+Count the same way as validation. This example counts Unicode code points, so a pasted emoji can take more than one position. The counter never truncates input. Only changes between safe, near, full and over are announced, including recovery.
+
 ## Props
+
+<Props name="CharacterCountProps" />
 
 <Props name="FieldProps" />

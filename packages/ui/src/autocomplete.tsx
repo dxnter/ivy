@@ -419,7 +419,7 @@ export function Autocomplete<V extends OptionValue = string>({
             </BaseAutocomplete.Status>
             {emptyMessage != null && (
               <BaseAutocomplete.Empty {...stylex.props(popup.message)}>
-                {loading ? null : emptyMessage}
+                {loading || status != null ? null : emptyMessage}
               </BaseAutocomplete.Empty>
             )}
             <BaseAutocomplete.List

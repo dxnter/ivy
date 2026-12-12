@@ -25,6 +25,8 @@ export interface Column<T> {
   /** Names the column; also the row field read when there is no `value`. */
   key: string;
   header: ReactNode;
+  /** Use this cell as the row heading, for example a record name. */
+  rowHeader?: boolean;
   /** The value this column shows and sorts by. Defaults to `row[key]`. */
   value?: (row: T) => Sortable;
   /** Draws the cell. Defaults to the value as text. */
@@ -61,6 +63,7 @@ export interface DataTableProps<T> extends Pick<
   | "caption"
   | "aria-label"
   | "xstyle"
+  | "tableXstyle"
 > {
   columns: ReadonlyArray<Column<T>>;
   rows: ReadonlyArray<T>;
@@ -159,7 +162,7 @@ export function DataTable<T>({
     selectedProp,
     defaultSelected,
   );
-  const anchor = useRef<number | null>(null);
+  const anchor = useRef<string | null>(null);
 
   const sorted = useMemo(() => {
     if (manualSort || sort === null) {
@@ -170,11 +173,16 @@ export function DataTable<T>({
       return rows;
     }
     const order = sort.direction === "ascending" ? 1 : -1;
-    const compare =
-      column.compare ??
-      ((a: T, b: T) =>
-        compareValues(readValue(column, a), readValue(column, b)));
-    return rows.toSorted((a, b) => order * compare(a, b));
+    return rows.toSorted((a, b) => {
+      if (column.compare) {
+        return order * column.compare(a, b);
+      }
+      const left = readValue(column, a);
+      const right = readValue(column, b);
+      return (
+        (left == null || right == null ? 1 : order) * compareValues(left, right)
+      );
+    });
   }, [rows, columns, sort, manualSort]);
 
   const changeSort = (column: Column<T>) => {
@@ -222,7 +230,13 @@ export function DataTable<T>({
 
   const toggleRow = (index: number, checked: boolean, shift: boolean) => {
     const next = new Set(chosen);
-    const from = shift && anchor.current !== null ? anchor.current : index;
+    const previous =
+      shift && anchor.current !== null
+        ? sorted.findIndex(
+            (row) => getRowId(row) === anchor.current && !isRowDisabled?.(row),
+          )
+        : -1;
+    const from = previous < 0 ? index : previous;
     const [lo, hi] = from < index ? [from, index] : [index, from];
     for (let i = lo; i <= hi; i++) {
       const row = sorted[i];
@@ -235,7 +249,8 @@ export function DataTable<T>({
         next.delete(getRowId(row));
       }
     }
-    anchor.current = index;
+    const target = sorted[index];
+    anchor.current = target ? getRowId(target) : null;
     commit(next);
   };
 
@@ -244,7 +259,15 @@ export function DataTable<T>({
   const showSkeleton = loading && rows.length === 0;
 
   return (
-    <Table {...tableProps} aria-busy={loading || undefined}>
+    <Table
+      {...tableProps}
+      stickyFirstColumn={
+        selectable && tableProps.stickyFirstColumn
+          ? "withSelection"
+          : (tableProps.stickyFirstColumn ?? false)
+      }
+      aria-busy={loading || undefined}
+    >
       <TableHeader>
         <TableRow>
           {selectable && (
@@ -340,6 +363,7 @@ export function DataTable<T>({
                   <TableCell
                     key={column.key}
                     {...cellLook(column)}
+                    rowHeader={column.rowHeader ?? false}
                     mono={column.mono ?? false}
                     muted={column.muted ?? false}
                     wrap={column.wrap ?? false}
@@ -379,7 +403,7 @@ function cellLook<T>(column: Column<T>) {
 }
 
 const s = stylex.create({
-  selectCell: { width: 40, paddingInlineEnd: 0 },
+  selectCell: { width: 44, minWidth: 44, paddingInlineEnd: 0 },
   boxWrap: { display: "flex", alignItems: "center" },
   skeletonEnd: { marginInlineStart: "auto" },
   empty: {

@@ -15,7 +15,7 @@ import type { KeyboardEvent, PointerEvent, ReactNode } from "react";
 import { Button } from "./button.tsx";
 import { iconChevronLeft } from "./icon-set.ts";
 import { media } from "./media.stylex.ts";
-import { color } from "./tokens.stylex.ts";
+import { motion, color } from "./tokens.stylex.ts";
 import { useControlled } from "./use-controlled.ts";
 
 // A list beside the detail of what is chosen in it, as a mail app or a file
@@ -292,11 +292,19 @@ export function SplitView({
   // to give both back on the way back.
   const listScroll = useRef(0);
   const opener = useRef<HTMLElement | null>(null);
+  const position = useRef<{ list: Element; index: number } | null>(null);
+  const wasStacked = useRef(stacked);
   const wasOpen = useRef(detailOpen);
   useIsomorphicLayoutEffect(() => {
     const was = wasOpen.current;
     wasOpen.current = detailOpen;
-    if (!stacked || was === detailOpen) {
+    const narrowed = stacked && !wasStacked.current;
+    wasStacked.current = stacked;
+    if (
+      (!stacked &&
+        (detailOpen || !opener.current || opener.current.isConnected)) ||
+      (was === detailOpen && !(narrowed && detailOpen))
+    ) {
       return;
     }
     if (detailOpen) {
@@ -309,7 +317,25 @@ export function SplitView({
       if (opener.current?.isConnected) {
         opener.current.focus({ preventScroll: true });
       } else {
-        pane?.focus({ preventScroll: true });
+        // Resolve against the remaining rows. The next row takes the old index.
+        const place = position.current;
+        const rows = Array.from(place?.list.children ?? []);
+        const index = place?.index ?? 0;
+        const next = [...rows.slice(index), ...rows.slice(0, index).reverse()]
+          .map((node) => {
+            const selector = 'button:not([disabled]),a[href],[tabindex="0"]';
+            return node instanceof HTMLElement && node.matches(selector)
+              ? node
+              : node.querySelector<HTMLElement>(selector);
+          })
+          .find((target) => target?.isConnected);
+        const heading = pane?.querySelector<HTMLElement>(
+          "h1,h2,h3,h4,h5,h6,[role=heading]",
+        );
+        if (!next && heading && !heading.hasAttribute("tabindex")) {
+          heading.tabIndex = -1;
+        }
+        (next ?? heading ?? pane)?.focus({ preventScroll: true });
       }
     }
   }, [detailOpen, stacked]);
@@ -318,6 +344,12 @@ export function SplitView({
     const active = document.activeElement;
     if (active instanceof HTMLElement && listPane.current?.contains(active)) {
       opener.current = active;
+      const row = active.closest("li,tr,[role=row],[role=option]");
+      const list = row?.parentElement;
+      position.current =
+        row && list
+          ? { list, index: Array.from(list.children).indexOf(row) }
+          : null;
     }
   };
 
@@ -570,7 +602,7 @@ const s = stylex.create({
       [stylex.when.ancestor(":focus-visible")]: 3,
     },
     transitionProperty: "background-color, width",
-    transitionDuration: { default: "120ms", [media.reducedMotion]: "0s" },
+    transitionDuration: { default: motion.fast, [media.reducedMotion]: "0s" },
   },
   lineActive: { backgroundColor: color.accentSolid, width: 3 },
   edge: {

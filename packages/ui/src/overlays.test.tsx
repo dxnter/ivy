@@ -39,6 +39,7 @@ import {
   MenuSeparator,
 } from "./menu.tsx";
 import { Popover } from "./popover.tsx";
+import { PrivacyProvider } from "./privacy.tsx";
 import { Select } from "./select.tsx";
 import { Sheet, sheetDim } from "./sheet.tsx";
 import {
@@ -1147,6 +1148,26 @@ describe("CopyField", () => {
     expect(onCopy).toHaveBeenCalledOnce();
   });
 
+  it("hides the full value and blocks copying while masked", () => {
+    const writeText = vi.fn();
+    Object.defineProperty(navigator, "clipboard", {
+      value: { writeText },
+      configurable: true,
+    });
+    const { container } = render(
+      <ToastProvider>
+        <PrivacyProvider defaultHidden>
+          <CopyField label="code" value="record-1042">
+            1042
+          </CopyField>
+        </PrivacyProvider>
+      </ToastProvider>,
+    );
+    expect(container.textContent).not.toContain("1042");
+    fireEvent.click(screen.getByRole("button", { name: "Copy code" }));
+    expect(writeText).not.toHaveBeenCalled();
+  });
+
   it("offers Share only where the browser can share", async () => {
     const share = vi.fn().mockResolvedValue(undefined);
     const { unmount } = render(
@@ -1461,4 +1482,23 @@ describe("CommandProvider", () => {
       await screen.findByRole("option", { name: "Save draft" }),
     ).toBeTruthy();
   });
+});
+
+it("keeps the toast actions stable when a command consumer renders again", () => {
+  const actions: Array<ReturnType<typeof useToast>> = [];
+  function Consumer() {
+    actions.push(useToast());
+    return null;
+  }
+  const { rerender } = render(
+    <ToastProvider>
+      <Consumer />
+    </ToastProvider>,
+  );
+  rerender(
+    <ToastProvider>
+      <Consumer />
+    </ToastProvider>,
+  );
+  expect(actions.at(-1)).toBe(actions[0]);
 });

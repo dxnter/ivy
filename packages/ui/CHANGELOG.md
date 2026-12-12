@@ -1,5 +1,16 @@
 # @dxnter/ui
 
+## 0.12.0
+
+### Minor Changes
+
+- ee3c537: Add `ActionGroup` for priority overflow, `CharacterCount` for threshold announcements and `Badge variant="plain"` for repeated statuses. `Pressable` keeps its footprint and focus while loading. The command palette can reopen after a command runs. `useAsyncOptions` can retry the current query and disables previous results during a search or failure.
+- ee3c537: `FileList` accepts a queue with progress and batch actions. Handle `canceled` in exhaustive `FileStatus` switches. `retryFailed` skips canceled files and `cancelPending` keeps completed files. `CopyField` and `CodeBlock` hide values and block copying under a hidden `PrivacyProvider`. Clipboard failures leave selectable text.
+- ee3c537: The keyboard focus ring now clears 3:1 on six neutral surfaces in both themes. The shared `motion` tokens cover feedback, entrances and panel travel. Reduced motion stops rotating indicators. Check narrow layouts that assumed overlapping touch targets. Adjacent field actions now reserve separate 44 px slots.
+- ee3c537: Add `MetricGroup` for two to four related cards and `Delta` for signed changes. `MetricCard` changes now default to neutral. Set `sentiment` explicitly where a change means improvement or deterioration. A stale card mutes the change and chart too.
+- 7d7f181: `Combobox` passes the reason for an input change as the second argument to `onInputValueChange`. A controlled search can keep a failed query when closing the results to show a retry button.
+- ee3c537: `DataTable` keeps missing values last in both built-in sort directions and anchors Shift selection by row ID. Use `rowHeader` for the identifier and `stickyFirstColumn` to pin it beside selection. `tableXstyle` reaches the table. Phone filters retain each condition and its operator. Pass available sort options to `filtersFromSearchParams` when sort keys differ from filter IDs. Re-save old links with ambiguous commas, percent escapes or leading tildes.
+
 ## 0.11.0
 
 ### Minor Changes

@@ -32,6 +32,12 @@ export {
   type DonutChartProps,
   type DonutDatum,
 } from "./donut-chart.tsx";
+export { Histogram, type HistogramProps } from "./histogram.tsx";
+export {
+  Heatmap,
+  type HeatmapProps,
+  type HeatmapCategory,
+} from "./heatmap.tsx";
 export { DotMatrix, type DotMatrixProps } from "./dot-matrix.tsx";
 export {
   type DateFormatter,

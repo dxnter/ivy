@@ -6,7 +6,7 @@ import { useId } from "react";
 import type { ComponentProps } from "react";
 
 import { media } from "./media.stylex.ts";
-import { color, font, radius } from "./tokens.stylex.ts";
+import { motion, color, font, radius } from "./tokens.stylex.ts";
 
 type RootProps = ComponentProps<typeof OTPField.Root>;
 
@@ -224,7 +224,7 @@ const s = stylex.create({
     outlineColor: color.focus,
     outlineOffset: 1,
     transitionProperty: "border-color, background-color",
-    transitionDuration: { default: "120ms", [media.reducedMotion]: "0s" },
+    transitionDuration: { default: motion.fast, [media.reducedMotion]: "0s" },
   },
   filled: { borderColor: color.strokeDefault },
   invalid: {

@@ -226,6 +226,7 @@ const s = stylex.create({
   },
   shown: { cursor: "default", userSelect: "none" },
   button: {
+    marginBlock: { default: 0, [media.coarse]: -1 },
     position: "relative",
     display: "grid",
     placeItems: "center",
@@ -248,12 +249,6 @@ const s = stylex.create({
     WebkitUserSelect: "none",
     touchAction: "manipulation",
     WebkitTapHighlightColor: "transparent",
-    // 44px on a touch screen: the 36px button and the box's 4px padding.
-    "::before": {
-      content: '""',
-      position: "absolute",
-      inset: { default: 0, [media.coarse]: -4 },
-    },
   },
   buttonDisabled: {
     backgroundColor: {
@@ -270,19 +265,18 @@ const s = stylex.create({
   },
 });
 
-// Square buttons 4px inside the box: 20, 24 and 28px, and 36px on touch
-// screens, where the box is 44px.
+// Square buttons 4px inside the box: 20, 24 and 28px, and a full 44px on touch.
 const buttonSizes = stylex.create({
   sm: {
-    width: `calc(${sizes.controlSm} - 8px)`,
-    height: `calc(${sizes.controlSm} - 8px)`,
+    width: { default: `calc(${sizes.controlSm} - 8px)`, [media.coarse]: 44 },
+    height: { default: `calc(${sizes.controlSm} - 8px)`, [media.coarse]: 44 },
   },
   md: {
-    width: `calc(${sizes.controlMd} - 8px)`,
-    height: `calc(${sizes.controlMd} - 8px)`,
+    width: { default: `calc(${sizes.controlMd} - 8px)`, [media.coarse]: 44 },
+    height: { default: `calc(${sizes.controlMd} - 8px)`, [media.coarse]: 44 },
   },
   lg: {
-    width: `calc(${sizes.controlLg} - 8px)`,
-    height: `calc(${sizes.controlLg} - 8px)`,
+    width: { default: `calc(${sizes.controlLg} - 8px)`, [media.coarse]: 44 },
+    height: { default: `calc(${sizes.controlLg} - 8px)`, [media.coarse]: 44 },
   },
 });

@@ -1,0 +1,91 @@
+---
+title: Histogram
+description: Count samples in equal intervals and compare them with a target.
+---
+
+import { Histogram } from "@dxnter/charts";
+
+export const durations = [
+  4,
+  7,
+  8,
+  9,
+  9,
+  11,
+  11,
+  12,
+  13,
+  13,
+  14,
+  14,
+  15,
+  15,
+  16,
+  16,
+  17,
+  18,
+  18,
+  18,
+  19,
+  20,
+  21,
+  21,
+  24,
+  26,
+  28,
+  29,
+  34,
+  37,
+  null,
+];
+export const edges = [0, 5, 10, 15, 20, 25, 30, 35, 40];
+
+<Example layout="fill">
+  <Histogram
+    title="Wait time"
+    description="Minutes from arrival to service"
+    samples={durations}
+    edges={edges}
+    target={18}
+  />
+</Example>
+
+```tsx
+import { Histogram } from "@dxnter/charts";
+
+<Histogram
+  title="Wait time in minutes"
+  samples={[0, 10, 10, 20]}
+  edges={[0, 10, 20]}
+  target={10}
+/>;
+```
+
+Use [BarChart](/charts/bar-chart) for named categories. Here the first interval includes 0 and stops just before 10. The last includes both 10 and 20. The counts are 1 and 3. Only one sample exceeds 10. The target can cross a bar because the comparison uses the individual samples.
+
+## States
+
+A constant series still has an occupied interval. Missing samples stay out of the median and the denominator. Supply increasing, evenly spaced edges that cover every reading.
+
+<Example layout="fill">
+  <Histogram
+    title="Constant readings"
+    samples={[10, 10, 10]}
+    edges={[0, 10, 20]}
+  />
+  <Histogram title="Loading waits" state="loading" samples={[]} edges={edges} />
+  <Histogram title="No readings" samples={[null]} edges={edges} />
+  <Histogram
+    title="Incomplete boundaries"
+    samples={durations}
+    edges={[0, 5, 10]}
+  />
+</Example>
+
+## Accessibility
+
+Tab to the distribution, then use arrows, Home or End. A tap reads the same interval, count, share and cumulative share. The table includes unoccupied intervals.
+
+## Props
+
+<Props package="charts" name="HistogramProps" />

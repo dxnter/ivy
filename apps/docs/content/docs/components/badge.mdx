@@ -92,6 +92,20 @@ among others, such as a category on a row that already carries a status.
 </Badge>
 ```
 
+Use `plain` for repeated status words. It keeps a mark and drops the fill, outline and side padding.
+
+<Example>
+  <Badge variant="plain" tone="success">
+    Uploaded
+  </Badge>
+  <Badge variant="plain" tone="warning">
+    Waiting
+  </Badge>
+  <Badge variant="plain" tone="danger" icon={iconTriangleAlert}>
+    Could not upload
+  </Badge>
+</Example>
+
 ## Sizes
 
 `md`, the default, is 22px tall. `sm` is 18px, for a badge inside a dense

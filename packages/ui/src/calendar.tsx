@@ -40,7 +40,7 @@ import type {
 import { focus } from "./focus.ts";
 import { iconChevronLeft, iconChevronRight } from "./icon-set.ts";
 import { media } from "./media.stylex.ts";
-import { color, radius, size, text } from "./tokens.stylex.ts";
+import { motion, color, radius, size, text } from "./tokens.stylex.ts";
 import { useControlled } from "./use-controlled.ts";
 
 // A month grid for choosing a date or a range, following the WAI-ARIA date
@@ -964,7 +964,7 @@ const s = stylex.create({
     WebkitTapHighlightColor: "transparent",
     transitionProperty: "background-color, color",
     transitionDuration: {
-      default: "100ms",
+      default: motion.fast,
       [media.reducedMotion]: "0s",
     },
   },

@@ -1,7 +1,7 @@
 import * as stylex from "@stylexjs/stylex";
 
 import { media } from "./media.stylex.ts";
-import { color, radius, shadow, size, text } from "./tokens.stylex.ts";
+import { motion, color, radius, shadow, size, text } from "./tokens.stylex.ts";
 
 // The list popup that Select, Combobox and Autocomplete share: an overlay
 // surface at the overlay elevation, with options, group headings, separators
@@ -36,10 +36,14 @@ export const popup = stylex.create({
     transformOrigin: "var(--transform-origin)",
     transitionProperty: "opacity, transform",
     transitionDuration: {
-      default: "120ms",
+      default: motion.enter,
+      ":focus-visible": "0s",
+      ":has(:focus-visible)": "0s",
+      ":is([data-instant])": "0s",
+      ":is([data-ending-style])": motion.fast,
       [media.reducedMotion]: "0s",
     },
-    transitionTimingFunction: "cubic-bezier(0.2, 0, 0, 1)",
+    transitionTimingFunction: motion.ease,
   },
   hidden: { opacity: 0, transform: "scale(0.97)" },
   list: {
@@ -75,6 +79,13 @@ export const popup = stylex.create({
   highlighted: { backgroundColor: color.surfaceHover },
   disabled: { color: color.textDisabled, cursor: "not-allowed" },
   check: { display: "grid", gridColumn: 1, color: color.textPrimary },
+  shortcut: {
+    display: { default: "inline-flex", [media.coarse]: "none" },
+    marginInlineStart: "auto",
+    gap: 4,
+    color: color.textMuted,
+    flexShrink: 0,
+  },
   body: {
     display: "flex",
     alignItems: "center",

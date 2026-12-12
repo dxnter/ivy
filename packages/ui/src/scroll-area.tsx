@@ -6,7 +6,7 @@ import type { ReactNode, Ref } from "react";
 
 import { focus } from "./focus.ts";
 import { media } from "./media.stylex.ts";
-import { color, radius } from "./tokens.stylex.ts";
+import { motion, color, radius } from "./tokens.stylex.ts";
 
 export interface ScrollAreaProps {
   children: ReactNode;
@@ -104,7 +104,7 @@ const s = stylex.create({
   horizontal: { height: 10, alignItems: "center", flexDirection: "column" },
   shown: {
     opacity: 1,
-    transitionDuration: { default: "100ms", [media.reducedMotion]: "0s" },
+    transitionDuration: { default: motion.fast, [media.reducedMotion]: "0s" },
     transitionDelay: "0s",
   },
   thumbVertical: {
@@ -123,6 +123,6 @@ const s = stylex.create({
       ":active": color.strokeStrong,
     },
     transitionProperty: "width, height, background-color",
-    transitionDuration: { default: "120ms", [media.reducedMotion]: "0s" },
+    transitionDuration: { default: motion.fast, [media.reducedMotion]: "0s" },
   },
 });

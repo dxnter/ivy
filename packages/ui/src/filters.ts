@@ -148,7 +148,14 @@ export function filtersToSearchParams(
     const value =
       typeof filter.value === "string"
         ? `~${filter.value}`
-        : filter.value.map((v) => v.replaceAll(",", "%2C")).join(",");
+        : filter.value
+            .map((v) =>
+              v
+                .replaceAll("%", "%25")
+                .replaceAll(",", "%2C")
+                .replace(/^~/, "%7E"),
+            )
+            .join(",");
     params.append("f", `${filter.field}.${filter.operator}:${value}`);
   }
   if (state.sort) {
@@ -164,6 +171,9 @@ export function filtersToSearchParams(
 export function filtersFromSearchParams(
   params: URLSearchParams | string,
   fields: ReadonlyArray<FilterField>,
+  sortOptions: ReadonlyArray<Pick<Option, "value">> = fields.map((field) => ({
+    value: field.id,
+  })),
 ): FilterState {
   const read = new URLSearchParams(params);
   const filters: Array<Filter> = [];
@@ -185,11 +195,19 @@ export function filtersFromSearchParams(
       operators.find((op) => op.value === head.slice(dot + 1))?.value ??
       operators[0]?.value ??
       "is";
+    if (body.startsWith("~") !== (field.type === "text")) {
+      return;
+    }
     const value = body.startsWith("~")
       ? body.slice(1)
       : body
           .split(",")
-          .map((v) => v.replaceAll("%2C", ","))
+          .map((v) =>
+            v
+              .replace(/^%7E/, "~")
+              .replaceAll("%2C", ",")
+              .replaceAll("%25", "%"),
+          )
           .filter(
             (v) =>
               v !== "" &&
@@ -202,10 +220,14 @@ export function filtersFromSearchParams(
   if (sortRaw) {
     const dot = sortRaw.lastIndexOf(".");
     const direction = sortRaw.slice(dot + 1);
-    sort = {
-      field: sortRaw.slice(0, dot),
-      direction: direction === "desc" ? "desc" : "asc",
-    };
+    const field = sortRaw.slice(0, dot);
+    if (
+      dot > 0 &&
+      (direction === "asc" || direction === "desc") &&
+      sortOptions.some((option) => option.value === field)
+    ) {
+      sort = { field, direction };
+    }
   }
   return { query: read.get("q") ?? "", filters, sort };
 }

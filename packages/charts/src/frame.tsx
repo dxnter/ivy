@@ -78,6 +78,8 @@ export interface ChartFrameProps extends ChartBaseProps {
   height: number | ((width: number) => number);
   /** A Legend, between the title and the plot. */
   legend?: ReactNode;
+  /** Explains which portion of the data fits at this width. */
+  caption?: (width: number) => ReactNode;
   /** A Readout, beneath the plot. Its line is held while loading. */
   readout?: ReactNode;
   /** The readings as a table, offered beneath the chart. */
@@ -102,6 +104,7 @@ export function ChartFrame({
   errorMessage = "This chart could not load.",
   height,
   legend,
+  caption,
   readout,
   table,
   children,
@@ -110,6 +113,7 @@ export function ChartFrame({
   const titleId = useId();
   const summaryId = useId();
   const [ref, width] = useWidth<HTMLDivElement>();
+  const note = state === "ready" ? caption?.(width) : null;
   const plotHeight = typeof height === "function" ? height(width) : height;
   return (
     <figure
@@ -125,6 +129,7 @@ export function ChartFrame({
         {description != null && (
           <span {...stylex.props(s.description)}>{description}</span>
         )}
+        {note != null && <span {...stylex.props(s.description)}>{note}</span>}
       </figcaption>
       {legend}
       <div

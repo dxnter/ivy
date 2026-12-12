@@ -63,6 +63,9 @@ export function OptionContent<V extends OptionValue>({
           </span>
         )}
       </span>
+      {option.shortcut != null && (
+        <span {...stylex.props(popup.shortcut)}>{option.shortcut}</span>
+      )}
     </span>
   );
 }

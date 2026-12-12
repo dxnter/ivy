@@ -554,7 +554,7 @@ describe("MetricCard", () => {
       />,
     );
     expect(container.textContent).toContain("182ms");
-    expect(container.textContent).toContain("Down −12%");
+    expect(container.textContent).toContain("−12%");
   });
 
   it("marks itself busy with skeletons while loading", () => {
@@ -1442,6 +1442,51 @@ describe("SplitView", () => {
     expect(splitter.getAttribute("aria-valuenow")).toBe("0");
     fireEvent.pointerUp(splitter, { pointerId: 1 });
   });
+
+  it.each([
+    ["B", "C"],
+    ["C", "B"],
+    ["A", "Items"],
+  ])(
+    "returns to a surviving row or heading after removing %s",
+    async (chosen, expected) => {
+      containerWidth(390);
+      const list = chosen === "A" ? ["A"] : ["A", "B", "C"];
+      const view = (open: boolean, items: Array<string>) => (
+        <SplitView
+          listLabel="Records"
+          detailLabel="Details"
+          detailOpen={open}
+          list={
+            <>
+              <h2>Items</h2>
+              <ul>
+                {items.map((item) => (
+                  <li key={item}>
+                    <button type="button">{item}</button>
+                  </li>
+                ))}
+              </ul>
+            </>
+          }
+          detail={<p>Detail</p>}
+        />
+      );
+      const { rerender } = render(view(false, list));
+      const opener = screen.getByRole("button", { name: chosen });
+      opener.focus();
+      fireEvent.click(opener);
+      rerender(view(true, list));
+      await screen.findByRole("region", { name: "Details" });
+      rerender(
+        view(
+          false,
+          list.filter((item) => item !== chosen),
+        ),
+      );
+      expect(document.activeElement).toBe(screen.getByText(expected));
+    },
+  );
 
   it("stacks in a narrow container: the list, then the detail with Back", async () => {
     containerWidth(390);

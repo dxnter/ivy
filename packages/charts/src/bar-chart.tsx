@@ -111,8 +111,24 @@ export function BarChart({
       return finite(value) ? sum + value : sum;
     }, 0),
   );
+  // On a signed stack each side starts at zero. Its net can hide both ends.
   const values = stacked
-    ? totals
+    ? data.flatMap((datum) => {
+        let negative = 0;
+        let positive = 0;
+        for (const item of series) {
+          const value = datum[item.key];
+          if (!finite(value)) {
+            continue;
+          }
+          if (value < 0) {
+            negative += value;
+          } else {
+            positive += value;
+          }
+        }
+        return [negative, positive];
+      })
     : data.flatMap((datum) =>
         series.map((item) => datum[item.key]).filter(finite),
       );
@@ -170,9 +186,12 @@ export function BarChart({
     dataKey: x,
     tickFormatter: (value: string | number) => unbroken(formatX(value)),
   };
-  const largest = values.length
-    ? `The largest ${stacked ? "total" : "value"} is ${format(Math.max(...values))}`
-    : "";
+  const largest =
+    stacked && values.some((value) => value < 0)
+      ? `Stacks range from ${format(Math.min(...values))} to ${format(Math.max(...values))}`
+      : values.length
+        ? `The largest ${stacked ? "total" : "value"} is ${format(Math.max(...values))}`
+        : "";
   return (
     <ChartFrame
       {...frame}
@@ -253,6 +272,7 @@ export function BarChart({
               layout={horizontal ? "vertical" : "horizontal"}
               margin={{ top: 4, right, bottom: 0, left: 0 }}
               barCategoryGap={horizontal ? "28%" : "24%"}
+              stackOffset="sign"
               barGap={2}
               accessibilityLayer={false}
             >

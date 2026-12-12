@@ -1,5 +1,6 @@
 import { useEffect, useEffectEvent, useState } from "react";
 
+import { isGrouped } from "./options.ts";
 import type { Options, OptionValue } from "./options.ts";
 
 export interface AsyncOptionsSettings<V extends OptionValue> {
@@ -29,6 +30,8 @@ export interface AsyncOptions<V extends OptionValue> {
   query: string;
   /** Pass to `onInputValueChange` (Combobox) or `onValueChange` (Autocomplete). */
   search: (query: string) => void;
+  /** Repeat the current search after a failure. */
+  retry: () => void;
 }
 
 /**
@@ -45,6 +48,7 @@ export function useAsyncOptions<V extends OptionValue = string>(
     initialItems = [],
   }: AsyncOptionsSettings<V> = {},
 ): AsyncOptions<V> {
+  const [attempt, setAttempt] = useState(0);
   const [query, setQuery] = useState("");
   const [items, setItems] = useState<Options<V>>(initialItems);
   const [loading, setLoading] = useState(false);
@@ -66,6 +70,7 @@ export function useAsyncOptions<V extends OptionValue = string>(
       return;
     }
     const controller = new AbortController();
+    setError(null);
     setLoading(true);
     const timer = setTimeout(() => {
       loadLatest(trimmed, controller.signal).then(
@@ -90,7 +95,29 @@ export function useAsyncOptions<V extends OptionValue = string>(
       clearTimeout(timer);
       controller.abort();
     };
-  }, [query, debounce, minLength]);
+  }, [query, debounce, minLength, attempt]);
 
-  return { items, loading, error, query, search: setQuery };
+  // Keep the previous labels visible for orientation, never selectable.
+  const shown =
+    loading || error !== null
+      ? isGrouped(items)
+        ? items.map((group) => ({
+            ...group,
+            items: group.items.map(unavailable),
+          }))
+        : items.map(unavailable)
+      : items;
+  return {
+    items: shown,
+    loading,
+    error,
+    query,
+    search: setQuery,
+    retry: () => setAttempt((n) => n + 1),
+  };
 }
+
+const unavailable = <T extends { value: OptionValue }>(item: T) => ({
+  ...item,
+  disabled: true,
+});

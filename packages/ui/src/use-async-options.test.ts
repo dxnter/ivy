@@ -80,3 +80,41 @@ describe("useAsyncOptions", () => {
     expect(result.current.items).toEqual(initialItems);
   });
 });
+
+it("retries the same search without changing the query", async () => {
+  const load = vi
+    .fn(async (q: string) => [option(q)])
+    .mockRejectedValueOnce(new Error("Offline"));
+  const { result } = renderHook(() => useAsyncOptions(load));
+  act(() => result.current.search("East"));
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(250);
+  });
+  expect(result.current.error).toBeInstanceOf(Error);
+  act(() => result.current.retry());
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(250);
+  });
+  expect(result.current.error).toBeNull();
+  expect(result.current.items).toEqual([option("East")]);
+});
+
+it("retains disabled choices until the new request succeeds", async () => {
+  const { result } = renderHook(() =>
+    useAsyncOptions(() => Promise.reject(new Error("Offline")), {
+      initialItems: [option("Recent")],
+    }),
+  );
+  act(() => result.current.search("West"));
+  expect(result.current.items).toEqual([
+    { ...option("Recent"), disabled: true },
+  ]);
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(250);
+  });
+  expect(result.current.items).toEqual([
+    { ...option("Recent"), disabled: true },
+  ]);
+  act(() => result.current.search(""));
+  expect(result.current.items).toEqual([option("Recent")]);
+});

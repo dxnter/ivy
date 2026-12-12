@@ -94,6 +94,28 @@ scale's start, so the filled height is the reading's share of the whole.
 `color` takes any [chart color](/charts#colors); the default is the first
 data slot.
 
+## Discrete counts
+
+<Example layout="fill">
+  <Sparkline
+    variant="bar"
+    values={[8, 12, 0, 6, null, 14, 11]}
+    label="Requests this week"
+  />
+</Example>
+
+```tsx
+import { Sparkline } from "@dxnter/charts";
+
+<Sparkline
+  variant="bar"
+  values={[8, 12, 0, 6, null, 14, 11]}
+  label="Requests this week"
+/>;
+```
+
+Bars use a zero baseline and keep missing periods open. Give the span in the label. The accessible name includes the number of periods and both endpoints. Timestamped readings always use a line.
+
 ## Spaced by time
 
 Readings that are not evenly spaced take `timestamps`, one per reading in

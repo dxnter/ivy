@@ -9,7 +9,7 @@ import { Icon } from "./icon.tsx";
 import { useRenderLink } from "./link.tsx";
 import type { RenderLink } from "./link.tsx";
 import { media } from "./media.stylex.ts";
-import { color, radius, text } from "./tokens.stylex.ts";
+import { motion, color, radius, text } from "./tokens.stylex.ts";
 import { visuallyHidden } from "./visually-hidden.ts";
 
 /**
@@ -396,7 +396,7 @@ const s = stylex.create({
       [stylex.when.ancestor(":active")]: `0 0 0 4px ${color.surfaceSelected}`,
     },
     transitionProperty: "box-shadow",
-    transitionDuration: { default: "120ms", [media.reducedMotion]: "0s" },
+    transitionDuration: { default: motion.fast, [media.reducedMotion]: "0s" },
   },
   labelPressable: {
     textDecorationLine: {

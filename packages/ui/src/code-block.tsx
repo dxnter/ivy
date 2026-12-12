@@ -16,7 +16,9 @@ import {
 } from "./icon-set.ts";
 import { Icon } from "./icon.tsx";
 import type { IconDefinition } from "./icon.tsx";
+import { Masked, usePrivacy } from "./privacy.tsx";
 import { color, font, radius, space, text } from "./tokens.stylex.ts";
+import { visuallyHidden } from "./visually-hidden.ts";
 
 export interface CodeBlockProps extends Omit<
   ComponentProps<"pre">,
@@ -79,6 +81,9 @@ export function CodeBlock({
   xstyle,
   ...props
 }: CodeBlockProps) {
+  const { hidden } = usePrivacy();
+  const [manual, setManual] = useState(false);
+  const [pending, setPending] = useState(false);
   const ref = useRef<HTMLPreElement>(null);
   const [copied, setCopied] = useState(false);
   useEffect(() => {
@@ -88,15 +93,31 @@ export function CodeBlock({
     const timer = setTimeout(() => setCopied(false), 1600);
     return () => clearTimeout(timer);
   }, [copied]);
-  const copy = copyable && (
+  const copy = copyable && !hidden && (
     <IconButton
       size="sm"
       variant="ghost"
+      loading={pending}
       label={copied ? "Copied" : copyLabel}
       icon={copied ? iconCheck : iconCopy}
       onClick={() => {
-        void writeClipboard(ref.current?.textContent ?? "").then(() =>
-          setCopied(true),
+        setPending(true);
+        void writeClipboard(ref.current?.textContent ?? "").then(
+          () => {
+            setPending(false);
+            setManual(false);
+            setCopied(true);
+          },
+          () => {
+            setPending(false);
+            setManual(true);
+            setCopied(false);
+            const code = ref.current;
+            if (code) {
+              code.focus();
+              window.getSelection()?.selectAllChildren(code);
+            }
+          },
         );
       }}
       xstyle={title === undefined && s.floating}
@@ -125,14 +146,32 @@ export function CodeBlock({
           s.ringInside,
         )}
       >
-        {children}
+        <Masked>{children}</Masked>
       </pre>
+      {copyable && !hidden && (
+        <span
+          role="status"
+          {...stylex.props(manual ? s.manual : visuallyHidden.text)}
+        >
+          {manual
+            ? "Could not copy. Select the code and copy it manually."
+            : copied
+              ? "Copied"
+              : ""}
+        </span>
+      )}
       {title === undefined && copy}
     </div>
   );
 }
 
 const s = stylex.create({
+  manual: {
+    display: "block",
+    padding: 12,
+    color: color.dangerText,
+    fontSize: text.smallSize,
+  },
   frame: {
     position: "relative",
     minWidth: 0,

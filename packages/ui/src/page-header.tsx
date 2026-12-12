@@ -1,6 +1,12 @@
+"use client";
+
 import * as stylex from "@stylexjs/stylex";
+import { useLayoutEffect, useRef, useState } from "react";
 import type { ComponentProps, ReactNode } from "react";
 
+import { Button } from "./button.tsx";
+import type { IconSlot } from "./icon.tsx";
+import { Menu, MenuLinkItem, MenuItem } from "./menu.tsx";
 import { color, font, text } from "./tokens.stylex.ts";
 
 export interface PageHeaderProps extends Omit<
@@ -63,7 +69,7 @@ const s = stylex.create({
   heading: {
     display: "flex",
     flexDirection: "column",
-    gap: 2,
+    gap: 4,
     minWidth: 0,
     flexBasis: 240,
     flexGrow: 1,
@@ -83,5 +89,216 @@ const s = stylex.create({
     color: color.textPrimary,
   },
   description: { margin: 0, color: color.textMuted },
-  actions: { display: "flex", flexWrap: "wrap", gap: 8 },
+  actions: {
+    maxWidth: "100%",
+    minWidth: 0,
+    display: "flex",
+    flexWrap: "wrap",
+    gap: 8,
+  },
+});
+
+export type GroupAction = {
+  id: string;
+  label: string;
+  icon?: IconSlot;
+  /** Larger numbers stay visible longer. Ties keep the earlier item. */
+  priority?: number;
+  disabled?: boolean;
+} & (
+  | { href: string; onClick?: never; danger?: never }
+  | { href?: never; onClick: () => void; danger?: boolean }
+);
+
+export interface ActionGroupProps {
+  label: string;
+  /** Always visible, last in tab order. */
+  primary: ReactNode;
+  actions: ReadonlyArray<GroupAction>;
+  moreLabel?: string;
+}
+
+/** Page actions that move into a menu as their container narrows. */
+export function ActionGroup({
+  label,
+  primary,
+  actions,
+  moreLabel = "More",
+}: ActionGroupProps) {
+  const root = useRef<HTMLDivElement>(null);
+  const more = useRef<HTMLDivElement>(null);
+  const main = useRef<HTMLDivElement>(null);
+  const [hidden, setHidden] = useState<Array<string>>([]);
+  const [open, setOpen] = useState(false);
+  const restore = useRef<HTMLElement | null>(null);
+  useLayoutEffect(() => {
+    restore.current?.focus({ preventScroll: true });
+    restore.current = null;
+    const group = root.current;
+    const trigger = more.current;
+    const primaryBox = main.current;
+    if (
+      !group ||
+      !trigger ||
+      !primaryBox ||
+      open ||
+      typeof ResizeObserver === "undefined"
+    ) {
+      return;
+    }
+    const slots = Array.from(
+      group.querySelectorAll<HTMLElement>(":scope > [data-action]"),
+    );
+    const measure = () => {
+      const gap = Number.parseFloat(getComputedStyle(group).columnGap) || 0;
+      const width = (el: HTMLElement) => el.getBoundingClientRect().width + gap;
+      const ranked = slots.map((node, i) => ({
+        node,
+        priority: actions[i]?.priority ?? 0,
+        id: node.dataset.action ?? "",
+        size: width(node),
+      }));
+      let needed = ranked.reduce(
+        (total, entry) => total + entry.size,
+        width(primaryBox) - gap,
+      );
+      const available = group.clientWidth;
+      const next: Array<string> = [];
+      if (needed > available) {
+        needed += width(trigger);
+        for (const entry of ranked
+          .reverse()
+          .sort((left, right) => left.priority - right.priority)) {
+          next.push(entry.id);
+          needed -= entry.size;
+          if (needed <= available) {
+            break;
+          }
+        }
+      }
+      if (
+        next.length === hidden.length &&
+        next.every((id) => hidden.includes(id))
+      ) {
+        return;
+      }
+      const active = document.activeElement;
+      if (
+        ranked.some(
+          (entry) => next.includes(entry.id) && entry.node.contains(active),
+        )
+      ) {
+        restore.current = trigger.querySelector("button");
+      } else if (next.length === 0 && trigger.contains(active)) {
+        const target = slots.find(
+          (node) =>
+            hidden.includes(node.dataset.action ?? "") &&
+            node.querySelector("a[href],button:enabled"),
+        );
+        restore.current = (target ?? primaryBox).querySelector(
+          "a[href],button:enabled",
+        );
+      }
+      setHidden(next);
+    };
+    const observer = new ResizeObserver(measure);
+    for (const el of [group, trigger, primaryBox, ...slots]) {
+      observer.observe(el);
+    }
+    measure();
+    return () => observer.disconnect();
+  }, [actions, hidden, open]);
+  const overflow = actions.filter((action) => hidden.includes(action.id));
+  return (
+    <div
+      role="group"
+      aria-label={label}
+      ref={root}
+      {...stylex.props(groupStyles.row)}
+    >
+      {actions.map((action) => {
+        const moved = hidden.includes(action.id);
+        return (
+          <div
+            key={action.id}
+            data-action={action.id}
+            inert={moved}
+            {...stylex.props(groupStyles.slot, moved && groupStyles.measure)}
+          >
+            <Button
+              disabled={action.disabled ?? false}
+              icon={action.icon}
+              variant={action.danger ? "danger-subtle" : "secondary"}
+              {...(action.href !== undefined
+                ? { href: action.href }
+                : { onClick: action.onClick })}
+            >
+              {action.label}
+            </Button>
+          </div>
+        );
+      })}
+      <div
+        ref={more}
+        inert={!overflow.length}
+        {...stylex.props(
+          groupStyles.slot,
+          !overflow.length && groupStyles.measure,
+        )}
+      >
+        <Menu
+          align="end"
+          open={open}
+          onOpenChange={setOpen}
+          trigger={<Button>{moreLabel}</Button>}
+        >
+          {overflow.map((action) =>
+            action.href !== undefined && !action.disabled ? (
+              <MenuLinkItem
+                key={action.id}
+                icon={action.icon}
+                href={action.href}
+              >
+                {action.label}
+              </MenuLinkItem>
+            ) : (
+              <MenuItem
+                key={action.id}
+                icon={action.icon}
+                tone={action.danger ? "danger" : "default"}
+                disabled={action.disabled ?? false}
+                {...(action.onClick ? { onClick: action.onClick } : {})}
+              >
+                {action.label}
+              </MenuItem>
+            ),
+          )}
+        </Menu>
+      </div>
+      <div ref={main} {...stylex.props(groupStyles.slot)}>
+        {primary}
+      </div>
+    </div>
+  );
+}
+
+const groupStyles = stylex.create({
+  row: {
+    position: "relative",
+    display: "flex",
+    justifyContent: "flex-end",
+    alignItems: "center",
+    flexWrap: "wrap",
+    gap: 8,
+    width: "100%",
+    minWidth: 0,
+  },
+  slot: { flexShrink: 0, width: "max-content" },
+  // The same nodes provide intrinsic widths even while their menu items are shown.
+  measure: {
+    position: "absolute",
+    insetInlineEnd: 0,
+    visibility: "hidden",
+    pointerEvents: "none",
+  },
 });

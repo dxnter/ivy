@@ -101,6 +101,8 @@ a moment once the code is on the clipboard. Give the block `tabIndex={0}`
 when its lines may be wider than the block, so a keyboard can scroll it; the
 props a `<pre>` takes go to the code itself.
 
+Inside a hidden [PrivacyProvider](/components/privacy), the value is masked and copying is unavailable. If clipboard access fails, the full text stays selectable for manual copying.
+
 ## Props
 
 <Props name="CodeBlockProps" />

@@ -70,7 +70,7 @@ export function Uploads() {
           Clear
         </Button>
       </div>
-      <FileList aria-label="Uploads" announcement={queue.announcement}>
+      <FileList aria-label="Uploads" queue={queue}>
         {queue.items.map((item) => (
           <FileRow
             key={item.id}
@@ -229,7 +229,7 @@ const queue = useFileQueue({
 });
 
 <DropZone onFiles={(files) => queue.add(files)} />
-<FileList aria-label="Uploads" announcement={queue.announcement}>
+<FileList aria-label="Uploads" queue={queue}>
   {queue.items.map((item) => (
     <FileRow
       key={item.id}
@@ -249,17 +249,15 @@ Without `upload`, the queue only holds files, each `idle`, for a form that
 sends them on submit. For uploads run elsewhere, `update` changes a file's
 state by hand.
 
+Pass `queue` to show one summary and polite announcement. Cancel pending stops waiting and active transfers. Retry failed uploads skips completed and canceled files. A canceled file can still be retried individually. When progress is unknown the summary uses completed items alone.
+
 ## States
 
-`status` is where a file stands: `idle`, held and going nowhere (the
-default); `queued`, waiting its turn; `uploading`, with a ring of its
-`progress` from 0 to 1, or an indeterminate one while `progress` is null;
-`done`; and `error`, with its `error` under the name, "Could not upload." by
-default. The buttons follow the status: cancel while uploading, retry once
-failed, and remove otherwise.
+A chosen file starts `idle` or `queued`. An `uploading` file shows a percentage when known. A `done` file stays in the list. A file in `error` keeps the reason. Canceling a queued or uploading file sets `canceled`. Retry is available on failed and canceled rows.
 
 <Example layout="fill">
   <FileList aria-label="Every status">
+    <FileRow name="draft.csv" status="canceled" onRetry={() => {}} />
     <FileRow
       name="notes.txt"
       size={2_048}

@@ -1,22 +1,21 @@
+"use client";
+
 import * as stylex from "@stylexjs/stylex";
-import { useId } from "react";
-import type { ComponentProps, ReactNode } from "react";
+import { Children, createContext, useContext, useId } from "react";
+import type { ComponentProps, ReactElement, ReactNode } from "react";
 
 import { iconArrowDown, iconArrowUp, iconMinus } from "./icon-set.ts";
 import { Icon, renderIcon } from "./icon.tsx";
 import type { IconSlot } from "./icon.tsx";
 import { media } from "./media.stylex.ts";
 import { Skeleton } from "./skeleton.tsx";
-import { color, font, radius, text } from "./tokens.stylex.ts";
+import { motion, color, font, radius, text } from "./tokens.stylex.ts";
 
 export interface MetricChange {
   /** The change as written, with its sign: "+12", "−4.1%". */
   label: string;
-  direction: "up" | "down" | "flat";
-  /**
-   * Whether the change is good news. Defaults to up is good and down is bad;
-   * set it for metrics where less is better, such as response time.
-   */
+  direction?: "up" | "down" | "flat";
+  /** Meaning is independent of direction. Defaults to neutral. */
   sentiment?: "positive" | "negative" | "neutral";
 }
 
@@ -47,7 +46,7 @@ export interface MetricCardProps extends Omit<
   tone?: "neutral" | "warning" | "danger";
   /**
    * The reading cannot be confirmed as current: the value is muted whatever
-   * its tone, and the note should say why. Pass `stale` to the chart too.
+   * its tone, and the note should say why. The chart and change are muted with the value.
    */
   stale?: boolean;
   /**
@@ -62,7 +61,67 @@ export interface MetricCardProps extends Omit<
   xstyle?: stylex.StyleXStyles;
 }
 
-const spoken = { up: "Up", down: "Down", flat: "No change" } as const;
+export interface DeltaProps extends Omit<MetricChange, "label"> {
+  /** A signed, formatted change. Null means no comparison. */
+  label: string | null;
+}
+
+/** A change with an optional direction and an explicit interpretation. */
+export function Delta({ label, direction, sentiment = "neutral" }: DeltaProps) {
+  const icon =
+    direction === "up"
+      ? iconArrowUp
+      : direction === "down"
+        ? iconArrowDown
+        : iconMinus;
+  return (
+    <span
+      {...stylex.props(s.change, tones[label === null ? "neutral" : sentiment])}
+    >
+      {label !== null && direction !== undefined && (
+        <Icon icon={icon} size="xs" />
+      )}
+      {label ?? "–"}
+      {label === null ? (
+        <span {...stylex.props(s.hidden)}>No comparison</span>
+      ) : (
+        sentiment !== "neutral" && (
+          <span {...stylex.props(s.hidden)}>
+            {sentiment === "positive" ? " improvement" : " deterioration"}
+          </span>
+        )
+      )}
+    </span>
+  );
+}
+
+const Grouped = createContext(false);
+export interface MetricGroupProps {
+  /** What the readings describe together. */
+  label: string;
+  /** Context shared by every reading. */
+  period?: ReactNode;
+  /** Two to four related cards in reading order. */
+  children: ReadonlyArray<ReactElement<MetricCardProps>>;
+}
+
+/** Related metrics with one frame and one comparison period. */
+export function MetricGroup({ label, period, children }: MetricGroupProps) {
+  const count = Children.count(children);
+  return (
+    <div role="group" aria-label={label} {...stylex.props(s.group)}>
+      <div
+        {...stylex.props(
+          s.cells,
+          count === 3 ? s.thirds : count === 4 && s.quarters,
+        )}
+      >
+        <Grouped value>{children}</Grouped>
+      </div>
+      {period != null && <div {...stylex.props(s.period)}>{period}</div>}
+    </div>
+  );
+}
 
 /**
  * One number with its label, change and context: a tile on an overview.
@@ -88,19 +147,13 @@ export function MetricCard({
   const Root = headingLevel === undefined ? "div" : "section";
   const Label =
     headingLevel === undefined ? "span" : (`h${headingLevel}` as const);
-  const sentiment =
-    change?.sentiment ??
-    (change?.direction === "up"
-      ? "positive"
-      : change?.direction === "down"
-        ? "negative"
-        : "neutral");
+  const grouped = useContext(Grouped);
   return (
     <Root
       {...(headingLevel === undefined ? {} : { "aria-labelledby": labelId })}
       {...props}
       aria-busy={loading || undefined}
-      {...stylex.props(s.card, xstyle)}
+      {...stylex.props(s.card, grouped && s.grouped, xstyle)}
     >
       <div {...stylex.props(s.head, action != null && s.headWithAction)}>
         <Label id={labelId} {...stylex.props(s.label)}>
@@ -116,7 +169,9 @@ export function MetricCard({
       {loading ? (
         <>
           <Skeleton width="55%" height={28} xstyle={s.valueSkeleton} />
-          <Skeleton width="70%" height={10} xstyle={s.noteSkeleton} />
+          {note != null && (
+            <Skeleton width="70%" height={10} xstyle={s.noteSkeleton} />
+          )}
         </>
       ) : (
         <>
@@ -132,19 +187,7 @@ export function MetricCard({
               {unit != null && <span {...stylex.props(s.unit)}>{unit}</span>}
             </span>
             {change !== undefined && (
-              <span {...stylex.props(s.change, tones[sentiment])}>
-                {change.direction === "up" ? (
-                  <Icon icon={iconArrowUp} size="xs" />
-                ) : change.direction === "down" ? (
-                  <Icon icon={iconArrowDown} size="xs" />
-                ) : (
-                  <Icon icon={iconMinus} size="xs" />
-                )}
-                <span {...stylex.props(s.hidden)}>
-                  {spoken[change.direction]}{" "}
-                </span>
-                {change.label}
-              </span>
+              <Delta {...change} {...(stale ? { sentiment: "neutral" } : {})} />
             )}
           </div>
           {note != null && (
@@ -152,7 +195,11 @@ export function MetricCard({
           )}
         </>
       )}
-      {chart != null && <div {...stylex.props(s.chart)}>{chart}</div>}
+      {chart != null && (
+        <div {...stylex.props(s.chart, stale && s.faded, loading && s.pending)}>
+          {chart}
+        </div>
+      )}
     </Root>
   );
 }
@@ -169,11 +216,57 @@ const appear = stylex.keyframes({
 });
 
 const s = stylex.create({
+  group: {
+    minWidth: 0,
+    containerType: "inline-size",
+    containerName: "ivy-metrics",
+    borderWidth: 1,
+    borderStyle: "solid",
+    borderColor: color.strokeSubtle,
+    borderRadius: radius.card,
+    overflow: "hidden",
+  },
+  cells: {
+    display: "grid",
+    gap: 1,
+    backgroundColor: color.strokeSubtle,
+    gridTemplateColumns: {
+      default: "1fr",
+      "@container ivy-metrics (min-width: 440px)": "repeat(2,minmax(0,1fr))",
+    },
+  },
+  thirds: {
+    gridTemplateColumns: {
+      default: "1fr",
+      "@container ivy-metrics (min-width: 440px)": "1fr",
+      "@container ivy-metrics (min-width: 660px)": "repeat(3,minmax(0,1fr))",
+    },
+  },
+  quarters: {
+    gridTemplateColumns: {
+      "@container ivy-metrics (min-width: 881px)": "repeat(4,minmax(0,1fr))",
+      default: "1fr",
+      "@container ivy-metrics (min-width: 440px)": "repeat(2,minmax(0,1fr))",
+    },
+  },
+  grouped: { borderWidth: 0, borderRadius: 0 },
+  period: {
+    paddingBlock: 8,
+    paddingInline: 12,
+    borderTopWidth: 1,
+    borderTopStyle: "solid",
+    borderTopColor: color.strokeSubtle,
+    backgroundColor: color.surfaceRaised,
+    color: color.textMuted,
+    fontSize: text.smallSize,
+  },
+  pending: { visibility: "hidden" },
+  faded: { opacity: 0.55 },
   card: {
     boxSizing: "border-box",
     display: "flex",
     flexDirection: "column",
-    gap: 2,
+    gap: 4,
     minWidth: 0,
     containerType: "inline-size",
     containerName: "ivy-metric-card",
@@ -212,6 +305,7 @@ const s = stylex.create({
     columnGap: 8,
   },
   value: {
+    overflowWrap: "anywhere",
     minWidth: 0,
     fontSize: { default: text.displaySize, [compact]: text.headingSize },
     lineHeight: {
@@ -253,7 +347,7 @@ const s = stylex.create({
   },
   arrives: {
     animationName: appear,
-    animationDuration: { default: "180ms", [media.reducedMotion]: "0s" },
+    animationDuration: { default: motion.enter, [media.reducedMotion]: "0s" },
     animationTimingFunction: "ease-out",
   },
   // Placeholders match the value's line and the note's: one line, or two in

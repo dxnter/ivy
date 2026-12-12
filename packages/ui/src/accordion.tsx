@@ -8,7 +8,7 @@ import { focus } from "./focus.ts";
 import { iconChevronDown } from "./icon-set.ts";
 import { Icon } from "./icon.tsx";
 import { media } from "./media.stylex.ts";
-import { color, radius } from "./tokens.stylex.ts";
+import { motion, color, radius } from "./tokens.stylex.ts";
 
 type RootProps = ComponentProps<typeof BaseAccordion.Root>;
 
@@ -140,7 +140,7 @@ const s = stylex.create({
     flexShrink: 0,
     color: color.textMuted,
     transitionProperty: "rotate",
-    transitionDuration: { default: "120ms", [media.reducedMotion]: "0s" },
+    transitionDuration: { default: motion.fast, [media.reducedMotion]: "0s" },
   },
   chevronOpen: { rotate: "180deg" },
   panel: { paddingBottom: 16, minWidth: 0 },

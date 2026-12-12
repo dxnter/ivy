@@ -8,7 +8,7 @@ import { focus } from "./focus.ts";
 import { iconChevronRight } from "./icon-set.ts";
 import { Icon } from "./icon.tsx";
 import { media } from "./media.stylex.ts";
-import { color, radius, text } from "./tokens.stylex.ts";
+import { motion, color, radius, text } from "./tokens.stylex.ts";
 
 export interface DisclosureProps {
   /** The line that opens it, saying what is folded away: "View as table". */
@@ -120,7 +120,7 @@ const s = stylex.create({
   chevron: {
     flexShrink: 0,
     transitionProperty: "rotate",
-    transitionDuration: { default: "120ms", [media.reducedMotion]: "0s" },
+    transitionDuration: { default: motion.fast, [media.reducedMotion]: "0s" },
   },
   chevronOpen: { rotate: "90deg" },
   content: { minWidth: 0, paddingTop: 8 },

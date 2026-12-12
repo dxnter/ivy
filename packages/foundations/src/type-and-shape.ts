@@ -147,6 +147,10 @@ export function typeAndShapeVars(choice: TypeAndShape): Record<string, string> {
   const radius = radii[choice.radius];
   // oxlint-disable-next-line quality/no-known-value-widening -- a custom-property map is open by design: its names are built from scales, and the token writers take any name.
   const vars: Record<string, string> = {
+    "motion-fast": "100ms",
+    "motion-enter": "160ms",
+    "motion-panel": "240ms",
+    "motion-ease": "cubic-bezier(0.2, 0, 0, 1)",
     "font-sans": face.stack,
     "font-mono": monos[choice.mono].stack,
     "tracking-heading": face.tracking,

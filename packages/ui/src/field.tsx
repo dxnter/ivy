@@ -2,9 +2,11 @@
 
 import { Field as BaseField } from "@base-ui/react";
 import * as stylex from "@stylexjs/stylex";
+import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 
 import { color, text } from "./tokens.stylex.ts";
+import { visuallyHidden } from "./visually-hidden.ts";
 
 /** A native constraint a control can fail, as named by `ValidityState`. */
 export type Constraint =
@@ -30,10 +32,67 @@ const constraints: ReadonlyArray<Constraint> = [
   "stepMismatch",
 ];
 
+export interface CharacterCountProps {
+  /** Counted with the same rule as the field's validation. */
+  count: number;
+  limit: number;
+  /** Remaining characters at which to warn. Defaults to ten percent. */
+  warningThreshold?: number;
+}
+
+/** A running count that only speaks when the user crosses a limit. */
+export function CharacterCount({
+  count,
+  limit,
+  warningThreshold = Math.ceil(limit / 10),
+}: CharacterCountProps) {
+  const left = limit - count;
+  const zone =
+    left < 0
+      ? "over"
+      : left === 0
+        ? "full"
+        : left <= warningThreshold
+          ? "near"
+          : "safe";
+  const message = left < 0 ? `${Math.abs(left)} over` : `${left} left`;
+  const [spoken, setSpoken] = useState({ zone, message: "" });
+  if (spoken.zone !== zone) {
+    setSpoken({ zone, message });
+  }
+  useEffect(() => {
+    if (!spoken.message) {
+      return;
+    }
+    // Clear the old crossing so returning to the field reads only the current count.
+    const timer = setTimeout(
+      () => setSpoken({ zone: spoken.zone, message: "" }),
+      1500,
+    );
+    return () => clearTimeout(timer);
+  }, [spoken]);
+  return (
+    <span
+      {...stylex.props(
+        s.count,
+        zone === "near" && s.warning,
+        zone === "over" && s.error,
+      )}
+    >
+      {message}
+      <span role="status" {...stylex.props(visuallyHidden.text)}>
+        {spoken.message}
+      </span>
+    </span>
+  );
+}
+
 export interface FieldProps {
   label: ReactNode;
   /** Help that stays visible: format, limits, what the value is used for. */
   description?: ReactNode;
+  /** At the end of the help line, usually a CharacterCount. */
+  counter?: ReactNode;
   /**
    * An error from the app's own validation. Without one, a failed native
    * constraint such as `required` shows its message from `messages`, or the
@@ -59,6 +118,7 @@ export interface FieldProps {
 export function Field({
   label,
   description,
+  counter,
   error,
   messages,
   disabled = false,
@@ -78,9 +138,12 @@ export function Field({
         {label}
       </BaseField.Label>
       {children}
-      {description != null && (
-        <BaseField.Description {...stylex.props(s.description)}>
+      {(description != null || counter != null) && (
+        <BaseField.Description
+          {...stylex.props(s.description, counter != null && s.help)}
+        >
           {description}
+          {counter}
         </BaseField.Description>
       )}
       {invalid ? (
@@ -118,6 +181,15 @@ export function Field({
 }
 
 const s = stylex.create({
+  help: { display: "flex", alignItems: "baseline", flexWrap: "wrap", gap: 8 },
+  count: {
+    marginInlineStart: "auto",
+    fontVariantNumeric: "tabular-nums",
+    whiteSpace: "nowrap",
+    fontSize: text.smallSize,
+    color: color.textMuted,
+  },
+  warning: { color: color.warningText },
   root: { display: "flex", flexDirection: "column", gap: 6, minWidth: 0 },
   label: {
     fontSize: text.bodySize,

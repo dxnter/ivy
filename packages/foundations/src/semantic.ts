@@ -103,7 +103,13 @@ export function semanticTokens(choice: Choice, theme: Theme): Tokens {
     "stroke-default": stepOf(neutral, 7),
     "stroke-strong": stepOf(neutral, 8),
     focus: hex(
-      solveLightness(3.2, canvas, brandSpec.solid.c, brandSpec.hue, theme),
+      solveLightness(
+        3.2,
+        stepOf(neutral, surfaces.selected),
+        brandSpec.solid.c,
+        brandSpec.hue,
+        theme,
+      ),
       brandSpec.solid.c,
       brandSpec.hue,
     ),
@@ -178,13 +184,13 @@ export function contrastChecks(): ReadonlyArray<ContrastCheck> {
       minimum,
     });
   for (const surface of textSurfaces) {
+    add("focus", surface, 3);
     add("text-primary", surface, 4.5);
     add("text-secondary", surface, 4.5);
     add("text-muted", surface, 4.5);
     add("accent-text", surface, 4.5);
   }
   add("stroke-strong", "surface-canvas", 3);
-  add("focus", "surface-canvas", 3);
   add("accent-on-solid", "accent-solid", 4.5);
   add("accent-on-solid", "accent-solid-hover", 4.5);
   add("accent-text", "accent-subtle", 4.5);

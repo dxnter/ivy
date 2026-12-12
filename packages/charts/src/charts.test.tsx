@@ -13,6 +13,8 @@ import { DivergingBarChart } from "./diverging-bar-chart.tsx";
 import { DonutChart } from "./donut-chart.tsx";
 import { DotMatrix } from "./dot-matrix.tsx";
 import { numberFormat } from "./format.ts";
+import { Heatmap } from "./heatmap.tsx";
+import { Histogram } from "./histogram.tsx";
 import { RangeRows } from "./range-rows.tsx";
 import { Sankey } from "./sankey.tsx";
 import { SeriesChart } from "./series-chart.tsx";
@@ -1065,4 +1067,213 @@ describe("TrendChart", () => {
     });
     expect(readout(container)).toBe("09:0012Mail24Jobs");
   });
+});
+
+it("limits the calendar total and ramp to the requested dates", () => {
+  const { container } = render(
+    <CalendarHeatmap
+      title="Days"
+      data={[
+        { date: "2026-02-01", value: 90 },
+        { date: "2026-02-02", value: 2 },
+        { date: "2026-02-03", value: 3 },
+      ]}
+      range={["2026-02-02", "2026-02-03"]}
+    />,
+  );
+  expect(readout(container)).toBe("5 in all");
+  expect(
+    screen.getByRole("gridcell", { name: /Feb 3/ }).getAttribute("fill"),
+  ).toBe("var(--ivy-data-ramp-5)");
+});
+it("distinguishes an observed zero from a gap in a quiet calendar", () => {
+  render(
+    <CalendarHeatmap
+      title="Days"
+      data={[{ date: "2026-02-01", value: 0 }]}
+      range={["2026-02-01", "2026-02-02"]}
+    />,
+  );
+  const gap = screen.getByRole("gridcell", { name: /No reading/ });
+  expect(gap.getAttribute("fill")).not.toBe(
+    screen.getByRole("gridcell", { name: /: 0$/ }).getAttribute("fill"),
+  );
+});
+it("keeps offsetting stack parts in the table", () => {
+  const { container } = render(
+    <BarChart
+      title="Changes"
+      data={[{ month: "Jan", north: 5, south: -5 }]}
+      x="month"
+      series={series}
+      stacked
+    />,
+  );
+  expect(container.querySelector("table")?.textContent).toContain("−5");
+});
+
+it("shows zero rows as text when a log axis cannot be drawn", () => {
+  render(
+    <RangeRows
+      label="Time"
+      format={String}
+      names={{ low: "Low", high: "High", previous: "Previous" }}
+      rows={[{ name: "North", low: 0, high: 0 }]}
+    />,
+  );
+  expect(screen.getByText("North")).toBeTruthy();
+  expect(screen.getByText(/No positive readings/)).toBeTruthy();
+});
+
+describe("Histogram", () => {
+  it("bins edges once, counts missing separately and compares samples strictly", () => {
+    const { container } = render(
+      <Histogram
+        title="Duration"
+        samples={[0, 10, 10, 20, null, Number.NaN]}
+        edges={[0, 10, 20]}
+        target={10}
+      />,
+    );
+    expect(readout(container)).toContain(
+      "Median 10 · 4 samples · 2 missing · 1 (25%) above 10",
+    );
+    const first = screen.getByRole("img", { name: /0 to under 10, 1 / });
+    fireEvent.keyDown(first, { key: "End" });
+    expect(readout(container)).toContain("3 (75%) · 100% cumulative");
+    fireEvent.keyDown(document.activeElement ?? first, { key: "Home" });
+    expect(readout(container)).toContain("1 (25%) · 25% cumulative");
+    expect(screen.getByRole("table", { hidden: true }).textContent).toContain(
+      "10 to 20375%100%",
+    );
+  });
+  it("rejects uneven, unordered and incomplete boundaries", () => {
+    const show = (edges: Array<number>) => (
+      <Histogram title="Duration" samples={[1, 4]} edges={edges} />
+    );
+    const { rerender } = render(show([0, 1, 4]));
+    expect(screen.getByRole("alert").textContent).toContain("equally spaced");
+    rerender(show([0, 2, 2]));
+    expect(screen.getByRole("alert")).toBeTruthy();
+    rerender(show([0, 2, 3, 4]));
+    expect(screen.getByRole("alert")).toBeTruthy();
+    rerender(show([0, 2]));
+    expect(screen.getByRole("alert").textContent).toContain("every sample");
+  });
+  it("keeps a constant series and omits a verdict without a target", () => {
+    const { container, rerender } = render(
+      <Histogram title="Tasks" samples={[2, 2]} edges={[0, 1, 2]} />,
+    );
+    expect(readout(container)).toBe("Median 2 · 2 samples");
+    rerender(<Histogram title="Tasks" samples={[null]} edges={[0, 1, 2]} />);
+    expect(container.querySelector('[data-state="empty"]')).toBeTruthy();
+  });
+});
+
+describe("Heatmap", () => {
+  const categories = [
+    { id: "n", label: "North" },
+    { id: "s", label: "South" },
+  ];
+  const show = (values: Array<Array<number | null>>) => (
+    <Heatmap
+      title="Trips"
+      columns={categories}
+      rows={categories}
+      values={values}
+    />
+  );
+  it("navigates within rows and down columns, preserving gaps and zeros", () => {
+    const { container } = render(
+      show([
+        [0, null],
+        [4, 8],
+      ]),
+    );
+    const cells = Array.from(
+      screen.getByRole("grid").querySelectorAll<HTMLElement>("[data-mark]"),
+    );
+    expect(cells.filter((cell) => cell.tabIndex === 0)).toHaveLength(1);
+    fireEvent.keyDown(cells[0]!, { key: "End" });
+    expect(readout(container)).toContain("No reading");
+    fireEvent.keyDown(cells[1]!, { key: "ArrowDown" });
+    expect(readout(container)).toContain("8South · South");
+    fireEvent.keyDown(cells[3]!, { key: "Home" });
+    expect(readout(container)).toContain("4South · North");
+    fireEvent.keyDown(cells[2]!, { key: "ArrowUp" });
+    expect(readout(container)).toContain("0North · North");
+    expect(screen.getByRole("table", { hidden: true }).textContent).toContain(
+      "NorthSouthNo reading",
+    );
+  });
+  it("distinguishes known zeros from an empty or invalid matrix", () => {
+    const { rerender } = render(
+      show([
+        [0, 0],
+        [0, 0],
+      ]),
+    );
+    expect(screen.getByRole("grid")).toBeTruthy();
+    rerender(
+      show([
+        [null, null],
+        [null, null],
+      ]),
+    );
+    expect(screen.queryByRole("grid")).toBeNull();
+    rerender(show([[0, 1], [2]]));
+    expect(screen.getByRole("alert")).toBeTruthy();
+    rerender(
+      show([
+        [0, 1],
+        [2, -1],
+      ]),
+    );
+    expect(screen.getByRole("alert")).toBeTruthy();
+  });
+});
+
+it("leaves a gap between isolated spark bars and uses a shared zero", () => {
+  const { container } = render(
+    <Sparkline label="Requests" variant="bar" values={[-2, null, 2]} />,
+  );
+  const bars = container.querySelectorAll("rect");
+  expect(bars).toHaveLength(2);
+  expect(bars[0]?.getAttribute("y")).toBe("20");
+  expect(
+    screen.getByRole("img", { name: /Requests, 3 periods, first -2, last 2/ }),
+  ).toBeTruthy();
+});
+
+it("pairs a trend with previous values, ranges and events between samples", () => {
+  const { container } = render(
+    <TrendChart
+      title="Traffic"
+      points={[
+        [0, 1],
+        [10, 2],
+      ]}
+      previous={[
+        [0, 3],
+        [10, 4],
+      ]}
+      band={[
+        [0, 1, 3],
+        [10, 2, 4],
+      ]}
+      annotations={[{ start: 5, end: 5, label: "Restart" }]}
+      formatTime={(at) => `Time ${at}`}
+      format={format}
+    />,
+  );
+  const table = screen.getByRole("table", { hidden: true });
+  expect(table.textContent).toContain("Period beforeLowHighEvents");
+  expect(table.textContent).toContain("Time 5No reading");
+  expect(table.textContent).toContain("Restart at Time 5");
+  const event = screen.getByText("Restart at Time 5", { selector: "button" });
+  fireEvent.focus(event);
+  expect(readout(container)).toContain("No reading");
+  expect(readout(container)).toContain("Restart at Time 5");
+  fireEvent.keyDown(event, { key: "Escape" });
+  expect(readout(container)).not.toContain("Restart");
 });

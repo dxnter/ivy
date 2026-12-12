@@ -1,6 +1,5 @@
-import { color, text } from "@dxnter/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
-import { useRef } from "react";
+import { useId, useRef } from "react";
 import type { ReactNode } from "react";
 
 import { ink, rampColor } from "./color.ts";
@@ -8,6 +7,7 @@ import { dateFormat, formatNumber } from "./format.ts";
 import type { DateFormatter, Formatter } from "./format.ts";
 import { ChartFrame } from "./frame.tsx";
 import type { ChartBaseProps } from "./frame.tsx";
+import { HeatKey } from "./heatmap.tsx";
 import { useMarks } from "./interaction.ts";
 import { Readout } from "./readout.tsx";
 
@@ -43,7 +43,7 @@ export interface CalendarHeatmapProps extends ChartBaseProps {
 
 const day = 86_400_000;
 const steps = 5;
-const rampSteps = [1, 2, 3, 4, 5] as const;
+
 const weekdays = [0, 1, 2, 3, 4, 5, 6] as const;
 const labelColumn = 30;
 const monthRow = 18;
@@ -100,10 +100,16 @@ export function CalendarHeatmap({
   summary,
   ...frame
 }: CalendarHeatmapProps) {
+  const hatch = useId();
   const readings = new Map<number, number>();
   for (const item of data) {
-    if (Number.isFinite(item.value)) {
-      readings.set(dayOf(item.date), item.value);
+    const at = dayOf(item.date);
+    if (
+      Number.isFinite(item.value) &&
+      Number.isFinite(at) &&
+      (!range || (item.date >= range[0] && item.date <= range[1]))
+    ) {
+      readings.set(at, item.value);
     }
   }
   const known = [...readings.keys()];
@@ -173,7 +179,8 @@ export function CalendarHeatmap({
     value === null || value <= 0 || most <= 0
       ? 0
       : Math.max(1, Math.ceil((value / most) * steps));
-  const resolved = state === "ready" && (!valid || most <= 0) ? "empty" : state;
+  const resolved =
+    state === "ready" && (!valid || !known.length) ? "empty" : state;
   const active = marks.active === null ? null : dayOf(marks.active);
   const busiest = known.find((index) => readings.get(index) === most);
   return (
@@ -187,19 +194,12 @@ export function CalendarHeatmap({
           ? `Calendar of ${days.length} days from ${formatDate(noonOf(first))} to ${formatDate(noonOf(last))}, ${format(total)} in all. The busiest day is ${busiest === undefined ? "none" : `${formatDate(noonOf(busiest))}, ${format(most)}`}.`
           : "Calendar with no days.")
       }
-      legend={
-        <div aria-hidden="true" {...stylex.props(s.key)}>
-          <span>Less</span>
-          <span {...stylex.props(s.swatch, s.fill(ink.selected))} />
-          {rampSteps.map((step) => (
-            <span
-              key={step}
-              {...stylex.props(s.swatch, s.fill(rampColor(step)))}
-            />
-          ))}
-          <span>More</span>
-        </div>
+      caption={(width) =>
+        width > 0 && shownFor(width) < weeks
+          ? `Latest ${shownFor(width)} weeks shown. The total and table cover ${formatDate(noonOf(first))} to ${formatDate(noonOf(last))}.`
+          : null
       }
+      legend={<HeatKey most={most} format={format} />}
       readout={
         active !== null ? (
           <Readout
@@ -263,6 +263,16 @@ export function CalendarHeatmap({
               height={height}
               {...stylex.props(s.svg)}
             >
+              <defs>
+                <pattern
+                  id={hatch}
+                  width="4"
+                  height="4"
+                  patternUnits="userSpaceOnUse"
+                >
+                  <path d="M0 4L4 0" stroke={ink.strong} />
+                </pattern>
+              </defs>
               <g aria-hidden="true">
                 {months.map((month) => (
                   <text
@@ -308,7 +318,13 @@ export function CalendarHeatmap({
                         width={cell}
                         height={cell}
                         rx={2}
-                        fill={step === 0 ? ink.selected : rampColor(step)}
+                        fill={
+                          value === null
+                            ? `url(#${hatch})`
+                            : step === 0
+                              ? ink.selected
+                              : rampColor(step)
+                        }
                         stroke={
                           marks.ring === key
                             ? ink.focus
@@ -341,14 +357,4 @@ const s = stylex.create({
     WebkitTapHighlightColor: "transparent",
   },
   cell: { outline: "none" },
-  key: {
-    display: "flex",
-    alignItems: "center",
-    gap: 3,
-    fontSize: text.captionSize,
-    lineHeight: text.captionLeading,
-    color: color.textMuted,
-  },
-  swatch: { width: 10, height: 10, borderRadius: 2 },
-  fill: (fill: string) => ({ backgroundColor: fill }),
 });

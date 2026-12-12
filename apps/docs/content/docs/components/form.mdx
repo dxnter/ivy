@@ -65,6 +65,7 @@ export function ServerErrors() {
     <Form
       errors={errors}
       onFormSubmit={async (values) => {
+        if (saving) return;
         setSaving(true);
         setSaved(null);
         await new Promise((resolve) => setTimeout(resolve, 600));

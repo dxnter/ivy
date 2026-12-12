@@ -335,11 +335,8 @@ const s = stylex.create({
     overflow: "visible",
   },
   spin: {
-    animationName: turn,
-    animationDuration: {
-      default: "700ms",
-      [media.reducedMotion]: "1.6s",
-    },
+    animationName: { default: turn, [media.reducedMotion]: "none" },
+    animationDuration: "700ms",
     animationTimingFunction: "linear",
     animationIterationCount: "infinite",
   },

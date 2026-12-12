@@ -2,7 +2,7 @@
 
 import { Toast as BaseToast } from "@base-ui/react";
 import * as stylex from "@stylexjs/stylex";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import type { ReactNode } from "react";
 
 import { Button, IconButton } from "./button.tsx";
@@ -19,7 +19,7 @@ import { Icon } from "./icon.tsx";
 import { media } from "./media.stylex.ts";
 import { Spinner } from "./spinner.tsx";
 import { usePortalContainer } from "./theme-scope.tsx";
-import { color, radius, shadow, text } from "./tokens.stylex.ts";
+import { motion, color, radius, shadow, text } from "./tokens.stylex.ts";
 
 // Short notices that confirm what just happened, in a stack at the bottom
 // corner. They leave on their own after five seconds, or ten when they hold an
@@ -154,7 +154,13 @@ function toaster(
 
 /** Shows toasts from a component inside a ToastProvider. */
 export function useToast(): Toaster {
-  return toaster(BaseToast.useToastManager());
+  // Consumers can safely depend on the actions, including when registering
+  // commands. Changes to the list of open toasts do not change the actions.
+  const { add, close, update, promise } = BaseToast.useToastManager();
+  return useMemo(
+    () => toaster({ add, close, update, promise }),
+    [add, close, update, promise],
+  );
 }
 
 /**
@@ -382,10 +388,10 @@ function ToastStack() {
   );
 }
 
-const motion = {
+const travel = {
   transitionProperty: "transform, opacity, height",
   transitionDuration: {
-    default: "450ms, 450ms, 150ms",
+    default: motion.panel,
     [media.reducedMotion]: "0s",
   },
   transitionTimingFunction: "cubic-bezier(0.22, 1, 0.36, 1)",
@@ -415,7 +421,7 @@ const s = stylex.create({
     // Moves aside for an open sheet in step with it.
     transitionProperty: "translate",
     transitionDuration: {
-      default: "400ms",
+      default: motion.panel,
       [media.reducedMotion]: "0s",
     },
     transitionTimingFunction: "cubic-bezier(0.32, 0.72, 0, 1)",
@@ -442,7 +448,7 @@ const s = stylex.create({
     transformOrigin: "bottom center",
     userSelect: "none",
     cursor: "default",
-    ...motion,
+    ...travel,
     // Bridges the gap between toasts so the stack stays expanded while the
     // pointer crosses it.
     "::after": {
@@ -485,7 +491,7 @@ const s = stylex.create({
     paddingInlineEnd: 8,
     overflow: "hidden",
     transitionProperty: "opacity",
-    transitionDuration: "250ms",
+    transitionDuration: motion.panel,
   },
   behind: { opacity: 0 },
   icon: {

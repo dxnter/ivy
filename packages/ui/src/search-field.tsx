@@ -8,6 +8,7 @@ import { iconSearch, iconX } from "./icon-set.ts";
 import { Icon } from "./icon.tsx";
 import { Input } from "./input.tsx";
 import type { InputProps } from "./input.tsx";
+import { media } from "./media.stylex.ts";
 import { Spinner } from "./spinner.tsx";
 import { useControlled } from "./use-controlled.ts";
 import { useDismissKeyboard } from "./use-dismiss-keyboard.ts";
@@ -172,8 +173,17 @@ export function SearchField({
 const s = stylex.create({
   end: { display: "flex", alignItems: "center", gap: 2 },
   // The spinner takes the clear button's box, so the two line up.
-  spinner: { display: "grid", placeItems: "center", width: 24, height: 24 },
-  spinnerSm: { width: 20, height: 20 },
+  spinner: {
+    display: "grid",
+    placeItems: "center",
+    width: { default: 24, [media.coarse]: 44 },
+    marginBlock: { default: 0, [media.coarse]: -1 },
+    height: { default: 24, [media.coarse]: 44 },
+  },
+  spinnerSm: {
+    width: { default: 20, [media.coarse]: 44 },
+    height: { default: 20, [media.coarse]: 44 },
+  },
 });
 
 // The clear button sits 4px from the box's end, as in Combobox and

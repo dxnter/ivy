@@ -31,7 +31,7 @@ import { iconCamera, iconCircleAlert, iconUpload } from "./icon-set.ts";
 import { renderIcon } from "./icon.tsx";
 import type { IconSlot } from "./icon.tsx";
 import { media } from "./media.stylex.ts";
-import { color, radius, text } from "./tokens.stylex.ts";
+import { motion, color, radius, text } from "./tokens.stylex.ts";
 import { visuallyHidden } from "./visually-hidden.ts";
 
 /**
@@ -628,7 +628,7 @@ const s = stylex.create({
     color: color.textPrimary,
     cursor: "pointer",
     transitionProperty: "background-color, border-color",
-    transitionDuration: { default: "120ms", [media.reducedMotion]: "0s" },
+    transitionDuration: { default: motion.fast, [media.reducedMotion]: "0s" },
   },
   stack: {
     display: "flex",

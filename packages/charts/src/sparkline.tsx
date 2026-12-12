@@ -9,6 +9,8 @@ import { useInspection } from "./interaction.ts";
 export interface SparklineProps {
   /** The readings in order; null is a gap. */
   values: ReadonlyArray<number | null>;
+  /** Bars compare equally spaced counts. Timestamped data keeps its time axis and line. */
+  variant?: "line" | "bar";
   /** The line's accessible name, such as "Requests, last 24 hours". */
   label: string;
   /** @default 1 */
@@ -57,6 +59,7 @@ const finite = (value: number | null | undefined): value is number =>
  */
 export function Sparkline({
   values,
+  variant = "line",
   label,
   color: slot = 1,
   timestamps,
@@ -76,7 +79,12 @@ export function Sparkline({
   const observed = values.flatMap((value, index) =>
     finite(value) ? [index] : [],
   );
+  const bars = variant === "bar" && timestamps === undefined;
+  const step = 100 / Math.max(1, values.length);
   const x = (index: number) => {
+    if (bars) {
+      return (index + 0.5) * step;
+    }
     const at = timestamps?.[index];
     return timeRange && at !== undefined
       ? ((at - timeRange[0]) / (timeRange[1] - timeRange[0] || 1)) * 100
@@ -121,15 +129,19 @@ export function Sparkline({
       </div>
     );
   }
-  const [min, max] = valueRange ?? [
+  const [bottom, top] = valueRange ?? [
     Math.min(...readings),
     Math.max(...readings),
   ];
+  const min = bars ? Math.min(0, bottom) : bottom;
+  const max = bars ? Math.max(0, top) : top;
   // The drawing is 100 by 40 units, stretched to the element; 2 units of
   // room top and bottom keep the stroke's caps inside it.
   const y = (value: number) =>
     max === min
-      ? 20
+      ? bars
+        ? 38
+        : 20
       : 38 - ((Math.min(max, Math.max(min, value)) - min) / (max - min)) * 36;
   // Runs of consecutive readings; a missing one ends a run.
   const runs: Array<Array<[number, number]>> = [];
@@ -167,7 +179,11 @@ export function Sparkline({
     <>
       <svg
         role="img"
-        aria-label={label}
+        aria-label={
+          bars
+            ? `${label}, ${values.length} periods, first ${values[0] ?? "no reading"}, last ${values.at(-1) ?? "no reading"}`
+            : label
+        }
         viewBox="0 0 100 40"
         preserveAspectRatio="none"
         {...(inspectable
@@ -192,53 +208,78 @@ export function Sparkline({
             vectorEffect="non-scaling-stroke"
           />
         )}
-        {area && shade && (
-          <>
-            <defs>
-              <linearGradient id={gradient} x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor={stroke} stopOpacity={0.24} />
-                <stop
-                  offset="100%"
-                  stopColor={stroke}
-                  stopOpacity={valueRange ? 0.24 : 0}
-                />
-              </linearGradient>
-            </defs>
-            <path
-              d={shade}
-              fill={`url(#${gradient})`}
-              stroke="none"
-              opacity={stale ? 0.5 : undefined}
+        {bars ? (
+          <g>
+            <line
+              x1={0}
+              x2={100}
+              y1={y(0)}
+              y2={y(0)}
+              stroke={ink.muted}
+              vectorEffect="non-scaling-stroke"
             />
-          </>
-        )}
-        <path
-          d={path}
-          fill="none"
-          stroke={stroke}
-          opacity={stale ? 0.45 : undefined}
-          strokeDasharray={stale ? "3 3" : undefined}
-          strokeWidth="1.5"
-          strokeLinejoin="round"
-          strokeLinecap="round"
-          vectorEffect="non-scaling-stroke"
-        />
-        {values.map((value, index) =>
-          finite(value) &&
-          !finite(values[index - 1]) &&
-          !finite(values[index + 1]) ? (
-            // A lone reading: a round cap on a zero-length stroke that does
-            // not scale, so the stretched drawing cannot flatten it.
+            {observed.map((i) => (
+              <rect
+                key={i}
+                x={x(i) - step * 0.4}
+                width={step * 0.8}
+                y={Math.min(y(0), y(values[i] ?? 0))}
+                height={Math.abs(y(values[i] ?? 0) - y(0))}
+                fill={stroke}
+              />
+            ))}
+          </g>
+        ) : (
+          <>
+            {area && shade && (
+              <>
+                <defs>
+                  <linearGradient id={gradient} x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor={stroke} stopOpacity={0.24} />
+                    <stop
+                      offset="100%"
+                      stopColor={stroke}
+                      stopOpacity={valueRange ? 0.24 : 0}
+                    />
+                  </linearGradient>
+                </defs>
+                <path
+                  d={shade}
+                  fill={`url(#${gradient})`}
+                  stroke="none"
+                  opacity={stale ? 0.5 : undefined}
+                />
+              </>
+            )}
             <path
-              // oxlint-disable-next-line react/no-array-index-key -- a reading's position identifies it in this ordered series.
-              key={index}
-              d={`M${x(index)} ${y(value)}h0`}
+              d={path}
+              fill="none"
               stroke={stroke}
-              strokeWidth="4"
+              opacity={stale ? 0.45 : undefined}
+              strokeDasharray={stale ? "3 3" : undefined}
+              strokeWidth="1.5"
+              strokeLinejoin="round"
               strokeLinecap="round"
               vectorEffect="non-scaling-stroke"
             />
-          ) : null,
+            {values.map((value, index) =>
+              finite(value) &&
+              !finite(values[index - 1]) &&
+              !finite(values[index + 1]) ? (
+                // A lone reading: a round cap on a zero-length stroke that does
+                // not scale, so the stretched drawing cannot flatten it.
+                <path
+                  // oxlint-disable-next-line react/no-array-index-key -- a reading's position identifies it in this ordered series.
+                  key={index}
+                  d={`M${x(index)} ${y(value)}h0`}
+                  stroke={stroke}
+                  strokeWidth="4"
+                  strokeLinecap="round"
+                  vectorEffect="non-scaling-stroke"
+                />
+              ) : null,
+            )}
+          </>
         )}
         {selected !== null && finite(marked) && (
           <g>

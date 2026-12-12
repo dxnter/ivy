@@ -76,7 +76,11 @@ interface ComboboxBaseProps<V extends OptionValue> extends Pick<
   /** The typed text. Control it to search on a server. */
   inputValue?: string;
   defaultInputValue?: string;
-  onInputValueChange?: (query: string) => void;
+  /** The reason distinguishes typing from a reset when the list closes. */
+  onInputValueChange?: (
+    query: string,
+    reason: BaseCombobox.Root.ChangeEventReason,
+  ) => void;
   /**
    * Whether an option matches the typed text. The default matches the label
    * and keywords anywhere, ignoring case and accents. `null` shows every
@@ -329,7 +333,10 @@ export function Combobox<V extends OptionValue = string>(
     }
   };
 
-  const handleValueChange = (next: V | null | Array<V>) => {
+  const handleValueChange = (
+    next: V | null | Array<V>,
+    details: BaseCombobox.Root.ChangeEventDetails,
+  ) => {
     if (Array.isArray(next)) {
       if (next.some((v) => v === CREATE)) {
         void create(
@@ -340,7 +347,7 @@ export function Combobox<V extends OptionValue = string>(
       }
       commit(next);
       setQuery("");
-      onInputValueChange?.("");
+      onInputValueChange?.("", details.reason);
       return;
     }
     if (next === CREATE) {
@@ -459,9 +466,9 @@ export function Combobox<V extends OptionValue = string>(
       filter={filter === null ? null : matches}
       autoHighlight={autoHighlight}
       inputValue={query}
-      onInputValueChange={(next: string) => {
+      onInputValueChange={(next, details) => {
         setQuery(next);
-        onInputValueChange?.(next);
+        onInputValueChange?.(next, details.reason);
       }}
     >
       {searchInPopup ? (
@@ -590,7 +597,7 @@ export function Combobox<V extends OptionValue = string>(
               )}
             </BaseCombobox.Status>
             <BaseCombobox.Empty {...stylex.props(popup.message)}>
-              {loading ? null : emptyMessage}
+              {loading || status != null ? null : emptyMessage}
             </BaseCombobox.Empty>
             <BaseCombobox.List
               className={(state) => listStyle(state).className}
@@ -654,13 +661,17 @@ const s = stylex.create({
     flexGrow: 1,
     minWidth: 0,
   },
-  chipInput: { minWidth: 64, height: 24, paddingInlineStart: 4 },
+  chipInput: {
+    minWidth: 64,
+    height: { default: 24, [media.coarse]: 44 },
+    paddingInlineStart: 4,
+  },
   chip: {
     display: "inline-flex",
     alignItems: "center",
     gap: 4,
     maxWidth: "100%",
-    height: 24,
+    height: { default: 24, [media.coarse]: 44 },
     paddingInlineStart: 8,
     paddingInlineEnd: 2,
     borderRadius: `calc(${radius.control} - 2px)`,
@@ -681,10 +692,11 @@ const s = stylex.create({
     whiteSpace: "nowrap",
   },
   chipRemove: {
+    flexShrink: 0,
     display: "grid",
     placeItems: "center",
-    width: 20,
-    height: 20,
+    width: { default: 20, [media.coarse]: 44 },
+    height: { default: 20, [media.coarse]: 44 },
     padding: 0,
     borderWidth: 0,
     borderRadius: `calc(${radius.control} - 4px)`,

@@ -24,7 +24,7 @@ import { iconX } from "./icon-set.ts";
 import { renderIcon } from "./icon.tsx";
 import type { IconSlot } from "./icon.tsx";
 import { media } from "./media.stylex.ts";
-import { color, radius, size as sizes, text } from "./tokens.stylex.ts";
+import { motion, color, radius, size as sizes, text } from "./tokens.stylex.ts";
 import { useControlled } from "./use-controlled.ts";
 
 type RuleProps = Pick<
@@ -414,7 +414,7 @@ const s = stylex.create({
     fontWeight: 500,
     whiteSpace: "nowrap",
     transitionProperty: "background-color",
-    transitionDuration: { default: "120ms", [media.reducedMotion]: "0s" },
+    transitionDuration: { default: motion.fast, [media.reducedMotion]: "0s" },
   },
   buttonDisabled: {
     backgroundColor: "transparent",

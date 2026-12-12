@@ -1,0 +1,113 @@
+---
+title: Heatmap
+description: Compare readings at the intersections of two categories.
+---
+
+import { Heatmap } from "@dxnter/charts";
+
+export const rows = [
+  { id: "north", label: "North" },
+  { id: "east", label: "East" },
+  { id: "west", label: "West" },
+];
+export const columns = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map(
+  (label) => ({ id: label, label }),
+);
+export const values = [
+  [4, 8, 12, 17, 24, 5, 0],
+  [3, 6, 7, 18, 17, 6, null],
+  [null, 4, 13, 10, 21, 9, 3],
+];
+
+<Example layout="fill">
+  <Heatmap
+    title="Visits by entrance"
+    rows={rows}
+    columns={columns}
+    values={values}
+  />
+</Example>
+
+```tsx
+import { Heatmap } from "@dxnter/charts";
+
+<Heatmap
+  title="Visits by entrance"
+  rows={[
+    { id: "north", label: "North" },
+    { id: "east", label: "East" },
+  ]}
+  columns={[
+    { id: "mon", label: "Monday" },
+    { id: "tue", label: "Tuesday" },
+  ]}
+  values={[
+    [4, 0],
+    [null, 12],
+  ]}
+/>;
+```
+
+Keep the same order across rows. A solid zero means the entrance was open and no one came through. Hatching marks a missing reading. Positive values use five steps up to the largest value. Use [CalendarHeatmap](/charts/calendar-heatmap) when the axes represent dates.
+
+## A full day
+
+Names stay in view while the hours scroll. Open the table for a vertical list of every reading.
+
+<Example layout="fill">
+  <Heatmap
+    title="Visits by hour"
+    rows={rows}
+    columns={Array.from({ length: 24 }, (_, i) => ({
+      id: String(i),
+      label: String(i).padStart(2, "0"),
+    }))}
+    values={rows.map((_, i) =>
+      Array.from({ length: 24 }, (_, hour) =>
+        hour < 7 ? 0 : ((hour + 5) * (i + 4)) % 23,
+      ),
+    )}
+  />
+</Example>
+
+## States
+
+<Example layout="fill">
+  <Heatmap
+    title="No traffic"
+    rows={rows}
+    columns={columns}
+    values={rows.map(() => columns.map(() => 0))}
+  />
+  <Heatmap
+    title="Loading visits"
+    rows={rows}
+    columns={columns}
+    values={[]}
+    state="loading"
+  />
+  <Heatmap
+    title="No readings"
+    rows={rows}
+    columns={columns}
+    values={rows.map(() => columns.map(() => null))}
+  />
+  <Heatmap
+    title="Incomplete matrix"
+    rows={rows}
+    columns={columns}
+    values={[[1]]}
+  />
+</Example>
+
+## Accessibility
+
+Tab enters once. Arrows move between cells. Home and End stay in the row. Focus, a tap and the pointer all update the reading below the grid. Supply distinct IDs and short, meaningful labels on each axis.
+
+## Props
+
+<Props package="charts" name="HeatmapProps" />
+
+### HeatmapCategory
+
+<Props package="charts" name="HeatmapCategory" />

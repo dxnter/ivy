@@ -130,23 +130,26 @@ export function InlineEdit({
     if (trimmed === value) {
       return change(false);
     }
-    const result = onSave(trimmed);
-    if (result instanceof Promise) {
-      setBusy(true);
-      try {
+    try {
+      const result = onSave(trimmed);
+      if (result instanceof Promise) {
+        setBusy(true);
         await result;
-      } catch (error_) {
         setBusy(false);
-        setError(errorMessage(error_));
-        input.current?.focus();
-        return;
       }
+    } catch (error_) {
       setBusy(false);
+      setError(errorMessage(error_));
+      input.current?.focus();
+      return;
     }
     change(false);
   };
 
   const keys = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.nativeEvent.isComposing) {
+      return;
+    }
     if (event.key === "Enter") {
       event.preventDefault();
       void save();

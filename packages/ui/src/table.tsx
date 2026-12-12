@@ -15,6 +15,7 @@ import { focus } from "./focus.ts";
 import { iconArrowDown, iconArrowUp, iconChevronsUpDown } from "./icon-set.ts";
 import { Icon } from "./icon.tsx";
 import { media } from "./media.stylex.ts";
+import { hiddenSides } from "./scroll-row.ts";
 import { color, font, size, text } from "./tokens.stylex.ts";
 
 // The table parts, styled and semantic: a real <table>, so a screen reader
@@ -30,7 +31,7 @@ interface Look {
   density: Density;
   surface: "canvas" | "raised";
   stickyHeader: boolean;
-  stickyFirstColumn: boolean;
+  stickyFirstColumn: boolean | "withSelection";
   section: "head" | "body" | "foot";
 }
 
@@ -59,8 +60,8 @@ export interface TableProps extends Omit<
   surface?: "canvas" | "raised";
   /** Keeps the header row in view while the body scrolls. */
   stickyHeader?: boolean;
-  /** Keeps the first column in view while the table scrolls sideways. */
-  stickyFirstColumn?: boolean;
+  /** Pins the first column. With a leading selection cell, use "withSelection" to keep both visible. */
+  stickyFirstColumn?: boolean | "withSelection";
   /** Caps the height, so the body scrolls inside it. */
   maxHeight?: number | string;
   /** A visible title for the table, which also names it. */
@@ -86,23 +87,51 @@ function useNeedsFocus(box: { current: HTMLDivElement | null }) {
     if (element === null) {
       return;
     }
-    const measure = () =>
+    const edges = () => {
+      const { left, right } = hiddenSides(element);
+      element.style.setProperty(
+        "--ivy-left-edge",
+        left ? "transparent" : "black",
+      );
+      element.style.setProperty(
+        "--ivy-right-edge",
+        right ? "transparent" : "black",
+      );
+    };
+    const measure = () => {
+      edges();
+      const max = element.scrollWidth - element.clientWidth;
+      const first = element.querySelector("thead th");
+      if (first) {
+        element.style.setProperty(
+          "--ivy-selection-width",
+          first.getBoundingClientRect().width + "px",
+        );
+      }
       setNeedsFocus(
-        (element.scrollWidth > element.clientWidth + 1 ||
-          element.scrollHeight > element.clientHeight + 1) &&
+        (max > 1 || element.scrollHeight > element.clientHeight + 1) &&
           element.querySelector(focusable) === null,
       );
+    };
     measure();
     if (typeof ResizeObserver === "undefined") {
       return;
     }
     // The box resizes with the page; the table, with its rows.
     const observer = new ResizeObserver(measure);
+    element.addEventListener("scroll", edges);
     observer.observe(element);
+    const first = element.querySelector("thead th");
+    if (first) {
+      observer.observe(first);
+    }
     if (element.firstElementChild !== null) {
       observer.observe(element.firstElementChild);
     }
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+      element.removeEventListener("scroll", edges);
+    };
   }, [box]);
   return needsFocus;
 }
@@ -277,6 +306,11 @@ function useCell({ align, numeric, width }: CellLook, header: boolean) {
     header && look.stickyHeader && look.section === "head" && s.stickyTop,
     look.stickyHeader && look.section === "foot" && s.stickyBottom,
     look.stickyFirstColumn && s.stickyStart,
+    look.stickyFirstColumn === "withSelection" && s.stickyRecord,
+    look.stickyHeader &&
+      look.section !== "body" &&
+      look.stickyFirstColumn &&
+      s.corner,
   ];
 }
 
@@ -349,6 +383,8 @@ export interface TableCellProps
   extends
     CellLook,
     Omit<ComponentProps<"td">, "className" | "style" | "align" | "width"> {
+  /** Draw this cell as a header for its row. */
+  rowHeader?: boolean;
   /** The mono face, for identifiers and codes. */
   mono?: boolean;
   /** Secondary text, for supporting columns. */
@@ -361,6 +397,7 @@ export function TableCell({
   align,
   numeric,
   width,
+  rowHeader,
   mono,
   muted,
   wrap,
@@ -368,11 +405,14 @@ export function TableCell({
   ...props
 }: TableCellProps) {
   const styles = useCell({ align, numeric, width }, false);
+  const Cell = rowHeader ? "th" : "td";
   return (
-    <td
+    <Cell
+      {...(rowHeader ? { scope: "row" as const } : {})}
       {...props}
       {...stylex.props(
         ...styles,
+        rowHeader && s.rowHeader,
         mono && s.mono,
         muted && s.muted,
         wrap && s.wrap,
@@ -388,6 +428,11 @@ const s = stylex.create({
     minWidth: 0,
     maxWidth: "100%",
     overflow: "auto",
+    maskImage: {
+      default:
+        "linear-gradient(to right, var(--ivy-left-edge, black), black 8px, black calc(100% - 8px), var(--ivy-right-edge, black))",
+      ":focus-within": "none",
+    },
     overscrollBehaviorX: "contain",
     borderRadius: "inherit",
   },
@@ -449,6 +494,7 @@ const s = stylex.create({
   },
   // Records stay on one line and the table scrolls sideways; a column of
   // prose opts into wrapping.
+  rowHeader: { fontWeight: 500 },
   dataCell: { whiteSpace: "nowrap" },
   wrap: { whiteSpace: "normal", paddingBlock: 8 },
   footCell: {
@@ -467,6 +513,15 @@ const s = stylex.create({
   muted: { color: color.textSecondary },
   stickyTop: { position: "sticky", top: 0, zIndex: 2 },
   stickyBottom: { position: "sticky", bottom: 0, zIndex: 2 },
+  stickyRecord: {
+    position: { default: null, ":nth-child(2)": "sticky" },
+    insetInlineStart: {
+      default: null,
+      ":nth-child(2)": "var(--ivy-selection-width, 44px)",
+    },
+    zIndex: { default: null, ":nth-child(2)": 1 },
+  },
+  corner: { zIndex: { default: 2, ":first-child": 3, ":nth-child(2)": 3 } },
   stickyStart: {
     position: { default: null, ":first-child": "sticky" },
     insetInlineStart: { default: null, ":first-child": 0 },

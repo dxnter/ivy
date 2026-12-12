@@ -4,6 +4,7 @@ import {
   cleanup,
   fireEvent,
   render,
+  renderHook,
   screen,
   waitFor,
 } from "@testing-library/react";
@@ -19,6 +20,7 @@ import { CodeBlock } from "./code-block.tsx";
 import { DescriptionItem, DescriptionList } from "./description-list.tsx";
 import { useDragScroll } from "./drag-scroll.ts";
 import { EmptyState } from "./empty-state.tsx";
+import { CharacterCount } from "./field.tsx";
 import { FileList, FileRow, useFileQueue } from "./file-list.tsx";
 import { focusRing } from "./focus.ts";
 import { iconInbox, iconLaptop } from "./icon-set.ts";
@@ -26,7 +28,9 @@ import { Image } from "./image.tsx";
 import type { ImageStatus } from "./image.tsx";
 import { LinkProvider } from "./link.tsx";
 import { List, ListRow } from "./list.tsx";
+import { Delta, MetricCard, MetricGroup } from "./metric-card.tsx";
 import { NextAction } from "./next-action.tsx";
+import { ActionGroup } from "./page-header.tsx";
 import {
   Masked,
   maskText,
@@ -68,6 +72,26 @@ describe("Badge", () => {
 });
 
 describe("CodeBlock", () => {
+  it("keeps a manual selection when clipboard access fails", async () => {
+    Object.defineProperty(navigator, "clipboard", {
+      value: { writeText: vi.fn().mockRejectedValue(new Error("Denied")) },
+      configurable: true,
+    });
+    render(<CodeBlock>sample()</CodeBlock>);
+    fireEvent.click(screen.getByRole("button", { name: "Copy code" }));
+    await screen.findByText(/Could not copy/);
+    expect(window.getSelection()?.toString()).toBe("sample()");
+  });
+  it("leaves hidden text out of the page and clipboard", () => {
+    const { container } = render(
+      <PrivacyProvider defaultHidden>
+        <CodeBlock>privateValue</CodeBlock>
+      </PrivacyProvider>,
+    );
+    expect(container.textContent).not.toContain("privateValue");
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+
   it("copies the code it shows and says it did", async () => {
     const writeText = vi.fn(() => Promise.resolve());
     Object.defineProperty(navigator, "clipboard", {
@@ -1296,4 +1320,90 @@ describe("Masked", () => {
     render(<Masked>$5</Masked>);
     expect(screen.getByText("$5")).toBeTruthy();
   });
+});
+
+it("only announces a count when it crosses a threshold", () => {
+  const show = (count: number) => (
+    <CharacterCount count={count} limit={20} warningThreshold={5} />
+  );
+  const { rerender } = render(show(1));
+  const live = screen.getByRole("status");
+  expect(live.textContent).toBe("");
+  rerender(show(15));
+  expect(live.textContent).toBe("5 left");
+  rerender(show(18));
+  expect(live.textContent).toBe("5 left");
+  rerender(show(23));
+  expect(live.textContent).toBe("3 over");
+  rerender(show(3));
+  expect(live.textContent).toBe("17 left");
+});
+
+it("keeps the primary action and ordinary destinations in tab order", () => {
+  render(
+    <ActionGroup
+      label="Reports"
+      primary={<Button>Save</Button>}
+      actions={[{ id: "help", href: "/help", label: "Help" }]}
+    />,
+  );
+  expect(screen.getByRole("link", { name: "Help" }).getAttribute("href")).toBe(
+    "/help",
+  );
+  expect(screen.getByRole("button", { name: "Save" })).toBeTruthy();
+});
+
+it("groups readings and gives a change meaning only when supplied", () => {
+  render(
+    <MetricGroup label="Traffic" period="Since Monday">
+      <MetricCard
+        label="Hits"
+        value="20"
+        change={{ label: "+5", direction: "up" }}
+      />
+      <MetricCard
+        label="Errors"
+        value="2"
+        change={{ label: "−3", direction: "down", sentiment: "positive" }}
+      />
+    </MetricGroup>,
+  );
+  const group = screen.getByRole("group", { name: "Traffic" });
+  expect(group.textContent).toContain("+5");
+  expect(group.textContent).toContain("−3 improvement");
+  expect(group.textContent).not.toContain("Down");
+  render(<Delta label={null} />);
+  expect(screen.getByText("No comparison")).toBeTruthy();
+});
+
+it("cancels waiting and active files while retrying only failures", async () => {
+  const upload = vi
+    .fn(() => new Promise<void>(() => {}))
+    .mockResolvedValueOnce(undefined)
+    .mockRejectedValueOnce(new Error("Offline"));
+  const { result } = renderHook(() =>
+    useFileQueue({
+      upload,
+      concurrency: 1,
+      initial: ["a", "b", "c", "d"].map((name) => new File(["file"], name)),
+    }),
+  );
+  await waitFor(() => expect(upload).toHaveBeenCalledTimes(3));
+  act(() => result.current.cancelPending());
+  expect(result.current.items.map((item) => item.status)).toEqual([
+    "done",
+    "error",
+    "canceled",
+    "canceled",
+  ]);
+  expect(result.current.items[1]?.error).toBe("Offline");
+  expect(result.current.announcement).toBe("2 uploads canceled.");
+  act(() => result.current.retryFailed());
+  expect(upload).toHaveBeenCalledTimes(4);
+  expect(result.current.items.map((item) => item.status)).toEqual([
+    "done",
+    "uploading",
+    "canceled",
+    "canceled",
+  ]);
 });

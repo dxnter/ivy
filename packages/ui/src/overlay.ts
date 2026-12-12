@@ -1,14 +1,18 @@
 import * as stylex from "@stylexjs/stylex";
 
 import { media } from "./media.stylex.ts";
-import { color, radius, shadow, text } from "./tokens.stylex.ts";
+import { motion, color, radius, shadow, text } from "./tokens.stylex.ts";
 
 // What Dialog, AlertDialog and Sheet share: the scrim behind them, the modal
 // surface, and the header, body and footer inside it.
 
-const ease = "cubic-bezier(0.2, 0, 0, 1)";
+const ease = motion.ease;
 const duration = {
-  default: "160ms",
+  default: motion.enter,
+  ":focus-visible": "0s",
+  ":has(:focus-visible)": "0s",
+  ":is([data-instant])": "0s",
+  ":is([data-ending-style])": motion.fast,
   [media.reducedMotion]: "0s",
 } as const;
 
@@ -72,7 +76,8 @@ export const overlay = stylex.create({
     display: "flex",
     alignItems: "flex-start",
     gap: 12,
-    paddingTop: 18,
+    paddingTop: 20,
+    flexShrink: 0,
     paddingInline: 20,
     paddingBottom: 4,
   },
@@ -93,7 +98,7 @@ export const overlay = stylex.create({
   // The close button comes last in the tab order, so focus opens on the
   // content, but is drawn in the corner.
   close: { position: "absolute", top: 14, insetInlineEnd: 12 },
-  headerWithClose: { paddingInlineEnd: 52 },
+  headerWithClose: { paddingInlineEnd: { default: 52, [media.coarse]: 64 } },
   body: {
     flexGrow: 1,
     minHeight: 0,
@@ -103,6 +108,7 @@ export const overlay = stylex.create({
     paddingInline: 20,
   },
   footer: {
+    flexShrink: 0,
     display: "flex",
     flexWrap: "wrap-reverse",
     justifyContent: "flex-end",

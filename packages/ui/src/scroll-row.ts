@@ -23,7 +23,7 @@ interface Hidden {
 }
 
 /** Which physical sides of a scroller have content out of view. */
-function hiddenSides(el: HTMLElement): Hidden {
+export function hiddenSides(el: HTMLElement): Hidden {
   const range = el.scrollWidth - el.clientWidth;
   if (range <= 1) {
     return { left: false, right: false };
@@ -42,7 +42,7 @@ const reducedMotion = () =>
  * Scrolls `item` to the middle of the row when any of it is out of view or
  * under a fade. Scrolling the row alone, never the page around it.
  */
-function reveal(el: HTMLElement, item: HTMLElement, smooth: boolean) {
+export function reveal(el: HTMLElement, item: HTMLElement, smooth: boolean) {
   const box = el.getBoundingClientRect();
   const rect = item.getBoundingClientRect();
   const hidden = hiddenSides(el);

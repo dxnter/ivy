@@ -9,7 +9,7 @@ import { iconX } from "./icon-set.ts";
 import { media } from "./media.stylex.ts";
 import { offstage, popup } from "./popup.ts";
 import { usePortalContainer } from "./theme-scope.tsx";
-import { color, radius, shadow, text } from "./tokens.stylex.ts";
+import { motion, color, radius, shadow, text } from "./tokens.stylex.ts";
 
 type RootProps = ComponentProps<typeof BasePopover.Root>;
 type PositionerProps = ComponentProps<typeof BasePopover.Positioner>;
@@ -169,7 +169,11 @@ export const tip = stylex.create({
     transformOrigin: "var(--transform-origin)",
     transitionProperty: "opacity, transform",
     transitionDuration: {
-      default: "100ms",
+      default: motion.enter,
+      ":focus-visible": "0s",
+      ":has(:focus-visible)": "0s",
+      ":is([data-instant])": "0s",
+      ":is([data-ending-style])": motion.fast,
       [media.reducedMotion]: "0s",
     },
   },

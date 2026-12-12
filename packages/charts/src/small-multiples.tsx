@@ -1,3 +1,4 @@
+import { Delta } from "@dxnter/ui";
 import { media } from "@dxnter/ui/media.stylex";
 import { color, text } from "@dxnter/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
@@ -35,7 +36,12 @@ export interface SmallMultiple {
    * The move from the previous period. `score` orders the list when it is
    * sorted by change: higher first.
    */
-  change?: { label: string; sentiment?: Sentiment; score?: number };
+  change?: {
+    label: string;
+    direction?: "up" | "down" | "flat";
+    sentiment?: Sentiment;
+    score?: number;
+  };
 }
 
 export interface SmallMultiplesProps {
@@ -154,7 +160,7 @@ function Row({
   );
   const value = inspected === null ? null : row.values[inspected];
   const at = inspected === null ? undefined : row.timestamps?.[inspected];
-  const sentiment = row.change?.sentiment ?? "neutral";
+
   return (
     <li {...stylex.props(s.row)}>
       <div {...stylex.props(s.name)}>
@@ -209,8 +215,8 @@ function Row({
           <span {...stylex.props(s.caption)}>{formatTime(at)}</span>
         )}
       </div>
-      <span {...stylex.props(s.change, tones[sentiment])}>
-        {row.change?.label ?? ""}
+      <span {...stylex.props(s.change)}>
+        {row.change && <Delta {...row.change} />}
       </span>
     </li>
   );
@@ -323,10 +329,4 @@ const s = stylex.create({
     lineHeight: text.smallLeading,
     color: color.textMuted,
   },
-});
-
-const tones = stylex.create({
-  positive: { color: color.successText },
-  negative: { color: color.dangerText },
-  neutral: { color: color.textMuted },
 });

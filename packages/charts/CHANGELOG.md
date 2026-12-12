@@ -1,5 +1,17 @@
 # @dxnter/charts
 
+## 0.12.0
+
+### Minor Changes
+
+- d9b2ae6: Bound scale calculations for equal, invalid and extreme domains. Keep text for ranges without positive log readings. Stack positive and negative bars separately. Trend tables include prior values, spreads and timed events when supplied. The event list locates between-sample events without inventing readings. Signed labels omit a sign for rounded zero and nonfinite values.
+- d9b2ae6: Add `Heatmap` for two categorical axes and `Histogram` for equal-width intervals. The final interval includes its upper edge. The target compares individual samples. `Sparkline variant="bar"` draws equally spaced counts from zero. Change labels in compact charts use `Delta` with optional direction and explicit sentiment.
+- d9b2ae6: `CountStrip` treats explicit `null` as missing and omitted categories as zero. Use a numeric zero for a known count of none. `CalendarHeatmap` computes totals and colors within the requested range and displays observed zeros. Set `state="empty"` explicitly to hide an all-zero calendar.
+
+### Patch Changes
+
+- Updated `@dxnter/ui` to 0.12.0.
+
 ## 0.11.0
 
 ### Patch Changes

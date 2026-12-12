@@ -8,7 +8,7 @@ import { choice } from "./choice.ts";
 import { control } from "./control.ts";
 import { focus } from "./focus.ts";
 import { media } from "./media.stylex.ts";
-import { color } from "./tokens.stylex.ts";
+import { motion, color } from "./tokens.stylex.ts";
 
 export interface SwitchProps extends Omit<
   ComponentProps<typeof BaseSwitch.Root>,
@@ -101,7 +101,7 @@ const s = stylex.create({
     backgroundColor: color.strokeStrong,
     transitionProperty: "background-color",
     transitionDuration: {
-      default: "120ms",
+      default: motion.fast,
       [media.reducedMotion]: "0s",
     },
   },
@@ -118,7 +118,7 @@ const s = stylex.create({
     transform: "translateX(0)",
     transitionProperty: "transform",
     transitionDuration: {
-      default: "120ms",
+      default: motion.fast,
       [media.reducedMotion]: "0s",
     },
   },

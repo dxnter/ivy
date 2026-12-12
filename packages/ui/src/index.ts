@@ -154,7 +154,13 @@ export {
   type TimelineEvent,
   type TimelineGroup,
 } from "./event-timeline.tsx";
-export { type Constraint, Field, type FieldProps } from "./field.tsx";
+export {
+  CharacterCount,
+  type CharacterCountProps,
+  type Constraint,
+  Field,
+  type FieldProps,
+} from "./field.tsx";
 export {
   FileInput,
   type FileInputProps,
@@ -279,6 +285,10 @@ export {
   type MenuSubmenuProps,
 } from "./menu.tsx";
 export {
+  Delta,
+  type DeltaProps,
+  MetricGroup,
+  type MetricGroupProps,
   MetricCard,
   type MetricCardProps,
   type MetricChange,
@@ -305,7 +315,13 @@ export { NumberField, type NumberFieldProps } from "./number-field.tsx";
 export { optionIcon } from "./option-content.tsx";
 export type { Option, OptionGroup, Options, OptionValue } from "./options.ts";
 export { Page, type PageProps } from "./page.tsx";
-export { PageHeader, type PageHeaderProps } from "./page-header.tsx";
+export {
+  ActionGroup,
+  type ActionGroupProps,
+  type GroupAction,
+  PageHeader,
+  type PageHeaderProps,
+} from "./page-header.tsx";
 export {
   Pagination,
   type PaginationItem,

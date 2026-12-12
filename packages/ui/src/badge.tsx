@@ -21,7 +21,7 @@ export interface BadgeProps extends Omit<
    * unread count), `outline` for a quiet label among others.
    * @default "subtle"
    */
-  variant?: "subtle" | "solid" | "outline";
+  variant?: "subtle" | "solid" | "outline" | "plain";
   /** @default "md" */
   size?: "sm" | "md";
   /** A dot in the tone before the label, for a status read at a glance. */
@@ -32,7 +32,7 @@ export interface BadgeProps extends Omit<
   children: ReactNode;
 }
 
-const fills = { subtle, solid, outline } as const;
+const fills = { plain: outline, subtle, solid, outline } as const;
 
 /**
  * A short label for a status, a category or a count. It is not interactive:
@@ -42,8 +42,8 @@ export function Badge({
   tone = "neutral",
   variant = "subtle",
   size = "md",
-  dot = false,
   icon,
+  dot = variant === "plain" && icon == null,
   xstyle,
   children,
   ...props
@@ -51,7 +51,13 @@ export function Badge({
   return (
     <span
       {...props}
-      {...stylex.props(s.base, sizes[size], fills[variant][tone], xstyle)}
+      {...stylex.props(
+        s.base,
+        sizes[size],
+        fills[variant][tone],
+        variant === "plain" && s.plain,
+        xstyle,
+      )}
     >
       {dot && (
         <span
@@ -86,6 +92,7 @@ const s = stylex.create({
     whiteSpace: "nowrap",
     verticalAlign: "middle",
   },
+  plain: { borderWidth: 0, paddingInline: 0 },
   dot: { width: 6, height: 6, borderRadius: radius.pill, flexShrink: 0 },
   dotOnSolid: { backgroundColor: "currentColor" },
   icon: {

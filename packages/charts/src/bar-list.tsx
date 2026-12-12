@@ -1,3 +1,4 @@
+import { Delta } from "@dxnter/ui";
 import { media } from "@dxnter/ui/media.stylex";
 import { color, radius, text } from "@dxnter/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
@@ -19,7 +20,11 @@ export interface BarListItem {
   /** Where the name links to. */
   href?: string;
   /** The move from the period before, written before the value. */
-  change?: { label: string; sentiment?: Sentiment };
+  change?: {
+    label: string;
+    direction?: "up" | "down" | "flat";
+    sentiment?: Sentiment;
+  };
   /** The rest together, drawn in the reserved gray. */
   other?: boolean;
 }
@@ -97,13 +102,8 @@ export function BarList({
               </span>
               <span {...stylex.props(s.values)}>
                 {item.change && (
-                  <span
-                    {...stylex.props(
-                      s.change,
-                      tones[item.change.sentiment ?? "neutral"],
-                    )}
-                  >
-                    {item.change.label}
+                  <span {...stylex.props(s.change)}>
+                    <Delta {...item.change} />
                   </span>
                 )}
                 <span {...stylex.props(s.value)}>{format(item.value)}</span>
@@ -222,10 +222,4 @@ const s = stylex.create({
     lineHeight: text.smallLeading,
     color: color.textMuted,
   },
-});
-
-const tones = stylex.create({
-  positive: { color: color.successText },
-  negative: { color: color.dangerText },
-  neutral: { color: color.textMuted },
 });
