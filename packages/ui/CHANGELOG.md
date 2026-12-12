@@ -1,5 +1,12 @@
 # @dxnter/ui
 
+## 0.11.0
+
+### Minor Changes
+
+- fa454d2: Add `Pressable`, a quiet button for content a `Button`'s one line cannot hold, such as an icon over its name or a title over a line of detail. `ivy/no-raw-element` now suggests it beside `Button` for a raw `<button>`.
+- 7e2d05a: `Table`'s box takes keyboard focus when the table scrolls with nothing focusable in it, named or not, and no longer when it does not scroll. A named table's box is still a region with its name. The new `tableXstyle` styles the `<table>` itself; `xstyle` still styles the box.
+
 ## 0.10.0
 
 ### Minor Changes

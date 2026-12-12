@@ -1,5 +1,11 @@
 # @dxnter/config
 
+## 0.11.0
+
+### Minor Changes
+
+- fa454d2: Add `Pressable`, a quiet button for content a `Button`'s one line cannot hold, such as an icon over its name or a title over a line of detail. `ivy/no-raw-element` now suggests it beside `Button` for a raw `<button>`.
+
 ## 0.10.0
 
 No changes in this release.

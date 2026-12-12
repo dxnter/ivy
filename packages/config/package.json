@@ -1,6 +1,6 @@
 {
   "name": "@dxnter/config",
-  "version": "0.10.0",
+  "version": "0.11.0",
   "description": "Oxlint and Oxfmt presets and a TypeScript base, with Ivy's interface rules for apps built on @dxnter/ui.",
   "keywords": [
     "oxfmt",
