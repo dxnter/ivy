@@ -11,6 +11,12 @@ import {
   RadioGroup,
   Select,
   Switch,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
   Textarea,
 } from "@dxnter/ui";
 import type { ButtonProps } from "@dxnter/ui";
@@ -72,44 +78,42 @@ export function ComponentsPage() {
       >
         <Themes>
           <div {...stylex.props(s.stack)}>
-            <table {...stylex.props(s.grid)}>
-              <thead>
-                <tr>
-                  <th />
+            <Table aria-label="Buttons by variant, size and state">
+              <TableHeader>
+                <TableRow>
+                  <TableHead>variant</TableHead>
                   {sizes.map((size) => (
-                    <th key={size} {...stylex.props(s.colHead)}>
-                      {size}
-                    </th>
+                    <TableHead key={size}>{size}</TableHead>
                   ))}
-                  <th {...stylex.props(s.colHead)}>disabled</th>
-                  <th {...stylex.props(s.colHead)}>loading</th>
-                </tr>
-              </thead>
-              <tbody>
+                  <TableHead>disabled</TableHead>
+                  <TableHead>loading</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {variants.map((variant) => (
-                  <tr key={variant}>
-                    <th {...stylex.props(s.rowHead)}>{variant}</th>
+                  <TableRow key={variant}>
+                    <TableHead scope="row">{variant}</TableHead>
                     {sizes.map((size) => (
-                      <td key={size} {...stylex.props(s.cell)}>
+                      <TableCell key={size} xstyle={s.cell}>
                         <Button variant={variant} size={size}>
                           {variant === "danger" ? "Delete" : "Save"}
                         </Button>
-                      </td>
+                      </TableCell>
                     ))}
-                    <td {...stylex.props(s.cell)}>
+                    <TableCell xstyle={s.cell}>
                       <Button variant={variant} disabled>
                         {variant === "danger" ? "Delete" : "Save"}
                       </Button>
-                    </td>
-                    <td {...stylex.props(s.cell)}>
+                    </TableCell>
+                    <TableCell xstyle={s.cell}>
                       <Button variant={variant} loading>
                         {variant === "danger" ? "Delete" : "Save"}
                       </Button>
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
             <div {...stylex.props(s.row)}>
               <LoadingDemo />
               <span {...stylex.props(s.hint)}>
@@ -427,24 +431,8 @@ const s = stylex.create({
     overflowX: "auto",
   },
   stack: { display: "flex", flexDirection: "column", gap: 20 },
-  grid: { borderCollapse: "collapse" },
-  colHead: {
-    fontSize: text.captionSize,
-    lineHeight: text.captionLeading,
-    fontWeight: 500,
-    color: color.textMuted,
-    textAlign: "start",
-    paddingInline: 8,
-    paddingBottom: 8,
-  },
-  rowHead: {
-    fontSize: text.captionSize,
-    fontWeight: 500,
-    color: color.textMuted,
-    textAlign: "start",
-    paddingInlineEnd: 16,
-  },
-  cell: { paddingInline: 8, paddingBlock: 6, verticalAlign: "middle" },
+  // Rows as tall as the large buttons in them, with room around each.
+  cell: { paddingBlock: 6 },
   row: { display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" },
   hint: { color: color.textMuted, fontSize: text.smallSize },
   fields: {

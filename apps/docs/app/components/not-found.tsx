@@ -1,4 +1,4 @@
-import { Button, EmptyState, focusRing } from "@dxnter/ui";
+import { Button, EmptyState, Link } from "@dxnter/ui";
 import {
   iconArrowLeft,
   iconCompass,
@@ -51,10 +51,10 @@ export function RouteError({ notFound }: { notFound: boolean }) {
         {notFound ? "Page not found · Ivy" : "Could not show this page · Ivy"}
       </title>
       <header {...stylex.props(s.header)}>
-        <a href="/" {...stylex.props(s.brand, focusRing)}>
+        <Link href="/" variant="standalone" xstyle={s.brand}>
           <img src="/mark.svg" alt="" width={24} height={24} />
           Ivy
-        </a>
+        </Link>
         <ThemeToggle />
       </header>
       <main {...stylex.props(s.main)}>
@@ -140,8 +140,7 @@ const s = stylex.create({
     gap: space[2],
     fontWeight: 600,
     letterSpacing: font.trackingHeading,
-    color: color.textPrimary,
-    textDecoration: "none",
+    textDecorationLine: "none",
   },
   main: {
     display: "flex",

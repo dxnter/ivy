@@ -3,6 +3,8 @@ import {
   Avatar,
   ContextMenu,
   IconButton,
+  Link,
+  LinkProvider,
   MenuItem,
   MenuSeparator,
   PullStretch,
@@ -27,7 +29,6 @@ import { media } from "@dxnter/ui/media.stylex";
 import { color, radius, text } from "@dxnter/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { useEffect, useState } from "react";
-import type { MouseEvent } from "react";
 import { flushSync } from "react-dom";
 
 import { isKeyOf, keysOf } from "../workbench.tsx";
@@ -190,41 +191,32 @@ export function PhonePage() {
     toast.add({ title: `${what} ${name}` });
 
   return (
-    <AppShell
-      brand={{ mark: <WayfareMark />, name: "Wayfare" }}
-      nav={nav}
-      phoneNav="tabs"
-      // On a phone, no bar: the mark and the account over the page's own
-      // large title, scrolling away with it.
-      phoneHeader="plain"
-      actions={<Avatar name="Robin Vale" size="md" />}
-      renderLink={({ href, onClick, children, ...props }) => (
-        <a
-          href={href}
-          {...props}
-          onClick={(event: MouseEvent<HTMLAnchorElement>) => {
-            onClick?.(event);
-            if (event.defaultPrevented || event.metaKey || event.ctrlKey) {
-              return;
-            }
-            event.preventDefault();
-            const tab = new URLSearchParams(href?.split("?")[1]).get("tab");
-            if (isKeyOf(tabs, tab)) {
-              switchTab(tab);
-            }
-          }}
-        >
-          {children}
-        </a>
-      )}
+    // The tab bar's links switch tabs in place, as an app's router would.
+    <LinkProvider
+      navigate={(href) => {
+        const tab = new URLSearchParams(href.split("?")[1]).get("tab");
+        if (isKeyOf(tabs, tab)) {
+          switchTab(tab);
+        }
+      }}
     >
-      <TabContent tab={here.tab} onOpen={open} onAct={act} />
-      {place && (
-        <StackPage label={place.name}>
-          <PlaceView place={place} onBack={back} onOpen={open} />
-        </StackPage>
-      )}
-    </AppShell>
+      <AppShell
+        brand={{ mark: <WayfareMark />, name: "Wayfare" }}
+        nav={nav}
+        phoneNav="tabs"
+        // On a phone, no bar: the mark and the account over the page's own
+        // large title, scrolling away with it.
+        phoneHeader="plain"
+        actions={<Avatar name="Robin Vale" size="md" />}
+      >
+        <TabContent tab={here.tab} onOpen={open} onAct={act} />
+        {place && (
+          <StackPage label={place.name}>
+            <PlaceView place={place} onBack={back} onOpen={open} />
+          </StackPage>
+        )}
+      </AppShell>
+    </LinkProvider>
   );
 }
 
@@ -311,8 +303,9 @@ function PlaceCard({
         </>
       }
     >
-      <a
+      <Link
         href={address("home", place.id)}
+        variant="standalone"
         onClick={(event) => {
           if (event.metaKey || event.ctrlKey) {
             return;
@@ -320,7 +313,7 @@ function PlaceCard({
           event.preventDefault();
           onOpen(place.id);
         }}
-        {...stylex.props(s.card)}
+        xstyle={s.card}
       >
         <span
           aria-hidden="true"
@@ -331,7 +324,7 @@ function PlaceCard({
         <span {...stylex.props(s.cardMeta)}>
           {place.region} · {place.length}
         </span>
-      </a>
+      </Link>
     </ContextMenu>
   );
 }
@@ -379,11 +372,18 @@ function PlaceView({
         <h2 {...stylex.props(s.subtitle)}>Nearby</h2>
         <div {...stylex.props(s.grid)}>
           {nearby.map((each) => (
-            <button
+            <Link
               key={each.id}
-              type="button"
-              onClick={() => onOpen(each.id)}
-              {...stylex.props(s.card, s.cardButton)}
+              href={address("home", each.id)}
+              variant="standalone"
+              onClick={(event) => {
+                if (event.metaKey || event.ctrlKey) {
+                  return;
+                }
+                event.preventDefault();
+                onOpen(each.id);
+              }}
+              xstyle={s.card}
             >
               <span
                 aria-hidden="true"
@@ -391,7 +391,7 @@ function PlaceView({
                 style={{ backgroundImage: artwork(each.hue) }}
               />
               <span {...stylex.props(s.cardName)}>{each.name}</span>
-            </button>
+            </Link>
           ))}
         </div>
       </div>
@@ -452,25 +452,14 @@ const s = stylex.create({
   card: {
     display: "flex",
     flexDirection: "column",
+    alignItems: "stretch",
     gap: 4,
-    color: color.textPrimary,
-    textDecoration: "none",
+    fontWeight: 400,
+    textDecorationLine: "none",
     transitionProperty: "transform",
     transitionDuration: { default: "120ms", [media.reducedMotion]: "0s" },
     transform: { default: null, ":active": "scale(0.98)" },
     borderRadius: radius.card,
-    outlineStyle: { default: "none", ":focus-visible": "solid" },
-    outlineWidth: 2,
-    outlineColor: color.focus,
-    outlineOffset: 2,
-  },
-  cardButton: {
-    padding: 0,
-    borderWidth: 0,
-    backgroundColor: "transparent",
-    textAlign: "start",
-    font: "inherit",
-    cursor: "pointer",
   },
   art: {
     display: "block",

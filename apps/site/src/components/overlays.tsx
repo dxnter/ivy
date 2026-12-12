@@ -31,7 +31,7 @@ import {
   Tooltip,
   useToast,
 } from "@dxnter/ui";
-import type { NavSection } from "@dxnter/ui";
+import type { NavSection, ShellBrand } from "@dxnter/ui";
 import {
   iconBell,
   iconChartColumn,
@@ -805,14 +805,22 @@ const shellNav: Array<NavSection> = [
   },
 ];
 
-export function Brand() {
-  return (
-    <a href="#home" {...stylex.props(s.brand)}>
-      <span aria-hidden="true" {...stylex.props(s.mark)} />
-      Northwind
-    </a>
-  );
-}
+const brandLook = stylex.create({
+  mark: {
+    display: "block",
+    width: 24,
+    height: 24,
+    borderRadius: 6,
+    backgroundColor: color.accentSolid,
+  },
+});
+
+/** An invented app's brand, which the shell lays out as its link home. */
+export const brand: ShellBrand = {
+  mark: <span {...stylex.props(brandLook.mark)} />,
+  name: "Northwind",
+  href: "#home",
+};
 
 function ShellActions() {
   return (
@@ -847,7 +855,7 @@ function ShellDemos() {
       <Demo title="Header navigation">
         <Stacked>
           <AppShell
-            brand={<Brand />}
+            brand={brand}
             nav={shellNav[0]?.items ?? []}
             actions={<ShellActions />}
             fullHeight={false}
@@ -861,7 +869,7 @@ function ShellDemos() {
         <Stacked>
           <AppShell
             layout="sidebar"
-            brand={<Brand />}
+            brand={brand}
             nav={shellNav}
             actions={<ShellActions />}
             sidebarFooter={
@@ -877,7 +885,7 @@ function ShellDemos() {
       <Demo title="Narrow: navigation in a glass tab bar, Search set apart">
         <Themes>
           <AppShell
-            brand={<Brand />}
+            brand={brand}
             nav={[
               ...shellNav.flatMap((section) => section.items).slice(0, 4),
               {
@@ -899,7 +907,7 @@ function ShellDemos() {
       <Demo title="Narrow: navigation moves into a sheet">
         <Themes>
           <AppShell
-            brand={<Brand />}
+            brand={brand}
             nav={shellNav[0]?.items ?? []}
             actions={<ShellActions />}
             fullHeight={false}
@@ -1011,18 +1019,4 @@ const s = stylex.create({
     minWidth: 0,
   },
   page: { display: "flex", flexDirection: "column", gap: 16, padding: 16 },
-  brand: {
-    display: "inline-flex",
-    alignItems: "center",
-    gap: 8,
-    fontWeight: 600,
-    color: color.textPrimary,
-    textDecoration: "none",
-  },
-  mark: {
-    width: 18,
-    height: 18,
-    borderRadius: 5,
-    backgroundColor: color.accentSolid,
-  },
 });

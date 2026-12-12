@@ -12,15 +12,18 @@ import {
   typeAndShapeVars,
 } from "@dxnter/foundations";
 import type { TypeAndShape } from "@dxnter/foundations";
-import { ThemeScope } from "@dxnter/ui";
 import {
-  color,
-  font,
-  radius,
-  shadow,
-  size,
-  text,
-} from "@dxnter/ui/tokens.stylex";
+  Button,
+  Input,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  ThemeScope,
+} from "@dxnter/ui";
+import { color, font, radius, shadow, text } from "@dxnter/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import type { ReactNode } from "react";
 
@@ -235,22 +238,22 @@ function FaceSample() {
         {/* oxlint-disable-next-line ivy/ampersand -- the glyph sample shows the ampersand itself */}
         <p {...stylex.props(s.glyphs)}>Il1 O0 rn m 5S 8B @ & ? {"{ }"}</p>
       </div>
-      <table {...stylex.props(s.numerals)}>
-        <thead>
-          <tr>
-            <th {...stylex.props(s.numHead)}>Tabular</th>
-            <th {...stylex.props(s.numHead)}>Proportional</th>
-          </tr>
-        </thead>
-        <tbody>
+      <Table xstyle={s.numerals}>
+        <TableHeader>
+          <TableRow>
+            <TableHead align="end">Tabular</TableHead>
+            <TableHead align="end">Proportional</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
           {amounts.map((amount) => (
-            <tr key={amount}>
-              <td {...stylex.props(s.num, s.tabular)}>{amount}</td>
-              <td {...stylex.props(s.num)}>{amount}</td>
-            </tr>
+            <TableRow key={amount}>
+              <TableCell numeric>{amount}</TableCell>
+              <TableCell align="end">{amount}</TableCell>
+            </TableRow>
           ))}
-        </tbody>
-      </table>
+        </TableBody>
+      </Table>
     </div>
   );
 }
@@ -303,36 +306,24 @@ function DensitySample({ density }: { density: keyof typeof densities }) {
   return (
     <div {...stylex.props(s.panel, s.stack)}>
       <div {...stylex.props(s.controls)}>
-        <button type="button" {...stylex.props(s.button, s.sm)}>
-          Small {d.sm}
-        </button>
-        <button type="button" {...stylex.props(s.button, s.md)}>
-          Medium {d.md}
-        </button>
-        <button type="button" {...stylex.props(s.button, s.lg)}>
-          Large {d.lg}
-        </button>
-        <input
-          aria-label="Search"
-          placeholder="Search jobs"
-          {...stylex.props(s.input)}
-        />
+        <Button size="sm">Small {d.sm}</Button>
+        <Button>Medium {d.md}</Button>
+        <Button size="lg">Large {d.lg}</Button>
+        <Input aria-label="Search" placeholder="Search jobs" xstyle={s.input} />
       </div>
-      <table {...stylex.props(s.rows)}>
-        <tbody>
+      <Table xstyle={s.rows}>
+        <TableBody>
           {["Atlas migration", "Search index", "Image cache"].map((job, i) => (
-            <tr key={job}>
-              <td {...stylex.props(s.rowCell)}>{job}</td>
-              <td {...stylex.props(s.rowCell, s.secondary)}>
+            <TableRow key={job}>
+              <TableCell>{job}</TableCell>
+              <TableCell muted>
                 {["Mara Quill", "Theo Brandt", "Ines Varga"][i]}
-              </td>
-              <td {...stylex.props(s.rowCell, s.tabular, s.end)}>
-                {["1,204", "18,330", "642"][i]}
-              </td>
-            </tr>
+              </TableCell>
+              <TableCell numeric>{["1,204", "18,330", "642"][i]}</TableCell>
+            </TableRow>
           ))}
-        </tbody>
-      </table>
+        </TableBody>
+      </Table>
       <span {...stylex.props(s.caption)}>Rows are {d.row}px.</span>
     </div>
   );
@@ -342,14 +333,8 @@ function RadiusSample() {
   return (
     <div {...stylex.props(s.radiusRow)}>
       <div {...stylex.props(s.controls)}>
-        <button type="button" {...stylex.props(s.button, s.md, s.primary)}>
-          Save
-        </button>
-        <input
-          aria-label="Name"
-          placeholder="Name"
-          {...stylex.props(s.input)}
-        />
+        <Button variant="primary">Save</Button>
+        <Input aria-label="Name" placeholder="Name" xstyle={s.input} />
         <span {...stylex.props(s.badge)}>Healthy</span>
       </div>
       <div {...stylex.props(s.frame)}>
@@ -430,19 +415,7 @@ const s = stylex.create({
   w500: { fontWeight: 500 },
   w600: { fontWeight: 600 },
   glyphs: { fontSize: 20, lineHeight: "28px", color: color.textSecondary },
-  numerals: { borderCollapse: "collapse", alignSelf: "start" },
-  numHead: {
-    fontSize: text.captionSize,
-    lineHeight: text.captionLeading,
-    fontWeight: 500,
-    color: color.textMuted,
-    textAlign: "end",
-    paddingInline: 12,
-    paddingBottom: 4,
-  },
-  num: { textAlign: "end", paddingInline: 12, paddingBlock: 2 },
-  tabular: { fontVariantNumeric: "tabular-nums" },
-  end: { textAlign: "end" },
+  numerals: { alignSelf: "start" },
   code: {
     margin: 0,
     fontFamily: font.mono,
@@ -486,47 +459,8 @@ const s = stylex.create({
     alignItems: "center",
     gap: 8,
   },
-  button: {
-    paddingInline: 12,
-    borderRadius: radius.control,
-    borderWidth: 1,
-    borderStyle: "solid",
-    borderColor: color.strokeDefault,
-    backgroundColor: color.surfaceRaised,
-    color: color.textPrimary,
-    fontWeight: 500,
-    cursor: "pointer",
-  },
-  sm: { height: size.controlSm, paddingInline: 8, fontSize: text.smallSize },
-  md: { height: size.controlMd },
-  lg: { height: size.controlLg, paddingInline: 16 },
-  primary: {
-    backgroundColor: color.accentSolid,
-    borderColor: "transparent",
-    color: color.accentOnSolid,
-  },
-  input: {
-    height: size.controlMd,
-    width: 180,
-    paddingInline: 10,
-    borderRadius: radius.control,
-    borderWidth: 1,
-    borderStyle: "solid",
-    borderColor: color.strokeStrong,
-    backgroundColor: color.surfaceCanvas,
-    color: color.textPrimary,
-    font: "inherit",
-    "::placeholder": { color: color.textMuted },
-  },
-  rows: { borderCollapse: "collapse", width: "100%", maxWidth: 520 },
-  rowCell: {
-    height: size.row,
-    paddingInline: 12,
-    borderBottomWidth: 1,
-    borderBottomStyle: "solid",
-    borderBottomColor: color.strokeSubtle,
-  },
-  secondary: { color: color.textSecondary },
+  input: { width: 180 },
+  rows: { maxWidth: 520 },
   caption: {
     fontSize: text.captionSize,
     lineHeight: text.captionLeading,

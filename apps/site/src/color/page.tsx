@@ -18,7 +18,15 @@ import {
   stylesheet,
 } from "@dxnter/foundations";
 import type { Choice, Scale, Theme } from "@dxnter/foundations";
-import { ThemeScope } from "@dxnter/ui";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  ThemeScope,
+} from "@dxnter/ui";
 import { color } from "@dxnter/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { differenceCiede2000 } from "culori";
@@ -353,34 +361,34 @@ function ContrastTable({ choice }: { choice: Choice }) {
   const light = semanticTokens(choice, "light");
   const dark = semanticTokens(choice, "dark");
   return (
-    <table {...stylex.props(s.contrast)}>
-      <thead>
-        <tr>
-          <th {...stylex.props(s.cth)}>Pairing</th>
-          <th {...stylex.props(s.cth, s.num)}>Minimum</th>
-          <th {...stylex.props(s.cth, s.num)}>Light</th>
-          <th {...stylex.props(s.cth, s.num)}>Dark</th>
-        </tr>
-      </thead>
-      <tbody>
+    <Table aria-label="Contrast" density="compact" xstyle={s.contrast}>
+      <TableHeader>
+        <TableRow>
+          <TableHead>Pairing</TableHead>
+          <TableHead numeric>Minimum</TableHead>
+          <TableHead numeric>Light</TableHead>
+          <TableHead numeric>Dark</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
         {contrastChecks().map((check) => {
           const l = ratio(light, check);
           const d = ratio(dark, check);
           return (
-            <tr key={check.label}>
-              <td {...stylex.props(s.ctd)}>{check.label}</td>
-              <td {...stylex.props(s.ctd, s.num)}>{check.minimum}</td>
-              <td {...stylex.props(s.ctd, s.num, l < check.minimum && s.fail)}>
+            <TableRow key={check.label}>
+              <TableCell>{check.label}</TableCell>
+              <TableCell numeric>{check.minimum}</TableCell>
+              <TableCell numeric xstyle={l < check.minimum && s.fail}>
                 {l.toFixed(2)}
-              </td>
-              <td {...stylex.props(s.ctd, s.num, d < check.minimum && s.fail)}>
+              </TableCell>
+              <TableCell numeric xstyle={d < check.minimum && s.fail}>
                 {d.toFixed(2)}
-              </td>
-            </tr>
+              </TableCell>
+            </TableRow>
           );
         })}
-      </tbody>
-    </table>
+      </TableBody>
+    </Table>
   );
 }
 
@@ -503,25 +511,6 @@ const s = stylex.create({
   barRow: { display: "flex", alignItems: "center", gap: 8 },
   barLabel: { width: 48, fontSize: 12 },
   bar: { height: 12, borderRadius: 3 },
-  contrast: { borderCollapse: "collapse", width: "100%", maxWidth: 720 },
-  cth: {
-    textAlign: "start",
-    fontSize: 12,
-    fontWeight: 500,
-    color: color.textMuted,
-    paddingBlock: 6,
-    paddingInline: 8,
-    borderBottomWidth: 1,
-    borderBottomStyle: "solid",
-    borderBottomColor: color.strokeDefault,
-  },
-  ctd: {
-    paddingBlock: 4,
-    paddingInline: 8,
-    borderBottomWidth: 1,
-    borderBottomStyle: "solid",
-    borderBottomColor: color.strokeSubtle,
-  },
-  num: { textAlign: "end", fontVariantNumeric: "tabular-nums" },
+  contrast: { maxWidth: 720 },
   fail: { color: color.dangerText, fontWeight: 600 },
 });

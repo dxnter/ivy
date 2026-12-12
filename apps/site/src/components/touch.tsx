@@ -12,7 +12,6 @@ import {
   iconPencil,
   iconTrash2,
 } from "@dxnter/ui/icons";
-import { media } from "@dxnter/ui/media.stylex";
 import { color, radius, text } from "@dxnter/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 
@@ -118,22 +117,24 @@ function LongPressList() {
             </>
           }
         >
-          <button
-            type="button"
+          <Button
+            variant="ghost"
             onClick={() => toast.add({ title: `Opened ${note.title}` })}
-            {...stylex.props(s.row, s.open)}
+            xstyle={s.open}
           >
-            <span
-              aria-hidden="true"
-              {...stylex.props(s.swatch)}
-              // oxlint-disable-next-line ivy/color-literal -- fixture artwork, not interface color
-              style={{ backgroundColor: `oklch(0.72 0.12 ${note.hue})` }}
-            />
-            <span {...stylex.props(s.text)}>
-              <span {...stylex.props(s.title)}>{note.title}</span>
-              <span {...stylex.props(s.detail)}>{note.detail}</span>
+            <span {...stylex.props(s.openRow)}>
+              <span
+                aria-hidden="true"
+                {...stylex.props(s.swatch)}
+                // oxlint-disable-next-line ivy/color-literal -- fixture artwork, not interface color
+                style={{ backgroundColor: `oklch(0.72 0.12 ${note.hue})` }}
+              />
+              <span {...stylex.props(s.text)}>
+                <span {...stylex.props(s.title)}>{note.title}</span>
+                <span {...stylex.props(s.detail)}>{note.detail}</span>
+              </span>
             </span>
-          </button>
+          </Button>
         </ContextMenu>
       ))}
     </div>
@@ -144,24 +145,20 @@ const s = stylex.create({
   row: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8 },
   list: { display: "flex", flexDirection: "column", gap: 4 },
   item: { borderRadius: radius.card },
+  // A ghost button as tall as its row, its content at the start, with room
+  // at the end for the item's own button.
   open: {
     width: "100%",
-    flexWrap: "nowrap",
-    gap: 12,
-    padding: 8,
-    paddingInlineEnd: 48,
-    borderWidth: 0,
+    height: "auto",
+    justifyItems: "start",
+    paddingBlock: 8,
+    paddingInline: "8px 48px",
     borderRadius: radius.card,
-    backgroundColor: {
-      default: "transparent",
-      ":hover": { default: null, [media.hover]: color.surfaceHover },
-      ":active": color.surfaceHover,
-    },
     color: color.textPrimary,
-    font: "inherit",
+    whiteSpace: "normal",
     textAlign: "start",
-    cursor: "pointer",
   },
+  openRow: { display: "flex", alignItems: "center", gap: 12, minWidth: 0 },
   swatch: {
     width: 40,
     height: 40,
@@ -171,6 +168,7 @@ const s = stylex.create({
   text: { display: "flex", flexDirection: "column", minWidth: 0 },
   title: { fontWeight: 500 },
   detail: {
+    fontWeight: 400,
     fontSize: text.smallSize,
     lineHeight: text.smallLeading,
     color: color.textMuted,

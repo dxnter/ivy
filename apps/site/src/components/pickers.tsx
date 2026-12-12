@@ -2,6 +2,7 @@ import {
   Autocomplete,
   Combobox,
   Field,
+  Form,
   Icon,
   optionIcon,
   Select,
@@ -371,8 +372,8 @@ function GoToDemo() {
     : [];
   return (
     <Demo title="Rows that go somewhere">
-      <form
-        {...stylex.props(s.form)}
+      <Form
+        xstyle={s.form}
         onSubmit={(event) => {
           event.preventDefault();
           setWent(`Searched for “${typed}”.`);
@@ -404,7 +405,7 @@ function GoToDemo() {
             }
           />
         </Field>
-      </form>
+      </Form>
     </Demo>
   );
 }

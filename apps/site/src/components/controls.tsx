@@ -1,6 +1,7 @@
 import {
   Button,
   Field,
+  Form,
   IconButton,
   NumberField,
   SearchField,
@@ -510,7 +511,7 @@ function SearchFieldSection() {
       <Themes>
         <div {...stylex.props(s.stack)}>
           <Fields>
-            <form onSubmit={submit} {...stylex.props(s.form)}>
+            <Form onSubmit={submit} xstyle={s.form}>
               <Field
                 label="Search projects"
                 description={
@@ -521,7 +522,7 @@ function SearchFieldSection() {
               >
                 <SearchField name="q" placeholder="Name, owner or tag" />
               </Field>
-            </form>
+            </Form>
             <Field label="Search people" description="Searches as you type.">
               <SearchField
                 value={query}

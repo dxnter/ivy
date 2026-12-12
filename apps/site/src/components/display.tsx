@@ -10,6 +10,7 @@ import {
   EventTimeline,
   Field,
   IconButton,
+  Link,
   Progress,
   Rail,
   Select,
@@ -155,38 +156,36 @@ export function DisplaySections() {
       >
         <Themes>
           <div {...stylex.props(s.stack)}>
-            <table {...stylex.props(s.grid)}>
-              <thead>
-                <tr>
-                  <th />
+            <Table aria-label="Badges by tone and variant">
+              <TableHeader>
+                <TableRow>
+                  <TableHead>tone</TableHead>
                   {badgeVariants.map((variant) => (
-                    <th key={variant} {...stylex.props(s.colHead)}>
-                      {variant}
-                    </th>
+                    <TableHead key={variant}>{variant}</TableHead>
                   ))}
-                  <th {...stylex.props(s.colHead)}>dot</th>
-                </tr>
-              </thead>
-              <tbody>
+                  <TableHead>dot</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {tones.map((tone) => (
-                  <tr key={tone}>
-                    <th {...stylex.props(s.rowHead)}>{tone}</th>
+                  <TableRow key={tone}>
+                    <TableHead scope="row">{tone}</TableHead>
                     {badgeVariants.map((variant) => (
-                      <td key={variant} {...stylex.props(s.cell)}>
+                      <TableCell key={variant}>
                         <Badge tone={tone} variant={variant}>
                           {toneLabel[tone]}
                         </Badge>
-                      </td>
+                      </TableCell>
                     ))}
-                    <td {...stylex.props(s.cell)}>
+                    <TableCell>
                       <Badge tone={tone} dot>
                         {toneLabel[tone]}
                       </Badge>
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
             <Demo title="Sizes, counts and icons">
               <div {...stylex.props(s.row)}>
                 <Badge size="sm">Small</Badge>
@@ -1166,7 +1165,7 @@ function artwork(hue: number) {
 
 function Poster({ title }: { title: Title }) {
   return (
-    <a href={`#${title.id}`} {...stylex.props(s.poster)}>
+    <Link href={`#${title.id}`} variant="standalone" xstyle={s.poster}>
       <span {...stylex.props(s.posterArt)} style={artwork(title.hue)}>
         {title.watched != null && (
           <Progress
@@ -1180,14 +1179,14 @@ function Poster({ title }: { title: Title }) {
       </span>
       <span {...stylex.props(s.posterTitle)}>{title.title}</span>
       <span {...stylex.props(s.posterMeta)}>{title.year}</span>
-    </a>
+    </Link>
   );
 }
 
 function Still({ title }: { title: Title }) {
   const left = Math.round((1 - (title.watched ?? 0)) * 112);
   return (
-    <a href={`#${title.id}`} {...stylex.props(s.still)}>
+    <Link href={`#${title.id}`} variant="standalone" xstyle={s.still}>
       <span {...stylex.props(s.stillArt)} style={artwork(title.hue)} />
       <span {...stylex.props(s.stillBody)}>
         <span {...stylex.props(s.posterTitle)}>{title.title}</span>
@@ -1199,7 +1198,7 @@ function Still({ title }: { title: Title }) {
           value={(title.watched ?? 0) * 100}
         />
       </span>
-    </a>
+    </Link>
   );
 }
 
@@ -1348,16 +1347,16 @@ const s = stylex.create({
     lineHeight: text.smallLeading,
     color: color.textMuted,
   },
+  // A link drawn as a tile: Link's ring and press, the tile's own layout.
   poster: {
     display: "flex",
     flexDirection: "column",
+    alignItems: "stretch",
     gap: 2,
     width: { default: 132, "@media (max-width: 700px)": 112 },
-    color: color.textPrimary,
-    textDecoration: "none",
+    fontWeight: 400,
+    textDecorationLine: "none",
     borderRadius: radius.card,
-    outline: { ":focus-visible": `2px solid ${color.focus}` },
-    outlineOffset: 2,
   },
   posterArt: {
     position: "relative",
@@ -1388,6 +1387,9 @@ const s = stylex.create({
   still: {
     display: "flex",
     flexDirection: "column",
+    alignItems: "stretch",
+    gap: 0,
+    fontWeight: 400,
     width: { default: 260, "@media (max-width: 700px)": 220 },
     borderRadius: radius.card,
     overflow: "hidden",
@@ -1395,10 +1397,7 @@ const s = stylex.create({
     borderStyle: "solid",
     borderColor: color.strokeSubtle,
     backgroundColor: color.surfaceRaised,
-    color: color.textPrimary,
-    textDecoration: "none",
-    outline: { ":focus-visible": `2px solid ${color.focus}` },
-    outlineOffset: 2,
+    textDecorationLine: "none",
   },
   stillArt: { display: "block", aspectRatio: "16 / 9" },
   stillBody: {
@@ -1408,25 +1407,6 @@ const s = stylex.create({
     padding: 12,
   },
   row: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8 },
-  grid: { borderCollapse: "collapse" },
-  colHead: {
-    paddingBlock: 4,
-    paddingInline: 8,
-    textAlign: "start",
-    fontSize: text.captionSize,
-    lineHeight: text.captionLeading,
-    fontWeight: 500,
-    color: color.textMuted,
-  },
-  rowHead: {
-    paddingInlineEnd: 12,
-    textAlign: "start",
-    fontSize: text.captionSize,
-    lineHeight: text.captionLeading,
-    fontWeight: 500,
-    color: color.textMuted,
-  },
-  cell: { paddingBlock: 4, paddingInline: 8 },
   end: {
     display: "flex",
     alignItems: "center",

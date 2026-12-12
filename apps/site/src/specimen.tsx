@@ -9,6 +9,7 @@ import {
   Icon,
   IconButton,
   Input,
+  Link,
   Menu,
   MenuItem,
   MetricCard,
@@ -30,13 +31,12 @@ import {
   iconPlus,
   iconSearch,
 } from "@dxnter/ui/icons";
-import { media } from "@dxnter/ui/media.stylex";
 import { color, font, radius, text } from "@dxnter/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 
 import { jobColumns } from "./components/display.tsx";
 import { jobs } from "./components/fixtures.tsx";
-import { Brand } from "./components/overlays.tsx";
+import { brand } from "./components/overlays.tsx";
 
 // A small invented app screen, so a color, type or shape choice is judged in
 // use rather than as swatches. Every part is an Ivy component; only the
@@ -85,7 +85,7 @@ const nav = [
 export function Specimen({ title }: { title: string }) {
   return (
     <AppShell
-      brand={<Brand />}
+      brand={brand}
       nav={nav}
       navLabel={`Main, ${title.toLowerCase()}`}
       fullHeight={false}
@@ -137,9 +137,9 @@ export function Specimen({ title }: { title: string }) {
                 <Tab value="archived">Archived</Tab>
               </TabList>
               <div {...stylex.props(s.headActions)}>
-                <a href="#activity" {...stylex.props(s.link)}>
+                <Link href="#activity" variant="standalone" size="sm">
                   View all activity
-                </a>
+                </Link>
                 <Button variant="secondary" size="sm" icon={iconListFilter}>
                   Filter
                 </Button>
@@ -300,15 +300,6 @@ const s = stylex.create({
     marginInlineStart: "auto",
     paddingBlock: 4,
     whiteSpace: "nowrap",
-  },
-  link: {
-    color: v.primary,
-    textDecorationLine: "underline",
-    textDecorationColor: {
-      default: v.strong,
-      ":hover": { default: null, [media.hover]: v.primary },
-    },
-    textUnderlineOffset: 3,
   },
   split: {
     display: "grid",
