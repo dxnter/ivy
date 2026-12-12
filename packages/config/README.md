@@ -72,9 +72,10 @@ with these changes:
 ### An interface without Ivy
 
 A React app not on `@dxnter/ui` extends `base` and turns on the interface
-rules that hold without Ivy. `ivy/color-literal` and `ivy/hover-behind-media`
-assume Ivy's tokens and its StyleX `media.hover`, so they wait until the app
-moves to `@dxnter/ui` and `recommended`:
+rules that hold without Ivy. `ivy/color-literal`, `ivy/hover-behind-media`
+and `ivy/no-raw-element` assume Ivy's tokens, its StyleX `media.hover` and
+its components, so they wait until the app moves to `@dxnter/ui` and
+`recommended`:
 
 ```ts
 import { base } from "@dxnter/config/oxlint";
@@ -191,6 +192,14 @@ not save", which names the action that did not happen.
 
 A `transition` or `transitionProperty` of `all`. Name the properties, so a
 layout or color change elsewhere does not animate by accident.
+
+### `ivy/no-raw-element`
+
+A JSX element in lower case where `@dxnter/ui` exports a component for it:
+`<button>` for `Button`, `<a>` for `Link`, `<input type="checkbox">` for
+`Checkbox`, and the rest of the list on its
+[page](https://ivy.foster.sh/config/no-raw-element). The message names the
+component. A hidden input is allowed.
 
 ### `ivy/hover-behind-media`
 

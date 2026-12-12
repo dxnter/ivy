@@ -79,6 +79,7 @@ cannot enforce itself:
 | [`ivy/color-literal`](/config/color-literal)           | A hex color or color function in a string           | No      |
 | [`ivy/hover-behind-media`](/config/hover-behind-media) | A StyleX `:hover` style not behind `media.hover`    | No      |
 | [`ivy/transition-all`](/config/transition-all)         | A transition of `all`                               | No      |
+| [`ivy/no-raw-element`](/config/no-raw-element)         | An element `@dxnter/ui` has a component for         | No      |
 | [`ivy/could-not`](/config/could-not)                   | A failure not written as "Could not …"              | No      |
 | [`ivy/ampersand`](/config/ampersand)                   | A standalone `&` in visible text, a name or a label | Yes     |
 | [`ivy/ellipsis`](/config/ellipsis)                     | Three periods where `…` belongs                     | Yes     |
@@ -89,9 +90,10 @@ in both presets.
 ### An interface without Ivy
 
 A React app not on `@dxnter/ui` extends `base` and turns on the interface
-rules that hold without Ivy. `ivy/color-literal` and `ivy/hover-behind-media`
-assume Ivy's tokens and its StyleX `media.hover`, so they wait until the app
-moves to `@dxnter/ui` and `recommended`:
+rules that hold without Ivy. `ivy/color-literal`, `ivy/hover-behind-media`
+and `ivy/no-raw-element` assume Ivy's tokens, its StyleX `media.hover` and
+its components, so they wait until the app moves to `@dxnter/ui` and
+`recommended`:
 
 ```ts title="oxlint.config.ts"
 import { base } from "@dxnter/config/oxlint";

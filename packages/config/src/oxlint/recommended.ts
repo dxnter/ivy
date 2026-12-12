@@ -26,6 +26,7 @@ export const recommended: Preset = {
     "ivy/could-not": "error",
     "ivy/ellipsis": "error",
     "ivy/hover-behind-media": "error",
+    "ivy/no-raw-element": "error",
     "ivy/transition-all": "error",
   },
 };

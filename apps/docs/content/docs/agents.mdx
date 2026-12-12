@@ -66,14 +66,15 @@ The `recommended` preset is what keeps an agent's work on Ivy. Every rule is
 an error, so a run either passes or names what to fix, and the interface
 rules check what a reviewer would otherwise have to catch by eye:
 
-| Rule                                                   | Catches                                                    |
-| ------------------------------------------------------ | ---------------------------------------------------------- |
-| [`ivy/color-literal`](/config/color-literal)           | A hex color or color function where a token belongs        |
-| [`ivy/hover-behind-media`](/config/hover-behind-media) | A hover style that would stick on a phone                  |
-| [`ivy/transition-all`](/config/transition-all)         | `transition: all`, which animates changes by accident      |
-| [`ivy/could-not`](/config/could-not)                   | A failure written as "Unable to…", "Cannot…" or "… failed" |
-| [`ivy/ellipsis`](/config/ellipsis)                     | Three periods where `…` belongs                            |
-| [`ivy/ampersand`](/config/ampersand)                   | `&` in visible text or an accessible name                  |
+| Rule                                                   | Catches                                                         |
+| ------------------------------------------------------ | --------------------------------------------------------------- |
+| [`ivy/color-literal`](/config/color-literal)           | A hex color or color function where a token belongs             |
+| [`ivy/hover-behind-media`](/config/hover-behind-media) | A hover style that would stick on a phone                       |
+| [`ivy/transition-all`](/config/transition-all)         | `transition: all`, which animates changes by accident           |
+| [`ivy/no-raw-element`](/config/no-raw-element)         | A `<button>`, `<input>` or `<a>` where an Ivy component belongs |
+| [`ivy/could-not`](/config/could-not)                   | A failure written as "Unable to…", "Cannot…" or "… failed"      |
+| [`ivy/ellipsis`](/config/ellipsis)                     | Three periods where `…` belongs                                 |
+| [`ivy/ampersand`](/config/ampersand)                   | `&` in visible text or an accessible name                       |
 
 A suppression must name its rule and give a reason after `--`, and one that
 no longer suppresses anything fails the run

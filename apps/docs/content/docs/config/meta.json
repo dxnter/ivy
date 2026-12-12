@@ -7,6 +7,7 @@
     "color-literal",
     "hover-behind-media",
     "transition-all",
+    "no-raw-element",
     "could-not",
     "ampersand",
     "ellipsis",
