@@ -45,6 +45,34 @@ keeps it out of the dev server's dependency pre-bundling, so its styles
 compile. The `include` pre-bundles Base UI in its place, since some of Base
 UI's own dependencies are CommonJS.
 
+## Test with Vitest
+
+A test that renders Ivy's components needs the same StyleX plugin, and
+Vitest runs packages in `node_modules` without the plugins unless they are
+inlined:
+
+```ts
+import { unplugin as stylex } from "@stylexjs/unplugin";
+import { defineConfig } from "vitest/config";
+
+export default defineConfig({
+  plugins: [
+    stylex.vite({
+      useCSSLayers: true,
+      runtimeInjection: false,
+      unstable_moduleResolution: { type: "commonJS" },
+    }),
+  ],
+  test: {
+    environment: "happy-dom",
+    server: { deps: { inline: [/@dxnter\/ui/] } },
+  },
+});
+```
+
+Without the `inline`, the first test fails with "Unexpected
+'stylex.defineConsts' call at runtime".
+
 ## Import the CSS and fonts
 
 Once, at the app's root:
