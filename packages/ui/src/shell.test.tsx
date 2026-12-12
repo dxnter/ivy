@@ -42,6 +42,7 @@ import {
   useScrollMemory,
 } from "./navigation.ts";
 import { PageHeader } from "./page-header.tsx";
+import { Page } from "./page.tsx";
 import { haptic, useLongPress } from "./press.ts";
 import type { PointerKind } from "./press.ts";
 import { PullStretch } from "./pull-stretch.tsx";
@@ -302,6 +303,21 @@ describe("AppShell", () => {
     fireEvent.click(screen.getByRole("button", { name: "Open navigation" }));
     const sheet = await screen.findByRole("dialog", { name: "Main" });
     expect(sheet.querySelector('a[href="#projects"]')).not.toBeNull();
+  });
+
+  it("holds a page's blocks in a Page inside main, passing its attributes on", () => {
+    render(
+      <AppShell brand="Northwind" nav={nav}>
+        <Page width="narrow" aria-labelledby="title" data-testid="page">
+          <h1 id="title">Billing</h1>
+          <p>Invoices go to the account owner.</p>
+        </Page>
+      </AppShell>,
+    );
+    const page = screen.getByTestId("page");
+    expect(screen.getByRole("main").contains(page)).toBe(true);
+    expect(page.getAttribute("aria-labelledby")).toBe("title");
+    expect(page.textContent).toBe("BillingInvoices go to the account owner.");
   });
 
   it("uses the given link renderer", () => {

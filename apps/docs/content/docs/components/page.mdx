@@ -1,0 +1,201 @@
+---
+title: Page
+description: The body of a screen inside an AppShell, with its gutter, the room between its blocks and how wide it may grow.
+---
+
+import {
+  AppShell,
+  Button,
+  Card,
+  CardBody,
+  DescriptionItem,
+  DescriptionList,
+  Field,
+  Input,
+  Page,
+  PageHeader,
+  Section,
+  Segment,
+  SegmentedControl,
+  Textarea,
+} from "@dxnter/ui";
+import { iconPlus } from "@dxnter/ui/icons";
+import { useLayoutEffect, useRef, useState } from "react";
+
+export const frame = {
+  borderRadius: "var(--ivy-radius-card)",
+  borderWidth: 1,
+  borderStyle: "solid",
+  borderColor: "var(--ivy-stroke-default)",
+  overflow: "hidden",
+};
+
+<Example layout="fill">
+  <div style={frame}>
+    <Page>
+      <PageHeader
+        title="Northwind"
+        description="Updated May 4, 2026 by Theo Park."
+        actions={
+          <Button variant="primary" icon={iconPlus}>
+            New task
+          </Button>
+        }
+      />
+      <Section title="Details">
+        <DescriptionList>
+          <DescriptionItem label="Owner">Ana Lima</DescriptionItem>
+          <DescriptionItem label="Due">June 1, 2026</DescriptionItem>
+          <DescriptionItem label="Budget">$12,400.00</DescriptionItem>
+        </DescriptionList>
+      </Section>
+      <Card>
+        <CardBody>Order #1042 shipped on May 2, 2026.</CardBody>
+      </Card>
+    </Page>
+  </div>
+</Example>
+
+```tsx
+import {
+  AppShell,
+  Button,
+  Card,
+  CardBody,
+  DescriptionItem,
+  DescriptionList,
+  Page,
+  PageHeader,
+  Section,
+} from "@dxnter/ui";
+import { iconPlus } from "@dxnter/ui/icons";
+
+<AppShell brand="Northwind" nav={nav}>
+  <Page>
+    <PageHeader
+      title="Northwind"
+      description="Updated May 4, 2026 by Theo Park."
+      actions={
+        <Button variant="primary" icon={iconPlus}>
+          New task
+        </Button>
+      }
+    />
+    <Section title="Details">
+      <DescriptionList>
+        <DescriptionItem label="Owner">Ana Lima</DescriptionItem>
+        <DescriptionItem label="Due">June 1, 2026</DescriptionItem>
+        <DescriptionItem label="Budget">$12,400.00</DescriptionItem>
+      </DescriptionList>
+    </Section>
+    <Card>
+      <CardBody>Order #1042 shipped on May 2, 2026.</CardBody>
+    </Card>
+  </Page>
+</AppShell>;
+```
+
+An [AppShell](/components/app-shell) draws the frame and leaves its main
+area bare, so each screen's content goes in a Page. The Page sets the gutter
+between the content and the edges: 16px on a phone, 32px from 600px up, and
+never less than the device's safe area. It also stacks its blocks with 16px
+between them on a phone and 24px from 600px up. It measures its own width
+rather than the window's, so a Page beside a sidebar, inside a
+[SplitView](/components/split-view) or in this example's Phone width lays
+out for the room it has.
+
+A page's blocks are a [PageHeader](/components/page-header) at the top, then
+[Sections](/components/section), [Cards](/components/card) and the lists and
+tables they hold. A page pushed over another on a phone is a
+[StackPage](/components/stack-page), with a Page inside it.
+
+## Width
+
+`width` sets how wide the content may grow. The content starts at the gutter
+at every width, so moving between pages never shifts it sideways; the room a
+wide window has left over gathers on the far side.
+
+- `full`, the default, fills the area it is given, for lists, tables and
+  dashboards, which use the room.
+- `wide` stops at 1200px, for a page of cards or settings that would spread
+  too thin across a large screen.
+- `narrow` stops at 720px, for a form or a page of reading, where a long line
+  is hard to follow.
+
+export const screens = [
+  { label: "Projects", href: "/projects", current: true },
+  { label: "Orders", href: "/orders" },
+  { label: "Settings", href: "/settings" },
+];
+
+export function Screen({ children }) {
+  const stage = useRef(null);
+  const [scale, setScale] = useState(0.45);
+  useLayoutEffect(() => {
+    const observer = new ResizeObserver(([entry]) =>
+      setScale(entry.contentRect.width / 1440),
+    );
+    observer.observe(stage.current);
+    return () => observer.disconnect();
+  }, []);
+  return (
+    <div ref={stage} style={{ ...frame, height: 640 * scale }}>
+      <div
+        inert
+        style={{
+          width: 1440,
+          height: 640,
+          transform: `scale(${scale})`,
+          transformOrigin: "0 0",
+        }}
+      >
+        {children}
+      </div>
+    </div>
+  );
+}
+
+export function Widths() {
+  const [width, setWidth] = useState("narrow");
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+      <SegmentedControl
+        label="Width"
+        size="sm"
+        value={width}
+        onValueChange={setWidth}
+      >
+        <Segment value="full">Full</Segment>
+        <Segment value="wide">Wide</Segment>
+        <Segment value="narrow">Narrow</Segment>
+      </SegmentedControl>
+      <Screen>
+        <AppShell brand="Northwind" layout="sidebar" nav={screens}>
+          <Page width={width}>
+            <PageHeader
+              title="New project"
+              description="A 1440px screen, drawn smaller."
+            />
+            <Field label="Name">
+              <Input defaultValue="Northwind" />
+            </Field>
+            <Field label="Summary">
+              <Textarea defaultValue="A storefront for order #1042 and the orders after it." />
+            </Field>
+            <div>
+              <Button variant="primary">Create project</Button>
+            </div>
+          </Page>
+        </AppShell>
+      </Screen>
+    </div>
+  );
+}
+
+<Example layout="fill">
+  <Widths />
+</Example>
+
+## Props
+
+<Props name="PageProps" />
