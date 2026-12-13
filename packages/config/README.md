@@ -175,7 +175,9 @@ theme changes every surface at once.
 ### `ivy/ellipsis`
 
 Three periods where the ellipsis character `…` belongs, in visible text,
-strings and templates. Fixable.
+strings and templates. Fixable. Three periods that start spread or rest
+syntax (`...rows`, `...[a]`) are left alone, so a string that holds code
+stays code.
 
 ### `ivy/ampersand`
 

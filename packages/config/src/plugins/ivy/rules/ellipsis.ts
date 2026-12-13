@@ -4,7 +4,9 @@ import type { ESTree } from "@oxlint/plugins";
 import { docsUrl } from "../../docs.ts";
 import { isModuleSpecifier } from "../text.ts";
 
-const threePeriods = /\.\.\./g;
+// Three periods, unless they start spread or rest syntax (`...rows`,
+// `...[a]`, `...{ a }`, `...(a)`), which a string holding code keeps.
+const threePeriods = /\.\.\.(?![\w[({]|\$(?!\{))/g;
 
 export const ellipsis = defineRule({
   meta: {
@@ -22,7 +24,7 @@ export const ellipsis = defineRule({
   create(context) {
     function check(node: ESTree.Node) {
       const text = context.sourceCode.getText(node);
-      if (!text.includes("...")) {
+      if (!new RegExp(threePeriods.source).test(text)) {
         return;
       }
       context.report({
