@@ -1,5 +1,11 @@
 # @dxnter/config
 
+## 0.12.2
+
+### Patch Changes
+
+- a3356b1: `ivy/ellipsis` leaves three periods alone when they start spread or rest syntax (`...rows`, `...[a]`, `...{ a }`, `...(a)`). A string that holds code, such as a snippet or a generated declaration, used to be rewritten into code that no longer runs, and `oxlint --fix` applied that without a prompt.
+
 ## 0.12.1
 
 No changes in this release.
