@@ -60,7 +60,11 @@ export interface StartNavigationOptions {
   immediate?: boolean;
 }
 
-type Transition = { finished: Promise<void>; skipTransition: () => void };
+type Transition = {
+  ready: Promise<void>;
+  finished: Promise<void>;
+  skipTransition: () => void;
+};
 
 let running: Transition | undefined;
 
@@ -139,6 +143,8 @@ export function startNavigation(
   } catch {
     transition = start(step);
   }
+  // Skipping the animation rejects ready even when the page update succeeds.
+  void transition.ready.catch(() => {});
   running = transition;
   return transition.finished
     .catch(() => {})

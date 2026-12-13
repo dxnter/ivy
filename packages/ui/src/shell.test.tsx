@@ -1193,11 +1193,30 @@ describe("startNavigation", () => {
     expect(update).toHaveBeenCalledOnce();
   });
 
+  it.each(["AbortError", "TimeoutError"])(
+    "finishes navigation when ready rejects with %s",
+    async (reason) => {
+      document_.startViewTransition = ({
+        update,
+      }: {
+        update: () => Promise<void>;
+      }) => ({
+        ready: Promise.reject(new DOMException("Animation skipped", reason)),
+        finished: update(),
+        skipTransition: () => {},
+      });
+      const update = vi.fn();
+      await startNavigation("push", update);
+      expect(update).toHaveBeenCalledOnce();
+      expect(document.documentElement.dataset.ivyNavigation).toBeUndefined();
+    },
+  );
+
   it("slides with the direction's type, and not after a swipe the browser drew", async () => {
     const start = vi.fn(
       (options: { update: () => Promise<void>; types: Array<string> }) => {
         const finished = options.update();
-        return { finished, skipTransition: () => {} };
+        return { ready: Promise.resolve(), finished, skipTransition: () => {} };
       },
     );
     document_.startViewTransition = start;
@@ -1220,7 +1239,7 @@ describe("startNavigation", () => {
       (options: { update: () => Promise<void>; types: Array<string> }) => {
         carrying = root.dataset.ivyCarry;
         const finished = options.update();
-        return { finished, skipTransition: () => {} };
+        return { ready: Promise.resolve(), finished, skipTransition: () => {} };
       },
     );
     document_.startViewTransition = start;
