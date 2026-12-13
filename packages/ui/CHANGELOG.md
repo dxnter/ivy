@@ -1,5 +1,11 @@
 # @dxnter/ui
 
+## 0.12.1
+
+### Patch Changes
+
+- a9a8266: Keep the page width steady when the vertical scrollbar appears or disappears. Overlay scrollbars still take no space.
+
 ## 0.12.0
 
 ### Minor Changes
