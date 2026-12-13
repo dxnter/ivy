@@ -30,6 +30,9 @@
   }
 
   html {
+    /* Keep the page in place when shorter content removes the scrollbar.
+       Overlay scrollbars take no space. */
+    scrollbar-gutter: stable;
     /* Every control draws its own press state, so the browser's gray tap
        flash only fights it. */
     -webkit-tap-highlight-color: transparent;
