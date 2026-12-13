@@ -1,5 +1,11 @@
 # @dxnter/ui
 
+## 0.12.3
+
+### Patch Changes
+
+- 57aa898: Handle skipped and timed-out view transitions without an unhandled promise rejection during navigation.
+
 ## 0.12.2
 
 No changes in this release.
