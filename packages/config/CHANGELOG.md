@@ -1,5 +1,11 @@
 # @dxnter/config
 
+## 0.13.0
+
+### Minor Changes
+
+- 8ad43f5: Add four opt-in Oxlint rules for test sleeps, fetch cancellation, restricted imports and page transitions. Both presets keep their current defaults.
+
 ## 0.12.3
 
 No changes in this release.

@@ -7,12 +7,14 @@ import { colorLiteral } from "./rules/color-literal.ts";
 import { couldNot } from "./rules/could-not.ts";
 import { ellipsis } from "./rules/ellipsis.ts";
 import { hoverBehindMedia } from "./rules/hover-behind-media.ts";
+import { noDirectViewTransition } from "./rules/no-direct-view-transition.ts";
 import { noRawElement } from "./rules/no-raw-element.ts";
 import { transitionAll } from "./rules/transition-all.ts";
 
 export default definePlugin({
   meta: { name: "ivy" },
   rules: {
+    "no-direct-view-transition": noDirectViewTransition,
     ampersand,
     "color-literal": colorLiteral,
     "could-not": couldNot,

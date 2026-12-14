@@ -1,0 +1,35 @@
+---
+title: dxnter/restricted-runtime-imports
+description: Reserve selected modules for an adapter and tell callers what to use instead.
+---
+
+In either preset, put the rule in an override for the files that must use
+an adapter. Each key in `modules` is an exact module name. Its value tells
+the reader how to fix the import. List every spelling that matters,
+including any subpaths.
+
+```json
+{
+  "dxnter/restricted-runtime-imports": [
+    "error",
+    { "modules": { "sample-io": "Use the storage adapter." } }
+  ]
+}
+```
+
+```ts
+// Flagged
+import { read } from "sample-io";
+export * from "sample-io";
+const io = await import("sample-io");
+const legacy = require("sample-io");
+
+// Fine
+import type { Input } from "sample-io";
+import { read } from "./storage";
+```
+
+The rule allows declarations that import or export only types. Set
+`allowTypeImports` to `false` beside `modules` to restrict those too.
+It recognizes string literals and templates without substitutions. It
+does not resolve variables, aliases or computed paths.

@@ -27,6 +27,18 @@ const sourceFiles = new Map([
   ["charts/formatting", "packages/charts/src/format.ts"],
   ["config/typescript", "packages/config/tsconfig.json"],
   [
+    "config/no-test-sleep",
+    "packages/config/src/plugins/dxnter/rules/no-test-sleep.ts",
+  ],
+  [
+    "config/require-fetch-signal",
+    "packages/config/src/plugins/dxnter/rules/require-fetch-signal.ts",
+  ],
+  [
+    "config/restricted-runtime-imports",
+    "packages/config/src/plugins/dxnter/rules/restricted-runtime-imports.ts",
+  ],
+  [
     "config/require-suppression-reason",
     "packages/config/src/plugins/dxnter/rules/require-suppression-reason.ts",
   ],
