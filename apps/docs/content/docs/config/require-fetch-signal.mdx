@@ -1,0 +1,35 @@
+---
+title: dxnter/require-fetch-signal
+description: Pass a cancellation signal or deadline with an outbound request.
+---
+
+An outbound request can outlive its caller. Forward the caller’s signal
+or give the request its own deadline.
+
+```ts
+// Flagged
+await fetch(url);
+await fetch(url, { method: "POST" });
+
+// Fine
+await fetch(url, { signal });
+await fetch(url, { signal: AbortSignal.timeout(5000) });
+await fetch(new Request(url, { signal }));
+```
+
+The rule checks the global `fetch`, including calls through `window`,
+`self` and `globalThis`. It follows one local constant and recognizes a
+parameter annotated as `Request`. It reports an explicit `null` or
+`undefined` signal. An options object supplied by another function or a
+spread may carry a signal, so the rule leaves it alone. It cannot verify
+that a caller ever cancels a signal.
+
+## Options
+
+In either preset, enable this rule in the files that send requests.
+Add exact client names to check injected clients too. Other methods named
+`fetch`, such as the handler on a test server, stay outside the check.
+
+```json
+{ "dxnter/require-fetch-signal": ["error", { "clients": ["client.fetch"] }] }
+```

@@ -2,11 +2,17 @@
 // do not cover.
 import { definePlugin } from "@oxlint/plugins";
 
+import { noTestSleep } from "./rules/no-test-sleep.ts";
+import { requireFetchSignal } from "./rules/require-fetch-signal.ts";
 import { requireSuppressionReason } from "./rules/require-suppression-reason.ts";
+import { restrictedRuntimeImports } from "./rules/restricted-runtime-imports.ts";
 
 export default definePlugin({
   meta: { name: "dxnter" },
   rules: {
+    "no-test-sleep": noTestSleep,
+    "restricted-runtime-imports": restrictedRuntimeImports,
+    "require-fetch-signal": requireFetchSignal,
     "require-suppression-reason": requireSuppressionReason,
   },
 });

@@ -1,0 +1,27 @@
+---
+title: ivy/no-direct-view-transition
+description: Use Ivy’s navigation helper for page transitions.
+---
+
+`startNavigation` from `@dxnter/ui` respects reduced motion and handles
+the promises a browser can reject when it skips a transition.
+
+```ts
+import { startNavigation } from "@dxnter/ui";
+
+// Flagged
+document.startViewTransition(update);
+
+// Fine
+await startNavigation("push", update);
+```
+
+The rule checks direct calls on the global document, including optional
+calls and uses of `bind`, `call` or `apply`. Checking whether the browser
+supports the API is fine. The rule does not follow aliases.
+
+## Options
+
+The rule takes no options. Enable it with the `ivy` plugin in the files
+that own page navigation. Leave it off for unrelated effects such as
+theme changes. The `recommended` preset loads the plugin.

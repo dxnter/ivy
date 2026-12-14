@@ -1,0 +1,32 @@
+---
+title: dxnter/no-test-sleep
+description: Wait for a result or advance a test clock instead of guessing how long a test needs.
+---
+
+A fixed delay slows a fast test and can expire too soon on a busy machine.
+Wait for the change the test observes. If time itself drives the behavior,
+advance a controlled clock.
+
+```ts
+// Flagged
+await page.waitForTimeout(500);
+await new Promise((resolve) => setTimeout(resolve, 500));
+
+// Fine
+await expect(page.getByRole("status")).toBeVisible();
+await page.clock.fastForward(500);
+```
+
+The rule also recognizes calls to `setTimeout` imported from
+`node:timers/promises` or `timers/promises`, including renamed imports.
+It leaves custom delay helpers alone.
+
+## Options
+
+In either preset, enable this rule in a test override. Set `timers` to
+`false` where fixtures use real timers to simulate latency. This keeps the
+check for `waitForTimeout` and skips the promise timer checks.
+
+```json
+{ "dxnter/no-test-sleep": ["error", { "timers": false }] }
+```

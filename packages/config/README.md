@@ -69,6 +69,25 @@ with these changes:
 `recommended` is `base` plus the [interface rules](#interface-rules), and lets
 `@stylexjs/stylex` be imported as a namespace, as StyleX documents.
 
+### Optional rules
+
+Both presets leave these rules off. Add an override for the files that
+follow each convention. The three `dxnter` rules work with either preset.
+The navigation rule needs the `ivy` plugin, which `recommended` loads.
+
+- [`dxnter/no-test-sleep`](https://ivy.foster.sh/config/no-test-sleep) catches fixed waits in tests.
+- [`dxnter/require-fetch-signal`](https://ivy.foster.sh/config/require-fetch-signal) checks outbound requests for a cancellation signal.
+- [`dxnter/restricted-runtime-imports`](https://ivy.foster.sh/config/restricted-runtime-imports) reserves modules for the files that own them.
+- [`ivy/no-direct-view-transition`](https://ivy.foster.sh/config/no-direct-view-transition) directs page changes through `startNavigation`.
+
+```ts
+overrides: [
+  { files: ["**/*.spec.ts"], rules: { "dxnter/no-test-sleep": "error" } },
+  { files: ["src/api/**"], rules: { "dxnter/require-fetch-signal": "error" } },
+  { files: ["src/pages/**"], rules: { "ivy/no-direct-view-transition": "error" } },
+],
+```
+
 ### An interface without Ivy
 
 A React app not on `@dxnter/ui` extends `base` and turns on the interface

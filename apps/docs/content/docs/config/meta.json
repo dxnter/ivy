@@ -11,6 +11,11 @@
     "could-not",
     "ampersand",
     "ellipsis",
-    "require-suppression-reason"
+    "require-suppression-reason",
+    "---Optional rules---",
+    "no-test-sleep",
+    "require-fetch-signal",
+    "restricted-runtime-imports",
+    "no-direct-view-transition"
   ]
 }
