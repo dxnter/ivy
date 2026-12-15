@@ -2,6 +2,7 @@
 
 import { Menu as BaseMenu } from "@base-ui/react";
 import * as stylex from "@stylexjs/stylex";
+import { createContext, useContext } from "react";
 import type { ComponentProps, ReactElement, ReactNode } from "react";
 
 import { iconCheck, iconChevronRight } from "./icon-set.ts";
@@ -9,9 +10,12 @@ import { Icon, isIconDefinition, renderIcon } from "./icon.tsx";
 import type { IconSlot } from "./icon.tsx";
 import { useRenderLink } from "./link.tsx";
 import type { RenderLink } from "./link.tsx";
+import { media } from "./media.stylex.ts";
+import { overlay } from "./overlay.ts";
 import { offstage, popup } from "./popup.ts";
+import { usePhone } from "./sheet.tsx";
 import { usePortalContainer } from "./theme-scope.tsx";
-import { color, text } from "./tokens.stylex.ts";
+import { color, motion, radius, shadow, text } from "./tokens.stylex.ts";
 
 // A list of actions behind a button. Items run an action and close the menu;
 // checkbox and radio items set an option and keep it open; link items go
@@ -35,6 +39,14 @@ export interface MenuProps extends Pick<
   /** Opens while the trigger is hovered, for menus in a menu bar. */
   openOnHover?: boolean;
   /**
+   * How the menu opens: `popover` beside the trigger, `sheet` from the
+   * bottom of the screen with larger rows and a Cancel item, or `auto`, a
+   * sheet on phones (a coarse pointer under 640px wide) and a popover
+   * elsewhere. A sheet ignores `side` and `align`.
+   * @default "auto"
+   */
+  presentation?: "auto" | "popover" | "sheet";
+  /**
    * Where focus goes on close. Defaults to the trigger. Give it somewhere
    * else when an item removes the trigger, as deleting the row it sits on.
    */
@@ -53,24 +65,111 @@ export function Menu({
   side = "bottom",
   align = "start",
   openOnHover = false,
+  presentation = "auto",
   finalFocus,
   xstyle,
   children,
   ...root
 }: MenuProps) {
+  const phone = usePhone();
+  const sheet = presentation === "sheet" || (presentation === "auto" && phone);
   return (
     <BaseMenu.Root {...root}>
       <BaseMenu.Trigger render={trigger} openOnHover={openOnHover} />
-      <MenuPopup
-        side={side}
-        align={align}
-        sideOffset={4}
-        finalFocus={finalFocus}
-        xstyle={xstyle}
-      >
-        {children}
-      </MenuPopup>
+      {sheet ? (
+        <MenuSheet finalFocus={finalFocus} xstyle={xstyle}>
+          {children}
+        </MenuSheet>
+      ) : (
+        <MenuPopup
+          side={side}
+          align={align}
+          sideOffset={4}
+          finalFocus={finalFocus}
+          xstyle={xstyle}
+        >
+          {children}
+        </MenuPopup>
+      )}
     </BaseMenu.Root>
+  );
+}
+
+// Whether the items are drawn in a sheet, with rows sized for a finger.
+const InSheet = createContext(false);
+
+// The sheet is placed against the bottom edge of the screen, so the menu
+// keeps Base UI's positioner, and with it the menu's focus, keys and roles.
+const screenFoot = {
+  getBoundingClientRect: () => {
+    const width = document.documentElement.clientWidth;
+    const height = window.innerHeight;
+    return new DOMRect(0, height, width, 0);
+  },
+};
+
+const sheetLook = (state: BaseMenu.Popup.State, xstyle?: stylex.StyleXStyles) =>
+  stylex.props(
+    s.sheet,
+    offstage(state.transitionStatus) && s.sheetHidden,
+    xstyle,
+  );
+
+/**
+ * The menu drawn as a sheet from the bottom of the screen: the same items,
+ * in rows sized for a finger, over a scrim, with a Cancel item at the end.
+ * It is still a menu, so its keys and what a screen reader hears are a
+ * menu's.
+ */
+function MenuSheet({
+  finalFocus,
+  xstyle,
+  children,
+}: {
+  finalFocus?: PopupProps["finalFocus"] | undefined;
+  xstyle?: stylex.StyleXStyles | undefined;
+  children: ReactNode;
+}) {
+  const container = usePortalContainer();
+  const cancel = itemLook("default", undefined, s.cancel, true);
+  return (
+    <BaseMenu.Portal {...(container ? { container } : {})}>
+      <BaseMenu.Backdrop
+        className={(state) =>
+          stylex.props(
+            overlay.backdrop,
+            offstage(state.transitionStatus) && overlay.backdropHidden,
+          ).className
+        }
+      />
+      <BaseMenu.Positioner
+        anchor={screenFoot}
+        side="top"
+        align="center"
+        sideOffset={0}
+        collisionPadding={0}
+        collisionAvoidance={{ side: "none", align: "none" }}
+        positionMethod="fixed"
+        {...stylex.props(popup.positioner)}
+      >
+        <BaseMenu.Popup
+          {...(finalFocus === undefined ? {} : { finalFocus })}
+          className={(state) => sheetLook(state, xstyle).className}
+          style={(state) => sheetLook(state, xstyle).style}
+        >
+          <InSheet value>{children}</InSheet>
+          <BaseMenu.Separator
+            {...stylex.props(popup.separator, s.sheetSeparator)}
+          />
+          <BaseMenu.Item
+            className={(state) => cancel(state).className}
+            style={(state) => cancel(state).style}
+          >
+            Cancel
+          </BaseMenu.Item>
+        </BaseMenu.Popup>
+      </BaseMenu.Positioner>
+    </BaseMenu.Portal>
   );
 }
 
@@ -150,12 +249,14 @@ const itemLook =
   (
     tone: ItemLook["tone"],
     xstyle: ItemLook["xstyle"],
-    extra?: stylex.StyleXStyles,
+    extra: stylex.StyleXStyles | undefined,
+    sheet: boolean,
   ) =>
   (state: ItemState) =>
     stylex.props(
       popup.item,
       s.item,
+      sheet && s.sheetItem,
       extra,
       tone === "danger" && s.danger,
       state.highlighted &&
@@ -207,7 +308,7 @@ export function MenuItem({
   children,
   ...props
 }: MenuItemProps) {
-  const look = itemLook(tone, xstyle);
+  const look = itemLook(tone, xstyle, undefined, useContext(InSheet));
   return (
     <BaseMenu.Item
       {...props}
@@ -253,7 +354,7 @@ export function MenuLinkItem({
   ...props
 }: MenuLinkItemProps) {
   const draw = useRenderLink(renderLink);
-  const look = itemLook("default", xstyle, s.link);
+  const look = itemLook("default", xstyle, s.link, useContext(InSheet));
   return (
     <BaseMenu.LinkItem
       {...props}
@@ -293,7 +394,13 @@ export function MenuCheckboxItem({
   children,
   ...props
 }: MenuCheckboxItemProps) {
-  const look = itemLook("default", xstyle, icon == null && s.checkable);
+  const sheet = useContext(InSheet);
+  const look = itemLook(
+    "default",
+    xstyle,
+    icon == null && [s.checkable, sheet && s.sheetCheckable],
+    sheet,
+  );
   const check = (
     <BaseMenu.CheckboxItemIndicator
       keepMounted
@@ -333,10 +440,13 @@ export function MenuRadioGroup({
   children,
   ...props
 }: MenuRadioGroupProps) {
+  const sheet = useContext(InSheet);
   return (
     <BaseMenu.RadioGroup {...props} {...stylex.props(popup.group)}>
       {label != null && (
-        <BaseMenu.GroupLabel {...stylex.props(popup.groupLabel)}>
+        <BaseMenu.GroupLabel
+          {...stylex.props(popup.groupLabel, sheet && s.sheetGroupLabel)}
+        >
           {label}
         </BaseMenu.GroupLabel>
       )}
@@ -365,7 +475,13 @@ export function MenuRadioItem({
   children,
   ...props
 }: MenuRadioItemProps) {
-  const look = itemLook("default", xstyle, s.checkable);
+  const sheet = useContext(InSheet);
+  const look = itemLook(
+    "default",
+    xstyle,
+    [s.checkable, sheet && s.sheetCheckable],
+    sheet,
+  );
   return (
     <BaseMenu.RadioItem
       {...props}
@@ -402,10 +518,13 @@ export interface MenuGroupProps extends Omit<
 
 /** Related items gathered under an optional heading. */
 export function MenuGroup({ label, children, ...props }: MenuGroupProps) {
+  const sheet = useContext(InSheet);
   return (
     <BaseMenu.Group {...props} {...stylex.props(popup.group)}>
       {label != null && (
-        <BaseMenu.GroupLabel {...stylex.props(popup.groupLabel)}>
+        <BaseMenu.GroupLabel
+          {...stylex.props(popup.groupLabel, sheet && s.sheetGroupLabel)}
+        >
           {label}
         </BaseMenu.GroupLabel>
       )}
@@ -421,7 +540,13 @@ export type MenuSeparatorProps = Omit<
 
 /** A line between groups of items, such as before a destructive item. */
 export function MenuSeparator(props: MenuSeparatorProps) {
-  return <BaseMenu.Separator {...props} {...stylex.props(popup.separator)} />;
+  const sheet = useContext(InSheet);
+  return (
+    <BaseMenu.Separator
+      {...props}
+      {...stylex.props(popup.separator, sheet && s.sheetSeparator)}
+    />
+  );
 }
 
 export interface MenuSubmenuProps {
@@ -442,10 +567,12 @@ export function MenuSubmenu({
   disabled,
   children,
 }: MenuSubmenuProps) {
+  const sheet = useContext(InSheet);
   const look = (state: BaseMenu.SubmenuTrigger.State) =>
     stylex.props(
       popup.item,
       s.item,
+      sheet && s.sheetItem,
       (state.highlighted || state.open) && popup.highlighted,
       state.disabled && popup.disabled,
     );
@@ -464,7 +591,8 @@ export function MenuSubmenu({
         sideOffset={-2}
         alignOffset={-5}
       >
-        {children}
+        {/* A submenu opens as a popover beside its item, even from a sheet. */}
+        <InSheet value={false}>{children}</InSheet>
       </MenuPopup>
     </BaseMenu.SubmenuRoot>
   );
@@ -531,4 +659,53 @@ const s = stylex.create({
   },
   unchecked: { visibility: "hidden" },
   chevron: { flexShrink: 0, marginInlineEnd: -2, color: color.textMuted },
+  // Drawn as a sheet: Sheet's bottom panel, full width on a phone and 640px
+  // at most, clear of the home indicator.
+  sheet: {
+    boxSizing: "border-box",
+    display: "flex",
+    flexDirection: "column",
+    width: "var(--anchor-width)",
+    maxWidth: 640,
+    maxHeight: "85dvh",
+    paddingTop: 8,
+    paddingInline: 8,
+    paddingBottom: "max(8px, env(safe-area-inset-bottom, 0px))",
+    borderTopLeftRadius: radius.frame,
+    borderTopRightRadius: radius.frame,
+    borderWidth: 1,
+    borderBottomWidth: 0,
+    borderStyle: "solid",
+    borderColor: color.strokeDefault,
+    backgroundColor: color.surfaceOverlay,
+    color: color.textPrimary,
+    boxShadow: shadow.modal,
+    fontSize: text.readingSize,
+    lineHeight: text.readingLeading,
+    outline: "none",
+    overflowY: "auto",
+    overscrollBehavior: "contain",
+    transitionProperty: "transform",
+    transitionDuration: {
+      default: motion.panel,
+      [media.reducedMotion]: "0s",
+    },
+    // Sheet's curve, so the two slide alike.
+    transitionTimingFunction: "cubic-bezier(0.32, 0.72, 0, 1)",
+  },
+  sheetHidden: { transform: "translateY(calc(100% + 2px))" },
+  // Rows a finger finds without aiming: 48px, as a phone's own sheets.
+  sheetItem: {
+    boxSizing: "border-box",
+    minHeight: 48,
+    paddingInline: 12,
+    gap: 12,
+  },
+  // A check mark sits 2px further out than an icon, as in the popover.
+  sheetCheckable: { paddingInlineStart: 10 },
+  // Headings start where the rows do, as in the popover.
+  sheetGroupLabel: { paddingInline: 12 },
+  // The separators reach the sheet's edges, as they reach the popover's.
+  sheetSeparator: { marginInline: -8 },
+  cancel: { justifyContent: "center", fontWeight: 500 },
 });

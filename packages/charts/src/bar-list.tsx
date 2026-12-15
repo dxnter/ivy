@@ -27,6 +27,13 @@ export interface BarListItem {
   };
   /** The rest together, drawn in the reserved gray. */
   other?: boolean;
+  /**
+   * The most the part should reach, such as a category's monthly budget.
+   * The row's bar then measures against it, the value is written as
+   * "value of limit", and a row near or over it takes the warning or
+   * danger tone. What goes past it is drawn beyond a tick at the limit.
+   */
+  limit?: number;
 }
 
 export interface BarListProps {
@@ -40,16 +47,26 @@ export interface BarListProps {
   /** @default 1 */
   color?: ChartColor;
   /**
+   * The share of its `limit` from which a row reads as near it and takes
+   * the warning tone.
+   * @default 0.8
+   */
+  nearLimit?: number;
+  /**
    * Shown when there are no rows.
    * @default "Nothing to show yet."
    */
   emptyMessage?: ReactNode;
 }
 
+const finite = (value: number | undefined): value is number =>
+  value !== undefined && Number.isFinite(value);
+
 /**
  * Parts ranked by size, each a name and a value over a bar against the
  * largest: what fills a disk, what a bill is made of. Each row reads as
- * text first; the bar shows its size beside its neighbors.
+ * text first; the bar shows its size beside its neighbors. A row with a
+ * limit measures against it instead, and shows what goes past it.
  */
 export function BarList({
   label,
@@ -57,6 +74,7 @@ export function BarList({
   format,
   max,
   color: slot = 1,
+  nearLimit = 0.8,
   emptyMessage = "Nothing to show yet.",
 }: BarListProps) {
   if (!items.length) {
@@ -69,13 +87,37 @@ export function BarList({
       ...items.map((item) => (Number.isFinite(item.value) ? item.value : 0)),
     );
   const marked = items.some((item) => item.mark != null);
+  const toneOf = (item: BarListItem): "near" | "over" | null => {
+    if (!finite(item.limit) || item.limit <= 0 || !finite(item.value)) {
+      return null;
+    }
+    if (item.value > item.limit) {
+      return "over";
+    }
+    return item.value >= item.limit * nearLimit ? "near" : null;
+  };
   return (
     <ul aria-label={label} {...stylex.props(s.list)}>
       {items.map((item) => {
+        const limited = finite(item.limit) && item.limit > 0;
+        // A row with a limit measures against it, or against its own value
+        // once past it, so the overage keeps a visible length.
+        const whole = limited ? Math.max(item.limit ?? 0, item.value) : largest;
         const share =
-          largest > 0 && Number.isFinite(item.value)
-            ? Math.min(1, Math.max(0, item.value / largest))
+          whole > 0 && Number.isFinite(item.value)
+            ? Math.min(1, Math.max(0, item.value / whole))
             : 0;
+        const tone = toneOf(item);
+        const fill =
+          tone === "over"
+            ? color.dangerSolid
+            : tone === "near"
+              ? color.warningSolid
+              : chartColor(item.other ? "other" : slot);
+        const cut =
+          tone === "over" && item.limit !== undefined
+            ? item.limit / item.value
+            : null;
         return (
           <li key={item.name} {...stylex.props(s.row)}>
             <div {...stylex.props(s.head)}>
@@ -106,18 +148,44 @@ export function BarList({
                     <Delta {...item.change} />
                   </span>
                 )}
-                <span {...stylex.props(s.value)}>{format(item.value)}</span>
+                <span
+                  data-tone={tone ?? undefined}
+                  {...stylex.props(
+                    s.value,
+                    tone === "near" && s.warningText,
+                    tone === "over" && s.dangerText,
+                  )}
+                >
+                  {format(item.value)}
+                  {limited && (
+                    <span {...stylex.props(s.limit)}>
+                      {` of ${format(item.limit ?? 0)}`}
+                    </span>
+                  )}
+                </span>
               </span>
             </div>
             <span aria-hidden="true" {...stylex.props(s.track)}>
-              <span
-                {...stylex.props(
-                  s.bar(
-                    `${share * 100}%`,
-                    chartColor(item.other ? "other" : slot),
-                  ),
-                )}
-              />
+              {cut === null ? (
+                <span {...stylex.props(s.bar(`${share * 100}%`, fill))} />
+              ) : (
+                <>
+                  <span
+                    data-part="within"
+                    {...stylex.props(s.bar(`${cut * 100}%`, fill))}
+                  />
+                  <span
+                    data-part="over"
+                    {...stylex.props(
+                      s.over(`${cut * 100}%`, `${(1 - cut) * 100}%`, fill),
+                    )}
+                  />
+                  <span
+                    data-part="limit"
+                    {...stylex.props(s.tick(`${cut * 100}%`))}
+                  />
+                </>
+              )}
             </span>
           </li>
         );
@@ -199,6 +267,9 @@ const s = stylex.create({
     fontWeight: 500,
     color: color.textPrimary,
   },
+  warningText: { color: color.warningText },
+  dangerText: { color: color.dangerText },
+  limit: { fontWeight: 400, color: color.textMuted },
   change: { fontSize: text.captionSize, lineHeight: text.captionLeading },
   track: {
     position: "relative",
@@ -215,6 +286,28 @@ const s = stylex.create({
     width,
     borderRadius: radius.pill,
     backgroundColor: fill,
+  }),
+  // What went past the limit: the same tone as the bar, faded, so it
+  // reads as the excess rather than more of the same.
+  over: (left: string, width: string, fill: string) => ({
+    position: "absolute",
+    insetBlock: 0,
+    insetInlineStart: left,
+    width,
+    borderRadius: radius.pill,
+    backgroundColor: fill,
+    opacity: 0.55,
+  }),
+  // The limit: a hairline across the track in the secondary ink, standing
+  // clear of the runs by a sliver of the track on each side.
+  tick: (left: string) => ({
+    position: "absolute",
+    insetBlock: 0,
+    insetInlineStart: left,
+    width: 2,
+    marginInlineStart: -1,
+    backgroundColor: color.textSecondary,
+    boxShadow: `0 0 0 1px ${color.surfaceSelected}`,
   }),
   empty: {
     margin: 0,

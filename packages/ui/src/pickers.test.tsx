@@ -144,7 +144,7 @@ describe("Combobox", () => {
     );
     const input = screen.getByRole("combobox", { name: "Labels" });
     await type(input, "Perf");
-    const add = screen.getByRole("option", { name: 'Add "Perf"' });
+    const add = screen.getByRole("option", { name: "Create “Perf”" });
     fireEvent.click(add);
     await waitFor(() => expect(onValueChange).toHaveBeenCalledWith(["perf"]));
     expect(onCreate).toHaveBeenCalledWith("Perf");
@@ -155,8 +155,103 @@ describe("Combobox", () => {
     render(
       <Combobox items={people} aria-label="Owner" onCreate={() => undefined} />,
     );
-    await type(screen.getByRole("combobox", { name: "Owner" }), "theo brandt");
+    await type(
+      screen.getByRole("combobox", { name: "Owner" }),
+      "  theo brandt ",
+    );
     expect(optionNames()).toEqual(["Theo Brandt"]);
+  });
+
+  it("creates from the keyboard, busy while pending, then selects and closes", async () => {
+    let finish: () => void = () => {};
+    const onValueChange = vi.fn();
+    render(
+      <Combobox
+        items={people}
+        aria-label="Owner"
+        onValueChange={onValueChange}
+        onCreate={(label) =>
+          new Promise((resolve) => {
+            finish = () => resolve({ value: "iris", label });
+          })
+        }
+      />,
+    );
+    const input = screen.getByRole<HTMLInputElement>("combobox", {
+      name: "Owner",
+    });
+    await type(input, "Iris Vale");
+    expect(optionNames()).toEqual(["Create “Iris Vale”"]);
+    fireEvent.keyDown(input, { key: "Enter" });
+    const row = await screen.findByRole("option", {
+      name: "Create “Iris Vale”",
+    });
+    await waitFor(() => expect(row.getAttribute("aria-busy")).toBe("true"));
+    // The field keeps the typed text and stays usable while it waits.
+    expect(input.value).toBe("Iris Vale");
+    expect(input.disabled).toBe(false);
+    expect(onValueChange).not.toHaveBeenCalled();
+    await act(async () => {
+      finish();
+    });
+    await waitFor(() => expect(onValueChange).toHaveBeenCalledWith("iris"));
+    await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull());
+    expect(input.value).toBe("Iris Vale");
+  });
+
+  it("shows why creating failed above the list, and keeps what was typed", async () => {
+    const onValueChange = vi.fn();
+    render(
+      <Combobox
+        multiple
+        items={people}
+        aria-label="Reviewers"
+        onValueChange={onValueChange}
+        onCreate={() =>
+          Promise.reject(new Error("Names are 20 characters at most."))
+        }
+      />,
+    );
+    const input = screen.getByRole<HTMLInputElement>("combobox", {
+      name: "Reviewers",
+    });
+    await type(input, "Iris Vale");
+    fireEvent.click(screen.getByRole("option", { name: "Create “Iris Vale”" }));
+    await waitFor(() =>
+      expect(
+        screen
+          .getAllByRole("status")
+          .some((el) => el.textContent === "Names are 20 characters at most."),
+      ).toBe(true),
+    );
+    expect(input.value).toBe("Iris Vale");
+    expect(onValueChange).not.toHaveBeenCalled();
+    fireEvent.change(input, { target: { value: "Iris" } });
+    await waitFor(() =>
+      expect(
+        screen
+          .getAllByRole("status")
+          .some((el) => el.textContent?.includes("20 characters")),
+      ).toBe(false),
+    );
+  });
+
+  it("creates in multiple mode when onCreate returns nothing", async () => {
+    const onCreate = vi.fn(async () => {});
+    const onValueChange = vi.fn();
+    render(
+      <Combobox
+        multiple
+        items={people}
+        aria-label="Reviewers"
+        onCreate={onCreate}
+        onValueChange={onValueChange}
+      />,
+    );
+    await type(screen.getByRole("combobox", { name: "Reviewers" }), " Iris ");
+    fireEvent.click(screen.getByRole("option", { name: "Create “Iris”" }));
+    await waitFor(() => expect(onCreate).toHaveBeenCalledWith("Iris"));
+    expect(onValueChange).not.toHaveBeenCalled();
   });
 
   it("shows every option as given when filter is null", async () => {

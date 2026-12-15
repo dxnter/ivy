@@ -1,0 +1,284 @@
+---
+title: Toolbar
+description: A row of controls that act on one thing, reached with one Tab and moved through with the arrow keys.
+---
+
+import {
+  Button,
+  IconButton,
+  Kbd,
+  Toggle,
+  Toolbar,
+  ToolbarSeparator,
+} from "@dxnter/ui";
+import {
+  iconArchive,
+  iconBold,
+  iconCopy,
+  iconItalic,
+  iconListChecks,
+  iconPencil,
+  iconTrash2,
+} from "@dxnter/ui/icons";
+import {
+  FormattingToolbar,
+  LongToolbar,
+} from "../../../app/components/examples/toolbar.tsx";
+
+<Example>
+  <FormattingToolbar />
+</Example>
+
+```tsx
+import {
+  IconButton,
+  Menu,
+  MenuItem,
+  Toggle,
+  ToggleGroup,
+  Toolbar,
+  ToolbarSeparator,
+  Tooltip,
+  TooltipProvider,
+} from "@dxnter/ui";
+import {
+  iconBold,
+  iconEllipsis,
+  iconItalic,
+  iconLink,
+  iconTextAlignCenter,
+  iconTextAlignEnd,
+  iconTextAlignStart,
+  iconUnderline,
+} from "@dxnter/ui/icons";
+
+<TooltipProvider>
+  <Toolbar label="Formatting">
+    <ToggleGroup
+      label="Text style"
+      multiple
+      value={style}
+      onValueChange={setStyle}
+    >
+      <Tooltip content="Bold">
+        <Toggle value="bold" icon={iconBold} label="Bold" />
+      </Tooltip>
+      <Tooltip content="Italic">
+        <Toggle value="italic" icon={iconItalic} label="Italic" />
+      </Tooltip>
+      <Tooltip content="Underline">
+        <Toggle value="underline" icon={iconUnderline} label="Underline" />
+      </Tooltip>
+    </ToggleGroup>
+    <ToolbarSeparator />
+    <ToggleGroup
+      label="Alignment"
+      required
+      value={align}
+      onValueChange={setAlign}
+    >
+      <Tooltip content="Align start">
+        <Toggle value="start" icon={iconTextAlignStart} label="Align start" />
+      </Tooltip>
+      <Tooltip content="Center">
+        <Toggle value="center" icon={iconTextAlignCenter} label="Center" />
+      </Tooltip>
+      <Tooltip content="Align end">
+        <Toggle value="end" icon={iconTextAlignEnd} label="Align end" />
+      </Tooltip>
+    </ToggleGroup>
+    <ToolbarSeparator />
+    <Tooltip content="Add link">
+      <IconButton label="Add link" icon={iconLink} onClick={addLink} />
+    </Tooltip>
+    <Menu trigger={<IconButton label="More formatting" icon={iconEllipsis} />}>
+      <MenuItem onClick={clearFormatting}>Clear formatting</MenuItem>
+      <MenuItem onClick={copyText}>Copy text</MenuItem>
+    </Menu>
+  </Toolbar>
+</TooltipProvider>;
+```
+
+A toolbar is a row of controls that act on one thing, such as the formatting
+of a note or the selected rows of a table. Tab reaches it once, at the item
+used last, and the arrow keys move between its items, so a page with a
+toolbar of ten controls still takes one Tab to pass. Use it when the
+controls belong together and a person moves between them often. A few
+unrelated actions in a header are Buttons in a row, and a choice of one
+value is a [SegmentedControl](/components/segmented-control).
+
+## What goes in a toolbar
+
+A [Button](/components/button), an `IconButton`, a
+[Toggle](/components/toggle-group) and a `ToggleGroup` placed inside a
+`Toolbar` become its items on their own: the toolbar gives each its roving
+tab index and arrow keys through Base UI's `Toolbar.Button`, rendering the
+component as it is. Nothing is wrapped by hand, and the same component works
+as a [Menu](/components/menu)'s trigger or inside a
+[Tooltip](/components/tooltip) in a toolbar or out of one. A `Button` with
+`href` becomes a link item the same way.
+
+`ToolbarSeparator` draws a line between groups of items. It is announced as
+a separator, and the arrow keys pass over it. Controls inside a popover,
+dialog or sheet opened from a toolbar keep their own tab order: the toolbar
+ends at the popup.
+
+<Example>
+  <Toolbar label="Selected tasks">
+    <Button icon={iconPencil}>Edit</Button>
+    <IconButton label="Duplicate" icon={iconCopy} />
+    <IconButton label="Archive" icon={iconArchive} />
+    <ToolbarSeparator />
+    <Toggle icon={iconListChecks}>Show done</Toggle>
+    <ToolbarSeparator />
+    <IconButton label="Delete" icon={iconTrash2} />
+  </Toolbar>
+</Example>
+
+```tsx
+<Toolbar label="Selected tasks">
+  <Button icon={iconPencil}>Edit</Button>
+  <IconButton label="Duplicate" icon={iconCopy} />
+  <IconButton label="Archive" icon={iconArchive} />
+  <ToolbarSeparator />
+  <Toggle icon={iconListChecks}>Show done</Toggle>
+  <ToolbarSeparator />
+  <IconButton label="Delete" icon={iconTrash2} />
+</Toolbar>
+```
+
+Each item keeps its own size and variant. Give every item in a toolbar the
+same size, so their edges line up; `ToggleGroup`'s `size` sets each toggle
+inside it.
+
+## Orientation
+
+`orientation="vertical"` runs the items down a column, such as a column of
+tools beside a canvas, moved through with the up and down arrow keys. A
+separator runs across it, and a toggle group inside stacks its toggles.
+
+<Example>
+  <Toolbar label="Text style" orientation="vertical">
+    <Toggle icon={iconBold} label="Bold" defaultPressed />
+    <Toggle icon={iconItalic} label="Italic" />
+    <ToolbarSeparator />
+    <IconButton label="Duplicate" icon={iconCopy} />
+    <IconButton label="Delete" icon={iconTrash2} />
+  </Toolbar>
+</Example>
+
+```tsx
+<Toolbar label="Text style" orientation="vertical">
+  <Toggle icon={iconBold} label="Bold" defaultPressed />
+  <Toggle icon={iconItalic} label="Italic" />
+  <ToolbarSeparator />
+  <IconButton label="Duplicate" icon={iconCopy} />
+  <IconButton label="Delete" icon={iconTrash2} />
+</Toolbar>
+```
+
+## On a phone
+
+A horizontal toolbar stays one line. When it is wider than its container it
+scrolls sideways, as a scrolling row of [chips](/components/chips) does: an
+end fades while there are items beyond it, a finger swipes it with the
+browser's own momentum, and a mouse drags it. An item that takes keyboard
+focus scrolls out from under the fade. On a touch screen every item is 44px
+tall, so a formatting toolbar of a dozen controls is wider than a phone;
+switch this example to Phone to see it scroll.
+
+<Example>
+  <LongToolbar />
+</Example>
+
+```tsx
+<Toolbar label="Note">
+  <IconButton label="Undo" icon={iconUndo2} />
+  <IconButton label="Redo" icon={iconRedo2} />
+  <ToolbarSeparator />
+  <ToggleGroup label="Text style" multiple>
+    …
+  </ToggleGroup>
+  <ToolbarSeparator />
+  <ToggleGroup label="Alignment" required defaultValue="start">
+    …
+  </ToggleGroup>
+  <ToolbarSeparator />
+  <IconButton label="Add link" icon={iconLink} />
+  <IconButton label="Add image" icon={iconImage} />
+  <IconButton label="Attach a file" icon={iconPaperclip} />
+</Toolbar>
+```
+
+Wrapping onto a second line was considered and declined: the row would
+change height as the page narrows, and a separator could end a line with
+nothing after it. Keep the items a person uses most at the start, where they
+are in view without a swipe.
+
+## Guidelines
+
+<DoDont>
+  <Do caption="Give every item in a toolbar the same size.">
+    <Toolbar label="Selected tasks">
+      <Button size="sm">Edit</Button>
+      <IconButton size="sm" label="Duplicate" icon={iconCopy} />
+      <IconButton size="sm" label="Delete" icon={iconTrash2} />
+    </Toolbar>
+  </Do>
+  <Dont caption="Don’t mix sizes; the edges stop lining up.">
+    <Toolbar label="Selected tasks">
+      <Button size="lg">Edit</Button>
+      <IconButton size="sm" label="Duplicate" icon={iconCopy} />
+      <IconButton label="Delete" icon={iconTrash2} />
+    </Toolbar>
+  </Dont>
+</DoDont>
+
+## States
+
+<Example>
+  <FormattingToolbar disabled />
+</Example>
+
+```tsx
+<ToggleGroup label="Text style" multiple disabled value={style}>
+  …
+</ToggleGroup>
+<IconButton label="Add link" icon={iconLink} disabled />
+```
+
+A disabled item dims and the arrow keys pass over it, as Tab passes over a
+disabled button elsewhere. Here the note cannot be edited, so every
+formatting control is disabled, while More formatting stays enabled because
+the note's text can still be copied. A disabled toggle that is on keeps its outline,
+so the formatting of text that cannot be edited stays readable. A loading
+`Button` keeps its place in the arrow keys' path. Hover tints an item only
+under a pointer that can hover; a press tints it on any pointer.
+
+## Accessibility
+
+A toolbar is announced as a toolbar named by `label`, which is required.
+Each item keeps its own role and name: a toggle is a button announced as
+pressed or not, and a toggle group is a group named by its own `label`.
+Icon-only items are named by their `label`; wrap them in a `Tooltip` with
+the same words and put the toolbar in a `TooltipProvider`, so moving along
+it opens each tooltip at once.
+
+### Keyboard
+
+| Key                                  | Action                                                                                               |
+| ------------------------------------ | ---------------------------------------------------------------------------------------------------- |
+| <Kbd>Tab</Kbd>                       | Moves into the toolbar at the item used last, the first at the start, and on out of it.              |
+| <Kbd>Right Arrow</Kbd>               | Moves to the next item, from the last back to the first, passing over disabled ones. Horizontal.     |
+| <Kbd>Left Arrow</Kbd>                | Moves to the previous item, from the first back to the last, passing over disabled ones. Horizontal. |
+| <Kbd>Down Arrow</Kbd>                | Moves to the next item in a vertical toolbar.                                                        |
+| <Kbd>Up Arrow</Kbd>                  | Moves to the previous item in a vertical toolbar.                                                    |
+| <Kbd>Enter</Kbd> or <Kbd>Space</Kbd> | Presses the focused item: activates a button, opens a menu, turns a toggle on or off.                |
+
+In right-to-left text, <Kbd>Left Arrow</Kbd> and <Kbd>Right Arrow</Kbd>
+swap. The arrow keys inside an open menu move through the menu, not the
+toolbar.
+
+## Props
+
+<Props name="ToolbarProps" />

@@ -21,6 +21,13 @@ export interface ConfirmOptions {
    */
   tone?: "default" | "danger";
   /**
+   * Text the person types before the action is allowed, such as the name of
+   * what is deleted: "Northwind launch". The confirm button stays disabled
+   * until the field holds exactly this text. Case counts; spaces around it
+   * do not. Enter in the field confirms once it matches.
+   */
+  confirmText?: string;
+  /**
    * Runs the action. A promise keeps the dialog open with its button busy
    * until it settles; a rejection keeps it open and shows why under the
    * description, so the person can try again or cancel.
@@ -103,6 +110,9 @@ export function useConfirm(): [Confirm, ReactElement] {
         ? {}
         : { cancelLabel: options.cancelLabel })}
       tone={options?.tone ?? "default"}
+      {...(options?.confirmText === undefined
+        ? {}
+        : { confirmText: options.confirmText })}
       onConfirm={run}
     >
       {error != null ? (

@@ -22,11 +22,20 @@ import {
 } from "./chips.tsx";
 import { control } from "./control.ts";
 import { Form } from "./form.tsx";
-import { iconLayoutGrid, iconList } from "./icon-set.ts";
+import {
+  iconBold,
+  iconItalic,
+  iconLayoutGrid,
+  iconList,
+  iconTextAlignCenter,
+  iconTextAlignStart,
+  iconUnderline,
+} from "./icon-set.ts";
 import { Menu, MenuRadioGroup, MenuRadioItem } from "./menu.tsx";
 import { Radio, RadioGroup } from "./radio.tsx";
 import { Segment, SegmentedControl } from "./segmented-control.tsx";
 import { Switch } from "./switch.tsx";
+import { Toggle, ToggleGroup } from "./toggle-group.tsx";
 
 afterEach(() => {
   cleanup();
@@ -398,6 +407,157 @@ describe("SegmentedControl", () => {
     for (const radio of screen.getAllByRole("radio")) {
       expect(radio.getAttribute("aria-disabled")).toBe("true");
     }
+  });
+});
+
+describe("ToggleGroup", () => {
+  const pressed = (name: string) =>
+    screen.getByRole("button", { name }).getAttribute("aria-pressed");
+  const styles = (
+    <>
+      <Toggle value="bold" icon={iconBold} label="Bold" />
+      <Toggle value="italic" icon={iconItalic} label="Italic" />
+      <Toggle value="underline" icon={iconUnderline} label="Underline" />
+    </>
+  );
+
+  it("is a named group that starts empty and presses several at once", () => {
+    const onValueChange = vi.fn<(value: Array<string>) => void>();
+    render(
+      <ToggleGroup label="Text style" multiple onValueChange={onValueChange}>
+        {styles}
+      </ToggleGroup>,
+    );
+    expect(screen.getByRole("group", { name: "Text style" })).toBeTruthy();
+    expect(pressed("Bold")).toBe("false");
+    fireEvent.click(screen.getByRole("button", { name: "Bold" }));
+    fireEvent.click(screen.getByRole("button", { name: "Underline" }));
+    expect(pressed("Bold")).toBe("true");
+    expect(pressed("Underline")).toBe("true");
+    expect(onValueChange).toHaveBeenLastCalledWith(["bold", "underline"]);
+    fireEvent.click(screen.getByRole("button", { name: "Bold" }));
+    expect(onValueChange).toHaveBeenLastCalledWith(["underline"]);
+  });
+
+  it("presses one at a time and lets it go again", () => {
+    const onValueChange = vi.fn<(value: string | null) => void>();
+    render(
+      <ToggleGroup label="Alignment" onValueChange={onValueChange}>
+        <Toggle value="start" icon={iconTextAlignStart} label="Align start" />
+        <Toggle value="center" icon={iconTextAlignCenter} label="Center" />
+      </ToggleGroup>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Align start" }));
+    fireEvent.click(screen.getByRole("button", { name: "Center" }));
+    expect(pressed("Align start")).toBe("false");
+    expect(pressed("Center")).toBe("true");
+    fireEvent.click(screen.getByRole("button", { name: "Center" }));
+    expect(pressed("Center")).toBe("false");
+    expect(onValueChange.mock.calls.map(([value]) => value)).toEqual([
+      "start",
+      "center",
+      null,
+    ]);
+  });
+
+  it("keeps one pressed when required", () => {
+    render(
+      <ToggleGroup label="Alignment" defaultValue="start" required>
+        <Toggle value="start" icon={iconTextAlignStart} label="Align start" />
+        <Toggle value="center" icon={iconTextAlignCenter} label="Center" />
+      </ToggleGroup>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Align start" }));
+    expect(pressed("Align start")).toBe("true");
+  });
+
+  it("is one tab stop with the arrow keys between its toggles", async () => {
+    render(
+      <ToggleGroup label="Text style" multiple defaultValue={["italic"]}>
+        {styles}
+      </ToggleGroup>,
+    );
+    const bold = screen.getByRole("button", { name: "Bold" });
+    expect(bold.getAttribute("tabindex")).toBe("0");
+    expect(
+      screen.getByRole("button", { name: "Italic" }).getAttribute("tabindex"),
+    ).toBe("-1");
+    act(() => bold.focus());
+    fireEvent.keyDown(bold, { key: "ArrowRight" });
+    await waitFor(() =>
+      expect(document.activeElement).toBe(
+        screen.getByRole("button", { name: "Italic" }),
+      ),
+    );
+    expect(pressed("Italic")).toBe("true");
+  });
+
+  it("follows a controlled value", () => {
+    const { rerender } = render(
+      <ToggleGroup label="Text style" multiple value={["bold"]}>
+        {styles}
+      </ToggleGroup>,
+    );
+    rerender(
+      <ToggleGroup label="Text style" multiple value={["italic"]}>
+        {styles}
+      </ToggleGroup>,
+    );
+    expect(pressed("Bold")).toBe("false");
+    expect(pressed("Italic")).toBe("true");
+  });
+
+  it("disables every toggle, keeping what is pressed", () => {
+    const onValueChange = vi.fn<(value: Array<string>) => void>();
+    render(
+      <ToggleGroup
+        label="Text style"
+        multiple
+        disabled
+        defaultValue={["bold"]}
+        onValueChange={onValueChange}
+      >
+        {styles}
+      </ToggleGroup>,
+    );
+    for (const button of screen.getAllByRole("button")) {
+      expect(button.hasAttribute("disabled")).toBe(true);
+    }
+    fireEvent.click(screen.getByRole("button", { name: "Italic" }));
+    expect(onValueChange).not.toHaveBeenCalled();
+    expect(pressed("Bold")).toBe("true");
+  });
+});
+
+describe("Toggle", () => {
+  it("is a button named by its visible label that stays pressed", () => {
+    const onPressedChange = vi.fn<(pressed: boolean) => void>();
+    render(
+      <Toggle icon={iconList} onPressedChange={onPressedChange}>
+        Show done
+      </Toggle>,
+    );
+    const toggle = screen.getByRole("button", { name: "Show done" });
+    expect(toggle.getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute("aria-pressed")).toBe("true");
+    expect(onPressedChange).toHaveBeenLastCalledWith(true);
+  });
+
+  it("names a toggle that shows only its icon by its label", () => {
+    render(<Toggle icon={iconBold} label="Bold" defaultPressed />);
+    const toggle = screen.getByRole("button", { name: "Bold" });
+    expect(toggle.getAttribute("aria-pressed")).toBe("true");
+    expect(toggle.querySelector("svg")?.getAttribute("aria-hidden")).toBe(
+      "true",
+    );
+  });
+
+  it("does not change while disabled", () => {
+    render(<Toggle icon={iconBold} label="Bold" disabled />);
+    const toggle = screen.getByRole("button", { name: "Bold" });
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute("aria-pressed")).toBe("false");
   });
 });
 

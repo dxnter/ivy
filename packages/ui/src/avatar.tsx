@@ -46,7 +46,8 @@ export interface AvatarProps {
   xstyle?: stylex.StyleXStyles;
 }
 
-const sizes: Readonly<Record<AvatarSize, number>> = {
+/** Each named size's width in pixels. */
+export const avatarSizes: Readonly<Record<AvatarSize, number>> = {
   xs: 20,
   sm: 24,
   md: 32,
@@ -78,7 +79,7 @@ export function Avatar({
   decorative = false,
   xstyle,
 }: AvatarProps) {
-  const px = typeof size === "number" ? size : sizes[size];
+  const px = typeof size === "number" ? size : avatarSizes[size];
   // The photo that was seen loading, so only it fades in. A cached photo
   // goes straight to loaded and never reports loading.
   const [loading, setLoading] = useState<string | null>(null);

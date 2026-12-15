@@ -323,6 +323,124 @@ describe("DataTable", () => {
     );
     expect(screen.getByText("Search index").tagName).toBe("STRONG");
   });
+
+  it("opens a row's detail in a full-width row beneath it", () => {
+    const onExpandedChange = vi.fn();
+    render(
+      <DataTable
+        columns={columns}
+        rows={jobs}
+        getRowId={(j) => j.id}
+        rowLabel={(j) => j.name}
+        detail={(j) => (j.paused ? null : `${j.runs} runs logged`)}
+        onExpandedChange={onExpandedChange}
+      />,
+    );
+    expect(
+      screen.queryByRole("button", { name: "Details for Weekly digest" }),
+    ).toBeNull();
+    const toggle = screen.getByRole("button", {
+      name: "Details for Atlas migration",
+    });
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    expect(toggle.hasAttribute("aria-controls")).toBe(false);
+
+    fireEvent.click(toggle);
+    expect(onExpandedChange).toHaveBeenLastCalledWith(["b"]);
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    const cell = screen.getByRole("cell", { name: "1204 runs logged" });
+    expect(toggle.getAttribute("aria-controls")).toBe(cell.id);
+    expect(cell.getAttribute("colspan")).toBe("3");
+    const rows = screen.getAllByRole("row");
+    expect(rows.indexOf(cell.closest("tr") as HTMLElement)).toBe(
+      rows.indexOf(toggle.closest("tr") as HTMLElement) + 1,
+    );
+
+    fireEvent.click(toggle);
+    expect(onExpandedChange).toHaveBeenLastCalledWith([]);
+    expect(screen.queryByText("1204 runs logged")).toBeNull();
+  });
+
+  it("expands and collapses every row from the header", () => {
+    render(
+      <DataTable
+        columns={columns}
+        rows={jobs}
+        getRowId={(j) => j.id}
+        detail={(j) => `Detail ${j.id}`}
+        defaultExpanded={["a"]}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Expand all rows" }));
+    expect(screen.getAllByText(/^Detail /)).toHaveLength(4);
+    fireEvent.click(screen.getByRole("button", { name: "Collapse all rows" }));
+    expect(screen.queryAllByText(/^Detail /)).toHaveLength(0);
+  });
+
+  it("keeps one row open in single mode, with no header control", () => {
+    render(
+      <DataTable
+        columns={columns}
+        rows={jobs}
+        getRowId={(j) => j.id}
+        detail={(j) => `Detail ${j.id}`}
+        expandMode="single"
+      />,
+    );
+    expect(
+      screen.queryByRole("button", { name: "Expand all rows" }),
+    ).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Details for a" }));
+    fireEvent.click(screen.getByRole("button", { name: "Details for c" }));
+    expect(screen.queryByText("Detail a")).toBeNull();
+    expect(screen.getByText("Detail c")).toBeTruthy();
+  });
+
+  it("follows the controlled open rows", () => {
+    const onExpandedChange = vi.fn();
+    render(
+      <DataTable
+        columns={columns}
+        rows={jobs}
+        getRowId={(j) => j.id}
+        detail={(j) => `Detail ${j.id}`}
+        expanded={["b"]}
+        onExpandedChange={onExpandedChange}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Details for a" }));
+    expect(onExpandedChange).toHaveBeenLastCalledWith(["b", "a"]);
+    expect(screen.queryByText("Detail a")).toBeNull();
+    expect(screen.getByText("Detail b")).toBeTruthy();
+  });
+
+  it("keeps a detail beneath its row through a sort, beside selection", () => {
+    render(
+      <DataTable
+        columns={columns}
+        rows={jobs}
+        getRowId={(j) => j.id}
+        rowLabel={(j) => j.name}
+        selectable
+        detail={(j) => `Detail ${j.id}`}
+        defaultExpanded={["c"]}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Runs" }));
+    const rows = screen.getAllByRole("row");
+    const owner = screen
+      .getByRole("checkbox", { name: "Select billing export" })
+      .closest("tr") as HTMLElement;
+    expect(rows[rows.indexOf(owner) + 1]?.textContent).toBe("Detail c");
+    expect(
+      screen.getByRole("cell", { name: "Detail c" }).getAttribute("colspan"),
+    ).toBe("3");
+    fireEvent.click(
+      screen.getByRole("checkbox", { name: "Select billing export" }),
+    );
+    expect(owner.getAttribute("aria-selected")).toBe("true");
+    expect(screen.getByText("Detail c")).toBeTruthy();
+  });
 });
 
 describe("pageRange", () => {

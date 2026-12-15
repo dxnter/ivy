@@ -1,0 +1,114 @@
+---
+title: PreviewCard
+description: A preview of where a link goes, such as a person, a record or a page, shown while the link is hovered or has keyboard focus.
+---
+
+import { Kbd, Link, PreviewCard } from "@dxnter/ui";
+import {
+  Person,
+  PersonCard,
+} from "../../../app/components/examples/preview-card.tsx";
+
+<Example>
+  <Person />
+</Example>
+
+```tsx
+import { Avatar, Link, PreviewCard } from "@dxnter/ui";
+
+<p>
+  The seed order is with{" "}
+  <PreviewCard trigger={<Link href="/people/theo-park">Theo Park</Link>}>
+    <div {...stylex.props(s.person)}>
+      <Avatar name="Theo Park" size="lg" decorative />
+      <div {...stylex.props(s.text)}>
+        <span {...stylex.props(s.name)}>Theo Park</span>
+        <span {...stylex.props(s.role)}>Field lead, Northwind</span>
+        <span {...stylex.props(s.detail)}>
+          Runs the spring planting and the seed orders for the east beds.
+        </span>
+      </div>
+    </div>
+  </PreviewCard>{" "}
+  until Friday.
+</p>;
+```
+
+A preview card shows a few lines about where a link goes, so a person can
+tell whether to follow it without leaving the page: who someone is, what
+a record holds, what a page is about. It opens after the pointer rests on
+the link or keyboard focus stays on it, and closes when both leave. The
+link still goes where it says; the card adds to it and holds nothing that
+is not also on the page it points to. A hint of a few words is a
+[Tooltip](/components/tooltip), and content a person acts on, such as a
+form, is a [Popover](/components/popover) that opens on a click.
+
+## Delay
+
+`delay` is how long the pointer rests on the link, or focus stays on it,
+before the card opens: 600 milliseconds, longer than a Tooltip's 500, so a
+pointer crossing a paragraph of names opens nothing. `closeDelay` is how
+long the card stays once the pointer leaves: 300 milliseconds, time to
+move onto the card and select its text. While the pointer is on the card
+it stays open.
+
+## Placement
+
+The card opens below the link, centered on it. `side` and `align` move it,
+as on a Popover, such as `side="top"` for a link near the bottom of the
+screen; it moves to stay on screen.
+
+## On a phone
+
+A touch opens no card: the tap follows the link, as any link's does. A
+finger cannot rest on a link the way a pointer does, and a card that
+opened on the first tap would take two taps to follow the link. Ivy's
+base styles also turn off the system's own preview of a link held under a
+finger, so a long press is left to the app. Put nothing in a
+card that a phone needs; the page behind the link holds it.
+
+## Guidelines
+
+<DoDont>
+  <Do caption="Preview the page the link opens.">
+    <PreviewCard trigger={<Link href="/people/theo-park">Theo Park</Link>}>
+      <PersonCard />
+    </PreviewCard>
+  </Do>
+  <Dont caption="Don’t put actions in the card; a touch never shows them.">
+    <PreviewCard trigger={<Link href="/people/theo-park">Theo Park</Link>}>
+      Send Theo a message
+    </PreviewCard>
+  </Dont>
+</DoDont>
+
+## States
+
+The example shows the link at rest and, under a pointer or keyboard
+focus, the open card. Hover and focus are the link's own: it underlines
+under the pointer and shows the focus ring on keyboard focus. A card for
+content still loading shows a [Skeleton](/components/skeleton) in the
+shape of what it becomes, so the card does not change size when the
+content arrives. `open`, `defaultOpen` and `onOpenChange` control whether it is open.
+
+## Accessibility
+
+The link is the control: it is named by its text and followed with
+
+<Kbd>Enter</Kbd>. The card is supplementary. It is not in the tab order after
+the link and a screen reader does not announce it, so everything in it must also
+be on the page the link opens. The focus ring shows only for keyboard focus, and
+only keyboard focus opens the card; a click or a tap that focuses the link does
+not.
+
+### Keyboard
+
+| Key               | Action                                          |
+| ----------------- | ----------------------------------------------- |
+| <Kbd>Tab</Kbd>    | Focuses the link; the card opens after `delay`. |
+| <Kbd>Enter</Kbd>  | Follows the link.                               |
+| <Kbd>Escape</Kbd> | Closes the card.                                |
+
+## Props
+
+<Props name="PreviewCardProps" />

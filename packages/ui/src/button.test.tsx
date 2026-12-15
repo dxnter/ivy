@@ -1,11 +1,30 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import type { ComponentProps } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { Button, IconButton } from "./button.tsx";
-import { iconCheck, iconPlay } from "./icon-set.ts";
+import {
+  iconBold,
+  iconCheck,
+  iconEllipsis,
+  iconItalic,
+  iconLink,
+  iconPlay,
+} from "./icon-set.ts";
 import { Link, LinkProvider } from "./link.tsx";
+import { Menu, MenuItem } from "./menu.tsx";
+import { Popover } from "./popover.tsx";
 import { Pressable } from "./pressable.tsx";
+import { Toggle, ToggleGroup } from "./toggle-group.tsx";
+import { Toolbar, ToolbarSeparator } from "./toolbar.tsx";
+import { Tooltip } from "./tooltip.tsx";
 
 afterEach(cleanup);
 
@@ -300,5 +319,135 @@ describe("LinkProvider", () => {
     );
     fireEvent.click(screen.getByRole("link", { name: "Elsewhere" }));
     expect(navigate).not.toHaveBeenCalled();
+  });
+});
+
+describe("Toolbar", () => {
+  const tabStops = () =>
+    screen
+      .getAllByRole("button")
+      .filter((button) => button.getAttribute("tabindex") === "0");
+
+  function Formatting({ linkDisabled = false }: { linkDisabled?: boolean }) {
+    return (
+      <Toolbar label="Formatting">
+        <ToggleGroup label="Text style" multiple defaultValue={["bold"]}>
+          <Toggle value="bold" icon={iconBold} label="Bold" />
+          <Toggle value="italic" icon={iconItalic} label="Italic" />
+        </ToggleGroup>
+        <ToolbarSeparator />
+        <Tooltip content="Add link">
+          <IconButton
+            label="Add link"
+            icon={iconLink}
+            disabled={linkDisabled}
+          />
+        </Tooltip>
+        <Button>Clear</Button>
+        <Menu trigger={<IconButton label="More" icon={iconEllipsis} />}>
+          <MenuItem>Duplicate</MenuItem>
+        </Menu>
+      </Toolbar>
+    );
+  }
+
+  it("is a named toolbar that is one tab stop", () => {
+    render(<Formatting />);
+    expect(screen.getByRole("toolbar", { name: "Formatting" })).toBeTruthy();
+    expect(screen.getByRole("separator")).toBeTruthy();
+    expect(tabStops()).toEqual([screen.getByRole("button", { name: "Bold" })]);
+    for (const name of ["Italic", "Add link", "Clear", "More"]) {
+      expect(
+        screen.getByRole("button", { name }).getAttribute("tabindex"),
+      ).toBe("-1");
+    }
+  });
+
+  it("moves through toggles, buttons and a menu trigger with the arrow keys", async () => {
+    render(<Formatting />);
+    const order = ["Bold", "Italic", "Add link", "Clear", "More"];
+    const first = screen.getByRole("button", { name: "Bold" });
+    act(() => first.focus());
+    for (const name of order.slice(1)) {
+      fireEvent.keyDown(document.activeElement ?? first, { key: "ArrowRight" });
+      await waitFor(() =>
+        expect(document.activeElement).toBe(
+          screen.getByRole("button", { name }),
+        ),
+      );
+    }
+    expect(tabStops()).toEqual([screen.getByRole("button", { name: "More" })]);
+  });
+
+  it("passes over a disabled button", async () => {
+    render(<Formatting linkDisabled />);
+    const italic = screen.getByRole("button", { name: "Italic" });
+    act(() => italic.focus());
+    fireEvent.keyDown(italic, { key: "ArrowRight" });
+    await waitFor(() =>
+      expect(document.activeElement).toBe(
+        screen.getByRole("button", { name: "Clear" }),
+      ),
+    );
+  });
+
+  it("opens a menu from a trigger among its items", async () => {
+    render(<Formatting />);
+    fireEvent.click(screen.getByRole("button", { name: "More" }));
+    expect(
+      await screen.findByRole("menuitem", { name: "Duplicate" }),
+    ).toBeTruthy();
+  });
+
+  it("presses toggles in its groups", () => {
+    render(<Formatting />);
+    const italic = screen.getByRole("button", { name: "Italic" });
+    fireEvent.click(italic);
+    expect(italic.getAttribute("aria-pressed")).toBe("true");
+    expect(
+      screen.getByRole("button", { name: "Bold" }).getAttribute("aria-pressed"),
+    ).toBe("true");
+  });
+
+  it("makes a toggle on its own one of its items", () => {
+    render(
+      <Toolbar label="View">
+        <Button>Refresh</Button>
+        <Toggle icon={iconCheck} label="Show done" />
+      </Toolbar>,
+    );
+    const toggle = screen.getByRole("button", { name: "Show done" });
+    expect(toggle.getAttribute("tabindex")).toBe("-1");
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute("aria-pressed")).toBe("true");
+  });
+
+  it("makes a link drawn as a button one of its items", () => {
+    render(
+      <Toolbar label="Document">
+        <Button>Save</Button>
+        <Button href="/help">Help</Button>
+      </Toolbar>,
+    );
+    const link = screen.getByRole("link", { name: "Help" });
+    expect(link.getAttribute("href")).toBe("/help");
+    expect(link.getAttribute("tabindex")).toBe("-1");
+  });
+
+  it("leaves buttons in a popover it opens in their own tab order", async () => {
+    render(
+      <Toolbar label="Formatting">
+        <Button>Clear</Button>
+        <Popover
+          title="Link"
+          trigger={<IconButton label="Add link" icon={iconLink} />}
+        >
+          <Button>Save link</Button>
+        </Popover>
+      </Toolbar>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Add link" }));
+    const save = await screen.findByRole("button", { name: "Save link" });
+    expect(save.getAttribute("tabindex")).not.toBe("-1");
   });
 });

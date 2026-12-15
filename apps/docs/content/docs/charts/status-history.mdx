@@ -1,0 +1,255 @@
+---
+title: StatusHistory
+description: The state of each tracked thing on each of the last 30 or 90 days, one mark a day, with its uptime.
+---
+
+import { Kbd } from "@dxnter/ui";
+import { StatusHistory, dateFormat } from "@dxnter/charts";
+
+export const day = 86_400_000;
+export const last = Date.UTC(2026, 11, 10);
+export const isoDay = (back) =>
+  new Date(last - back * day).toISOString().slice(0, 10);
+
+export const history = (incidents) =>
+  Array.from({ length: 90 }, (_, i) => {
+    const back = 89 - i;
+    const incident = incidents[back];
+    return incident === undefined
+      ? { date: isoDay(back), state: "up" }
+      : { date: isoDay(back), ...incident };
+  });
+
+export const services = [
+  {
+    label: "Checkout",
+    days: history({
+      71: { state: "degraded", note: "Slow card checks from 2 to 3 PM" },
+      44: { state: "down", note: "Card payments declined for 38 minutes" },
+      12: { state: "degraded", note: "Retries after a deploy" },
+    }),
+    uptime: 0.9991,
+  },
+  {
+    label: "Search",
+    days: history({
+      80: { state: null },
+      79: { state: null },
+      30: { state: "degraded", note: "Index rebuilt overnight" },
+      2: { state: "degraded", note: "Results up to an hour old" },
+    }),
+  },
+  {
+    label: "Notifications",
+    days: history({
+      60: { state: "degraded", note: "Emails delayed by up to 20 minutes" },
+      59: { state: "down", note: "The sending queue stopped" },
+      18: { state: "degraded", note: "Push messages arrived late" },
+    }),
+  },
+];
+
+export const formatDate = dateFormat(
+  { weekday: "short", month: "short", day: "numeric", year: "numeric" },
+  "en-US",
+);
+
+<Example layout="fill">
+  <StatusHistory
+    title="Service status"
+    description="Last 90 days"
+    rows={services}
+    formatDate={formatDate}
+  />
+</Example>
+
+```tsx
+import { StatusHistory, dateFormat } from "@dxnter/charts";
+
+const services = [
+  {
+    label: "Checkout",
+    days: [
+      { date: "2026-09-12", state: "up" },
+      { date: "2026-09-13", state: "up" },
+      // …
+      {
+        date: "2026-10-27",
+        state: "down",
+        note: "Card payments declined for 38 minutes",
+      },
+      // …
+      { date: "2026-12-10", state: "up" },
+    ],
+    uptime: 0.9991,
+  },
+  // Search and Notifications
+];
+
+<StatusHistory
+  title="Service status"
+  description="Last 90 days"
+  rows={services}
+  formatDate={dateFormat(
+    { weekday: "short", month: "short", day: "numeric", year: "numeric" },
+    "en-US",
+  )}
+/>;
+```
+
+A status history gives each tracked thing, such as a service, a row of
+daily marks, and each mark holds exactly one state: up, degraded, down, or
+no reading. Each row ends with its uptime. Reach for it when the question
+is "was it working, and when was it not". A
+[CountStrip](/charts/count-strip) is the chart for counts: its columns stack
+several things counted in a period, such as jobs that succeeded and failed,
+where a column here is one day's one state. A reading that rises and falls,
+such as response time, is a [TrendChart](/charts/trend-chart).
+
+Each row has a `label` and its `days`, each an ISO date with a `state` and
+an optional `note` that the readout reads with the day. The window holds
+`days` days, 90 by default or 30, and ends on the latest date of any row. A
+day of the window that a row does not list has no reading, the same as a
+`null` state. `formatDate` writes a day in the readout, the table and each
+mark's name, and the window's two ends are written under the rows.
+
+## States and their marks
+
+Each state has a color and a height. Up is a short mark in the success
+color, degraded a mark two thirds tall in the warning color, and down a
+full-height mark in the danger color. A day with no reading is hatched
+across its whole slot, as missing readings are on every chart.
+
+Height carries the meaning without color. Severity rises with the mark, so
+a down day is the tallest solid mark in its row for a reader who cannot
+tell the colors apart, in grayscale and in print, and a run of good days
+stays a quiet baseline that an incident stands out from. Hatching keeps a
+missing day apart from a down one: a missing day is not an outage, and a
+solid mark would claim it was.
+
+## Uptime
+
+Each row's uptime is the share of its days with a reading that were not
+down; days without a reading are left out rather than counted as up or down.
+A degraded day counts as up, since the thing still worked. Daily states give
+a coarse figure, so a row that measures its uptime more finely, by the
+minute, passes it as `uptime`, a fraction. `formatUptime` writes it,
+a percentage to two decimals by default. A row with no readings shows a
+dash.
+
+## 30 days
+
+`days={30}` holds the last 30 days, for a card where a month says enough.
+Each mark is three times as wide.
+
+<Example layout="fill">
+  <StatusHistory
+    title="Service status"
+    description="Last 30 days"
+    rows={services}
+    days={30}
+    formatDate={formatDate}
+  />
+</Example>
+
+```tsx
+<StatusHistory
+  title="Service status"
+  description="Last 30 days"
+  rows={services}
+  days={30}
+  formatDate={formatDate}
+/>
+```
+
+## Phones
+
+At a phone's width all 90 days still fit: in a 375-pixel screen the marks
+narrow to just over two pixels with one pixel between them, rather than
+folding to 30 days, so a phone reads the same window as a desktop. Where each
+day has six pixels or more, two pixels separate the marks. Only where a mark
+would fall under two pixels, below about 270 pixels of width for 90 days,
+does the history show the latest days that fit, and the caption says how
+many. The uptime and the table still cover the whole window. A mark that
+narrow is below a touch target, so a finger scrubs along a row to reach a
+day.
+
+## States
+
+<Example layout="fill">
+  <StatusHistory
+    title="Service status, loading"
+    rows={services}
+    state="loading"
+  />
+  <StatusHistory
+    title="Service status, none yet"
+    rows={[]}
+    emptyMessage="No services are tracked yet."
+  />
+  <StatusHistory
+    title="Service status, failed"
+    rows={services}
+    state="error"
+    errorMessage="Could not load service status."
+  />
+  <StatusHistory
+    title="Checkout, one row"
+    rows={services.slice(0, 1)}
+    days={30}
+    formatDate={formatDate}
+  />
+  <StatusHistory
+    title="Exports, no readings"
+    rows={[
+      {
+        label: "Exports",
+        days: Array.from({ length: 30 }, (_, i) => ({
+          date: isoDay(29 - i),
+          state: null,
+        })),
+      },
+    ]}
+    days={30}
+    formatDate={formatDate}
+  />
+</Example>
+
+A history with no rows, or no dated days, is empty without being told. A
+row with no readings is hatched end to end and its uptime is a dash. The
+plot's height follows the rows, 46 pixels each and 12 between, in every
+state.
+
+## Accessibility
+
+The history is an ARIA grid named by the title. Each row's header is its
+label and uptime, "Checkout 99.91% uptime", and each mark is a cell named by
+its row, date, state and note: "Checkout, Tue, Oct 27, 2026: Down. Card
+payments declined for 38 minutes". It is one tab stop, starting on the latest day of
+the first row. A mouse reads the day it hovers, and a finger reads the day
+it lands on and scrubs along a row as it drags sideways. The summary for
+screen readers gives each row's uptime and how many days were down,
+degraded and without a reading, and "View as table" lists every day.
+
+### Keyboard
+
+| Key                    | Action                                   |
+| ---------------------- | ---------------------------------------- |
+| <Kbd>Right Arrow</Kbd> | Moves to the next day in the row.        |
+| <Kbd>Left Arrow</Kbd>  | Moves to the day before in the row.      |
+| <Kbd>Down Arrow</Kbd>  | Moves to the same day in the row below.  |
+| <Kbd>Up Arrow</Kbd>    | Moves to the same day in the row above.  |
+| <Kbd>Home</Kbd>        | Moves to the first day shown in the row. |
+| <Kbd>End</Kbd>         | Moves to the latest day in the row.      |
+
+## Props
+
+<Props name="StatusHistoryProps" package="charts" />
+
+### StatusRow
+
+<Props name="StatusRow" package="charts" />
+
+### StatusDay
+
+<Props name="StatusDay" package="charts" />

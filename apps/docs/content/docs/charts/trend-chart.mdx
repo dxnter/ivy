@@ -69,6 +69,24 @@ export const storage = storageGiB.map((value, i) => [
 export const formatStorage = (value) => `${tenths(value / gib)} GiB`;
 export const formatStorageAxis = (value) => `${formatNumber(value / gib)} GiB`;
 
+export const requestsActual = [
+  41, 43, 42, 45, 47, 46, 44, 48, 50, 49, 52, 54, 53, 51, 55, 57, 58, 56, 60,
+  62,
+];
+export const requestsAhead = [63, 65, 66, 68, 69, 71, 72];
+export const requests = [...requestsActual, ...requestsAhead].map(
+  (value, i) => [at(i), value * 1000],
+);
+export const requestsSpread = [
+  [at(19), 62000, 62000],
+  ...requestsAhead.map((value, i) => [
+    at(20 + i),
+    (value - 1.5 * (i + 1)) * 1000,
+    (value + 1.5 * (i + 1)) * 1000,
+  ]),
+];
+export const thousands = (value) => `${tenths(value / 1000)}K`;
+
 export const waits = [
   14, 18, 22, 16, 12, 35, 140, 920, 2400, 610, 85, 30, 19, 15,
 ].map((value, i) => [at(i), value]);
@@ -203,6 +221,49 @@ const spread: Array<TrendBand> = [
   formatTime={formatDay}
 />;
 ```
+
+## Forecast
+
+`forecast` turns the readings after `forecast.from` into a forecast. They
+draw as a dashed run of the line, starting at the last reading so the line
+does not break, and the key names it "Forecast", or what `forecast.label`
+says. Give a `band` over the forecast's times and it reads as the forecast's
+uncertainty, widening as the forecast runs on. The readout writes
+"Forecast" beside a forecast value, the table keeps forecast values in a
+column of their own, and the resting reading stays on the latest real one.
+
+<Example layout="fill">
+  <TrendChart
+    title="Requests"
+    description="Daily, with the next week forecast"
+    points={requests}
+    band={requestsSpread}
+    forecast={{ from: at(19) }}
+    threshold={{ value: 70000, label: "Plan limit" }}
+    format={thousands}
+    formatTime={formatDay}
+  />
+</Example>
+
+```tsx
+<TrendChart
+  title="Requests"
+  description="Daily, with the next week forecast"
+  // Twenty days of readings, then seven forecast.
+  points={requests}
+  // [epoch milliseconds, low, high] over the forecast's days.
+  band={requestsSpread}
+  forecast={{ from: Date.UTC(2026, 2, 20, 12) }}
+  threshold={{ value: 70000, label: "Plan limit" }}
+  format={(value) => `${tenths(value / 1000)}K`}
+  formatTime={formatDay}
+/>
+```
+
+A threshold, the period before, annotations and `annotationsSince` work
+across the forecast as they do across the readings. With `stale`, the
+resting reading is the last real one kept, and the forecast fades with the
+line.
 
 ## Threshold and annotations
 
@@ -404,8 +465,8 @@ value.
 
 A series' `latest` overrides the reading shown while nothing is inspected;
 pass null when its last reading is not current. TrendComparison takes every
-option on this page except `points`, `color`, `band`, `previous` and
-`previousLabel`, which belong to a single line.
+option on this page except `points`, `color`, `band`, `previous`,
+`previousLabel` and `forecast`, which belong to a single line.
 
 ## States
 
@@ -492,3 +553,7 @@ Open Events and focus a label to locate it on the plot. Escape clears the marker
 ### TrendAnnotation
 
 <Props name="TrendAnnotation" package="charts" />
+
+### TrendForecast
+
+<Props name="TrendForecast" package="charts" />

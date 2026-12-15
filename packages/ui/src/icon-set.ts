@@ -3091,6 +3091,72 @@ export const iconWrench: IconDefinition = {
     ],
   ],
 };
+export const iconBold: IconDefinition = {
+  name: "bold",
+  grid: 24,
+  filled: false,
+  directional: false,
+  nodes: [
+    [
+      "path",
+      { d: "M6 12h9a4 4 0 010 8H7a1 1 0 01-1-1V5a1 1 0 011-1h7a4 4 0 010 8" },
+    ],
+  ],
+};
+export const iconItalic: IconDefinition = {
+  name: "italic",
+  grid: 24,
+  filled: false,
+  directional: false,
+  nodes: [
+    ["line", { x1: "19", x2: "10", y1: "4", y2: "4" }],
+    ["line", { x1: "14", x2: "5", y1: "20", y2: "20" }],
+    ["line", { x1: "15", x2: "9", y1: "4", y2: "20" }],
+  ],
+};
+export const iconUnderline: IconDefinition = {
+  name: "underline",
+  grid: 24,
+  filled: false,
+  directional: false,
+  nodes: [
+    ["path", { d: "M6 4v6a6 6 0 0 0 12 0V4" }],
+    ["line", { x1: "4", x2: "20", y1: "20", y2: "20" }],
+  ],
+};
+export const iconTextAlignStart: IconDefinition = {
+  name: "text-align-start",
+  grid: 24,
+  filled: false,
+  directional: true,
+  nodes: [
+    ["path", { d: "M21 5H3" }],
+    ["path", { d: "M15 12H3" }],
+    ["path", { d: "M17 19H3" }],
+  ],
+};
+export const iconTextAlignCenter: IconDefinition = {
+  name: "text-align-center",
+  grid: 24,
+  filled: false,
+  directional: false,
+  nodes: [
+    ["path", { d: "M21 5H3" }],
+    ["path", { d: "M17 12H7" }],
+    ["path", { d: "M19 19H5" }],
+  ],
+};
+export const iconTextAlignEnd: IconDefinition = {
+  name: "text-align-end",
+  grid: 24,
+  filled: false,
+  directional: true,
+  nodes: [
+    ["path", { d: "M21 5H3" }],
+    ["path", { d: "M21 12H9" }],
+    ["path", { d: "M21 19H7" }],
+  ],
+};
 
 /**
  * The set grouped for browsing. Importing it brings in every icon, so it is
@@ -3345,4 +3411,12 @@ export const iconCategories = {
     iconArmchair,
   ],
   Work: [iconBriefcase, iconGraduationCap, iconFlaskConical, iconWrench],
+  Text: [
+    iconBold,
+    iconItalic,
+    iconUnderline,
+    iconTextAlignStart,
+    iconTextAlignCenter,
+    iconTextAlignEnd,
+  ],
 } satisfies Readonly<Record<string, ReadonlyArray<IconDefinition>>>;

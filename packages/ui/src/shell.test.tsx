@@ -29,10 +29,12 @@ import {
 } from "vitest";
 
 import { AppShell } from "./app-shell.tsx";
+import { Breadcrumbs } from "./breadcrumbs.tsx";
 import { IconButton } from "./button.tsx";
 import { ContextMenu } from "./context-menu.tsx";
 import { iconEllipsis } from "./icon-set.ts";
 import { isInstalledApp, useThemeColor } from "./installed.ts";
+import { LinkProvider } from "./link.tsx";
 import { MenuItem } from "./menu.tsx";
 import { MetricCard } from "./metric-card.tsx";
 import {
@@ -664,6 +666,79 @@ describe("PageHeader", () => {
       screen.getByRole("heading", { level: 1, name: "Overview" }),
     ).toBeTruthy();
     expect(screen.getByRole("button", { name: "Export" })).toBeTruthy();
+  });
+});
+
+describe("Breadcrumbs", () => {
+  const path = [
+    { label: "Home", href: "/" },
+    { label: "Projects", href: "/projects" },
+    { label: "Northwind", href: "/projects/northwind" },
+    { label: "Reports", href: "/projects/northwind/reports" },
+    { label: "March 2026" },
+  ];
+
+  it("links each page above the current one, which is plain text", () => {
+    render(<Breadcrumbs items={path} />);
+    const nav = screen.getByRole("navigation", { name: "Breadcrumbs" });
+    const list = within(nav).getByRole("list");
+    expect(within(list).getAllByRole("listitem")).toHaveLength(5);
+    expect(
+      within(list).getByRole("link", { name: "Projects" }).getAttribute("href"),
+    ).toBe("/projects");
+    const current = within(list).getByText("March 2026");
+    expect(current.getAttribute("aria-current")).toBe("page");
+    expect(current.closest("a")).toBeNull();
+    // Separators are drawn, not read.
+    for (const icon of list.querySelectorAll("svg")) {
+      expect(icon.getAttribute("aria-hidden")).toBe("true");
+    }
+  });
+
+  it("offers a link back to the parent page for a narrow container", () => {
+    render(<Breadcrumbs items={path} />);
+    const nav = screen.getByRole("navigation", { name: "Breadcrumbs" });
+    const back = [...nav.children].find((child) => child.tagName === "A");
+    expect(back?.getAttribute("href")).toBe("/projects/northwind/reports");
+    expect(back?.textContent).toBe("Reports");
+  });
+
+  it("folds the middle pages into a menu past maxItems", async () => {
+    render(<Breadcrumbs items={path} maxItems={3} />);
+    const list = screen.getByRole("list");
+    expect(within(list).getAllByRole("listitem")).toHaveLength(4);
+    expect(within(list).getByRole("link", { name: "Home" })).toBeTruthy();
+    expect(within(list).queryByRole("link", { name: "Projects" })).toBeNull();
+    fireEvent.click(within(list).getByRole("button", { name: "More pages" }));
+    const folded = await screen.findByRole("menu");
+    expect(
+      within(folded)
+        .getAllByRole("menuitem")
+        .map((item) => [item.textContent, item.getAttribute("href")]),
+    ).toEqual([
+      ["Projects", "/projects"],
+      ["Northwind", "/projects/northwind"],
+    ]);
+  });
+
+  it("draws its links with the router's link", () => {
+    render(
+      <LinkProvider
+        renderLink={({ children, ...props }) => (
+          <a data-router="" {...props}>
+            {children}
+          </a>
+        )}
+      >
+        <Breadcrumbs items={path.slice(0, 2)} />
+      </LinkProvider>,
+    );
+    const list = screen.getByRole("list");
+    expect(
+      within(list)
+        .getByRole("link", { name: "Home" })
+        .hasAttribute("data-router"),
+    ).toBe(true);
   });
 });
 

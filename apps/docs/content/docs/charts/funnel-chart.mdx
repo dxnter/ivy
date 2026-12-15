@@ -1,0 +1,134 @@
+---
+title: FunnelChart
+description: Ordered stages that each keep part of the one before, as bars on one scale.
+---
+
+import { FunnelChart } from "@dxnter/charts";
+import { Kbd } from "@dxnter/ui";
+
+export const signup = [
+  { label: "Visited", value: 9640 },
+  { label: "Started sign-up", value: 3880 },
+  { label: "Verified email", value: 2710 },
+  { label: "Created a project", value: 1530 },
+  { label: "Invited a teammate", value: 610 },
+];
+
+<Example layout="fill">
+  <FunnelChart
+    title="Sign-up flow"
+    description="Northwind, March 2026"
+    stages={signup}
+  />
+</Example>
+
+```tsx
+import { FunnelChart } from "@dxnter/charts";
+
+<FunnelChart
+  title="Sign-up flow"
+  description="Northwind, March 2026"
+  stages={[
+    { label: "Visited", value: 9640 },
+    { label: "Started sign-up", value: 3880 },
+    { label: "Verified email", value: 2710 },
+    { label: "Created a project", value: 1530 },
+    { label: "Invited a teammate", value: 610 },
+  ]}
+/>;
+```
+
+A funnel chart follows a group through ordered stages, such as visits,
+sign-ups and purchases, and shows how many carry on at each. Each stage is a
+row: its name, the share it kept of the stage before, its value, and a bar.
+Every bar starts from the same edge on one scale, so lengths compare
+directly. Behind each bar, the length of the stage before is drawn in the
+selected surface; the part past the bar's end is what dropped off between
+the two stages.
+
+The bars are left-aligned rather than centered. A centered funnel asks the
+reader to compare two ends of every bar, and trapezoids between stages add
+area that stands for nothing; a shared edge leaves one end to read, the way
+a [BarChart](/charts/bar-chart) is read. Parts that are not stages of one
+group, ranked by size, are a [BarList](/charts/bar-list); a quantity that
+splits among several destinations is a [Sankey](/charts/sankey).
+
+The readout gives the inspected stage's value, the share it kept of the
+stage before and, from the third stage on, its share of the first: "1,530
+Created a project · 56.5% of Verified email · 15.9% of Visited". While
+nothing is inspected it gives the share of the first stage that reached the
+last, unless `idle` says otherwise. Shares keep one decimal, because a
+funnel's last stages are often under 10%.
+
+## Writing values
+
+`format` writes each stage's value in its row, in the readout and in the
+table. Shares are written as percentages whatever the format.
+
+```tsx
+<FunnelChart
+  title="Checkout"
+  stages={stages}
+  format={numberFormat({ notation: "compact" }, "en-US")}
+/>
+```
+
+## Narrow widths
+
+Each row keeps its height at any width, so the plot's height follows from
+the number of stages: 34 pixels a row and 10 between. A long name is cut
+with an ellipsis before the share and the value are, so the numbers stay
+whole on a phone.
+
+## States
+
+<Example layout="fill">
+  <FunnelChart
+    title="Sign-up flow, one stage"
+    stages={[{ label: "Visited", value: 9640 }]}
+  />
+  <FunnelChart title="Sign-up flow, loading" stages={signup} state="loading" />
+  <FunnelChart
+    title="Sign-up flow, no visits yet"
+    stages={[]}
+    emptyMessage="No visits yet."
+  />
+  <FunnelChart
+    title="Sign-up flow, failed"
+    stages={signup}
+    state="error"
+    errorMessage="Could not load the sign-up flow."
+  />
+</Example>
+
+A funnel whose stages are all zero, or that has none, is empty without
+being told. A stage below zero is an error, since no stage can hold fewer
+than none. A stage whose value is not a finite number is left out. Every
+state holds the plot's height.
+
+## Accessibility
+
+The stages are a list named by the title, and each stage is one item named
+by its reading: "Verified email: 2,710, 69.8% of Started sign-up, 28.1% of
+Visited, 1,170 dropped". The items are one tab stop, so the chart is one
+stop in the page's tab order. The chart writes a summary for screen
+readers, from the first stage to the last and the share that reached it,
+and "View as table" lists each stage with its value, its shares of the
+stage before and the first, and how many dropped.
+
+### Keyboard
+
+| Key                                             | Action                     |
+| ----------------------------------------------- | -------------------------- |
+| <Kbd>Up Arrow</Kbd> or <Kbd>Left Arrow</Kbd>    | Moves to the stage before. |
+| <Kbd>Down Arrow</Kbd> or <Kbd>Right Arrow</Kbd> | Moves to the next stage.   |
+| <Kbd>Home</Kbd>                                 | Moves to the first stage.  |
+| <Kbd>End</Kbd>                                  | Moves to the last stage.   |
+
+## Props
+
+<Props name="FunnelChartProps" package="charts" />
+
+### FunnelStage
+
+<Props name="FunnelStage" package="charts" />

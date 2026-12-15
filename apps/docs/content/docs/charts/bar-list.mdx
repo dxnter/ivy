@@ -43,6 +43,14 @@ export const bill = [
   { name: "Support plan", value: 49 },
 ];
 
+export const budgets = [
+  { name: "Equipment", value: 8960, limit: 14000, detail: "Spent this month" },
+  { name: "Shipping", value: 3960, limit: 4400 },
+  { name: "Software", value: 1344, limit: 1200, detail: "Over by $144.00" },
+  { name: "Events", value: 1250, limit: 5000 },
+  { name: "Office supplies", value: 666.4, limit: 3300 },
+];
+
 <Example layout="fill">
   <BarList label="Space by folder" items={folders} format={gb} />
 </Example>
@@ -139,6 +147,48 @@ it.
 <BarList label="Space by folder" items={folders} format={gb} max={200} />
 ```
 
+## Limits
+
+A row's `limit` is the most its part should reach, such as a category's
+monthly budget. Its bar then measures against its own limit rather than the
+largest row, since each row is read against what it was given, and its value
+is written as "value of limit". From `nearLimit` of its limit, 80% by
+default, the bar and value take the warning tone. Past the limit they take
+the danger tone, and the bar runs on past a tick at the limit, faded, so the
+overage shows by its length and the cut and not by color alone. Rows without
+a limit keep measuring against the largest.
+
+<Example layout="fill">
+  <BarList label="Spend by category" items={budgets} format={dollars} />
+</Example>
+
+```tsx
+<BarList
+  label="Spend by category"
+  items={[
+    {
+      name: "Equipment",
+      value: 8960,
+      limit: 14000,
+      detail: "Spent this month",
+    },
+    { name: "Shipping", value: 3960, limit: 4400 },
+    {
+      name: "Software",
+      value: 1344,
+      limit: 1200,
+      detail: "Over by $144.00",
+    },
+    { name: "Events", value: 1250, limit: 5000 },
+    { name: "Office supplies", value: 666.4, limit: 3300 },
+  ]}
+  format={dollars}
+/>
+```
+
+Say what a tone means where it matters, as the software row's `detail` does
+with "Over by $144.00": the tone itself is not announced.
+
 ## States
 
 <Example layout="fill">
@@ -157,8 +207,10 @@ while the items load.
 ## Accessibility
 
 `label` names the list: "Space by folder". Each row is a list item read as
-its text, name, detail, change and value; the bar is hidden from screen
-readers, since the value already says what it shows.
+its text, name, detail, change and value, with its limit where it has one;
+the bar is hidden from screen readers, since the value already says what it
+shows. A bar list takes no keys of its own: a row's link is a tab stop like
+any other.
 
 ## Props
 

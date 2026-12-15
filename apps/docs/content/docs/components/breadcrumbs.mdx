@@ -1,0 +1,214 @@
+---
+title: Breadcrumbs
+description: The path to the current page, each step a link back up.
+---
+
+import { Breadcrumbs, Kbd, PageHeader } from "@dxnter/ui";
+
+<Example layout="fill">
+  <Breadcrumbs
+    items={[
+      { label: "Projects", href: "#projects" },
+      { label: "Northwind", href: "#northwind" },
+      { label: "Reports" },
+    ]}
+  />
+</Example>
+
+```tsx
+import { Breadcrumbs } from "@dxnter/ui";
+
+<Breadcrumbs
+  items={[
+    { label: "Projects", href: "/projects" },
+    { label: "Northwind", href: "/projects/northwind" },
+    { label: "Reports" },
+  ]}
+/>;
+```
+
+Breadcrumbs show where a page sits in a hierarchy and link each level above
+it, for pages several levels deep such as a report inside a project. The
+last item is the current page: plain text, never a link. A page one level
+below a list needs only a link back, which Breadcrumbs draw by themselves in
+a narrow container. Moving between pages of one list is
+[Pagination](/components/pagination), and moving between sections of an app
+is the navigation in [AppShell](/components/app-shell).
+
+## Items
+
+Each item is a `label` and an `href`. Every link goes through the nearest
+[LinkProvider](/components/link#routing-through-linkprovider), so the app's
+router handles it. An item above the current page without an `href` reads
+as plain text, for a level that has no page of its own. Labels are the pages'
+own titles, and a long one is cut short with an ellipsis rather than
+wrapping.
+
+## Long paths
+
+<Example layout="fill">
+  <Breadcrumbs
+    maxItems={3}
+    items={[
+      { label: "Home", href: "#home" },
+      { label: "Projects", href: "#projects" },
+      { label: "Northwind", href: "#northwind" },
+      { label: "Reports", href: "#reports" },
+      { label: "March 2026" },
+    ]}
+  />
+</Example>
+
+```tsx
+<Breadcrumbs
+  maxItems={3}
+  items={[
+    { label: "Home", href: "/" },
+    { label: "Projects", href: "/projects" },
+    { label: "Northwind", href: "/projects/northwind" },
+    { label: "Reports", href: "/projects/northwind/reports" },
+    { label: "March 2026" },
+  ]}
+/>
+```
+
+`maxItems` caps the crumbs shown. Past it, the first item stays, the last
+`maxItems - 1` stay, and the pages between fold into a
+[Menu](/components/menu) behind an ellipsis button, each a link. `maxItems`
+is at least 2: the first page and the current one.
+
+## Phones
+
+<Example layout="fill">
+  <div style={{ width: 320, maxWidth: "100%" }}>
+    <Breadcrumbs
+      items={[
+        { label: "Projects", href: "#projects" },
+        { label: "Northwind", href: "#northwind" },
+        { label: "Reports" },
+      ]}
+    />
+  </div>
+</Example>
+
+```tsx
+<Breadcrumbs
+  items={[
+    { label: "Projects", href: "/projects" },
+    { label: "Northwind", href: "/projects/northwind" },
+    { label: "Reports" },
+  ]}
+/>
+```
+
+When the breadcrumbs' own width is under 480px, as on a phone, the path
+becomes one link back to the parent page, the nearest item above the
+current page with an `href`. The width is the container's, not the
+screen's, so breadcrumbs in a narrow column switch too. A path with no page
+above the current one with an `href` keeps its full row.
+
+## In a page header
+
+<Example layout="fill">
+  <PageHeader
+    title="Reports"
+    eyebrow={
+      <Breadcrumbs
+        items={[
+          { label: "Projects", href: "#projects" },
+          { label: "Northwind", href: "#northwind" },
+          { label: "Reports" },
+        ]}
+      />
+    }
+  />
+</Example>
+
+```tsx
+<PageHeader
+  title="Reports"
+  eyebrow={
+    <Breadcrumbs
+      items={[
+        { label: "Projects", href: "/projects" },
+        { label: "Northwind", href: "/projects/northwind" },
+        { label: "Reports" },
+      ]}
+    />
+  }
+/>
+```
+
+Breadcrumbs belong in a [PageHeader](/components/page-header)'s `eyebrow`,
+above the title. The title already names the current page, so the last crumb
+repeats it in smaller type.
+
+## Guidelines
+
+<DoDont>
+  <Do caption="Give every level that has a page its href.">
+    <Breadcrumbs
+      items={[
+        { label: "Projects", href: "#projects" },
+        { label: "Northwind", href: "#northwind" },
+        { label: "Reports" },
+      ]}
+    />
+  </Do>
+  <Dont caption="Don’t leave a page’s href out; the link back skips past it.">
+    <Breadcrumbs
+      items={[
+        { label: "Projects", href: "#projects" },
+        { label: "Northwind" },
+        { label: "Reports" },
+      ]}
+    />
+  </Dont>
+</DoDont>
+
+## States
+
+A link above the current page underlines and brightens to the ink under a
+pointer that can hover, and on a press with any pointer. Keyboard focus draws
+the focus ring around it. The ellipsis button is a ghost
+[IconButton](/components/button) and has its states. With one item, the
+current page alone shows, with no separator and no link back.
+
+<Example layout="fill">
+  <Breadcrumbs items={[{ label: "Projects" }]} />
+</Example>
+
+```tsx
+<Breadcrumbs items={[{ label: "Projects" }]} />
+```
+
+## Accessibility
+
+- The breadcrumbs are a `<nav>` named "Breadcrumbs", holding an ordered
+  list. `labels.nav` renames it, and `labels.more` names the ellipsis
+  button, "More pages" by default.
+- The current page carries `aria-current="page"`.
+- The separators are drawn, not read: a screen reader hears the list and
+  its count instead.
+
+### Keyboard
+
+| Key                                  | Action                                                                      |
+| ------------------------------------ | --------------------------------------------------------------------------- |
+| <Kbd>Tab</Kbd>                       | Moves to the next link, or the ellipsis button.                             |
+| <Kbd>Enter</Kbd>                     | Follows the focused link.                                                   |
+| <Kbd>Enter</Kbd> or <Kbd>Space</Kbd> | On the ellipsis button, opens the folded pages at the first one.            |
+| <Kbd>Down Arrow</Kbd>                | On the ellipsis button, opens the folded pages; in them, moves to the next. |
+| <Kbd>Escape</Kbd>                    | Closes the folded pages and returns focus to the ellipsis button.           |
+
+## Props
+
+<Props name="BreadcrumbsProps" />
+
+### BreadcrumbItem
+
+<Props name="BreadcrumbItem" />
+
+### BreadcrumbsLabels
+
+<Props name="BreadcrumbsLabels" />

@@ -117,6 +117,85 @@ describe("Meter", () => {
     );
   });
 
+  it("splits its fill into parts whose total is the reading", () => {
+    const { container } = render(
+      <Meter
+        label="Plan credits"
+        max={5000}
+        format={format}
+        warning={4000}
+        parts={[
+          { label: "Chat", value: 2300 },
+          { label: "Agents", value: 1450 },
+          { label: "Search", value: 0 },
+          { label: "Files", value: 400 },
+        ]}
+      />,
+    );
+    const meter = screen.getByRole("meter", { name: "Plan credits" });
+    expect(meter.getAttribute("aria-valuenow")).toBe("4150");
+    expect(meter.getAttribute("aria-valuetext")).toBe(
+      "4,150, Chat 2,300, Agents 1,450, Files 400",
+    );
+    // A part with nothing in it draws no run and takes no slot.
+    const runs = [...container.querySelectorAll('[data-part="part"]')];
+    expect(runs.map((run) => run.getAttribute("data-mark"))).toEqual([
+      "Chat",
+      "Agents",
+      "Files",
+    ]);
+    expect(
+      screen.getByRole("list", { name: "Parts", hidden: true }).textContent,
+    ).toBe("Chat2,300Agents1,450Files400");
+    // Past its warning level the reading is toned; the parts keep their slots.
+    expect(meter.dataset.status).toBe("warning");
+    expect(container.querySelectorAll('[data-part="mark"]')).toHaveLength(1);
+  });
+
+  it("names the part a mouse hovers in its key", () => {
+    const { container } = render(
+      <Meter
+        label="Plan credits"
+        max={10}
+        parts={[
+          { label: "Chat", value: 3 },
+          { label: "Agents", value: 2 },
+        ]}
+      />,
+    );
+    const agents = container.querySelector('[data-mark="Agents"]');
+    if (!agents) {
+      throw new Error("No run for Agents");
+    }
+    fireEvent.pointerEnter(agents, { pointerType: "mouse" });
+    expect(container.querySelector("[data-inspected]")?.textContent).toBe(
+      "Agents20%",
+    );
+  });
+
+  it("draws its bands behind the track and names the one the reading is in", () => {
+    const { container } = render(
+      <Meter
+        label="Satisfaction"
+        value={3.6}
+        max={5}
+        format={format}
+        bands={[
+          { to: 4, label: "Fair" },
+          { to: 2.5, label: "Poor" },
+          { to: 5, label: "Good" },
+        ]}
+      />,
+    );
+    expect(container.querySelectorAll('[data-part="band"]')).toHaveLength(3);
+    expect(container.querySelector('[data-part="range"]')?.textContent).toBe(
+      " · Fair",
+    );
+    expect(screen.getByRole("meter").getAttribute("aria-valuetext")).toBe(
+      "3.6, Fair",
+    );
+  });
+
   it("says when the reading is unavailable, with no fill or marks", () => {
     const { container } = render(
       <Meter
@@ -124,6 +203,7 @@ describe("Meter", () => {
         value={null}
         warning={0.8}
         marker={{ value: 0.5, label: "Usual" }}
+        bands={[{ to: 0.5, label: "Low" }]}
       />,
     );
     expect(screen.queryByRole("meter")).toBeNull();
@@ -132,6 +212,7 @@ describe("Meter", () => {
     expect(group.hasAttribute("aria-valuenow")).toBe(false);
     expect(container.querySelector('[data-part="fill"]')).toBeNull();
     expect(container.querySelector('[data-part="mark"]')).toBeNull();
+    expect(container.querySelector('[data-part="band"]')).toBeNull();
   });
 });
 
@@ -165,6 +246,42 @@ describe("BarList", () => {
     expect(
       screen.getByRole("link", { name: "Rendering" }).getAttribute("href"),
     ).toBe("/rendering");
+  });
+
+  it("measures a row with a limit against it, toned near and over it", () => {
+    const { container } = render(
+      <BarList
+        label="Spend by category"
+        format={format}
+        items={[
+          { name: "Travel", value: 300, limit: 1000 },
+          { name: "Meals", value: 850, limit: 1000 },
+          { name: "Software", value: 1250, limit: 1000 },
+        ]}
+      />,
+    );
+    const rows = screen.getAllByRole("listitem");
+    expect(rows[0]?.textContent).toContain("300 of 1,000");
+    expect(rows[2]?.textContent).toContain("1,250 of 1,000");
+    const tones = [...container.querySelectorAll("[data-tone]")].map((value) =>
+      value.getAttribute("data-tone"),
+    );
+    expect(tones).toEqual(["near", "over"]);
+    // Only the row past its limit draws the overage beyond a tick.
+    expect(container.querySelectorAll('[data-part="limit"]')).toHaveLength(1);
+    expect(container.querySelectorAll('[data-part="over"]')).toHaveLength(1);
+  });
+
+  it("reads as near its limit from the share nearLimit sets", () => {
+    const { container } = render(
+      <BarList
+        label="Spend by category"
+        format={format}
+        nearLimit={0.9}
+        items={[{ name: "Meals", value: 850, limit: 1000 }]}
+      />,
+    );
+    expect(container.querySelector("[data-tone]")).toBeNull();
   });
 
   it("says so when there is nothing to list", () => {

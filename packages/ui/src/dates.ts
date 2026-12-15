@@ -230,6 +230,13 @@ export interface DateFormatting {
   fullDate: (day: Day) => string;
   /** "Dec 10, 2026" */
   date: (day: Day) => string;
+  /** "Dec 10", for a date in the year being read. */
+  monthDay: (day: Day) => string;
+  /**
+   * A distance in days from today, in the locale's words with a capital:
+   * "Today", "Tomorrow", "In 3 days", "Yesterday", "3 days ago".
+   */
+  relativeDays: (days: number) => string;
   /** "Dec 4 – 10, 2026" */
   range: (start: Day, end: Day) => string;
 }
@@ -263,6 +270,8 @@ export function dateFormatting(locale?: string): DateFormatting {
     year: "numeric",
   });
   const medium = format({ month: "short", day: "numeric", year: "numeric" });
+  const monthDay = format({ month: "short", day: "numeric" });
+  const relative = new Intl.RelativeTimeFormat(resolved, { numeric: "auto" });
   // 1970-01-04 was a Sunday, day 3.
   const sunday = 3;
   const formatting: DateFormatting = {
@@ -279,6 +288,11 @@ export function dateFormatting(locale?: string): DateFormatting {
     dayNumber: (day) => dayNumber.format(utc(day)),
     fullDate: (day) => fullDate.format(utc(day)),
     date: (day) => medium.format(utc(day)),
+    monthDay: (day) => monthDay.format(utc(day)),
+    relativeDays: (days) => {
+      const words = relative.format(days, "day");
+      return words.charAt(0).toLocaleUpperCase(resolved) + words.slice(1);
+    },
     // ICU builds differ in the spaces around a range's dash: Node writes
     // thin spaces, browsers plain ones. Plain spaces everywhere keep a page
     // rendered on a server the same once it runs in the browser.

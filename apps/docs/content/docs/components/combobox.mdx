@@ -190,6 +190,41 @@ export function Creatable() {
   );
 }
 
+export const startingProjects = [
+  { value: "northwind", label: "Northwind" },
+  { value: "harbor-lane", label: "Harbor Lane" },
+  { value: "atlas", label: "Atlas" },
+];
+
+export function CreatableProject() {
+  const [items, setItems] = useState(startingProjects);
+  return (
+    <Field
+      label="Project"
+      description="Type a new name to create it. A name over 20 characters fails."
+    >
+      <Combobox
+        items={items}
+        placeholder="Find or create a project"
+        onCreate={async (label) => {
+          await new Promise((resolve) => {
+            setTimeout(resolve, 900);
+          });
+          if (label.length > 20) {
+            throw new Error("Project names are 20 characters at most.");
+          }
+          const option = {
+            value: label.toLowerCase().replaceAll(/\s+/g, "-"),
+            label,
+          };
+          setItems((list) => [...list, option]);
+          return option;
+        }}
+      />
+    </Field>
+  );
+}
+
 export function ServerSearch() {
   const retrying = useRef(false);
   const input = useRef(null);
@@ -352,13 +387,17 @@ last chip, and Left Arrow from the start of the field moves through them.
 />
 ```
 
-## Adding an option
+## Creating an option
 
-`onCreate` offers a row to add what was typed when no option has that label.
+`onCreate` adds a row, Create “…” with a plus icon, at the end of the list
+when no option has the typed label. The match ignores case and the spaces
+around the text, so " bug " does not offer to create Bug. The row is an
+option like any other: the arrow keys reach it and Enter or a click chooses
+it, in single and multiple mode. `onCreate` receives the trimmed text.
 Return the new option to select it; it stays in the list from then on.
-Return `undefined`, or a promise of it, to add nothing. `createLabel` changes
-the row's text, `Add "…"` by default. Offer this only where adding is cheap
-and expected, such as labels.
+Return nothing to select nothing, as when the app adds the option to
+`items` itself. `createLabel` changes the row's text. Offer this only where
+creating is cheap and expected, such as labels.
 
 <Example layout="stack">
   <Creatable />
@@ -377,6 +416,34 @@ const [items, setItems] = useState(labels);
       value: label.toLowerCase().replaceAll(/\s+/g, "-"),
       label,
     };
+    setItems((list) => [...list, option]);
+    return option;
+  }}
+/>;
+```
+
+When `onCreate` returns a promise, the row shows a spinner in place of the
+plus icon until it settles, and the list stays open with the typed text. The
+field stays usable: the person can keep typing or close the list. Once the
+promise resolves with an option, it is selected, and in single mode the list
+closes. A rejection is shown above the list, where `status` goes, in the
+words of the Error's message, or "Could not create “…”. Try again." for a
+rejection without one. Nothing is selected, and the message stays until the
+typed text changes. Try a name over 20 characters below.
+
+<Example layout="stack">
+  <CreatableProject />
+</Example>
+
+```tsx
+const [items, setItems] = useState(projects);
+
+<Combobox
+  items={items}
+  placeholder="Find or create a project"
+  onCreate={async (label) => {
+    const project = await createProject(label);
+    const option = { value: project.id, label: project.name };
     setItems((list) => [...list, option]);
     return option;
   }}
@@ -540,7 +607,9 @@ While searching, previous results remain visible but unavailable. After a failur
 </Example>
 
 While `loading`, the popup shows a spinner and "Searching…" in place of the
-empty message. A disabled combobox dims and leaves the tab order. A
+empty message. While `onCreate` runs, its row shows a spinner, and a failure
+shows above the list; the Project example under Creating an option shows
+both. A disabled combobox dims and leaves the tab order. A
 read-only one sits on a sunken background and stays focusable, but it does
 not open, its value cannot change and its clear and remove buttons are gone,
 as with a read-only [Select](/components/select). An option with `disabled`,
@@ -552,7 +621,9 @@ The field is a combobox with a listbox popup. The clear button is named
 "Clear" ("Clear all" with `multiple`), the open button "Show options", and
 each chip's remove button "Remove" and the option's label. With chips, the field tells a screen reader how many are
 selected and how to reach them. Without a `Field`, name the combobox with
-`aria-label`.
+`aria-label`. The create row is an option named by its text, Create “…”,
+and is marked busy while `onCreate` runs. A failure to create is read out
+from the status row above the list.
 
 ### Keyboard
 

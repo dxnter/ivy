@@ -1,0 +1,165 @@
+---
+title: SelectionBar
+description: A bar of bulk actions that floats at the bottom of the screen once items are selected.
+---
+
+import { Button, Kbd } from "@dxnter/ui";
+import { iconArchive } from "@dxnter/ui/icons";
+import {
+  ListSelection,
+  TableSelection,
+} from "../../../app/components/examples/selection-bar.tsx";
+
+<Example layout="fill">
+  <TableSelection />
+</Example>
+
+```tsx
+import { Button, DataTable, SelectionBar } from "@dxnter/ui";
+import { iconArchive, iconDownload } from "@dxnter/ui/icons";
+
+const [selected, setSelected] = useState<ReadonlyArray<string>>([]);
+const [everything, setEverything] = useState(false);
+const count = everything ? 312 : selected.length;
+const clear = () => {
+  setSelected([]);
+  setEverything(false);
+};
+
+<>
+  <DataTable
+    aria-label="Orders"
+    columns={columns}
+    rows={orders}
+    getRowId={(order) => order.id}
+    selectable
+    selected={everything ? orders.map((order) => order.id) : selected}
+    onSelectedChange={(ids) => {
+      setSelected(ids);
+      setEverything(false);
+    }}
+  />
+  <SelectionBar
+    count={count}
+    total={312}
+    onSelectAll={() => setEverything(true)}
+    onClear={clear}
+  >
+    <Button icon={iconArchive} loading={archiving} onClick={archive}>
+      Archive
+    </Button>
+    <Button disabled={refunded} onClick={refund}>
+      Refund
+    </Button>
+    <Button icon={iconDownload} onClick={exportOrders}>
+      Export
+    </Button>
+  </SelectionBar>
+</>;
+```
+
+A SelectionBar holds what can be done to every selected item at once. It
+appears when `count` rises above zero and leaves when it returns to zero,
+floating over the bottom of the page instead of pushing the page up, so
+nothing moves as a selection starts or ends. Render it beside the
+[DataTable](/components/data-table) or [List](/components/list) it acts on:
+it is fixed to the screen, and its place in the tab order follows the list.
+An action on one item belongs on that item, in its row's actions or a
+[Menu](/components/menu). Actions for a whole page, with nothing selected,
+belong in its [PageHeader](/components/page-header).
+
+## Count and select all
+
+The bar says how many items are selected: "3 selected". When the list is
+one page of a larger set, pass the size of the whole set as `total` and a
+way to select it as `onSelectAll`; while `total` is more than `count`, the
+bar offers "Select all 312". The example selects every order on every
+page that way, which the table on its own cannot, as it holds only the
+rows it shows.
+
+`onClear` empties the selection. The bar's Clear button calls it, and so
+does Escape while focus is inside the bar.
+
+## Actions
+
+Pass the actions as [Buttons](/components/button), each one a verb for
+the selected items: Archive, Move, Delete. Each Button keeps its own
+states: `loading` while its work runs, as Archive shows in the example,
+and `disabled` when it does not apply to this selection, as Refund is once
+the selection holds a refunded order. Report the result in a
+[toast](/components/toast), with Undo for a change that can be reversed,
+and clear the selection when its items are gone.
+
+## With a List
+
+<Example layout="fill">
+  <ListSelection />
+</Example>
+
+A [List](/components/list) has no selection of its own; give each row a
+[Checkbox](/components/checkbox) and hold the selected ids in state.
+`label` names the bar for assistive technology, "Selection" by default;
+name it after what is selected when a page has more than one list.
+
+## On a phone
+
+On a screen under 640px wide, the bar spans the screen and its actions
+take a row of their own under the count and Clear. Buttons past the second
+move into a More menu, with their icon, their danger tone, and a spinner
+while they load; a Button that is a link, or any other element, stays in
+the bar. Narrow the window to see it: the example's Phone switch narrows
+the stage, not the screen the bar is fixed to.
+
+The bar sits above the [AppShell](/components/app-shell)'s phone tab bar,
+which reports its height as `--ivy-tab-bar-top`. While it shows, toasts
+rise above it, or step beside it on a wide screen, as they do for the tab
+bar and an open dialog's footer.
+
+## Motion
+
+The bar fades and rises 8px into place over 160ms and leaves over 100ms,
+the entrance and exit durations of the motion tokens. Under reduced motion
+it appears and leaves at once. While hidden it stays in the page but takes
+no clicks and no focus, and assistive technology does not reach it.
+
+## Guidelines
+
+<DoDont>
+  <Do caption="Name each action with a verb for the selected items.">
+    <Button icon={iconArchive}>Archive</Button>
+  </Do>
+  <Dont caption="Don’t repeat the count the bar already shows.">
+    <Button icon={iconArchive}>Archive 3 orders</Button>
+  </Dont>
+</DoDont>
+
+## States
+
+With nothing selected the bar is hidden, which is its empty state. The
+table example starts with two orders selected and shows a loading action
+(Archive), a disabled one (Refund, once a refunded order is selected) and
+Select all. The list example starts empty, and its Delete moves into the
+More menu on a phone. An action that fails says so in a toast, such as
+"Could not archive 3 orders", and leaves the selection as it was so the
+person can try again.
+
+## Accessibility
+
+- The bar is a region named by `label`, "Selection" by default.
+- A polite live region announces the count as it changes, "3 selected",
+  so a person checking rows hears the total without moving focus.
+- When the selection is cleared from inside the bar, with Clear or Escape,
+  focus returns to where it was before it entered the bar, such as the
+  last row's checkbox.
+
+### Keyboard
+
+| Key                               | Action                                          |
+| --------------------------------- | ----------------------------------------------- |
+| <Kbd>Tab</Kbd>                    | Moves to the next button in the bar.            |
+| <Kbd>Shift</Kbd> + <Kbd>Tab</Kbd> | Moves to the previous button in the bar.        |
+| <Kbd>Escape</Kbd>                 | Clears the selection, when focus is in the bar. |
+
+## Props
+
+<Props name="SelectionBarProps" />

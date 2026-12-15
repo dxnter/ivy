@@ -13,16 +13,20 @@ import { DivergingBarChart } from "./diverging-bar-chart.tsx";
 import { DonutChart } from "./donut-chart.tsx";
 import { DotMatrix } from "./dot-matrix.tsx";
 import { numberFormat } from "./format.ts";
+import { FunnelChart } from "./funnel-chart.tsx";
 import { Heatmap } from "./heatmap.tsx";
 import { Histogram } from "./histogram.tsx";
 import { RangeRows } from "./range-rows.tsx";
 import { Sankey } from "./sankey.tsx";
+import { leastSquares, ScatterChart } from "./scatter-chart.tsx";
 import { SeriesChart } from "./series-chart.tsx";
 import { SmallMultiples } from "./small-multiples.tsx";
 import { Sparkline } from "./sparkline.tsx";
+import { StatusHistory } from "./status-history.tsx";
 import { chartTable, testWidth } from "./test-setup.ts";
 import { squarify, Treemap } from "./treemap.tsx";
 import { TrendChart, TrendComparison } from "./trend-chart.tsx";
+import { WaterfallChart } from "./waterfall-chart.tsx";
 
 afterEach(cleanup);
 
@@ -1003,6 +1007,53 @@ describe("TrendChart", () => {
     ).toBeTruthy();
   });
 
+  it("draws a forecast dashed, rests on the latest reading, and names it", () => {
+    const later = [27, 31].map(
+      (value, i) => [start + (5 + i) * 3_600_000, value] as const,
+    );
+    const { container } = render(
+      <TrendChart
+        title="Queue depth"
+        points={[...points, ...later]}
+        band={later.map(([at, value]) => [at, value - 4, value + 4])}
+        forecast={{ from: start + 4 * 3_600_000 }}
+        threshold={{ value: 40, label: "Limit" }}
+        previous={later.map(([at, value]) => [at, value - 10])}
+        annotations={[
+          {
+            start: start + 6 * 3_600_000,
+            end: start + 6 * 3_600_000,
+            label: "Sale starts",
+          },
+        ]}
+        annotationsSince={start + 3 * 3_600_000}
+        format={format}
+        formatTime={formatTime}
+      />,
+    );
+    expect(readout(container)).toBe("21Latest, 13:00");
+    // The dashed run starts at the last reading, so the line has no break.
+    const dashed = container.querySelectorAll("polyline[data-forecast]");
+    expect(dashed).toHaveLength(1);
+    expect(dashed[0]?.getAttribute("points")?.split(" ")).toHaveLength(3);
+    expect(screen.getByRole("list", { name: "Legend" }).textContent).toContain(
+      "Forecast",
+    );
+    const plot = screen.getByRole("group", { name: "Queue depth" });
+    fireEvent.keyDown(plot, { key: "End" });
+    // The forecast composes with the spread, the period before and a mark.
+    expect(readout(container)).toBe(
+      "3115:00 · Forecast · 27–35 range · 21 period before · Sale starts at 15:00",
+    );
+    expect(screen.getByText(/ Scale /).textContent).toContain(
+      " Forecast after 13:00 is drawn as a dashed line.",
+    );
+    const heads = [...chartTable().querySelectorAll("th")].map(
+      (th) => th.textContent,
+    );
+    expect(heads).toContain("Forecast");
+  });
+
   it("describes one line and the period before in whole sentences", () => {
     render(
       <TrendChart
@@ -1275,4 +1326,465 @@ it("pairs a trend with previous values, ranges and events between samples", () =
   expect(readout(container)).toContain("Restart at Time 5");
   fireEvent.keyDown(event, { key: "Escape" });
   expect(readout(container)).not.toContain("Restart");
+});
+
+describe("WaterfallChart", () => {
+  const month = [
+    { label: "Sales", delta: 3200 },
+    { label: "Refunds", delta: -400 },
+    { label: "Gross", subtotal: true as const },
+    { label: "Rent", delta: -1500 },
+  ];
+
+  it("draws the opening total, each step and the closing total, joined by hairlines", () => {
+    const { container } = render(
+      <WaterfallChart
+        title="Cash"
+        data={month}
+        start={1000}
+        startLabel="Opening"
+        endLabel="Closing"
+        format={format}
+      />,
+    );
+    const bars = [
+      ...container.querySelectorAll(".recharts-bar-rectangle path"),
+    ].map((bar) => bar.getAttribute("fill"));
+    expect(bars).toEqual([
+      "var(--ivy-data-other)",
+      "var(--ivy-data-rise)",
+      "var(--ivy-data-fall)",
+      "var(--ivy-data-other)",
+      "var(--ivy-data-fall)",
+      "var(--ivy-data-other)",
+    ]);
+    expect(
+      container.querySelectorAll(".recharts-bar-rectangle line"),
+    ).toHaveLength(5);
+    expect(ticks(container).map((tick) => tick.label)).toContain("Opening");
+  });
+
+  it("reads a change with the running total after it, and a total alone", () => {
+    const { container } = render(
+      <WaterfallChart
+        title="Cash"
+        data={month}
+        start={1000}
+        startLabel="Opening"
+        endLabel="Closing"
+        format={format}
+      />,
+    );
+    expect(readout(container)).toBe("Net change +1,300");
+    const plot = screen.getByRole("group", { name: "Cash" });
+    fireEvent.keyDown(plot, { key: "ArrowRight" });
+    expect(readout(container)).toBe("1,000Opening");
+    fireEvent.keyDown(plot, { key: "ArrowRight" });
+    expect(readout(container)).toBe("+3,200Sales · running total 4,200");
+    fireEvent.keyDown(plot, { key: "ArrowRight" });
+    expect(readout(container)).toBe("−400Refunds · running total 3,800");
+    fireEvent.keyDown(plot, { key: "ArrowRight" });
+    expect(readout(container)).toBe("3,800Gross");
+    fireEvent.keyDown(plot, { key: "End" });
+    expect(readout(container)).toBe("2,300Closing");
+  });
+
+  it("ends at the last step without a closing total", () => {
+    const { container } = render(
+      <WaterfallChart
+        title="Cash"
+        data={month}
+        start={1000}
+        end={false}
+        format={format}
+      />,
+    );
+    expect(
+      container.querySelectorAll(".recharts-bar-rectangle path"),
+    ).toHaveLength(5);
+    const plot = screen.getByRole("group", { name: "Cash" });
+    fireEvent.keyDown(plot, { key: "End" });
+    expect(readout(container)).toBe("−1,500Rent · running total 2,300");
+  });
+
+  it("carries the scale and a zero line below zero when the total crosses it", () => {
+    const { container } = render(
+      <WaterfallChart
+        title="Cash"
+        data={[
+          { label: "Costs", delta: -900 },
+          { label: "Sales", delta: 600 },
+        ]}
+        start={400}
+        format={format}
+      />,
+    );
+    expect(ticks(container).map((tick) => tick.label)).toContain("−400");
+    expect(container.querySelector(".recharts-reference-line")).not.toBeNull();
+    const plot = screen.getByRole("group", { name: "Cash" });
+    fireEvent.keyDown(plot, { key: "ArrowRight" });
+    fireEvent.keyDown(plot, { key: "ArrowRight" });
+    expect(readout(container)).toBe("−900Costs · running total −500");
+    fireEvent.keyDown(plot, { key: "End" });
+    expect(readout(container)).toBe("100End");
+  });
+
+  it("is empty with no changes", () => {
+    render(<WaterfallChart title="Cash" data={[]} start={1000} />);
+    expect(screen.getByText("Nothing to show yet.")).toBeTruthy();
+  });
+});
+
+describe("FunnelChart", () => {
+  const signups = [
+    { label: "Visited", value: 12_000 },
+    { label: "Signed up", value: 4800 },
+    { label: "Paid", value: 1200 },
+  ];
+
+  it("writes each stage's value and the share it kept", () => {
+    render(<FunnelChart title="Sign-ups" stages={signups} format={format} />);
+    const stages = screen.getAllByRole("listitem");
+    expect(stages.map((stage) => stage.getAttribute("aria-label"))).toEqual([
+      "Visited: 12,000",
+      "Signed up: 4,800, 40% of Visited, 7,200 dropped",
+      "Paid: 1,200, 25% of Signed up, 10% of Visited, 3,600 dropped",
+    ]);
+    expect(stages[1]?.textContent).toBe("Signed up40%4,800");
+  });
+
+  it("reads the stage it is given, from the previous stage and the first", () => {
+    const { container } = render(
+      <FunnelChart title="Sign-ups" stages={signups} format={format} />,
+    );
+    expect(readout(container)).toBe("10% of Visited reached Paid");
+    const stages = screen.getAllByRole("listitem");
+    expect(stages.map((stage) => stage.tabIndex)).toEqual([0, -1, -1]);
+    act(() => stages[0]?.focus());
+    expect(readout(container)).toBe("12,000Visited");
+    fireEvent.keyDown(stages[0] as HTMLElement, { key: "ArrowDown" });
+    expect(readout(container)).toBe("4,800Signed up · 40% of Visited");
+    fireEvent.keyDown(stages[1] as HTMLElement, { key: "End" });
+    expect(readout(container)).toBe(
+      "1,200Paid · 25% of Signed up · 10% of Visited",
+    );
+  });
+
+  it("refuses a negative stage with an error, and is empty with none", () => {
+    const { unmount } = render(
+      <FunnelChart
+        title="Sign-ups"
+        stages={[{ label: "Visited", value: -1 }]}
+      />,
+    );
+    expect(screen.getByRole("alert").textContent).toBe(
+      "Every stage must be a number of zero or more.",
+    );
+    unmount();
+    render(<FunnelChart title="Sign-ups" stages={[]} />);
+    expect(screen.getByText("Nothing to show yet.")).toBeTruthy();
+  });
+});
+
+describe("ScatterChart", () => {
+  const shops = [
+    { name: "Elm Row", spend: 3, revenue: 40, size: 1, region: "North" },
+    { name: "Quay Lane", spend: 1, revenue: 20, size: 4, region: "South" },
+    { name: "Mill Yard", spend: 5, revenue: 60, size: 2, region: "North" },
+    { name: "Unopened", spend: null, revenue: 10, size: 1, region: "South" },
+  ];
+  const axes = {
+    x: "spend",
+    y: "revenue",
+    xLabel: "Spend",
+    yLabel: "Revenue",
+    format,
+  } as const;
+
+  it("draws a point for each datum with both values and says what it left out", () => {
+    const { container } = render(
+      <ScatterChart title="Shops" data={shops} {...axes} />,
+    );
+    expect(container.querySelectorAll("circle[data-point]")).toHaveLength(3);
+    expect(container.textContent).toContain(
+      "1 without both values is left out.",
+    );
+    expect(readout(container)).toBe("3 points");
+  });
+
+  it("reads the points from left to right with the arrow keys", () => {
+    const { container } = render(
+      <ScatterChart
+        title="Shops"
+        data={shops}
+        {...axes}
+        describe={(datum) => String(datum.name)}
+      />,
+    );
+    const plot = screen.getByRole("group", { name: "Shops" });
+    fireEvent.keyDown(plot, { key: "ArrowRight" });
+    expect(readout(container)).toBe("Quay LaneSpend 1 · Revenue 20");
+    fireEvent.keyDown(plot, { key: "ArrowRight" });
+    expect(readout(container)).toBe("Elm RowSpend 3 · Revenue 40");
+    fireEvent.keyDown(plot, { key: "End" });
+    expect(readout(container)).toBe("Mill YardSpend 5 · Revenue 60");
+    expect(
+      container.querySelector("[aria-live]")?.getAttribute("aria-live"),
+    ).toBe("polite");
+  });
+
+  it("snaps a hovering mouse to the nearest point", () => {
+    const { container } = render(
+      <ScatterChart
+        title="Shops"
+        data={shops}
+        {...axes}
+        describe={(datum) => String(datum.name)}
+      />,
+    );
+    const plot = screen.getByRole("group", { name: "Shops" });
+    vi.spyOn(plot, "getBoundingClientRect").mockReturnValue(
+      new DOMRect(0, 0, testWidth, 240),
+    );
+    // The top right corner, nearest the largest spend and revenue.
+    fireEvent.pointerMove(plot, {
+      pointerType: "mouse",
+      clientX: testWidth,
+      clientY: 0,
+    });
+    expect(readout(container)).toContain("Mill Yard");
+    fireEvent.pointerMove(plot, {
+      pointerType: "mouse",
+      clientX: 0,
+      clientY: 240,
+    });
+    expect(readout(container)).toContain("Quay Lane");
+  });
+
+  it("sizes bubbles by area, and reads the size", () => {
+    const { container } = render(
+      <ScatterChart
+        title="Shops"
+        data={shops}
+        {...axes}
+        size="size"
+        sizeLabel="Staff"
+      />,
+    );
+    const radius = (index: number) =>
+      Number(
+        container
+          .querySelector(`circle[data-point="${index}"]`)
+          ?.getAttribute("r"),
+      );
+    // Four times the staff is twice the radius, four times the area.
+    expect(radius(1) / radius(0)).toBeCloseTo(2);
+    fireEvent.keyDown(screen.getByRole("group", { name: "Shops" }), {
+      key: "Home",
+    });
+    expect(readout(container)).toBe("Spend 1 · Revenue 20 · Staff 4");
+  });
+
+  it("fits a least-squares line and names its r in the key", () => {
+    const fit = leastSquares([
+      [1, 3],
+      [2, 5],
+      [3, 7],
+    ]);
+    expect(fit?.slope).toBeCloseTo(2);
+    expect(fit?.intercept).toBeCloseTo(1);
+    expect(fit?.r).toBeCloseTo(1);
+    expect(leastSquares([[1, 1]])).toBeNull();
+    expect(
+      leastSquares([
+        [2, 1],
+        [2, 3],
+      ]),
+    ).toBeNull();
+    render(<ScatterChart title="Shops" data={shops} {...axes} trend />);
+    expect(screen.getByRole("list", { name: "Legend" }).textContent).toBe(
+      "Trend, r = 1.00",
+    );
+  });
+
+  it("colors each group by its slot and names the groups in a legend", () => {
+    const { container } = render(
+      <ScatterChart title="Shops" data={shops} {...axes} group="region" />,
+    );
+    expect(screen.getByRole("list", { name: "Legend" }).textContent).toBe(
+      "NorthSouth",
+    );
+    expect(
+      container.querySelector('circle[data-point="1"]')?.getAttribute("fill"),
+    ).toBe("var(--ivy-data-2)");
+  });
+
+  it("labels only the points the caller names", () => {
+    const { container } = render(
+      <ScatterChart
+        title="Shops"
+        data={shops}
+        {...axes}
+        label={(datum) => (datum.revenue === 60 ? "Mill Yard" : null)}
+      />,
+    );
+    const labels = [...container.querySelectorAll("svg text")].map(
+      (label) => label.textContent,
+    );
+    expect(labels).toContain("Mill Yard");
+    expect(labels).not.toContain("Elm Row");
+  });
+
+  it("is empty without a point that has both values", () => {
+    render(
+      <ScatterChart
+        title="Shops"
+        data={[{ spend: 1, revenue: null }]}
+        {...axes}
+      />,
+    );
+    expect(screen.getByText("Nothing to show yet.")).toBeTruthy();
+  });
+});
+
+describe("StatusHistory", () => {
+  const dates = Array.from({ length: 30 }, (_, i) =>
+    new Date(Date.UTC(2026, 10, 1 + i)).toISOString().slice(0, 10),
+  );
+  const checkout = {
+    label: "Checkout",
+    days: dates.flatMap((date, i) =>
+      i === 4
+        ? []
+        : [
+            {
+              date,
+              state:
+                i === 10
+                  ? ("down" as const)
+                  : i === 20
+                    ? ("degraded" as const)
+                    : ("up" as const),
+              ...(i === 10 ? { note: "Card payments declined" } : {}),
+            },
+          ],
+    ),
+  };
+  const search = {
+    label: "Search",
+    days: dates.map((date) => ({ date, state: "up" as const })),
+  };
+  const formatDate = (value: number | string | Date) =>
+    new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" }).format(
+      new Date(value),
+    );
+
+  it("draws a mark per day of the window, the latest holding the tab stop", () => {
+    render(
+      <StatusHistory
+        title="Services"
+        rows={[checkout, search]}
+        days={30}
+        formatDate={formatDate}
+      />,
+    );
+    const cells = screen.getAllByRole("gridcell");
+    expect(cells).toHaveLength(60);
+    const stop = cells.filter((cell) => cell.tabIndex === 0);
+    expect(stop.map((cell) => cell.getAttribute("aria-label"))).toEqual([
+      "Checkout, Nov 30: Up",
+    ]);
+    expect(cells[4]?.dataset.state).toBe("none");
+    expect(cells[4]?.getAttribute("aria-label")).toBe(
+      "Checkout, Nov 5: No reading",
+    );
+    expect(cells[10]?.dataset.state).toBe("down");
+  });
+
+  it("ends each row with its uptime, of the days with a reading", () => {
+    render(
+      <StatusHistory title="Services" rows={[checkout, search]} days={30} />,
+    );
+    const headers = screen.getAllByRole("rowheader");
+    // One down day of 29 with a reading.
+    expect(headers[0]?.textContent).toContain("96.55% uptime");
+    expect(headers[1]?.textContent).toContain("100% uptime");
+  });
+
+  it("takes an uptime measured more finely than by the day", () => {
+    render(
+      <StatusHistory
+        title="Services"
+        rows={[{ ...checkout, uptime: 0.9987 }]}
+        days={30}
+      />,
+    );
+    expect(screen.getByRole("rowheader").textContent).toContain(
+      "99.87% uptime",
+    );
+  });
+
+  it("reads a day's state, row, date and note with the arrow keys", () => {
+    const { container } = render(
+      <StatusHistory
+        title="Services"
+        rows={[checkout, search]}
+        days={30}
+        formatDate={formatDate}
+      />,
+    );
+    expect(readout(container)).toBe("Select a day to read its state.");
+    const cells = screen.getAllByRole("gridcell");
+    act(() => cells[29]?.focus());
+    expect(readout(container)).toBe("UpCheckout · Nov 30");
+    fireEvent.keyDown(cells[29] as Element, { key: "Home" });
+    expect(readout(container)).toBe("UpCheckout · Nov 1");
+    for (let i = 0; i < 10; i++) {
+      fireEvent.keyDown(document.activeElement as Element, {
+        key: "ArrowRight",
+      });
+    }
+    expect(readout(container)).toBe(
+      "DownCheckout · Nov 11 · Card payments declined",
+    );
+    fireEvent.keyDown(document.activeElement as Element, { key: "ArrowDown" });
+    expect(readout(container)).toBe("UpSearch · Nov 11");
+    fireEvent.keyDown(document.activeElement as Element, { key: "ArrowDown" });
+    expect(readout(container)).toBe("UpSearch · Nov 11");
+  });
+
+  it("holds 90 days by default, ending on the latest day", () => {
+    render(<StatusHistory title="Services" rows={[search]} />);
+    const cells = screen.getAllByRole("gridcell");
+    expect(cells).toHaveLength(90);
+    expect(cells.filter((cell) => cell.dataset.state === "none")).toHaveLength(
+      60,
+    );
+  });
+
+  it("hatches a row with no readings and says it has none", () => {
+    render(
+      <StatusHistory
+        title="Services"
+        rows={[
+          {
+            label: "Exports",
+            days: dates.map((date) => ({ date, state: null })),
+          },
+        ]}
+        days={30}
+      />,
+    );
+    expect(
+      screen
+        .getAllByRole("gridcell")
+        .every((cell) => cell.dataset.state === "none"),
+    ).toBe(true);
+    expect(screen.getByRole("rowheader").textContent).toContain("No readings");
+  });
+
+  it("is empty with no days", () => {
+    render(<StatusHistory title="Services" rows={[]} />);
+    expect(screen.getByText("Nothing to show yet.")).toBeTruthy();
+  });
 });

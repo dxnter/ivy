@@ -1032,12 +1032,19 @@ const s = stylex.create({
   tabs: { display: { default: "flex", [wideHeader]: "none" } },
   tabsSidebar: { display: { default: "flex", [wideSidebar]: "none" } },
   // Room below the page for the tab bar fixed over its end: the capsule,
-  // the space beneath it, and a gap.
+  // the space beneath it, and a gap. `--ivy-tab-bar-top`, how far the
+  // capsule's top edge sits from the bottom of the screen, lets a bar that
+  // floats over the page, such as SelectionBar, sit above it.
   mainOverTabs: {
     paddingBottom: {
       default:
         "calc(74px + max(12px, calc(env(safe-area-inset-bottom) - 4px)))",
       [wideHeader]: 0,
+    },
+    "--ivy-tab-bar-top": {
+      default:
+        "calc(62px + max(12px, calc(env(safe-area-inset-bottom) - 4px)))",
+      [wideHeader]: "initial",
     },
   },
   mainOverTabsSidebar: {
@@ -1045,6 +1052,11 @@ const s = stylex.create({
       default:
         "calc(74px + max(12px, calc(env(safe-area-inset-bottom) - 4px)))",
       [wideSidebar]: 0,
+    },
+    "--ivy-tab-bar-top": {
+      default:
+        "calc(62px + max(12px, calc(env(safe-area-inset-bottom) - 4px)))",
+      [wideSidebar]: "initial",
     },
   },
   // An installed app draws beneath iOS's status bar (`black-translucent`),

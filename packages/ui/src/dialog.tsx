@@ -13,6 +13,7 @@ import { dialogWidth, overlay } from "./overlay.ts";
 import { offstage } from "./popup.ts";
 import { Sheet, useNarrow } from "./sheet.tsx";
 import { PortalContainer, usePortalContainer } from "./theme-scope.tsx";
+import { OutsideToolbar } from "./toolbar.tsx";
 
 type RootProps = ComponentProps<typeof BaseDialog.Root>;
 type PopupProps = ComponentProps<typeof BaseDialog.Popup>;
@@ -155,87 +156,91 @@ export function Dialog({
     >
       {trigger !== undefined && <BaseDialog.Trigger render={trigger} />}
       {/* Popups opened inside render where the dialog does. */}
-      <PortalContainer container={container ?? null}>
-        <BaseDialog.Portal {...(contained || container ? { container } : {})}>
-          <BaseDialog.Backdrop
-            className={(state) =>
-              stylex.props(
-                overlay.backdrop,
-                contained && overlay.contained,
-                offstage(state.transitionStatus) && overlay.backdropHidden,
-              ).className
-            }
-          />
-          <BaseDialog.Popup
-            ref={popupRef}
-            {...(initialFocus === undefined ? {} : { initialFocus })}
-            {...(finalFocus === undefined ? {} : { finalFocus })}
-            className={(state) => look(state).className}
-            style={(state) => look(state).style}
-          >
-            {media != null && <OverlayMedia media={media} ratio={mediaRatio} />}
-            <div
-              {...stylex.props(
-                overlay.header,
-                closeButton && media == null && overlay.headerWithClose,
-              )}
+      <OutsideToolbar>
+        <PortalContainer container={container ?? null}>
+          <BaseDialog.Portal {...(contained || container ? { container } : {})}>
+            <BaseDialog.Backdrop
+              className={(state) =>
+                stylex.props(
+                  overlay.backdrop,
+                  contained && overlay.contained,
+                  offstage(state.transitionStatus) && overlay.backdropHidden,
+                ).className
+              }
+            />
+            <BaseDialog.Popup
+              ref={popupRef}
+              {...(initialFocus === undefined ? {} : { initialFocus })}
+              {...(finalFocus === undefined ? {} : { finalFocus })}
+              className={(state) => look(state).className}
+              style={(state) => look(state).style}
             >
-              <div {...stylex.props(overlay.heading)}>
-                <BaseDialog.Title {...stylex.props(overlay.title)}>
-                  {title}
-                </BaseDialog.Title>
-                {description != null && (
-                  <BaseDialog.Description
-                    {...stylex.props(overlay.description)}
-                  >
-                    {description}
-                  </BaseDialog.Description>
-                )}
-              </div>
-            </div>
-            {children != null && (
-              <div {...stylex.props(overlay.body)}>{children}</div>
-            )}
-            {footer != null && (
+              {media != null && (
+                <OverlayMedia media={media} ratio={mediaRatio} />
+              )}
               <div
-                ref={footerRef}
                 {...stylex.props(
-                  overlay.footer,
-                  children == null && overlay.footerAlone,
+                  overlay.header,
+                  closeButton && media == null && overlay.headerWithClose,
                 )}
               >
-                {footer}
+                <div {...stylex.props(overlay.heading)}>
+                  <BaseDialog.Title {...stylex.props(overlay.title)}>
+                    {title}
+                  </BaseDialog.Title>
+                  {description != null && (
+                    <BaseDialog.Description
+                      {...stylex.props(overlay.description)}
+                    >
+                      {description}
+                    </BaseDialog.Description>
+                  )}
+                </div>
               </div>
-            )}
-            {closeButton &&
-              (media == null ? (
-                <BaseDialog.Close
-                  render={
-                    <IconButton
-                      label="Close"
-                      size="sm"
-                      xstyle={overlay.close}
-                      icon={iconX}
-                    />
-                  }
-                />
-              ) : (
-                <CloseOverMedia>
+              {children != null && (
+                <div {...stylex.props(overlay.body)}>{children}</div>
+              )}
+              {footer != null && (
+                <div
+                  ref={footerRef}
+                  {...stylex.props(
+                    overlay.footer,
+                    children == null && overlay.footerAlone,
+                  )}
+                >
+                  {footer}
+                </div>
+              )}
+              {closeButton &&
+                (media == null ? (
                   <BaseDialog.Close
                     render={
                       <IconButton
                         label="Close"
                         size="sm"
-                        xstyle={mediaClose.button}
+                        xstyle={overlay.close}
                         icon={iconX}
                       />
                     }
                   />
-                </CloseOverMedia>
-              ))}
-          </BaseDialog.Popup>
-        </BaseDialog.Portal>
-      </PortalContainer>
+                ) : (
+                  <CloseOverMedia>
+                    <BaseDialog.Close
+                      render={
+                        <IconButton
+                          label="Close"
+                          size="sm"
+                          xstyle={mediaClose.button}
+                          icon={iconX}
+                        />
+                      }
+                    />
+                  </CloseOverMedia>
+                ))}
+            </BaseDialog.Popup>
+          </BaseDialog.Portal>
+        </PortalContainer>
+      </OutsideToolbar>
     </BaseDialog.Root>
   );
 }

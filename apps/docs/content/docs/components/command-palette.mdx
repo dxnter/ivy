@@ -5,15 +5,10 @@ description: Finds and runs any command by typing.
 
 import {
   Button,
-  Dialog,
-  SearchField,
-  DescriptionList,
-  DescriptionItem,
-  Kbd,
-  formatShortcut,
   CommandPalette,
   CommandProvider,
   useCommandPalette,
+  ShortcutsDialog,
   useRegisterCommands,
   useToast,
 } from "@dxnter/ui";
@@ -161,43 +156,12 @@ export function OpenPalette() {
 }
 
 export function ShortcutGuide() {
-  const [query, setQuery] = useState("");
-  const commands = useDemoCommands().filter(
-    (item) =>
-      item.shortcut &&
-      !item.disabled &&
-      item.label.toLowerCase().includes(query.trim().toLowerCase()),
-  );
+  const [open, setOpen] = useState(false);
   return (
-    <Dialog
-      title="Keyboard shortcuts"
-      trigger={<Button>Keyboard shortcuts</Button>}
-    >
-      <SearchField
-        aria-label="Search shortcuts"
-        value={query}
-        onValueChange={setQuery}
-      />
-      {commands.length === 0 && <p>No shortcuts match.</p>}
-      {Array.from(new Set(commands.map((item) => item.section))).map(
-        (section) => (
-          <div key={section}>
-            <h3>{section}</h3>
-            <DescriptionList>
-              {commands
-                .filter((item) => item.section === section)
-                .map((item) => (
-                  <DescriptionItem key={item.id} label={item.label}>
-                    {formatShortcut(item.shortcut).map((key) => (
-                      <Kbd key={key}>{key}</Kbd>
-                    ))}
-                  </DescriptionItem>
-                ))}
-            </DescriptionList>
-          </div>
-        ),
-      )}
-    </Dialog>
+    <>
+      <Button onClick={() => setOpen(true)}>Keyboard shortcuts</Button>
+      <ShortcutsDialog shortcut={false} open={open} onOpenChange={setOpen} />
+    </>
   );
 }
 
@@ -419,6 +383,12 @@ function ProjectPage({ project }: { project: Project }) {
 `useCommandPalette()` returns `open`, `setOpen` and `toggle`, to open the
 palette from a button, as the example does. It must be called inside a
 `CommandProvider`.
+
+`useRegisteredCommands()` returns every command registered with the
+nearest provider, for a view of them other than the palette. A
+[ShortcutsDialog](/components/shortcuts-dialog) is one: it lists the
+commands that have a shortcut, as the example's Keyboard shortcuts button
+shows. Outside a provider it returns an empty list.
 
 ## Shortcuts
 

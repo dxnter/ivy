@@ -7,10 +7,12 @@ import {
   renderHook,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { useRef } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { AvatarGroup } from "./avatar-group.tsx";
 import { Avatar, initials } from "./avatar.tsx";
 import { Badge } from "./badge.tsx";
 import { Button } from "./button.tsx";
@@ -348,6 +350,70 @@ describe("Avatar", () => {
     expect(container.firstElementChild?.getAttribute("aria-hidden")).toBe(
       "true",
     );
+  });
+});
+
+describe("AvatarGroup", () => {
+  const team = [
+    { name: "Ana Lima" },
+    { name: "Theo Park" },
+    { name: "Mara Quill" },
+    { name: "Iris Vale" },
+    { name: "Jon Reyes" },
+  ];
+
+  it("is a group named by its count, with the rest behind a button", () => {
+    render(<AvatarGroup items={team} />);
+    const group = screen.getByRole("group", { name: "5 people" });
+    const shown = within(group).getAllByRole("img");
+    expect(shown.map((avatar) => avatar.getAttribute("aria-label"))).toEqual([
+      "Ana Lima",
+      "Theo Park",
+      "Mara Quill",
+    ]);
+    expect(within(group).getByRole("button", { name: "+2 more" })).toBeTruthy();
+  });
+
+  it("opens a list of everyone from the button", async () => {
+    render(<AvatarGroup items={team} max={2} label="Viewing this page" />);
+    fireEvent.click(screen.getByRole("button", { name: "+4 more" }));
+    const list = await screen.findByRole("list");
+    expect(
+      within(list)
+        .getAllByRole("listitem")
+        .map((item) => item.textContent),
+    ).toEqual([
+      "ALAna Lima",
+      "TPTheo Park",
+      "MQMara Quill",
+      "IVIris Vale",
+      "JRJon Reyes",
+    ]);
+    expect(
+      screen.getByRole("dialog", { name: "Viewing this page" }),
+    ).toBeTruthy();
+  });
+
+  it("shows everyone with no button when they fit, and reads Avatars", () => {
+    render(
+      <AvatarGroup max={3}>
+        <Avatar name="Ana Lima" />
+        <Avatar name="Theo Park" tone="accent" />
+        <Avatar name="Theo Park" />
+      </AvatarGroup>,
+    );
+    const group = screen.getByRole("group", { name: "3 people" });
+    expect(within(group).getAllByRole("img")).toHaveLength(3);
+    expect(within(group).queryByRole("button")).toBeNull();
+  });
+
+  it("names one person in the singular, and renders nothing for no one", () => {
+    const { container, rerender } = render(
+      <AvatarGroup items={[{ name: "Ana Lima" }]} />,
+    );
+    expect(screen.getByRole("group", { name: "1 person" })).toBeTruthy();
+    rerender(<AvatarGroup items={[]} />);
+    expect(container.firstChild).toBeNull();
   });
 });
 

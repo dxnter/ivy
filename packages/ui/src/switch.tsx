@@ -39,8 +39,9 @@ const thumbStyle = (state: BaseSwitch.Root.State) =>
   );
 
 /**
- * An on/off setting that takes effect immediately. For a choice that is only
- * applied when a form is submitted, use `Checkbox`.
+ * An on/off setting that takes effect immediately, drawn as a row: the label
+ * and description at the start, the track at the end. For a choice that is
+ * only applied when a form is submitted, use `Checkbox`.
  */
 export function Switch({
   label,
@@ -54,39 +55,49 @@ export function Switch({
     <BaseField.Root
       {...(name === undefined ? {} : { name })}
       disabled={disabled}
-      {...stylex.props(choice.root, xstyle)}
+      {...stylex.props(s.row, xstyle)}
     >
-      <BaseField.Label
-        {...stylex.props(
-          choice.label,
-          props.readOnly === true && choice.labelReadOnly,
-          disabled && choice.labelDisabled,
+      <div {...stylex.props(choice.root)}>
+        <BaseField.Label
+          {...stylex.props(
+            choice.label,
+            props.readOnly === true && choice.labelReadOnly,
+            disabled && choice.labelDisabled,
+          )}
+        >
+          {label}
+        </BaseField.Label>
+        {description != null && (
+          <BaseField.Description {...stylex.props(choice.description)}>
+            {description}
+          </BaseField.Description>
         )}
+      </div>
+      <BaseSwitch.Root
+        {...props}
+        className={(state) => trackStyle(state).className}
+        style={(state) => trackStyle(state).style}
       >
-        <BaseSwitch.Root
-          {...props}
-          className={(state) => trackStyle(state).className}
-          style={(state) => trackStyle(state).style}
-        >
-          <BaseSwitch.Thumb
-            className={(state) => thumbStyle(state).className}
-            style={(state) => thumbStyle(state).style}
-          />
-        </BaseSwitch.Root>
-        {label}
-      </BaseField.Label>
-      {description != null && (
-        <BaseField.Description
-          {...stylex.props(choice.description, choice.indentSwitch)}
-        >
-          {description}
-        </BaseField.Description>
-      )}
+        <BaseSwitch.Thumb
+          className={(state) => thumbStyle(state).className}
+          style={(state) => thumbStyle(state).style}
+        />
+      </BaseSwitch.Root>
     </BaseField.Root>
   );
 }
 
 const s = stylex.create({
+  // The label and description at the start and the track at the end,
+  // centered on the text, as a SettingRow sets its control, so switches and
+  // other settings line up in one list.
+  row: {
+    display: "grid",
+    gridTemplateColumns: "minmax(0, 1fr) auto",
+    alignItems: "center",
+    columnGap: 16,
+    minWidth: 0,
+  },
   track: {
     display: "flex",
     alignItems: "center",

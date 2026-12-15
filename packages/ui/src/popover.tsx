@@ -10,6 +10,7 @@ import { media } from "./media.stylex.ts";
 import { offstage, popup } from "./popup.ts";
 import { usePortalContainer } from "./theme-scope.tsx";
 import { motion, color, radius, shadow, text } from "./tokens.stylex.ts";
+import { OutsideToolbar } from "./toolbar.tsx";
 
 type RootProps = ComponentProps<typeof BasePopover.Root>;
 type PositionerProps = ComponentProps<typeof BasePopover.Positioner>;
@@ -70,62 +71,65 @@ export function Popover({
   const look = (state: BasePopover.Popup.State) =>
     stylex.props(
       popup.surface,
-      s.surface,
+      panel.surface,
       offstage(state.transitionStatus) && popup.hidden,
       xstyle,
     );
   return (
     <BasePopover.Root {...root}>
       <BasePopover.Trigger render={trigger} openOnHover={openOnHover} />
-      <BasePopover.Portal {...(container ? { container } : {})}>
-        <BasePopover.Positioner
-          side={side}
-          align={align}
-          sideOffset={6}
-          collisionPadding={8}
-          positionMethod={container ? "fixed" : "absolute"}
-          {...stylex.props(popup.positioner)}
-        >
-          <BasePopover.Popup
-            {...(initialFocus === undefined ? {} : { initialFocus })}
-            className={(state) => look(state).className}
-            style={(state) => look(state).style}
+      <OutsideToolbar>
+        <BasePopover.Portal {...(container ? { container } : {})}>
+          <BasePopover.Positioner
+            side={side}
+            align={align}
+            sideOffset={6}
+            collisionPadding={8}
+            positionMethod={container ? "fixed" : "absolute"}
+            {...stylex.props(popup.positioner)}
           >
-            {(title != null || closeButton) && (
-              <div {...stylex.props(s.header)}>
-                {title != null && (
-                  <BasePopover.Title {...stylex.props(s.title)}>
-                    {title}
-                  </BasePopover.Title>
-                )}
-                {closeButton && (
-                  <BasePopover.Close
-                    render={
-                      <IconButton
-                        label="Close"
-                        size="sm"
-                        xstyle={s.close}
-                        icon={iconX}
-                      />
-                    }
-                  />
-                )}
-              </div>
-            )}
-            {description != null && (
-              <BasePopover.Description {...stylex.props(s.description)}>
-                {description}
-              </BasePopover.Description>
-            )}
-            {children}
-          </BasePopover.Popup>
-        </BasePopover.Positioner>
-      </BasePopover.Portal>
+            <BasePopover.Popup
+              {...(initialFocus === undefined ? {} : { initialFocus })}
+              className={(state) => look(state).className}
+              style={(state) => look(state).style}
+            >
+              {(title != null || closeButton) && (
+                <div {...stylex.props(s.header)}>
+                  {title != null && (
+                    <BasePopover.Title {...stylex.props(s.title)}>
+                      {title}
+                    </BasePopover.Title>
+                  )}
+                  {closeButton && (
+                    <BasePopover.Close
+                      render={
+                        <IconButton
+                          label="Close"
+                          size="sm"
+                          xstyle={s.close}
+                          icon={iconX}
+                        />
+                      }
+                    />
+                  )}
+                </div>
+              )}
+              {description != null && (
+                <BasePopover.Description {...stylex.props(s.description)}>
+                  {description}
+                </BasePopover.Description>
+              )}
+              {children}
+            </BasePopover.Popup>
+          </BasePopover.Positioner>
+        </BasePopover.Portal>
+      </OutsideToolbar>
     </BasePopover.Root>
   );
 }
 
-const s = stylex.create({
+// Exported for PreviewCard, which draws the same surface around its content.
+export const panel = stylex.create({
   surface: {
     gap: 8,
     minWidth: 0,
@@ -135,6 +139,9 @@ const s = stylex.create({
     padding: 14,
     overflowY: "auto",
   },
+});
+
+const s = stylex.create({
   header: { display: "flex", alignItems: "flex-start", gap: 8 },
   title: {
     flexGrow: 1,

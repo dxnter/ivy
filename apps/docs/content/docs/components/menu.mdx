@@ -24,6 +24,7 @@ import {
   iconEllipsis,
   iconFolder,
   iconPencil,
+  iconShare,
   iconTrash2,
 } from "@dxnter/ui/icons";
 import { useState } from "react";
@@ -63,6 +64,42 @@ export function ViewOptions() {
         <MenuRadioItem value="due">Due date</MenuRadioItem>
         <MenuRadioItem value="updated">Last updated</MenuRadioItem>
       </MenuRadioGroup>
+    </Menu>
+  );
+}
+
+export function SheetMenu() {
+  const [pinned, setPinned] = useState(true);
+  const [sort, setSort] = useState("updated");
+  return (
+    <Menu
+      presentation="sheet"
+      trigger={
+        <IconButton
+          label="Project actions"
+          variant="secondary"
+          icon={iconEllipsis}
+        />
+      }
+    >
+      <MenuItem icon={iconPencil}>Rename</MenuItem>
+      <MenuItem icon={iconShare}>Share</MenuItem>
+      <MenuCheckboxItem checked={pinned} onCheckedChange={setPinned}>
+        Pinned
+      </MenuCheckboxItem>
+      <MenuSeparator />
+      <MenuRadioGroup
+        label="Sort tasks by"
+        value={sort}
+        onValueChange={setSort}
+      >
+        <MenuRadioItem value="updated">Last updated</MenuRadioItem>
+        <MenuRadioItem value="due">Due date</MenuRadioItem>
+      </MenuRadioGroup>
+      <MenuSeparator />
+      <MenuItem icon={iconTrash2} tone="danger">
+        Delete
+      </MenuItem>
     </Menu>
   );
 }
@@ -248,6 +285,58 @@ move it, such as `align="end"` for a trigger at the end of a row; the menu
 moves to stay on screen. `openOnHover` opens it while the trigger is
 hovered, for menus in a menu bar.
 
+## On a phone
+
+On a phone, a coarse pointer on a screen under 640px wide, the menu opens as
+a sheet from the bottom of the screen over a scrim, where a thumb reaches
+it, rather than as a popover beside the trigger. This is `presentation`,
+`auto` by default, the same rule the [DatePicker](/components/date-picker)
+follows for its calendar. The sheet holds the same items, groups,
+separators, checkbox and radio items and danger tone, in 48px rows, and
+ends with a Cancel item that closes it. It takes the screen's width up to
+640px and keeps clear of the home indicator. `side` and `align` do not
+apply to it.
+
+`presentation="popover"` keeps the popover on a phone, as for a menu in a
+toolbar that should stay beside its button. `presentation="sheet"` opens a
+sheet on every screen, as in this example.
+
+<Example>
+  <SheetMenu />
+</Example>
+
+```tsx
+<Menu
+  presentation="sheet"
+  trigger={
+    <IconButton
+      label="Project actions"
+      variant="secondary"
+      icon={iconEllipsis}
+    />
+  }
+>
+  <MenuItem icon={iconPencil}>Rename</MenuItem>
+  <MenuItem icon={iconShare}>Share</MenuItem>
+  <MenuCheckboxItem checked={pinned} onCheckedChange={setPinned}>
+    Pinned
+  </MenuCheckboxItem>
+  <MenuSeparator />
+  <MenuRadioGroup label="Sort tasks by" value={sort} onValueChange={setSort}>
+    <MenuRadioItem value="updated">Last updated</MenuRadioItem>
+    <MenuRadioItem value="due">Due date</MenuRadioItem>
+  </MenuRadioGroup>
+  <MenuSeparator />
+  <MenuItem icon={iconTrash2} tone="danger">
+    Delete
+  </MenuItem>
+</Menu>
+```
+
+A submenu still opens as a popover beside its item, even from a sheet, so
+keep submenus out of a menu that phones open. A
+[ContextMenu](/components/context-menu) always opens beside what it is for.
+
 ## Guidelines
 
 <DoDont>
@@ -331,6 +420,8 @@ place:
 - The trigger is usually an `IconButton`; its `label` names the menu, so
   make it specific: "Project actions", not "More".
 - Checkbox and radio items are announced as checked or not.
+- Drawn as a sheet, it is still a menu: the same roles, keys and focus as
+  the popover, with Cancel as its last item.
 
 ### Keyboard
 

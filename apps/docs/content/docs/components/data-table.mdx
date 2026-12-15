@@ -1,9 +1,17 @@
 ---
 title: DataTable
-description: A table of records from column definitions, with sorting, selection, loading and empty states.
+description: A table of records from column definitions, with sorting, selection, row details, loading and empty states.
 ---
 
-import { Badge, Button, DataTable, EmptyState } from "@dxnter/ui";
+import {
+  Badge,
+  Button,
+  DataTable,
+  DescriptionItem,
+  DescriptionList,
+  EmptyState,
+  Kbd,
+} from "@dxnter/ui";
 import { iconSearchX } from "@dxnter/ui/icons";
 import { useState } from "react";
 
@@ -97,6 +105,81 @@ export const withTotal = columns.map((column) =>
       ? { ...column, footer: money.format(2115.25) }
       : column,
 );
+
+export const shipments = {
+  1042: {
+    lines: "Linen shirt, canvas tote, wool beanie",
+    to: "Harbor Street depot",
+    carrier: "Parcelway, arriving March 6",
+  },
+  1043: {
+    lines: "Standing desk frame",
+    to: "Elm Row studio",
+    carrier: "Packed, waiting for pickup",
+  },
+  1044: {
+    lines: "Five ceramic planters",
+    to: "North Gate office",
+    carrier: "Held for a new address",
+  },
+  1046: {
+    lines: "Desk lamp, two notebooks, pen case, cable tray",
+    to: "Juniper Lane locker",
+    carrier: "Parcelway, arriving March 9",
+  },
+};
+
+export function Shipment({ order }) {
+  const shipment = shipments[order.id];
+  if (!shipment) {
+    return null;
+  }
+  return (
+    <DescriptionList layout="inline" size="sm">
+      <DescriptionItem label="Items">{shipment.lines}</DescriptionItem>
+      <DescriptionItem label="Ship to">{shipment.to}</DescriptionItem>
+      <DescriptionItem label="Carrier">{shipment.carrier}</DescriptionItem>
+    </DescriptionList>
+  );
+}
+
+export function Details() {
+  return (
+    <DataTable
+      aria-label="Orders with shipping details"
+      columns={columns}
+      rows={orders}
+      getRowId={(order) => order.id}
+      rowLabel={(order) => `order #${order.id}`}
+      detail={(order) =>
+        shipments[order.id] ? <Shipment order={order} /> : null
+      }
+      defaultExpanded={["1042"]}
+    />
+  );
+}
+
+export function DetailsSingle() {
+  const [expanded, setExpanded] = useState(["1043"]);
+  return (
+    <DataTable
+      aria-label="Orders, one open at a time"
+      density="compact"
+      columns={columns}
+      rows={orders}
+      getRowId={(order) => order.id}
+      rowLabel={(order) => `order #${order.id}`}
+      selectable
+      defaultSelected={["1046"]}
+      detail={(order) =>
+        shipments[order.id] ? <Shipment order={order} /> : null
+      }
+      expandMode="single"
+      expanded={expanded}
+      onExpandedChange={setExpanded}
+    />
+  );
+}
 
 export function Orders() {
   return (
@@ -317,6 +400,8 @@ every row, or clears them. Shift-click selects the range from the last row
 pressed. `isRowDisabled` holds a row out of selection, and `rowLabel` names
 each checkbox: "Select order #1042". Hold the selected ids with `selected`
 and `onSelectedChange` to act on them, or start from `defaultSelected`.
+A [SelectionBar](/components/selection-bar) holds the actions for the
+selected rows.
 
 <Example layout="fill">
   <Selectable />
@@ -337,6 +422,65 @@ const [selected, setSelected] = useState(["1043"]);
   rowLabel={(order) => `order #${order.id}`}
 />;
 ```
+
+## Row details
+
+`detail` returns more about a row, such as its line items or shipping, and
+each row with one gets a chevron toggle in a leading column. An open row's
+detail is drawn beneath it in a row of its own, one cell wide across the
+table, starting in line with the first column. Return `null` for a row with
+nothing more to show; it gets no toggle. A detail stays with its row through
+a sort and beside selection.
+
+With `expandMode="multiple"`, the default, any number of rows stay open and
+the header holds a toggle that expands every row, or collapses them once all
+are open. Leave the open rows uncontrolled with `defaultExpanded`, or hold
+their ids with `expanded` and `onExpandedChange`.
+
+<Example layout="fill">
+  <Details />
+</Example>
+
+```tsx
+<DataTable
+  aria-label="Orders with shipping details"
+  columns={columns}
+  rows={orders}
+  getRowId={(order) => order.id}
+  rowLabel={(order) => `order #${order.id}`}
+  detail={(order) => (shipments[order.id] ? <Shipment order={order} /> : null)}
+  defaultExpanded={["1042"]}
+/>
+```
+
+`expandMode="single"` keeps one row open: opening another closes it, and
+the header has no expand-all toggle. Use it where a detail is tall and a
+person reads one record at a time.
+
+<Example layout="fill">
+  <DetailsSingle />
+</Example>
+
+```tsx
+const [expanded, setExpanded] = useState(["1043"]);
+
+<DataTable
+  density="compact"
+  columns={columns}
+  rows={orders}
+  getRowId={(order) => order.id}
+  rowLabel={(order) => `order #${order.id}`}
+  selectable
+  detail={(order) => (shipments[order.id] ? <Shipment order={order} /> : null)}
+  expandMode="single"
+  expanded={expanded}
+  onExpandedChange={setExpanded}
+/>;
+```
+
+A detail opens and closes in place, with no animation: the rows below it
+move once, by the detail's height. Keep a detail to a few lines; a record
+that needs a page of its own is a link to that page.
 
 ## Footer
 
@@ -455,6 +599,19 @@ name, and takes keyboard focus when it scrolls with nothing focusable in it. Sor
 or its id without one, so give `rowLabel` a word a person would say. The
 header checkbox is "Select all rows", and shows mixed while some are
 selected.
+
+Each detail toggle is a button named "Details for" and the row's
+`rowLabel`. It reports `aria-expanded`, and while open, `aria-controls`
+points at the detail's cell. The header toggle is named "Expand all rows",
+or "Collapse all rows" once every row is open.
+
+### Keyboard
+
+| Key                                  | Action                                                                                |
+| ------------------------------------ | ------------------------------------------------------------------------------------- |
+| <Kbd>Tab</Kbd>                       | Moves through the sort buttons, then each row's checkbox, detail toggle and controls. |
+| <Kbd>Enter</Kbd> or <Kbd>Space</Kbd> | Sorts by the focused header, or opens or closes the focused row's detail.             |
+| <Kbd>Space</Kbd>                     | Selects or clears the focused row's checkbox.                                         |
 
 ## Props
 

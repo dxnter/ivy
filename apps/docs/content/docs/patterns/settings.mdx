@@ -16,6 +16,7 @@ import {
   PageHeader,
   Section,
   Select,
+  SettingRow,
   Skeleton,
   Switch,
   Textarea,
@@ -135,13 +136,6 @@ export function Settings() {
                   defaultValue="ana.lima@example.com"
                 />
               </Field>
-              <Field label="Week starts on">
-                <Select
-                  name="weekStart"
-                  items={weekStarts}
-                  defaultValue="monday"
-                />
-              </Field>
               <Field
                 label="About you"
                 counter={<CharacterCount count={length} limit={160} />}
@@ -195,10 +189,16 @@ export function Settings() {
           </Section>
           <Section
             level={3}
-            title="Notifications"
+            title="Preferences"
             description="These apply as soon as you change them."
             divider
           >
+            <SettingRow
+              label="Week starts on"
+              description="The first day of calendars and of the weekly summary."
+            >
+              <Select items={weekStarts} defaultValue="monday" />
+            </SettingRow>
             <Switch
               label="Tasks assigned to me"
               description="An email for each new task."
@@ -230,8 +230,8 @@ export function Settings() {
 A settings page holds two kinds of setting, and the difference decides its
 layout. A profile is text a person types, and a half-typed name should not
 reach everyone in the workspace, so the profile is a form that saves when
-the person presses Save. A notification is on or off, and there is nothing
-to finish before it counts, so each one is a switch that applies the moment
+the person presses Save. A preference is on or off, or one of a few, and
+there is nothing to finish before it counts, so each one applies the moment
 it changes and has no Save button.
 
 ## Components
@@ -240,17 +240,18 @@ it changes and has no Save button.
   `current` in its navigation.
 - [PageHeader](/components/page-header) names the page, and each
   [Section](/components/section) names one group of settings below it, a
-  heading level down. The Notifications section's `divider` draws a line
+  heading level down. The Preferences section's `divider` draws a line
   that separates it from the form above.
 - [Form](/components/form) holds the profile. It validates every field on
   submit, moves focus to the first one that fails, and calls `onFormSubmit`
   only when all of them pass.
 - Each [Field](/components/field) gives its control a label, a description
   and an error. The controls are an [Input](/components/input) for one
-  line, a [Select](/components/select) for a choice from a short list, and a
-  [Textarea](/components/textarea) for a paragraph.
+  line and a [Textarea](/components/textarea) for a paragraph.
 - [Switch](/components/switch) is each notification. Its label says what is
-  on when it is on, and its description says what that means.
+  on when it is on, and its description says what that means. A
+  [SettingRow](/components/setting-row) holds the week's
+  [Select](/components/select) in a Switch's type, so the two read as one list.
 - [Button](/components/button) with `type="submit"` and `variant="primary"`
   is the form's one main action. It sits after the last field, where a
   person ends up when they finish the form.
