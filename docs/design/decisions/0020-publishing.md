@@ -29,17 +29,19 @@ The bundler settings are a few lines in each package's README rather than a
 helper such as `@dxnter/ui/vite`. A helper earns its place when a second
 bundler, or a change to those settings, has to reach every app.
 
-## One version, set by hand, published by CI
+## Changesets selects one version for CI to publish
 
 - Changesets versions the three packages as one fixed group: an app runs
   "Ivy 0.4", not three numbers that drift apart. Before 1.0 any minor may
   break.
-- Versions are cut locally (`pnpm changeset version`) and committed like any
-  other change. `main` accepts only signed commits, so a bot opening version
-  pull requests does not fit.
-- CI's `release` job runs after the checks on every push to `main` and
-  publishes each package whose version is not on npm yet. Any other push
-  publishes nothing.
+- Changesets land with the changes they describe. The owner decides when to
+  release them together. Running `pnpm changeset version` locally lets the
+  person or agent preparing the release sign the commit as `main` requires.
+- CI checks that all three packages agree on the version. It compares the
+  versions before and after the whole push so that a release can span
+  multiple commits. A change to the shared version on `main` starts the
+  release job after the checks pass. Routine pushes skip the second runner
+  and the build with publishing permissions.
 - The shared version gets one tag, `v<version>`, and one GitHub Release whose
   notes join the three changelog sections for it. CI makes both the first
   time a version reaches `main`.
@@ -57,8 +59,12 @@ carries the same files.
 
 ## Consequences
 
-- A release is: `pnpm changeset` as changes land, `pnpm changeset version`,
-  commit, push.
+- A later merge no longer retries a failed release. Rerun the original
+  release so the packages come from the same commit. The registries skip
+  versions that were already published.
+- The manual CI workflow can repair the current GitHub Packages mirror
+  from its tag on `main`. Using the tagged commit keeps subsequent changes
+  out of the published version. See [Releasing](../../../README.md#releasing).
 - The first version went out with a short-lived token, because npm only lets
   a trusted publisher be set for a package that exists. Every later version
   publishes through trusted publishing alone.

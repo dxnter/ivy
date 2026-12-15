@@ -60,12 +60,32 @@ pnpm build    # build the published packages to dist
 
 ## Releasing
 
-1. Add a changeset with `pnpm changeset` for each change worth a line in the
-   changelog.
-2. Run `pnpm changeset version` and commit the result.
-3. Push. CI checks the commit, publishes the new version to npm with
-   provenance, and tags it `v<version>` with a GitHub Release built from the
-   changelogs.
+Run `pnpm changeset` with each change that affects package users. Commit
+the resulting file with the change. Several changesets can ship together.
+
+The owner decides when to release the pending changesets.
+
+1. Start from a clean checkout of the latest `origin/main`. Install with
+   `pnpm install --frozen-lockfile`. Run `pnpm changeset status --since=origin/main`
+   to review pending changesets. Stop if there are none.
+2. Run `pnpm changeset version`. Review the consumed changesets, the three
+   package versions and the changelogs. Preview the combined notes with
+   `scripts/release-notes.sh <version>`.
+3. Run `pnpm check` and `pnpm build`. Sign the release commit with the
+   subject `chore(ivy): release <version>` and push it to `main`. If the
+   branch has advanced, prepare the release again from the new tip.
+4. Follow the CI run. Verify the three package versions on npm and GitHub
+   Packages and the GitHub Release at `v<version>`.
+
+CI starts publication only when the shared version changes on `main`.
+If publication fails, rerun the failed jobs on the original release run.
+If the run was canceled while waiting, rerun that workflow in full.
+Existing package versions and the GitHub Release are skipped on retry.
+
+To restore only the GitHub Packages mirror, open **Actions → CI → Run
+workflow** on `main` and enter the current version without the `v` prefix.
+CI builds from the original release tag and leaves npm and the GitHub
+Release alone.
 
 ## Brand
 

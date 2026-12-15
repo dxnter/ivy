@@ -27,3 +27,16 @@ owner.
 - A component is finished when the site shows it in both themes, at phone and
   desktop widths, in every state: hover, focus, active, disabled, loading,
   empty and error.
+
+## Releases
+
+Include a changeset in the same PR as any change that affects package users.
+Describe what changes for them. Use a patch for fixes and a minor for new
+features. Before 1.0, use a minor for breaking changes and label them
+**Breaking** with migration steps. Skip changesets for docs, CI, internal
+tooling and refactors that leave published behavior unchanged.
+
+Only cut a release when the owner asks. Follow [Releasing](README.md#releasing)
+from a clean, current `origin/main`. Let Changesets choose the shared version.
+After pushing the signed release commit, follow the run through publication
+and verify the GitHub Release and all three packages in both registries.
