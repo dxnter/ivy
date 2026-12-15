@@ -1,5 +1,11 @@
 # @dxnter/ui
 
+## 0.14.0
+
+### Minor Changes
+
+- 19e5631: Ivy now uses IBM Plex Sans for interface text. The existing `@dxnter/ui/fonts` import loads it in place of Inter. Geist Mono, text sizes and line heights stay the same.
+
 ## 0.13.0
 
 No changes in this release.
