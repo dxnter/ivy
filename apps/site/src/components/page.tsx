@@ -25,7 +25,7 @@ import { color, radius, text } from "@dxnter/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { useState } from "react";
 
-import { Section } from "../workbench.tsx";
+import { keysOf, Section } from "../workbench.tsx";
 import { AccountSections } from "./accounts.tsx";
 import { ChipSections } from "./chips.tsx";
 import { ControlSections } from "./controls.tsx";
@@ -42,17 +42,20 @@ import { TouchSections } from "./touch.tsx";
 // Ivy's components in every variant, size and state, in light and dark.
 // Every name on this page is invented.
 
-const variants: ReadonlyArray<NonNullable<ButtonProps["variant"]>> = [
-  "primary",
-  "secondary",
-  "ghost",
-  "danger",
-];
-const sizes: ReadonlyArray<NonNullable<ButtonProps["size"]>> = [
-  "sm",
-  "md",
-  "lg",
-];
+// Adding a size or variant to Button must also add it to the matrix.
+const variants = keysOf({
+  primary: true,
+  secondary: true,
+  ghost: true,
+  danger: true,
+  "danger-subtle": true,
+} satisfies Record<NonNullable<ButtonProps["variant"]>, true>);
+const sizes = keysOf({
+  sm: true,
+  md: true,
+  lg: true,
+  xl: true,
+} satisfies Record<NonNullable<ButtonProps["size"]>, true>);
 const regions = [
   { value: "north", label: "North" },
   { value: "south", label: "South" },
@@ -78,42 +81,7 @@ export function ComponentsPage() {
       >
         <Themes>
           <div {...stylex.props(s.stack)}>
-            <Table aria-label="Buttons by variant, size and state">
-              <TableHeader>
-                <TableRow>
-                  <TableHead>variant</TableHead>
-                  {sizes.map((size) => (
-                    <TableHead key={size}>{size}</TableHead>
-                  ))}
-                  <TableHead>disabled</TableHead>
-                  <TableHead>loading</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {variants.map((variant) => (
-                  <TableRow key={variant}>
-                    <TableHead scope="row">{variant}</TableHead>
-                    {sizes.map((size) => (
-                      <TableCell key={size} xstyle={s.cell}>
-                        <Button variant={variant} size={size}>
-                          {variant === "danger" ? "Delete" : "Save"}
-                        </Button>
-                      </TableCell>
-                    ))}
-                    <TableCell xstyle={s.cell}>
-                      <Button variant={variant} disabled>
-                        {variant === "danger" ? "Delete" : "Save"}
-                      </Button>
-                    </TableCell>
-                    <TableCell xstyle={s.cell}>
-                      <Button variant={variant} loading>
-                        {variant === "danger" ? "Delete" : "Save"}
-                      </Button>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+            <ButtonMatrix />
             <div {...stylex.props(s.row)}>
               <LoadingDemo />
               <span {...stylex.props(s.hint)}>
@@ -339,6 +307,47 @@ export function ComponentsPage() {
         </Themes>
       </Section>
     </div>
+  );
+}
+
+export function ButtonMatrix() {
+  return (
+    <Table aria-label="Buttons by variant, size and state">
+      <TableHeader>
+        <TableRow>
+          <TableHead>variant</TableHead>
+          {sizes.map((size) => (
+            <TableHead key={size}>{size}</TableHead>
+          ))}
+          <TableHead>disabled</TableHead>
+          <TableHead>loading</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {variants.map((variant) => (
+          <TableRow key={variant}>
+            <TableHead scope="row">{variant}</TableHead>
+            {sizes.map((size) => (
+              <TableCell key={size} xstyle={s.cell}>
+                <Button variant={variant} size={size}>
+                  {variant === "danger" ? "Delete" : "Save"}
+                </Button>
+              </TableCell>
+            ))}
+            <TableCell xstyle={s.cell}>
+              <Button variant={variant} disabled>
+                {variant === "danger" ? "Delete" : "Save"}
+              </Button>
+            </TableCell>
+            <TableCell xstyle={s.cell}>
+              <Button variant={variant} loading>
+                {variant === "danger" ? "Delete" : "Save"}
+              </Button>
+            </TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
   );
 }
 

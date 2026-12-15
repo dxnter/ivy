@@ -7,6 +7,7 @@
     "build": "react-router build",
     "typegen": "react-router typegen",
     "typecheck": "react-router typegen && tsc --noEmit",
+    "test": "node --test scripts/sweep.test.ts",
     "sweep": "node scripts/sweep.ts"
   },
   "dependencies": {
