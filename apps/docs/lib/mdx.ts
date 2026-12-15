@@ -2,7 +2,7 @@ import { syntaxTheme } from "@dxnter/ui/syntax-theme";
 import { rehypeCodeDefaultOptions } from "fumadocs-core/mdx-plugins";
 import { fumadocsMdx } from "fumadocs-mdx/vite";
 
-import { remarkExamples } from "./remark-examples.ts";
+import { remarkExamples, remarkOnlyExamples } from "./remark-examples.ts";
 import { remarkProps } from "./remark-props.ts";
 import { remarkUnwrap } from "./remark-unwrap.ts";
 
@@ -38,5 +38,12 @@ export const mdx = () =>
         // choice holds across the site.
         remarkNpmOptions: { persist: { id: "package-manager" } },
       },
+    },
+  });
+
+export const workbenchMdx = () =>
+  fumadocsMdx({
+    globalOptions: {
+      mdxOptions: { remarkPlugins: [remarkUnwrap, remarkOnlyExamples] },
     },
   });

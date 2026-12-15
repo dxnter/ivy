@@ -18,49 +18,37 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Check every commit in the push or pull request.
+          fetch-depth: 0
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 26.14.0
           cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm check
-      - run: pnpm build
-      # Builds the documentation site and loads every page in Chrome, which
-      # the runner image includes.
-      - run: pnpm --filter docs build
-      - run: pnpm --filter docs sweep
-
-  # Every commit pushed or proposed is a Conventional Commit. The commit-msg
-  # hook checks the same rule locally; this catches commits made without it.
-  commits:
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: 26.14.0
       - name: Check commit messages
         env:
-          BEFORE: ${{ github.event.before }}
-          BASE: ${{ github.event.pull_request.base.sha }}
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
           HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
-          if [ -n "$BASE" ]; then
+          if [[ -n "$BASE" && ! "$BASE" =~ ^0+$ ]]; then
             range="$BASE..$HEAD"
-          elif [ -n "$BEFORE" ] && ! printf '%s' "$BEFORE" | grep -Eq '^0+$'; then
-            range="$BEFORE..$HEAD"
           else
             range="$HEAD^!"
           fi
           git log --format=%s "$range" | scripts/check-commits.sh
           for sha in $(git rev-list "$range"); do
-            git log -1 --format=%B "$sha" > message.txt
-            node scripts/check-conventions.ts --message message.txt
+            git log -1 --format=%B "$sha" > "$RUNNER_TEMP/message.txt"
+            node scripts/check-conventions.ts --message "$RUNNER_TEMP/message.txt"
           done
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check
+      - run: pnpm build
+      - run: pnpm --filter docs build
+      # Group the live examples for Chrome. Check links on every docs page
+      # and exercise the interactive docs and the 404 in the same run.
+      - run: pnpm --filter site exec vite build --mode sweep
+      - run: pnpm --filter docs sweep --ci
 
   # Publishes every package whose version is not on npm yet, so a push that
   # carries a `changeset version` commit releases it and any other push
@@ -70,7 +58,7 @@ jobs:
   # appears on main. Each version is then mirrored to GitHub Packages, for
   # apps that route the whole @dxnter scope there.
   release:
-    needs: [check, commits]
+    needs: check
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15

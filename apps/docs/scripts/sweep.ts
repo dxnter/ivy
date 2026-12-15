@@ -6,8 +6,9 @@
 // - every same-origin link resolves to a built page or file;
 // - every link to a file on GitHub names a file in this repository.
 //
-// In headless Chrome, every page in light and dark at a desktop width and at
-// a phone width, failing on:
+// With --ci, visit the internal workbench plus the docs pages with
+// interactions and the 404. Without it, visit every built docs page.
+// Each runs in light and dark at desktop and phone widths, failing on:
 // - an uncaught exception;
 // - a console error or warning, which is how React reports a hydration
 //   mismatch;
@@ -36,6 +37,9 @@ import { delimiter, extname, join, relative, resolve, sep } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 
+import components from "../content/docs/components/meta.json" with { type: "json" };
+
+const workbench = resolve(import.meta.dirname, "../../site/dist/sweep");
 const root = resolve(import.meta.dirname, "../build/client");
 const repo = resolve(import.meta.dirname, "../../..");
 
@@ -146,7 +150,7 @@ const missingPage = "/no-page-at-this-address";
 // <Do>/<Don't> verdict, so "figure …" keeps an entry to what an example
 // draws. An entry that stops matching fails the sweep, so the list cannot go
 // stale.
-const allowlist: Array<Allowed> = [
+const docsAllowlist: Array<Allowed> = [
   {
     page: missingPage,
     kind: "request",
@@ -273,9 +277,9 @@ function listPages(): Array<string> {
 
 /** The built file a URL path serves: the file itself, or a directory's
  * index.html. */
-function resolveBuilt(path: string): string | undefined {
-  const file = join(root, path);
-  if (file !== root && !file.startsWith(root + sep)) {
+function resolveBuilt(path: string, directory = root): string | undefined {
+  const file = join(directory, path);
+  if (file !== directory && !file.startsWith(directory + sep)) {
     return undefined;
   }
   if (!existsSync(file)) {
@@ -291,7 +295,7 @@ function resolveBuilt(path: string): string | undefined {
 // --- Links, from the built HTML --------------------------------------------
 
 const github =
-  /^https:\/\/github\.com\/dxnter\/ivy\/(?:blob|tree)\/main\/(.+)$/;
+  /^https:\/\/github\.com\/dxnter\/ivy\/(?:blob|tree|edit)\/main\/(.+)$/;
 
 const entities = new Map([
   ["amp", "&"],
@@ -397,6 +401,86 @@ function checkLinks(page: string): Array<Issue> {
   return issues;
 }
 
+// Keep the scripted interactions in every run, even on a version bump.
+const interactions = {
+  palette: "/components/command-palette",
+  heatmap: "/charts/heatmap",
+  combobox: "/components/combobox",
+  header: "/components/page-header",
+  filters: "/patterns/filtered-table",
+  dialog: "/components/dialog",
+};
+
+// Use the same families as the docs sidebar. A missing entry must fail
+// the sweep instead of silently leaving a component out of CI.
+export function workbenchGroups(pages: Array<string>) {
+  const groups = new Map<string, Array<string>>();
+  let group = "";
+  for (const item of components.pages) {
+    if (item.startsWith("---")) {
+      group =
+        "/workbench/" + item.slice(3, -3).toLowerCase().replaceAll(" ", "-");
+      groups.set(group, []);
+    } else {
+      groups.get(group)?.push("components/" + item);
+    }
+  }
+  const expected = pages.flatMap((page) =>
+    page.startsWith("/components/") ? [page.slice(1)] : [],
+  );
+  if ([...groups.values()].flat().sort().join() !== expected.sort().join()) {
+    throw new Error("Component pages and sidebar entries differ");
+  }
+  groups.set(
+    "/workbench/charts",
+    pages.flatMap((page) => {
+      if (page === "/charts") {
+        return ["charts/index"];
+      }
+      return page.startsWith("/charts/") && page !== "/charts/formatting"
+        ? [page.slice(1)]
+        : [];
+    }),
+  );
+  return groups;
+}
+
+// Keep each exception within its own example when several share a page.
+// The workbench gives every component an h2, so the exceptions for an h3
+// following the article title do not apply here.
+function workbenchAllowlist(groups: Map<string, Array<string>>) {
+  const entries: Array<Allowed> = [];
+  for (const [page, examples] of groups) {
+    for (const entry of docsAllowlist) {
+      const name = entry.page.slice(1);
+      if (!examples.includes(name)) {
+        continue;
+      }
+      if (entry.kind === "request") {
+        entries.push({ ...entry, page });
+      } else if (entry.rule !== "heading-order") {
+        const scope = `[data-page="${name}"]`;
+        // axe can flag the outer main when example screens have their own.
+        const outer =
+          name === "components/app-shell" && entry.element.startsWith("main")
+            ? "#root > main, "
+            : "";
+        // The wider workbench also shows both of the repeated list panes.
+        const element =
+          name === "components/split-view"
+            ? `${entry.element}, figure section[aria-label="Messages"]`
+            : entry.element;
+        entries.push({
+          ...entry,
+          page,
+          element: `${outer}${scope} :is(${element})`,
+        });
+      }
+    }
+  }
+  return entries;
+}
+
 // --- Server ------------------------------------------------------------------
 
 const contentTypes = new Map([
@@ -421,7 +505,10 @@ async function serve(): Promise<{ server: Server; origin: string }> {
     let file: string | undefined;
     try {
       const url = new URL(request.url ?? "/", "http://site.invalid");
-      file = resolveBuilt(decodeURIComponent(url.pathname));
+      const path = decodeURIComponent(url.pathname);
+      file = path.startsWith("/workbench/")
+        ? resolveBuilt(path.slice("/workbench/".length), workbench)
+        : resolveBuilt(path);
     } catch {
       file = undefined;
     }
@@ -855,6 +942,8 @@ async function visit(
   origin: string,
   page: string,
   mode: Mode,
+  allowlist: Array<Allowed>,
+  examples?: Array<string>,
 ): Promise<Array<Issue>> {
   const issues: Array<Issue> = [];
   const add = (kind: Kind, text: string, path?: string) =>
@@ -981,7 +1070,10 @@ async function visit(
         features: [{ name: "prefers-color-scheme", value: mode.theme }],
       }),
     ]);
-    const { errorText } = await send("Page.navigate", { url: origin + page });
+    const path = examples
+      ? "/workbench/sweep.html#" + examples.join(",")
+      : page;
+    const { errorText } = await send("Page.navigate", { url: origin + path });
     if (errorText) {
       add("request", `could not load the page: ${errorText}`);
       return issues;
@@ -1008,10 +1100,32 @@ async function visit(
       await sleep(50);
     }
 
-    const evaluate = async (expression: string) =>
-      (await send("Runtime.evaluate", { expression, returnByValue: true }))
-        .result?.value;
-    if ((await evaluate(hydrationProbe)) !== true) {
+    const evaluate = async (expression: string) => {
+      const { result, exceptionDetails } = await send("Runtime.evaluate", {
+        expression,
+        returnByValue: true,
+      });
+      if (exceptionDetails) {
+        add(
+          "exception",
+          firstLines(
+            exceptionDetails.exception?.description ?? exceptionDetails.text,
+          ),
+        );
+      }
+      return result?.value;
+    };
+    if (examples) {
+      const rendered = await evaluate(
+        `Array.from(document.querySelectorAll("section[data-page]")).filter(s => s.querySelector("figure")).map(s => s.dataset.page).join(",")`,
+      );
+      if (rendered !== examples.join(",")) {
+        add(
+          "hydration",
+          `Expected examples from ${examples.join(", ")}, rendered ${String(rendered)}`,
+        );
+      }
+    } else if ((await evaluate(hydrationProbe)) !== true) {
       add("hydration", "React never hydrated the page");
     }
     if (
@@ -1054,7 +1168,7 @@ async function visit(
       await send("Input.dispatchKeyEvent", { type: "keyDown", key });
       await send("Input.dispatchKeyEvent", { type: "keyUp", key });
     };
-    if (page === "/components/command-palette") {
+    if (page === interactions.palette) {
       await click("Open command palette");
       await expectVisible(
         'document.querySelector("[role=dialog]")?.innerText.includes("Dashboard")',
@@ -1103,7 +1217,7 @@ async function visit(
         '!document.querySelector("[role=dialog] input") && document.activeElement?.innerText.trim()==="Open command palette" && Array.from(document.querySelectorAll("[role=status],[role=alert],[data-type]")).some(el=>el.innerText.includes("New document"))',
         "Command did not run",
       );
-    } else if (page === "/charts/heatmap") {
+    } else if (page === interactions.heatmap) {
       const grid = `document.querySelector('table[aria-label="Visits by entrance"]')`;
       const fits = await evaluate(`(() => {
         const table = ${grid};
@@ -1132,7 +1246,7 @@ async function visit(
         `document.activeElement?.getAttribute("aria-label")==="East, Sun, No reading"`,
         "Moving down did not identify the missing cell",
       );
-    } else if (page === "/components/combobox") {
+    } else if (page === interactions.combobox) {
       if (mode.mobile) {
         const hit = await evaluate(`(()=>{
        const clear=Array.from(document.querySelectorAll('button[aria-label="Clear all"]')).find(b=>b.getClientRects().length);
@@ -1188,7 +1302,7 @@ async function visit(
           "Escape left the results open",
         );
       }
-    } else if (page === "/components/page-header" && !mode.mobile) {
+    } else if (page === interactions.header && !mode.mobile) {
       await evaluate(
         `(()=>{const group=document.querySelector('[aria-label="Report actions"]');group.querySelector('[data-action="print"] button').focus();group.style.width="205px";})()`,
       );
@@ -1203,7 +1317,7 @@ async function visit(
         '!!document.activeElement?.closest("[data-action]")',
         "Widening lost focus on More",
       );
-    } else if (page === "/patterns/filtered-table" && mode.mobile) {
+    } else if (page === interactions.filters && mode.mobile) {
       await click("Filters (1)");
       await expectVisible(
         'document.querySelector("[role=dialog]")?.innerText.includes("is not")',
@@ -1219,7 +1333,7 @@ async function visit(
         `!document.querySelector('[role=dialog] [aria-label="Status filter"]')`,
         "Reset left a condition behind",
       );
-    } else if (page === "/components/dialog") {
+    } else if (page === interactions.dialog) {
       await click("Invite people");
       await expectVisible(
         'document.querySelector("[role=dialog]")?.innerText.includes("Review invites")',
@@ -1284,32 +1398,43 @@ async function visit(
 
 // --- Run -----------------------------------------------------------------
 
-async function sweep(pages: Array<string>, issues: Map<string, Array<Issue>>) {
+async function sweep(
+  pages: Array<string>,
+  issues: Map<string, Array<Issue>>,
+  groups: Map<string, Array<string>>,
+  allowlist: Array<Allowed>,
+) {
   const { server, origin } = await serve();
   const { chrome, browser, profile } = await launch();
   try {
     const jobs = pages.flatMap((page) =>
       (page.startsWith("/patterns/") ||
       page === "/components/metric-card" ||
-      page === "/components/page-header"
+      page === interactions.header
         ? [...modes, ...additionalModes]
         : modes
       ).map((mode) => ({ page, mode })),
     );
+    console.log(`Chrome: ${jobs.length} visits across ${pages.length} pages.`);
     let next = 0;
     await Promise.all(
       Array.from({ length: concurrency }, async () => {
         for (let job = jobs[next++]; job !== undefined; job = jobs[next++]) {
           const { page, mode } = job;
-          const found = await visit(browser, origin, page, mode).catch(
-            (error: unknown): Array<Issue> => [
-              {
-                mode: mode.name,
-                kind: "timeout",
-                text: `the sweep could not visit the page: ${String(error)}`,
-              },
-            ],
-          );
+          const found = await visit(
+            browser,
+            origin,
+            page,
+            mode,
+            allowlist,
+            groups.get(page),
+          ).catch((error: unknown): Array<Issue> => [
+            {
+              mode: mode.name,
+              kind: "timeout",
+              text: `the sweep could not visit the page: ${String(error)}`,
+            },
+          ]);
           issues.get(page)?.push(...found);
         }
       }),
@@ -1326,6 +1451,8 @@ async function sweep(pages: Array<string>, issues: Map<string, Array<Issue>>) {
     chrome.kill();
     server.close();
     await exited;
+    // Chrome helpers can inherit stderr and hold Node open after Chrome exits.
+    chrome.stderr?.destroy();
     rmSync(profile, { recursive: true, force: true });
   }
 }
@@ -1334,6 +1461,7 @@ async function sweep(pages: Array<string>, issues: Map<string, Array<Issue>>) {
  * entry that matched nothing. Returns what it took out, by page. */
 function applyAllowlist(
   issues: Map<string, Array<Issue>>,
+  allowlist: Array<Allowed>,
 ): Map<string, Array<Issue>> {
   const allowed = new Map<string, Array<Issue>>();
   for (const entry of allowlist) {
@@ -1394,18 +1522,44 @@ async function main(): Promise<number> {
     return 1;
   }
   const started = performance.now();
-  const pages = [...listPages(), missingPage];
-  const issues = new Map(
-    pages.map((page) => [page, page === missingPage ? [] : checkLinks(page)]),
-  );
-  await sweep(pages, issues);
-  const allowed = applyAllowlist(issues);
+  const pages = listPages();
+  const issues = new Map(pages.map((page) => [page, checkLinks(page)]));
+  issues.set(missingPage, []);
+  const ci = process.argv.includes("--ci");
+  if (ci && !existsSync(join(workbench, "sweep.html"))) {
+    throw new Error(
+      "Build the workbench with pnpm --filter site exec vite build --mode sweep first.",
+    );
+  }
+  const groups = ci ? workbenchGroups(pages) : new Map<string, Array<string>>();
+  for (const page of groups.keys()) {
+    issues.set(page, []);
+  }
+  const visited = ci
+    ? new Set([...groups.keys(), ...Object.values(interactions), missingPage])
+    : new Set(issues.keys());
+  for (const page of Object.values(interactions)) {
+    if (!issues.has(page)) {
+      throw new Error(`Missing interaction page: ${page}`);
+    }
+  }
+  const allowlist = ci
+    ? [
+        ...docsAllowlist.filter((entry) => visited.has(entry.page)),
+        ...workbenchAllowlist(groups),
+      ]
+    : docsAllowlist;
+  await sweep([...visited], issues, groups, allowlist);
+  const allowed = applyAllowlist(issues, allowlist);
 
   let failed = 0;
   let problems = 0;
   const axeByRule = new Map<string, number>();
   const byPage = [...issues].sort(([a], [b]) => a.localeCompare(b));
   for (const [page, list] of byPage) {
+    if (!visited.has(page) && list.length === 0) {
+      continue;
+    }
     const unique = [
       ...new Map(
         list.map((issue) => [`${issue.mode} ${issue.text}`, issue]),
@@ -1430,13 +1584,14 @@ async function main(): Promise<number> {
       console.log(`    ${String(count).padStart(4)}  ${rule}`);
     }
   }
-  const [desktop, , phone] = modes;
   const seconds = ((performance.now() - started) / 1000).toFixed(1);
   console.log(
-    `\n${pages.length} pages, each in light and dark at ${desktop.width}px and ${phone.width}px: ` +
-      `${pages.length - failed} passed, ${failed} failed with ${problems} ${problems === 1 ? "problem" : "problems"}, in ${seconds}s.`,
+    `\nChecked links on ${pages.length} pages and visited ${visited.size} in Chrome. ` +
+      `${failed} pages failed with ${problems} ${problems === 1 ? "problem" : "problems"}, in ${seconds}s.`,
   );
   return failed > 0 ? 1 : 0;
 }
 
-process.exitCode = await main();
+if (import.meta.main) {
+  process.exitCode = await main();
+}

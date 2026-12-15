@@ -300,3 +300,15 @@ export function remarkExamples() {
     walk(tree, file, pageNames(tree, String(file)));
   };
 }
+
+// Workbench pages render just the live examples with their imports and
+// local state, without the article, prop tables or highlighted source.
+export function remarkOnlyExamples() {
+  return (tree: MdNode) => {
+    tree.children = (tree.children ?? []).filter(
+      (node) =>
+        node.type === "mdxjsEsm" ||
+        (node.type === "mdxJsxFlowElement" && node.name === "Example"),
+    );
+  };
+}
