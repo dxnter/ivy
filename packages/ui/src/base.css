@@ -30,9 +30,12 @@
   }
 
   html {
-    /* Keep the page in place when shorter content removes the scrollbar.
+    /* Keep the page in place when content grows past the window or shrinks
+       back: a classic scrollbar always shows, as an empty track when the
+       page is short, so the width never changes. A reserved gutter would
+       hold the same width but leave a blank strip beside full-width bars.
        Overlay scrollbars take no space. */
-    scrollbar-gutter: stable;
+    overflow-y: scroll;
     /* Every control draws its own press state, so the browser's gray tap
        flash only fights it. */
     -webkit-tap-highlight-color: transparent;
