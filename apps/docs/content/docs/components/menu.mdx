@@ -148,6 +148,9 @@ right click on the thing itself, are a
 A `MenuItem` runs its `onClick` on a click or Enter and closes the menu.
 `icon` puts a 16px icon before the label and `shortcut` shows the keys for
 the same action at the end; the menu shows the keys but does not bind them.
+An element in `icon`'s place, rather than an icon from the set, keeps its
+own size and the row grows to hold it, for leading art larger than an icon,
+such as an [AppMark](/components/app-mark) tile.
 `tone="danger"` marks an item that destroys something. Put it last, after a
 separator, and have it ask before it acts, with
 [useConfirm](/components/alert-dialog).
@@ -219,8 +222,10 @@ A `MenuCheckboxItem` turns an option on or off, and a `MenuRadioGroup` of
 can be set in one visit. Each takes `checked` and `onCheckedChange`, or
 `value` and `onValueChange` on the group, and works uncontrolled with
 `defaultChecked` and `defaultValue`. The check mark keeps its room while
-unchecked, so labels do not shift. Options are nouns or adjectives, not
-verbs.
+unchecked, so labels do not shift. A `MenuCheckboxItem` given an `icon`
+leads with the icon and moves its check to the end, so its label lines up
+with the items around it that have icons. Options are nouns or adjectives,
+not verbs.
 
 ## Groups and separators
 

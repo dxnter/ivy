@@ -1,0 +1,5 @@
+---
+"@dxnter/ui": minor
+---
+
+Apps built on Ivy can now draw the same header end without arranging it themselves. `AppShell` takes `switcher` and `account` and always draws them last in the top bar, after the app's own `actions`, on every layout and on a phone. Its new `presentation` prop names the two usual arrangements: `app` (navigation in the top bar, a tab bar and the plain header on a phone) and `workspace` (a sidebar, and a sheet behind a menu button on a phone). Explicit `layout`, `phoneNav` and `phoneHeader` props still win. New components fill those slots and a launcher page: `AccountMenu`, a signed-in person's menu that opens a dropdown on a wide screen and a bottom sheet on a phone; `AppSwitcher`, a menu of sibling apps with a loading state; `AppMark`, an app's mark on a rounded tile, with an initials fallback; and `AppGrid`, a launcher grid of app tiles. `useNarrow` is now exported, so an app can check the phone width Ivy uses without its own `matchMedia`. A `MenuItem` icon can now be an element drawn at its own size, and a `MenuCheckboxItem` can take an icon, which moves its check to the end.

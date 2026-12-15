@@ -1,0 +1,214 @@
+---
+title: AccountMenu
+description: The signed-in person's menu at the end of the header, a dropdown on a wide screen and a sheet on a phone.
+---
+
+import { AccountMenu, Kbd } from "@dxnter/ui";
+import {
+  iconCircleHelp,
+  iconLogOut,
+  iconRows3,
+  iconSettings,
+  iconUserRound,
+} from "@dxnter/ui/icons";
+import { useState } from "react";
+
+export function Account() {
+  const [compact, setCompact] = useState(false);
+  return (
+    <AccountMenu
+      name="Alex Morgan"
+      detail="Editor"
+      groups={[
+        {
+          items: [
+            { label: "Profile", href: "#profile", icon: iconUserRound },
+            { label: "Settings", href: "#settings", icon: iconSettings },
+          ],
+        },
+        {
+          label: "Display",
+          items: [
+            {
+              label: "Compact rows",
+              icon: iconRows3,
+              shortcut: <Kbd>C</Kbd>,
+              pressed: compact,
+              onSelect: () => setCompact(!compact),
+            },
+          ],
+        },
+        {
+          items: [
+            {
+              label: "Help center",
+              href: "https://example.com/help",
+              icon: iconCircleHelp,
+              external: true,
+            },
+          ],
+        },
+      ]}
+      finalAction={{ label: "Sign out", icon: iconLogOut, onSelect: () => {} }}
+    />
+  );
+}
+
+<Example>
+  <Account />
+</Example>
+
+```tsx
+import { AccountMenu, Kbd } from "@dxnter/ui";
+import {
+  iconCircleHelp,
+  iconLogOut,
+  iconRows3,
+  iconSettings,
+  iconUserRound,
+} from "@dxnter/ui/icons";
+
+<AccountMenu
+  name="Alex Morgan"
+  detail="Editor"
+  groups={[
+    {
+      items: [
+        { label: "Profile", href: "/profile", icon: iconUserRound },
+        { label: "Settings", href: "/settings", icon: iconSettings },
+      ],
+    },
+    {
+      label: "Display",
+      items: [
+        {
+          label: "Compact rows",
+          icon: iconRows3,
+          shortcut: <Kbd>C</Kbd>,
+          pressed: compact,
+          onSelect: toggleCompact,
+        },
+      ],
+    },
+    {
+      items: [
+        {
+          label: "Help center",
+          href: "https://example.com/help",
+          icon: iconCircleHelp,
+          external: true,
+        },
+      ],
+    },
+  ]}
+  finalAction={{ label: "Sign out", icon: iconLogOut, onSelect: signOut }}
+/>;
+```
+
+An AccountMenu is the signed-in person's place in the header: their
+avatar, and their first name on a wide screen, opening their full name, their
+own pages and settings, and a way to sign out. Give it to
+[AppShell](/components/app-shell)'s `account`, which draws it last in the
+top bar on every layout, after the app's own actions and the
+[AppSwitcher](/components/app-switcher). For other actions on one thing, use
+a [Menu](/components/menu).
+
+## Items
+
+`groups` holds the rows, each group under an optional `label` and set
+apart from the next by a line. An item with `href` is a link, drawn with
+`renderLink` or the nearest [LinkProvider](/components/link)'s, so the
+app's router follows it. `external` opens it in a new tab and marks it with
+an outward arrow. An item without `href` is an action that runs `onSelect`
+and closes the menu.
+
+`pressed` makes an action a toggle, such as a display setting: it shows a
+check while on, and choosing it keeps the menu open, so the new state is
+seen. `shortcut` shows the keys for an item at its end on a wide screen;
+the menu shows them but does not bind them, so bind them in the app, as
+the example would bind <Kbd>C</Kbd>. Every item may have an `icon`; give
+icons to all the items or to none, so the labels line up.
+
+`finalAction` is the one action that ends the menu, such as Sign out. It
+sits below every group, set apart by a line, in the danger tone.
+
+## On a phone
+
+Under 640px of the window's width, the width `useNarrow` reports, the menu
+opens a sheet from the bottom instead of a dropdown. Its rows are 48px
+tall, grouped on rounded surfaces with their headings above them, and the
+final action sits on a surface of its own at the bottom. A link row ends in
+a chevron, or the outward arrow when it opens a new tab; a toggle ends in a
+check while it is on. Following a link closes the sheet; a toggle leaves it
+open. Shortcuts are left out, as a phone has no keyboard to press them on.
+
+The trigger shrinks to the avatar alone under 640px of the window's width,
+or of the AppShell it sits in.
+
+## Guidelines
+
+<DoDont>
+  <Do caption="Give the person's full name; the trigger shows the first name.">
+    <AccountMenu
+      name="Alex Morgan"
+      finalAction={{ label: "Sign out", onSelect: () => {} }}
+    />
+  </Do>
+  <Dont caption="Don’t pass an email or a username as the name.">
+    <AccountMenu
+      name="amorgan@example.com"
+      finalAction={{ label: "Sign out", onSelect: () => {} }}
+    />
+  </Dont>
+</DoDont>
+
+## States
+
+The trigger is at rest, hovered (with a fine pointer), pressed or focused,
+and the menu open or closed. An item is a link, an external link, an
+action, or a toggle on or off. With no `detail` the heading is the name
+alone; with no groups the menu holds the heading and the final action.
+
+<Example>
+  <AccountMenu
+    name="Alex Morgan"
+    finalAction={{ label: "Sign out", onSelect: () => {} }}
+  />
+</Example>
+
+## Accessibility
+
+The trigger is a button named by the full name, though it draws the avatar
+and the first name; the avatar's initials are hidden from assistive
+technology. On a wide screen the menu is a `menu`, each group a `group`
+named by its label, links `menuitem`s that are `<a>` elements, a toggle a
+`menuitemcheckbox` with `aria-checked`, and an external link's name ends in
+"(opens in new tab)", or `newTabLabel`. On a phone the sheet is a dialog
+named by `label`, "Account" by default, each group a `group` named by its
+heading, and a toggle a button with `aria-pressed`. Focus returns to the
+trigger when either closes.
+
+### Keyboard
+
+| Key                                           | Action                                                  |
+| --------------------------------------------- | ------------------------------------------------------- |
+| <Kbd>Enter</Kbd> or <Kbd>Space</Kbd>          | Opens the menu from the trigger; chooses an item.       |
+| <Kbd>Down Arrow</Kbd> and <Kbd>Up Arrow</Kbd> | Moves between items in the dropdown.                    |
+| <Kbd>Tab</Kbd>                                | Moves between rows in the phone's sheet.                |
+| <Kbd>Escape</Kbd>                             | Closes the dropdown or the sheet, focusing the trigger. |
+
+## Props
+
+<Props name="AccountMenuProps" />
+
+### AccountMenuGroup
+
+<Props name="AccountMenuGroup" />
+
+### AccountMenuItem
+
+<Props name="AccountMenuItem" />
+
+### AccountMenuAction
+
+<Props name="AccountMenuAction" />

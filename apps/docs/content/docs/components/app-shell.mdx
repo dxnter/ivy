@@ -4,7 +4,10 @@ description: The frame around every screen, with the brand, the navigation, the 
 ---
 
 import {
+  AccountMenu,
+  AppMark,
   AppShell,
+  AppSwitcher,
   Avatar,
   Badge,
   IconButton,
@@ -18,13 +21,19 @@ import {
 } from "@dxnter/ui";
 import {
   iconBell,
+  iconBookOpen,
   iconCalendar,
+  iconCalendarDays,
   iconChartColumn,
   iconCompass,
   iconHouse,
   iconInbox,
   iconListChecks,
+  iconLogOut,
   iconSearch,
+  iconSettings,
+  iconShoppingCart,
+  iconUserRound,
 } from "@dxnter/ui/icons";
 import { useState } from "react";
 
@@ -224,6 +233,115 @@ export function Shell({
   );
 }
 
+export const recipeApps = [
+  { name: "Recipes", href: "#recipes", mark: iconBookOpen, current: true },
+  { name: "Notes", href: "#notes" },
+  { name: "Calendar", href: "#calendar", mark: iconCalendar },
+  { name: "Mail", href: "#mail" },
+];
+
+export function RecipesShell({ presentation, width: initialWidth = "fill" }) {
+  const [here, setHere] = useState("/recipes");
+  const [width, setWidth] = useState(initialWidth);
+  const nav = [
+    { label: "Today", href: "/today", icon: iconHouse },
+    { label: "Recipes", href: "/recipes", icon: iconBookOpen },
+    { label: "Meal plan", href: "/plan", icon: iconCalendarDays },
+    { label: "Shopping", href: "/shopping", icon: iconShoppingCart, count: 4 },
+  ].map((item) => ({ ...item, current: item.href === here }));
+  const go = ({ href, onClick, children, ...props }) => (
+    <a
+      href={href}
+      {...props}
+      onClick={(event) => {
+        onClick?.(event);
+        event.preventDefault();
+        setHere(href);
+      }}
+    >
+      {children}
+    </a>
+  );
+  return (
+    <div
+      style={{ display: "flex", flexDirection: "column", gap: 12, minWidth: 0 }}
+    >
+      <div>
+        <SegmentedControl
+          label="Shell width"
+          size="sm"
+          value={width}
+          onValueChange={setWidth}
+        >
+          <Segment value="fill">Fill</Segment>
+          <Segment value="390">390px</Segment>
+          <Segment value="960">960px</Segment>
+        </SegmentedControl>
+      </div>
+      <div style={{ overflowX: "auto", minWidth: 0 }}>
+        <div
+          style={{
+            ...frame,
+            width: width === "fill" ? "100%" : Number(width),
+            boxSizing: "border-box",
+            marginInline: "auto",
+          }}
+        >
+          <AppShell
+            fullHeight={false}
+            presentation={presentation}
+            brand={{
+              mark: <AppMark name="Recipes" mark={iconBookOpen} size="sm" />,
+              name: "Recipes",
+            }}
+            nav={nav}
+            renderLink={go}
+            actions={
+              <IconButton label="Search" icon={iconSearch} variant="ghost" />
+            }
+            switcher={<AppSwitcher apps={recipeApps} />}
+            account={
+              <AccountMenu
+                name="Alex Morgan"
+                detail="Editor"
+                groups={[
+                  {
+                    items: [
+                      {
+                        label: "Profile",
+                        href: "#profile",
+                        icon: iconUserRound,
+                      },
+                      {
+                        label: "Settings",
+                        href: "#settings",
+                        icon: iconSettings,
+                      },
+                    ],
+                  },
+                ]}
+                finalAction={{
+                  label: "Sign out",
+                  icon: iconLogOut,
+                  onSelect: () => {},
+                }}
+              />
+            }
+          >
+            <Page>
+              <PageHeader
+                level={2}
+                title={nav.find((item) => item.current)?.label ?? "Recipes"}
+                description="Twelve saved recipes, three planned this week."
+              />
+            </Page>
+          </AppShell>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 <Example layout="fill">
   <Shell />
 </Example>
@@ -273,6 +391,82 @@ sidebar, a search button, the version and a theme switch among its actions.
 The examples on this page are shells embedded in the page with
 `fullHeight={false}`, each in a box 440px tall that scrolls; choose a width
 to see each one as a phone or a desktop would.
+
+## Presentation
+
+Most apps take one of two arrangements, and `presentation` names them. It
+sets the defaults of `layout`, `phoneNav` and `phoneHeader` together, so an
+app does not have to combine the three itself.
+
+`presentation="app"` is for an app used mostly on a phone, with three to
+five destinations: the navigation in the top bar on a wide shell, a tab bar
+floating at the bottom on a phone, and the plain phone header. It is
+`layout="header"`, `phoneNav="tabs"` and `phoneHeader="plain"`.
+
+<Example layout="fill">
+  <RecipesShell presentation="app" width="390" />
+</Example>
+
+```tsx
+import {
+  AccountMenu,
+  AppMark,
+  AppShell,
+  AppSwitcher,
+  IconButton,
+} from "@dxnter/ui";
+import { iconBookOpen, iconLogOut, iconSearch } from "@dxnter/ui/icons";
+
+<AppShell
+  presentation="app"
+  brand={{
+    mark: <AppMark name="Recipes" mark={iconBookOpen} size="sm" />,
+    name: "Recipes",
+  }}
+  nav={nav}
+  actions={<IconButton label="Search" icon={iconSearch} variant="ghost" />}
+  switcher={<AppSwitcher apps={apps} />}
+  account={
+    <AccountMenu
+      name="Alex Morgan"
+      detail="Editor"
+      groups={accountGroups}
+      finalAction={{ label: "Sign out", icon: iconLogOut, onSelect: signOut }}
+    />
+  }
+>
+  …
+</AppShell>;
+```
+
+`presentation="workspace"` is for an app with many destinations or dense
+data, such as tables and reports: a sidebar on a wide shell, a sheet behind
+a menu button on a phone, and the bar header. It is `layout="sidebar"`,
+`phoneNav="sheet"` and `phoneHeader="bar"`.
+
+<Example layout="fill">
+  <RecipesShell presentation="workspace" width="960" />
+</Example>
+
+```tsx
+<AppShell
+  presentation="workspace"
+  brand={brand}
+  nav={nav}
+  actions={search}
+  switcher={<AppSwitcher apps={apps} />}
+  account={<AccountMenu name="Alex Morgan" groups={accountGroups} />}
+>
+  …
+</AppShell>
+```
+
+Choose `app` when people mostly open the app on a phone to do one of a few
+things, and `workspace` when they mostly sit at it on a wide screen and move
+among many pages. Any of `layout`, `phoneNav` or `phoneHeader` given beside
+a presentation wins over it, so an app can keep a presentation and change
+one part. Without a presentation the shell takes `header`, `sheet` and
+`bar`, as before.
 
 ## Layout
 
@@ -387,13 +581,21 @@ a phone's plain header, the name still the link's name. `href` defaults to
 `/`. Or pass any element, which the shell places as it is and lays out
 nowhere.
 
-## Actions
+## Actions, switcher and account
 
-`actions` sit at the end of the top bar in every layout: a search button,
-notifications, the account menu. On a phone the bar keeps them, so keep them
-to a few icon buttons and an avatar, and drop what a phone can do without,
-as this site's bar drops its version and repository link on a narrow
-screen.
+The end of the top bar holds three things, always in the same order:
+`actions`, the app's own tools such as search, notifications or downloads;
+`switcher`, an [AppSwitcher](/components/app-switcher) for moving to a
+sibling app; and `account`, the signed-in person's
+[AccountMenu](/components/account-menu), always last. The shell places
+`switcher` and `account` itself, after `actions`, in every layout and on a
+phone, the plain phone header included, so every app built on Ivy puts
+them in the same place. Leave either out and the rest keep their order.
+
+On a phone the bar keeps all three, so keep `actions` to a few icon buttons
+and drop what a phone can do without, as this site's bar drops its version
+and repository link on a narrow screen. The switcher and the account menu
+shrink to their icon and avatar there on their own.
 
 ## On a phone
 
@@ -402,6 +604,14 @@ The shell measures its own width, not the window's (decision 0017). Under
 or the column. A shell in a narrow panel therefore behaves as it would on a
 phone, and the 390px setting of each example here is a phone's layout at any
 window size.
+
+Ivy's components share one phone width for anything that cannot follow
+the shell: the window under 640px wide. Under it a right
+[Sheet](/components/sheet) comes up from the bottom and an
+[AccountMenu](/components/account-menu) opens a sheet in place of its
+dropdown. `useNarrow()` returns whether the window is that narrow, for an
+app's own phone behavior, so it agrees with Ivy's without a `matchMedia` of
+its own. It is `false` on the server and in the render that hydrates.
 
 `phoneNav="sheet"`, the default, puts the navigation behind a menu button at
 the start of the bar, opening a sheet from the start edge with the brand,

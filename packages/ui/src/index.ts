@@ -4,7 +4,26 @@ export {
   type AccordionItemProps,
   type AccordionProps,
 } from "./accordion.tsx";
+export {
+  AccountMenu,
+  type AccountMenuAction,
+  type AccountMenuGroup,
+  type AccountMenuItem,
+  type AccountMenuProps,
+} from "./account-menu.tsx";
 export { AlertDialog, type AlertDialogProps } from "./alert-dialog.tsx";
+export {
+  AppGrid,
+  type AppGridItem,
+  type AppGridProps,
+  type AppGridSection,
+} from "./app-grid.tsx";
+export {
+  AppMark,
+  type AppMarkArt,
+  type AppMarkProps,
+  type AppMarkSize,
+} from "./app-mark.tsx";
 export type { ShellBrand } from "./app-shell.tsx";
 export {
   AppShell,
@@ -14,6 +33,12 @@ export {
   type NavSection,
   type RenderLink,
 } from "./app-shell.tsx";
+export {
+  AppSwitcher,
+  type AppSwitcherGroup,
+  type AppSwitcherItem,
+  type AppSwitcherProps,
+} from "./app-switcher.tsx";
 export {
   Autocomplete,
   type AutocompleteItems,
@@ -383,7 +408,7 @@ export {
   type SingleSelectProps,
 } from "./select.tsx";
 export { Separator, type SeparatorProps } from "./separator.tsx";
-export { Sheet, type SheetProps } from "./sheet.tsx";
+export { Sheet, type SheetProps, useNarrow } from "./sheet.tsx";
 export {
   ariaShortcut,
   formatShortcut,

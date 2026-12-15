@@ -1,0 +1,127 @@
+---
+title: AppGrid
+description: A launcher's grid of app tiles, each a link with the app's mark above its name.
+---
+
+import { AppGrid, Page, PageHeader } from "@dxnter/ui";
+import {
+  iconBookOpen,
+  iconCalendar,
+  iconMail,
+  iconReceipt,
+  iconUsers,
+} from "@dxnter/ui/icons";
+
+export const apps = [
+  { name: "Recipes", href: "#recipes", mark: iconBookOpen },
+  { name: "Notes", href: "#notes" },
+  { name: "Calendar", href: "#calendar", mark: iconCalendar },
+  { name: "Mail", href: "#mail", mark: iconMail },
+  { name: "Field Notes", href: "#field-notes" },
+];
+
+<Example layout="fill">
+  <Page>
+    <PageHeader level={2} title="Apps" />
+    <AppGrid apps={apps} />
+  </Page>
+</Example>
+
+```tsx
+import { AppGrid, Page, PageHeader } from "@dxnter/ui";
+import { iconBookOpen, iconCalendar, iconMail } from "@dxnter/ui/icons";
+
+<Page>
+  <PageHeader title="Apps" />
+  <AppGrid
+    apps={[
+      { name: "Recipes", href: "/recipes/", mark: iconBookOpen },
+      { name: "Notes", href: "/notes/", mark: "/marks/notes.svg" },
+      { name: "Calendar", href: "/calendar/", mark: iconCalendar },
+      { name: "Mail", href: "/mail/", mark: iconMail },
+      { name: "Field Notes", href: "/field-notes/" },
+    ]}
+  />
+</Page>;
+```
+
+An AppGrid is a launcher: a page that is the way into several apps, each a
+tile with its [AppMark](/components/app-mark) above its name, the whole
+tile one link, as a phone's home screen draws its icons. For moving between
+apps from inside one, use the header's
+[AppSwitcher](/components/app-switcher).
+
+The grid starts at the page's content edge: the first tile's edge lines up
+with the page's heading, not the wider column that holds the tile and its
+name. A name too long for its column ends in an ellipsis on its one line.
+
+## Sections
+
+`apps` is a list of apps, or a list of sections, each with its own `apps`
+and an optional `label`, drawn as a heading. Each section after the first
+is set apart by a line across the page.
+
+<Example layout="fill">
+  <Page>
+    <PageHeader level={2} title="Apps" />
+    <AppGrid
+      apps={[
+        { apps: apps.slice(0, 4) },
+        {
+          label: "Admin",
+          apps: [
+            { name: "Billing", href: "#billing", mark: iconReceipt },
+            { name: "Members", href: "#members", mark: iconUsers },
+          ],
+        },
+      ]}
+    />
+  </Page>
+</Example>
+
+```tsx
+<AppGrid
+  apps={[
+    { apps },
+    {
+      label: "Admin",
+      apps: [
+        { name: "Billing", href: "/billing/", mark: iconReceipt },
+        { name: "Members", href: "/members/", mark: iconUsers },
+      ],
+    },
+  ]}
+/>
+```
+
+## On a phone
+
+On a wide screen the tiles are 80px, in 112px columns that wrap. Under
+640px of the window's width, or of the AppShell it sits in, they are 64px,
+four to a row, and the outer tiles line up with both content edges. The
+tiles are links drawn with `renderLink`, or the nearest
+[LinkProvider](/components/link)'s.
+
+## States
+
+A tile is at rest, hovered (with a fine pointer), pressed or focused; each
+tints the whole tile. A tile's mark shows the app's initials while its
+artwork is loading and when it fails.
+
+## Accessibility
+
+Each section is a list: named by its heading, which is an `<h2>`, or by
+`label`, "Apps" by default, when it has none. Each tile is one link named by
+the app's name; the mark is hidden from assistive technology.
+
+## Props
+
+<Props name="AppGridProps" />
+
+### AppGridItem
+
+<Props name="AppGridItem" />
+
+### AppGridSection
+
+<Props name="AppGridSection" />

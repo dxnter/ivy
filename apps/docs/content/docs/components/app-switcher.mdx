@@ -1,0 +1,184 @@
+---
+title: AppSwitcher
+description: A menu in the header for moving between sibling apps, each by its mark and name.
+---
+
+import { AppSwitcher, Kbd } from "@dxnter/ui";
+import { iconBookOpen, iconCalendar, iconMail } from "@dxnter/ui/icons";
+import { useState } from "react";
+
+export const apps = [
+  { name: "Recipes", href: "#recipes", mark: iconBookOpen, current: true },
+  { name: "Notes", href: "#notes" },
+  { name: "Calendar", href: "#calendar", mark: iconCalendar },
+  { name: "Mail", href: "#mail", mark: iconMail },
+];
+
+export function Loading() {
+  const [listed, setListed] = useState([]);
+  const [loading, setLoading] = useState(false);
+  return (
+    <AppSwitcher
+      apps={listed}
+      loading={loading}
+      onOpenChange={(open) => {
+        setListed([]);
+        setLoading(open);
+      }}
+    />
+  );
+}
+
+<Example>
+  <AppSwitcher apps={apps} />
+</Example>
+
+```tsx
+import { AppSwitcher } from "@dxnter/ui";
+import { iconBookOpen, iconCalendar, iconMail } from "@dxnter/ui/icons";
+
+<AppSwitcher
+  apps={[
+    { name: "Recipes", href: "/recipes/", mark: iconBookOpen, current: true },
+    { name: "Notes", href: "/notes/", mark: "/marks/notes.svg" },
+    { name: "Calendar", href: "/calendar/", mark: iconCalendar },
+    { name: "Mail", href: "/mail/", mark: iconMail },
+  ]}
+/>;
+```
+
+An AppSwitcher is where to go next when several apps share one sign-in: a
+grid icon and "Apps" in the header, opening a menu with a row for each app,
+its mark on an [AppMark](/components/app-mark) tile and its name. The app in
+use is checked in the accent. Give it to
+[AppShell](/components/app-shell)'s `switcher`, which draws it after the
+app's own actions and before the [AccountMenu](/components/account-menu).
+For a page that is itself the way into the apps, use an
+[AppGrid](/components/app-grid).
+
+Rows rather than a grid keep a name of any length readable, and the arrow
+keys move through them as they look.
+
+## Groups
+
+`apps` is a list of apps, or a list of groups, each with its own `apps` and
+an optional `label`. Each group after the first is set apart by a line.
+
+<Example>
+  <AppSwitcher
+    apps={[
+      { apps },
+      {
+        label: "Admin",
+        apps: [
+          { name: "Billing", href: "#billing" },
+          { name: "Members", href: "#members" },
+        ],
+      },
+    ]}
+  />
+</Example>
+
+```tsx
+<AppSwitcher
+  apps={[
+    { apps },
+    {
+      label: "Admin",
+      apps: [
+        { name: "Billing", href: "/billing/" },
+        { name: "Members", href: "/members/" },
+      ],
+    },
+  ]}
+/>
+```
+
+## Links
+
+Every row is a link, drawn with `renderLink`, or the nearest
+[LinkProvider](/components/link)'s, else a plain `<a>`. Moving to another
+app is usually a full page load rather than a move within the router, so an
+app whose LinkProvider hands links to its router passes a plain `<a>` here:
+
+```tsx
+<AppSwitcher
+  apps={apps}
+  renderLink={({ children, ...props }) => <a {...props}>{children}</a>}
+/>
+```
+
+## Loading
+
+An app that reads its list from a server reads it only while the menu is
+open: `onOpenChange` reports each open and close, and `loading` draws
+skeleton rows after the apps given so far and marks the list busy. Open
+this one to see it.
+
+<Example>
+  <Loading />
+</Example>
+
+```tsx
+const [listed, setListed] = useState([]);
+const [loading, setLoading] = useState(false);
+
+<AppSwitcher
+  apps={listed}
+  loading={loading}
+  onOpenChange={(open) => {
+    setListed([]);
+    if (open) {
+      setLoading(true);
+      void readApps().then((apps) => {
+        setListed(apps);
+        setLoading(false);
+      });
+    }
+  }}
+/>;
+```
+
+## On a phone
+
+Under 640px of the window's width, or of the AppShell it sits in, the
+trigger is the grid icon alone, its label still its name. The menu is the
+same; under a touch screen's coarse pointer its rows grow to 44px.
+`label` changes the trigger's label from "Apps".
+
+## States
+
+The trigger is at rest, hovered (with a fine pointer), pressed, focused or
+open. A row is at rest, highlighted, or current, with the accent's check at
+its end. While `loading` the list shows skeleton rows, one after the apps
+already listed or three when there are none. With no apps and not loading,
+the menu is empty: always list at least the app in use.
+
+## Accessibility
+
+The trigger is a button named by `label`, "Apps" by default, on a phone as
+on a wide screen. The menu is a `menu`, each group a `group` named by its
+label, and each row a `menuitem` that is an `<a>`, named by the app's name;
+the tile beside it is hidden from assistive technology. The current row
+carries `aria-current="page"`. While loading, the last group is
+`aria-busy`.
+
+### Keyboard
+
+| Key                                           | Action                                         |
+| --------------------------------------------- | ---------------------------------------------- |
+| <Kbd>Enter</Kbd> or <Kbd>Space</Kbd>          | Opens the menu from the trigger; opens an app. |
+| <Kbd>Down Arrow</Kbd> and <Kbd>Up Arrow</Kbd> | Moves between rows.                            |
+| <Kbd>Escape</Kbd>                             | Closes the menu, focusing the trigger.         |
+
+## Props
+
+<Props name="AppSwitcherProps" />
+
+### AppSwitcherItem
+
+<Props name="AppSwitcherItem" />
+
+### AppSwitcherGroup
+
+<Props name="AppSwitcherGroup" />

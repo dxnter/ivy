@@ -101,8 +101,11 @@ function watchNarrow(change: () => void) {
 }
 
 /**
- * Whether the screen is phone-narrow, under 640px: a right sheet and a
- * dialog come up from the bottom.
+ * Whether the screen is phone-narrow, under 640px wide: the one phone width
+ * Ivy's components share. A right sheet comes up from the bottom, and an
+ * AccountMenu opens a sheet in place of its dropdown. Use it for anything an
+ * app changes on a phone that CSS alone cannot, so it agrees with them. It
+ * is false on the server and in the first render that hydrates.
  */
 export function useNarrow() {
   return useSyncExternalStore(

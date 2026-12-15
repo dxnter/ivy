@@ -1,0 +1,108 @@
+---
+title: AppMark
+description: An app's mark on a rounded-square tile, or its initials on a tinted one, at any size from a menu row to a launcher.
+---
+
+import { AppMark } from "@dxnter/ui";
+import { iconBookOpen, iconCalendar } from "@dxnter/ui/icons";
+
+export function Leaf() {
+  return (
+    <svg viewBox="0 0 24 24" width="100%" height="100%" aria-hidden="true">
+      <circle cx="12" cy="12" r="10" fill="var(--ivy-data-2)" />
+      <path
+        d="M7 15c0-5 4-8 10-8-1 6-4 10-9 10"
+        fill="none"
+        stroke="var(--ivy-surface-raised)"
+        strokeWidth="2"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
+<Example>
+  <AppMark name="Garden" mark={<Leaf />} size="xl" />
+  <AppMark name="Recipes" mark={iconBookOpen} size="xl" />
+  <AppMark name="Calendar" mark={iconCalendar} size="xl" />
+  <AppMark name="Notes" size="xl" />
+  <AppMark name="Field Notes" size="xl" />
+</Example>
+
+```tsx
+import { AppMark } from "@dxnter/ui";
+import { iconBookOpen, iconCalendar } from "@dxnter/ui/icons";
+
+<AppMark name="Garden" mark="/marks/garden.svg" size="xl" />
+<AppMark name="Recipes" mark={iconBookOpen} size="xl" />
+<AppMark name="Calendar" mark={iconCalendar} size="xl" />
+<AppMark name="Notes" size="xl" />
+<AppMark name="Field Notes" size="xl" />
+```
+
+An AppMark stands for an app wherever apps are listed: the rows of an
+[AppSwitcher](/components/app-switcher), the tiles of an
+[AppGrid](/components/app-grid), or a [ShellBrand](/components/app-shell#brand)'s
+mark. Every mark sits on the same rounded square, as a phone's home screen
+draws its icons, so a list of apps lines up whatever their marks look like.
+For a person, use an [Avatar](/components/avatar); for what kind of thing a
+record is, an [IconTile](/components/icon#icontile).
+
+## Marks
+
+`mark` decides what the tile draws, and on which tile:
+
+- A string is the URL of the app's artwork, drawn on a neutral raised tile.
+  If it does not load, the app's initials take its place.
+- An element, such as an `<svg>`, is artwork too, on the raised tile. It
+  sits in a box 72% of the tile's side, so draw it at a width and height of
+  100%.
+- An icon from the set is drawn on the accent-tinted tile, at half the
+  tile's side.
+- Without a mark, the initials of `name` are drawn on the tinted tile: the
+  first letter of a one-word name, the first letters of the first and last
+  words of a longer one.
+
+## Sizes
+
+`size` is `sm` 24px or `md` 28px for a menu row, `lg` 40px (the default)
+for a list, `xl` 64px for a launcher on a phone, `2xl` 80px for a launcher
+on a wide screen, or any number of pixels. Every size has the same shape:
+the corner is 22% of the side, as on a square Avatar, artwork fills 72% of
+it, an icon half, and a letter 46%, or 38% for two, so a letter's tile and
+an artwork's line up at every size.
+
+<Example>
+  <AppMark name="Recipes" mark={iconBookOpen} size="sm" />
+  <AppMark name="Recipes" mark={iconBookOpen} size="md" />
+  <AppMark name="Recipes" mark={iconBookOpen} size="lg" />
+  <AppMark name="Recipes" mark={iconBookOpen} size="xl" />
+  <AppMark name="Recipes" mark={iconBookOpen} size="2xl" />
+</Example>
+
+```tsx
+<AppMark name="Recipes" mark={iconBookOpen} size="sm" />
+<AppMark name="Recipes" mark={iconBookOpen} size="2xl" />
+<AppMark name="Recipes" mark={iconBookOpen} size={52} />
+```
+
+## States
+
+A tile shows artwork, or an icon or the initials while there is no
+artwork, while its URL is loading, and after it fails.
+
+<Example>
+  <AppMark name="Garden" mark={<Leaf />} />
+  <AppMark name="Garden" />
+</Example>
+
+## Accessibility
+
+A tile is decorative by default and hidden from assistive technology, for
+one beside the app's name, as in a switcher's row or under a launcher's
+tile. Give `label` to a tile that stands alone, and it is an image named by
+it.
+
+## Props
+
+<Props name="AppMarkProps" />
