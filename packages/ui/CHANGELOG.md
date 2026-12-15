@@ -1,5 +1,12 @@
 # @dxnter/ui
 
+## 0.16.0
+
+### Patch Changes
+
+- c50be05: `AccountMenu`'s trigger is at least as wide as a large control on a phone, so the avatar alone meets the 44px touch target on a touch screen instead of measuring 36px across.
+- c50be05: `AppSwitcher`'s trigger keeps the Button's side padding on a wide screen. Its phone style set the padding to `null` at rest, which removed the Button's own.
+
 ## 0.15.0
 
 ### Minor Changes

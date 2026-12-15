@@ -1,5 +1,11 @@
 # @dxnter/config
 
+## 0.16.0
+
+### Minor Changes
+
+- c50be05: Add `ivy/xstyle-null-default` to `recommended`. It flags a `default: null` in a style passed as `xstyle`, which removes the component's own value for that property rather than keeping it.
+
 ## 0.15.0
 
 No changes in this release.
