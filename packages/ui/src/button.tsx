@@ -1,7 +1,8 @@
 "use client";
 
-import { Button as BaseButton } from "@base-ui/react";
+import { Button as BaseButton, Toolbar as BaseToolbar } from "@base-ui/react";
 import * as stylex from "@stylexjs/stylex";
+import { useContext } from "react";
 import type { ComponentProps, MouseEvent, ReactNode } from "react";
 
 import { focus } from "./focus.ts";
@@ -12,6 +13,7 @@ import type { RenderLink } from "./link.tsx";
 import { media } from "./media.stylex.ts";
 import { Spinner } from "./spinner.tsx";
 import { motion, color, radius, size, text } from "./tokens.stylex.ts";
+import { ToolbarContext } from "./toolbar.tsx";
 
 type Size = "sm" | "md" | "lg" | "xl";
 
@@ -93,7 +95,8 @@ const blockClick = (event: MouseEvent) => event.preventDefault();
 /**
  * An action, or with `href` a link drawn as a button. A disabled link has no
  * `href` and reports `aria-disabled`; a loading one keeps focus and ignores
- * clicks.
+ * clicks. Inside a Toolbar it is one of the toolbar's items, reached with the
+ * arrow keys.
  */
 export function Button(props: ButtonProps) {
   const {
@@ -108,6 +111,7 @@ export function Button(props: ButtonProps) {
     ...rest
   } = props;
   const drawLink = useRenderLink(rest.renderLink);
+  const inToolbar = useContext(ToolbarContext) !== null;
   const inert = disabled || loading;
   const look = stylex.props(
     s.base,
@@ -143,7 +147,7 @@ export function Button(props: ButtonProps) {
       tabIndex,
       ...anchor
     } = rest as Omit<ButtonAsLinkProps, keyof ButtonLook>;
-    return drawLink({
+    const link = {
       ...anchor,
       // A link without an address cannot be followed or focused; the role
       // keeps it announced as a link, and aria-disabled says why it is inert.
@@ -161,11 +165,19 @@ export function Button(props: ButtonProps) {
       ...(loading ? { "aria-busy": true } : {}),
       ...look,
       children: content,
-    });
+    };
+    // In a toolbar the link becomes one of its items through Base UI's
+    // `render`: the toolbar adds its roving tab index and arrow keys to the
+    // props, and the link is drawn as it would be anywhere else.
+    return inToolbar ? (
+      <BaseToolbar.Link {...link} render={(props) => <>{drawLink(props)}</>} />
+    ) : (
+      drawLink(link)
+    );
   }
 
   const { href: _href, renderLink: _renderLink, ...native } = rest;
-  return (
+  const button = (
     <BaseButton
       {...native}
       disabled={inert}
@@ -175,6 +187,18 @@ export function Button(props: ButtonProps) {
     >
       {content}
     </BaseButton>
+  );
+  // In a toolbar the button becomes one of its items the same way. A
+  // disabled one leaves the arrow keys' path, as it leaves the tab order
+  // elsewhere; a loading one keeps its place.
+  return inToolbar ? (
+    <BaseToolbar.Button
+      disabled={inert}
+      focusableWhenDisabled={loading}
+      render={button}
+    />
+  ) : (
+    button
   );
 }
 
@@ -386,3 +410,22 @@ const iconBoxes = stylex.create({
   lg: { width: 16, height: 16 },
   xl: { width: 20, height: 20 },
 });
+
+/**
+ * The parts of a ghost Button that Toggle draws with, so a toggle beside an
+ * IconButton in a toolbar has the same size, shape, hover and press.
+ */
+export const buttonLook = {
+  base: s.base,
+  label: s.label,
+  icon: s.icon,
+  iconAlone: s.iconAlone,
+  square: s.square,
+  disabled: s.disabled,
+  disabledGhost: s.disabledGhost,
+  ghost: variants.ghost,
+  ghostInteractive: interactive.ghost,
+  sizes,
+  iconBoxes,
+  iconSizes,
+};

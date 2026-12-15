@@ -41,6 +41,20 @@ export interface TrendAnnotation {
   label: string;
 }
 
+/** Where a line's readings turn into a forecast. */
+export interface TrendForecast {
+  /**
+   * The last time that is a reading, epoch milliseconds: points after it
+   * are forecast. Usually the time of the latest reading.
+   */
+  from: number;
+  /**
+   * What the forecast is called in the key, the readout and the table.
+   * @default "Forecast"
+   */
+  label?: string;
+}
+
 /** What TrendChart and TrendComparison share. */
 export interface TrendBaseProps extends ChartBaseProps {
   /** How readings are written. */
@@ -145,6 +159,13 @@ export interface TrendChartProps extends TrendBaseProps {
    * @default "Period before"
    */
   previousLabel?: string;
+  /**
+   * Where the readings turn into a forecast: points after `from` draw as a
+   * dashed run of the line, inside `band` where one is given, which then
+   * reads as the forecast's uncertainty. The readout names a forecast
+   * value as one, and the resting reading stays on the latest real one.
+   */
+  forecast?: TrendForecast;
 }
 
 /** A line of a TrendComparison. */
@@ -186,9 +207,10 @@ const margin = { top: 8, right: 8, bottom: 22 };
 
 /**
  * One reading over time, with what explains it: a spread around the line,
- * the period before as a dashed line, a level to stay under, and marked
- * spans and instants. The readout reads the line at the inspected time,
- * with the spread, the period before and any mark there.
+ * the period before as a dashed line, a level to stay under, marked spans
+ * and instants, and a forecast as a dashed run past the latest reading.
+ * The readout reads the line at the inspected time, with the spread, the
+ * period before and any mark there.
  */
 export function TrendChart({
   points,
@@ -196,6 +218,7 @@ export function TrendChart({
   band = [],
   previous,
   previousLabel = "Period before",
+  forecast,
   ...props
 }: TrendChartProps) {
   return (
@@ -211,6 +234,7 @@ export function TrendChart({
       band={band}
       previous={previous}
       previousLabel={previousLabel}
+      forecast={forecast}
       single
     />
   );
@@ -251,6 +275,7 @@ function TrendFigure({
   band = [],
   previous: windowBefore,
   previousLabel = "Period before",
+  forecast,
   stacked = false,
   format,
   formatAxis = format,
@@ -279,6 +304,7 @@ function TrendFigure({
   band?: ReadonlyArray<TrendBand>;
   previous?: ReadonlyArray<TrendPoint> | undefined;
   previousLabel?: string;
+  forecast?: TrendForecast | undefined;
   stacked?: boolean;
 }) {
   const instructions = useId();
@@ -408,7 +434,14 @@ function TrendFigure({
     },
   });
 
-  const latestTime = times.at(-1);
+  const forecastLabel = forecast?.label ?? "Forecast";
+  const isForecast = (at: number) =>
+    forecast !== undefined && Number.isFinite(forecast.from)
+      ? at > forecast.from
+      : false;
+  const forecasting = times.some(isForecast);
+  // The resting reading is the latest real one, not the forecast's end.
+  const latestTime = times.findLast((at) => !isForecast(at)) ?? times.at(-1);
   // Stretches with no reading on any line: between readings further apart
   // than a gap, and at either end of a window the readings do not reach.
   const observedTimes = [
@@ -458,7 +491,7 @@ function TrendFigure({
     finite(value) ? format(value) : "No reading";
 
   const context = (at: number) => {
-    const parts: Array<string> = [];
+    const parts: Array<string> = isForecast(at) ? [forecastLabel] : [];
     const spread = spreads.get(at);
     if (spread && finite(spread[1]) && finite(spread[2])) {
       parts.push(`${format(spread[1])}–${format(spread[2])} range`);
@@ -479,7 +512,9 @@ function TrendFigure({
       // since: the readings stopped, they did not read nothing.
       const at =
         inspected ??
-        (stale ? (observedTimes.at(-1) ?? latestTime) : latestTime);
+        (stale
+          ? (observedTimes.findLast((time) => !isForecast(time)) ?? latestTime)
+          : latestTime);
       if (at === undefined) {
         return <Readout />;
       }
@@ -488,7 +523,11 @@ function TrendFigure({
         inspected === null
           ? `${latestLabel}, ${formatTime(at)}`
           : formatTime(at),
-        ...(inspected === null ? [] : context(at)),
+        ...(inspected === null
+          ? isForecast(at)
+            ? [forecastLabel]
+            : []
+          : context(at)),
       ].join(" · ");
       return (
         <Readout
@@ -529,6 +568,16 @@ function TrendFigure({
   })();
 
   const keyItems: Array<LegendItem> = [
+    ...(forecasting
+      ? [
+          {
+            key: "forecast",
+            label: forecastLabel,
+            color: lines[0]?.color ?? 1,
+            mark: "dashed" as const,
+          },
+        ]
+      : []),
     ...(earlier.length
       ? [
           {
@@ -573,7 +622,7 @@ function TrendFigure({
       : []),
   ];
 
-  const describe = `${single ? "Line." : `${lines.length} lines: ${lines.map((line) => line.name).join(", ")}.`} Scale ${scale.ticks.length ? format(scale.minimum) : ""} to ${format(scale.maximum)}${scale.log ? ", logarithmic" : ""}, from ${formatTime(start)} to ${formatTime(end)}.${earlier.length ? ` ${previousLabel} is drawn as a dashed line.` : ""}${threshold ? ` A line marks ${threshold.label}.` : ""}${instants.length ? ` ${annotationKey}: ${instants.length} ${instants.length === 1 ? "mark" : "marks"}.` : ""}${gaps.length ? ` ${gaps.length} ${gaps.length === 1 ? "stretch" : "stretches"} without readings.` : ""}${stale ? " These readings are not current." : ""}`;
+  const describe = `${single ? "Line." : `${lines.length} lines: ${lines.map((line) => line.name).join(", ")}.`} Scale ${scale.ticks.length ? format(scale.minimum) : ""} to ${format(scale.maximum)}${scale.log ? ", logarithmic" : ""}, from ${formatTime(start)} to ${formatTime(end)}.${earlier.length ? ` ${previousLabel} is drawn as a dashed line.` : ""}${forecasting && forecast ? ` ${forecastLabel} after ${formatTime(forecast.from)} is drawn as a dashed line.` : ""}${threshold ? ` A line marks ${threshold.label}.` : ""}${instants.length ? ` ${annotationKey}: ${instants.length} ${instants.length === 1 ? "mark" : "marks"}.` : ""}${gaps.length ? ` ${gaps.length} ${gaps.length === 1 ? "stretch" : "stretches"} without readings.` : ""}${stale ? " These readings are not current." : ""}`;
 
   return (
     <>
@@ -591,6 +640,7 @@ function TrendFigure({
               label: line.name || "Value",
               numeric: true,
             })),
+            ...(forecasting ? [{ label: forecastLabel, numeric: true }] : []),
             ...(earlier.length
               ? [{ label: previousLabel, numeric: true }]
               : []),
@@ -606,7 +656,14 @@ function TrendFigure({
             key: String(at),
             cells: [
               formatTime(at),
-              ...readingsAt(at).map(write),
+              // A forecast value has a column of its own, so a reading
+              // and a forecast never share one.
+              ...readingsAt(at).map((value) =>
+                isForecast(at) ? "" : write(value),
+              ),
+              ...(forecasting
+                ? [isForecast(at) ? write(readingsAt(at)[0]) : ""]
+                : []),
               ...(earlier.length ? [write(previousAt(at))] : []),
               ...(envelope.length
                 ? [write(spreads.get(at)?.[1]), write(spreads.get(at)?.[2])]
@@ -884,9 +941,23 @@ function TrendFigure({
                 {drawn.map((line, index) => {
                   const stroke = chartColor(line.color);
                   const segments = segmentsOf(line.points);
-                  const lastPoint = line.points.findLast(([, value]) =>
-                    finite(value),
+                  const lastPoint = line.points.findLast(
+                    ([at, value]) => finite(value) && !isForecast(at),
                   );
+                  // Each run splits where the forecast starts: the readings
+                  // solid, then a dashed run from the last of them on.
+                  const cut =
+                    forecasting && forecast ? xOf(forecast.from) : Infinity;
+                  const solid = segments
+                    .map((points) => points.filter(([x]) => x <= cut))
+                    .filter((points) => points.length > 0);
+                  const dashed = segments
+                    .map((points) => {
+                      const ahead = points.filter(([x]) => x > cut);
+                      const joint = points.findLast(([x]) => x <= cut);
+                      return ahead.length && joint ? [joint, ...ahead] : ahead;
+                    })
+                    .filter((points) => points.length > 0);
                   return (
                     <g key={line.name || index}>
                       {stacked &&
@@ -900,7 +971,7 @@ function TrendFigure({
                             opacity={0.2}
                           />
                         ))}
-                      {segments.map((points) => (
+                      {solid.map((points) => (
                         <polyline
                           key={points[0]?.[0]}
                           points={points
@@ -911,6 +982,21 @@ function TrendFigure({
                           strokeWidth={2}
                           strokeLinejoin="round"
                           strokeLinecap="round"
+                          opacity={stale ? 0.45 : undefined}
+                        />
+                      ))}
+                      {dashed.map((points) => (
+                        <polyline
+                          key={`forecast-${points[0]?.[0]}`}
+                          data-forecast=""
+                          points={points
+                            .map((point) => point.join(","))
+                            .join(" ")}
+                          fill="none"
+                          stroke={stroke}
+                          strokeWidth={2}
+                          strokeDasharray="4 3"
+                          strokeLinejoin="round"
                           opacity={stale ? 0.45 : undefined}
                         />
                       ))}

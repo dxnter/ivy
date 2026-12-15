@@ -7,9 +7,12 @@ import type { ComponentProps, ReactElement, ReactNode } from "react";
 
 import { Button } from "./button.tsx";
 import { useKeepClear } from "./clearance.ts";
+import { Field } from "./field.tsx";
+import { Input } from "./input.tsx";
 import { overlay } from "./overlay.ts";
 import { offstage } from "./popup.ts";
 import { usePortalContainer } from "./theme-scope.tsx";
+import { OutsideToolbar } from "./toolbar.tsx";
 import { useControlled } from "./use-controlled.ts";
 
 type RootProps = ComponentProps<typeof BaseAlertDialog.Root>;
@@ -37,6 +40,14 @@ export interface AlertDialogProps extends Pick<
    */
   tone?: "default" | "danger";
   /**
+   * Text the person types before the action is allowed, such as the name of
+   * what is deleted. The dialog shows a field labeled Type “…” to confirm,
+   * focused on open, and the confirm button stays disabled until the field
+   * holds exactly this text. Case counts; spaces around it do not. Enter in
+   * the field confirms once it matches.
+   */
+  confirmText?: string;
+  /**
    * Runs the action. Return a promise to keep the dialog open with the
    * confirm button loading until it settles; a rejection keeps it open.
    */
@@ -55,6 +66,7 @@ const look = (state: BaseAlertDialog.Popup.State) =>
 /**
  * Asks before an action the user may regret. It does not close on a click
  * outside, and focus starts on Cancel, so a stray Enter does nothing harmful.
+ * With `confirmText`, focus starts on the field the text is typed into.
  */
 export function AlertDialog({
   open: openProp,
@@ -66,14 +78,19 @@ export function AlertDialog({
   confirmLabel,
   cancelLabel = "Cancel",
   tone = "default",
+  confirmText,
   onConfirm,
   children,
+  onOpenChangeComplete,
   ...root
 }: AlertDialogProps) {
   const container = usePortalContainer();
   const { popupRef, footerRef } = useKeepClear("centered");
   const [open, setOpen] = useControlled(openProp, defaultOpen);
   const [busy, setBusy] = useState(false);
+  const [typed, setTyped] = useState("");
+  const allowed =
+    confirmText === undefined || typed.trim() === confirmText.trim();
 
   const change = (next: boolean) => {
     if (busy && !next) {
@@ -84,6 +101,9 @@ export function AlertDialog({
   };
 
   const confirm = async () => {
+    if (!allowed) {
+      return;
+    }
     const result = onConfirm?.();
     if (result instanceof Promise) {
       setBusy(true);
@@ -99,60 +119,100 @@ export function AlertDialog({
   };
 
   return (
-    <BaseAlertDialog.Root {...root} open={open} onOpenChange={change}>
+    <BaseAlertDialog.Root
+      {...root}
+      open={open}
+      onOpenChange={change}
+      onOpenChangeComplete={(next) => {
+        // The typed text stays while the dialog fades out, and is gone the
+        // next time it opens.
+        if (!next) {
+          setTyped("");
+        }
+        onOpenChangeComplete?.(next);
+      }}
+    >
       {trigger !== undefined && <BaseAlertDialog.Trigger render={trigger} />}
-      <BaseAlertDialog.Portal {...(container ? { container } : {})}>
-        <BaseAlertDialog.Backdrop
-          className={(state) =>
-            stylex.props(
-              overlay.backdrop,
-              offstage(state.transitionStatus) && overlay.backdropHidden,
-            ).className
-          }
-        />
-        <BaseAlertDialog.Popup
-          ref={popupRef}
-          className={(state) => look(state).className}
-          style={(state) => look(state).style}
-        >
-          <div {...stylex.props(overlay.header)}>
-            <div {...stylex.props(overlay.heading)}>
-              <BaseAlertDialog.Title {...stylex.props(overlay.title)}>
-                {title}
-              </BaseAlertDialog.Title>
-              <BaseAlertDialog.Description
-                {...stylex.props(overlay.description)}
-              >
-                {description}
-              </BaseAlertDialog.Description>
-            </div>
-          </div>
-          {children != null && (
-            <div {...stylex.props(overlay.body)}>{children}</div>
-          )}
-          <div
-            ref={footerRef}
-            {...stylex.props(
-              overlay.footer,
-              children == null && overlay.footerAlone,
-            )}
+      <OutsideToolbar>
+        <BaseAlertDialog.Portal {...(container ? { container } : {})}>
+          <BaseAlertDialog.Backdrop
+            className={(state) =>
+              stylex.props(
+                overlay.backdrop,
+                offstage(state.transitionStatus) && overlay.backdropHidden,
+              ).className
+            }
+          />
+          <BaseAlertDialog.Popup
+            ref={popupRef}
+            className={(state) => look(state).className}
+            style={(state) => look(state).style}
           >
-            <BaseAlertDialog.Close
-              disabled={busy}
-              render={<Button variant="secondary">{cancelLabel}</Button>}
-            />
-            <Button
-              variant={tone === "danger" ? "danger" : "primary"}
-              loading={busy}
-              onClick={confirm}
+            <div {...stylex.props(overlay.header)}>
+              <div {...stylex.props(overlay.heading)}>
+                <BaseAlertDialog.Title {...stylex.props(overlay.title)}>
+                  {title}
+                </BaseAlertDialog.Title>
+                <BaseAlertDialog.Description
+                  {...stylex.props(overlay.description)}
+                >
+                  {description}
+                </BaseAlertDialog.Description>
+              </div>
+            </div>
+            {(children != null || confirmText !== undefined) && (
+              <div {...stylex.props(overlay.body, s.body)}>
+                {confirmText !== undefined && (
+                  <Field label={`Type “${confirmText}” to confirm`}>
+                    <Input
+                      value={typed}
+                      onValueChange={setTyped}
+                      autoComplete="off"
+                      autoCapitalize="off"
+                      autoCorrect="off"
+                      spellCheck={false}
+                      onKeyDown={(event) => {
+                        if (event.key === "Enter" && allowed && !busy) {
+                          event.preventDefault();
+                          void confirm();
+                        }
+                      }}
+                    />
+                  </Field>
+                )}
+                {children}
+              </div>
+            )}
+            <div
+              ref={footerRef}
+              {...stylex.props(
+                overlay.footer,
+                children == null &&
+                  confirmText === undefined &&
+                  overlay.footerAlone,
+              )}
             >
-              {confirmLabel}
-            </Button>
-          </div>
-        </BaseAlertDialog.Popup>
-      </BaseAlertDialog.Portal>
+              <BaseAlertDialog.Close
+                disabled={busy}
+                render={<Button variant="secondary">{cancelLabel}</Button>}
+              />
+              <Button
+                variant={tone === "danger" ? "danger" : "primary"}
+                loading={busy}
+                disabled={!allowed}
+                onClick={confirm}
+              >
+                {confirmLabel}
+              </Button>
+            </div>
+          </BaseAlertDialog.Popup>
+        </BaseAlertDialog.Portal>
+      </OutsideToolbar>
     </BaseAlertDialog.Root>
   );
 }
 
-const s = stylex.create({ width: { maxWidth: 420 } });
+const s = stylex.create({
+  width: { maxWidth: 420 },
+  body: { display: "flex", flexDirection: "column", gap: 12 },
+});

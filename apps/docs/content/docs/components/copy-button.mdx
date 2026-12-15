@@ -1,0 +1,174 @@
+---
+title: CopyButton
+description: An icon button that copies a value, for a table cell or a toolbar.
+---
+
+import {
+  CopyButton,
+  Kbd,
+  PrivacyProvider,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  Tooltip,
+} from "@dxnter/ui";
+
+export const orders = [
+  { id: "NW-1042", customer: "Ana Lima" },
+  { id: "NW-1043", customer: "Theo Park" },
+  { id: "NW-1044", customer: "Mara Quill" },
+];
+
+export function OrderCodes() {
+  return (
+    <Table aria-label="Orders">
+      <TableHeader>
+        <TableRow>
+          <TableHead>Order</TableHead>
+          <TableHead>Customer</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {orders.map((order) => (
+          <TableRow key={order.id}>
+            <TableCell>
+              <span
+                style={{ display: "inline-flex", alignItems: "center", gap: 4 }}
+              >
+                {order.id}
+                <CopyButton
+                  value={order.id}
+                  label={`Copy order code ${order.id}`}
+                  size="sm"
+                />
+              </span>
+            </TableCell>
+            <TableCell>{order.customer}</TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
+  );
+}
+
+<Example layout="fill">
+  <OrderCodes />
+</Example>
+
+A copy button copies one value in a single press, where the value already
+shows beside it or the place has room for only an icon: a code in a table
+cell, a link in a toolbar. Its icon turns to a check once the clipboard has
+the value and returns after two seconds. A value someone hands on, such as
+an invite link, shown in its own box with a worded Copy button and a toast,
+is a [CopyField](/components/copy-field). It needs a
+[ToastProvider](/components/toast) above it, which says when a copy fails.
+
+## Value
+
+`value` is the text copied. A function in its place runs at the moment of
+the press, for a value that is costly to build or changes, such as a link
+with the current filters:
+
+```tsx
+<CopyButton value={() => window.location.href} label="Copy link" />
+```
+
+`onCopy` runs once the value is on the clipboard, and not when the copy
+fails.
+
+## Label
+
+`label` is the button's accessible name, and the only one, since the button
+has no visible words: "Copy link", "Copy order code NW-1042". In a list of
+rows, put each row's own value in its label so each button is told apart.
+For two seconds after a copy the name is "Copied". A
+[Tooltip](/components/tooltip) can show the label under a pointer.
+
+<Example>
+  <Tooltip content="Copy link">
+    <CopyButton value="https://example.com/orders/1042" label="Copy link" />
+  </Tooltip>
+</Example>
+
+```tsx
+<Tooltip content="Copy link">
+  <CopyButton value="https://example.com/orders/1042" label="Copy link" />
+</Tooltip>
+```
+
+## Sizes
+
+<Example>
+  <CopyButton value="NW-1042" label="Copy order code" size="sm" />
+  <CopyButton value="NW-1042" label="Copy order code" />
+  <CopyButton value="NW-1042" label="Copy order code" size="lg" />
+</Example>
+
+```tsx
+<CopyButton value="NW-1042" label="Copy order code" size="sm" />
+<CopyButton value="NW-1042" label="Copy order code" />
+<CopyButton value="NW-1042" label="Copy order code" size="lg" />
+```
+
+`sm`, `md` and `lg` match [IconButton](/components/button)'s 28, 32 and
+36px, 44px on touch screens. Use `sm` inside a table row.
+
+## Guidelines
+
+<DoDont>
+  <Do caption="Name the value in the label, so each button says what it copies.">
+    <CopyButton value="NW-1042" label="Copy order code NW-1042" />
+  </Do>
+  <Dont caption="Don’t name every button in a list just “Copy”.">
+    <CopyButton value="NW-1042" label="Copy" />
+  </Dont>
+</DoDont>
+
+## States
+
+<Example>
+  <CopyButton value="NW-1042" label="Copy order code" />
+  <CopyButton value="NW-1042" label="Copy order code" disabled />
+  <PrivacyProvider defaultHidden>
+    <CopyButton value="NW-1042" label="Copy order code" />
+  </PrivacyProvider>
+</Example>
+
+```tsx
+<CopyButton value="NW-1042" label="Copy order code" />
+<CopyButton value="NW-1042" label="Copy order code" disabled />
+<PrivacyProvider defaultHidden>
+  <CopyButton value="NW-1042" label="Copy order code" />
+</PrivacyProvider>
+```
+
+The button is a ghost [IconButton](/components/button): it tints under a
+pointer that can hover and on a press with any pointer, and keyboard focus
+draws the focus ring. While the clipboard write is in progress it shows a
+spinner in place of the icon and ignores further presses. The check appears
+only once the write succeeds. When the browser refuses the clipboard, the
+icon stays the copy icon and a danger toast says "Could not copy"; the
+button never shows a check for a copy that did not happen. `disabled` dims
+it and takes it out of the tab order. Inside a hidden
+[PrivacyProvider](/components/privacy) it is disabled too, so a masked value
+cannot be copied.
+
+## Accessibility
+
+- The button is named by `label`, and by "Copied" for two seconds after a
+  copy.
+- A failed copy is announced by its toast.
+
+### Keyboard
+
+| Key              | Action            |
+| ---------------- | ----------------- |
+| <Kbd>Enter</Kbd> | Copies the value. |
+| <Kbd>Space</Kbd> | Copies the value. |
+
+## Props
+
+<Props name="CopyButtonProps" />

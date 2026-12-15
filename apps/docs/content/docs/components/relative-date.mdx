@@ -1,0 +1,227 @@
+---
+title: RelativeDate
+description: A date that says where it stands against today, such as "Tomorrow" or "2 days late".
+---
+
+import { List, ListRow, RelativeDate } from "@dxnter/ui";
+
+<Example layout="fill">
+  <List aria-label="Due this week">
+    <ListRow
+      title="Send the Northwind proposal"
+      meta={
+        <RelativeDate
+          date="2026-03-08"
+          now="2026-03-10"
+          kind="due"
+          locale="en-US"
+        />
+      }
+    />
+    <ListRow
+      title="Book the venue for the spring meetup"
+      meta={
+        <RelativeDate
+          date="2026-03-10"
+          now="2026-03-10"
+          kind="due"
+          locale="en-US"
+        />
+      }
+    />
+    <ListRow
+      title="Review invoice #1042"
+      meta={
+        <RelativeDate
+          date="2026-03-12"
+          now="2026-03-10"
+          kind="due"
+          locale="en-US"
+        />
+      }
+    />
+    <ListRow
+      title="Renew the studio lease"
+      meta={
+        <RelativeDate
+          date="2026-04-30"
+          now="2026-03-10"
+          kind="due"
+          locale="en-US"
+        />
+      }
+    />
+  </List>
+</Example>
+
+```tsx
+import { List, ListRow, RelativeDate } from "@dxnter/ui";
+
+<List aria-label="Due this week">
+  <ListRow
+    title="Send the Northwind proposal"
+    meta={<RelativeDate date="2026-03-08" kind="due" />}
+  />
+  <ListRow
+    title="Book the venue for the spring meetup"
+    meta={<RelativeDate date="2026-03-10" kind="due" />}
+  />
+  <ListRow
+    title="Review invoice #1042"
+    meta={<RelativeDate date="2026-03-12" kind="due" />}
+  />
+  <ListRow
+    title="Renew the studio lease"
+    meta={<RelativeDate date="2026-04-30" kind="due" />}
+  />
+</List>;
+```
+
+A relative date is a calendar date read against today. Close to today it
+reads as words: "Today", "Tomorrow", "In 3 days", "Yesterday", "5 days ago".
+Further off it shows the date itself, "Apr 30", with the year when it is not
+this year's. Use it where how soon matters more than the exact day: a due
+date in a list of tasks, a target date on a project, the next review. Where
+the exact day matters, as on a statement or a receipt, write the date. To
+choose a date, use a [DatePicker](/components/date-picker).
+
+`date` is an ISO string, `"2026-03-12"`, as every date in Ivy is: it has no
+time and no time zone, so it never moves a day.
+
+## Kind
+
+`kind="due"` is a date something has to be done by. Once it has passed, it
+reads as how late it is, "2 days late", in the danger tone, however long
+ago that was. On the day it reads "Today" in the warning tone. Before then
+it reads as any other date. `kind="plain"`, the default, is a date with
+nothing owed on it, in the surrounding text color.
+
+These are the only two tones. Late needs doing now, and today is the last
+day it can be done on time; a date further ahead asks nothing yet, so it
+stays quiet rather than putting the warning tone on every row of a week.
+
+<Example layout="stack">
+  <span>
+    Due:{" "}
+    <RelativeDate
+      date="2026-03-08"
+      now="2026-03-10"
+      kind="due"
+      locale="en-US"
+    />
+  </span>
+  <span>
+    Due:{" "}
+    <RelativeDate
+      date="2026-03-10"
+      now="2026-03-10"
+      kind="due"
+      locale="en-US"
+    />
+  </span>
+  <span>
+    Due:{" "}
+    <RelativeDate
+      date="2026-03-11"
+      now="2026-03-10"
+      kind="due"
+      locale="en-US"
+    />
+  </span>
+  <span>
+    Edited: <RelativeDate date="2026-03-08" now="2026-03-10" locale="en-US" />
+  </span>
+</Example>
+
+```tsx
+<RelativeDate date="2026-03-08" kind="due" />  // "2 days late"
+<RelativeDate date="2026-03-10" kind="due" />  // "Today"
+<RelativeDate date="2026-03-11" kind="due" />  // "Tomorrow"
+<RelativeDate date="2026-03-08" />             // "2 days ago"
+```
+
+## Threshold
+
+`threshold` is how many days either side of today read as words: 7 by
+default. Past it, the date shows. Set it lower where a row has room only for
+a short date, or to 0 to name only today.
+
+<Example layout="stack">
+  <RelativeDate date="2026-03-15" now="2026-03-10" locale="en-US" />
+  <RelativeDate
+    date="2026-03-15"
+    now="2026-03-10"
+    threshold={3}
+    locale="en-US"
+  />
+  <RelativeDate date="2027-01-04" now="2026-03-10" locale="en-US" />
+</Example>
+
+```tsx
+<RelativeDate date="2026-03-15" />               // "In 5 days"
+<RelativeDate date="2026-03-15" threshold={3} /> // "Mar 15"
+<RelativeDate date="2027-01-04" />               // "Jan 4, 2027"
+```
+
+## Today and locale
+
+Today is the person's own, in their time zone. A server cannot know it, so
+a page rendered there shows the date, "Mar 12, 2026", and switches to words
+once it runs in the browser. Pass `now` for a page that must render the same
+everywhere, such as a fixture, a test or a prerendered example.
+
+`locale` sets the language of the date and of the words for a near day; it
+defaults to the runtime's. The words for a late date are English.
+
+## Guidelines
+
+<DoDont>
+  <Do caption="Mark a date as due only when something is owed by it.">
+    <span>
+      Pay by{" "}
+      <RelativeDate
+        date="2026-03-08"
+        now="2026-03-10"
+        kind="due"
+        locale="en-US"
+      />
+    </span>
+  </Do>
+  <Dont caption="Don’t mark a past date as late when nothing was owed by it.">
+    <span>
+      Joined{" "}
+      <RelativeDate
+        date="2026-03-08"
+        now="2026-03-10"
+        kind="due"
+        locale="en-US"
+      />
+    </span>
+  </Dont>
+</DoDont>
+
+## States
+
+A relative date is text and has no interactive states. An empty or invalid
+`date`, such as `""` or `"2026-02-30"`, renders nothing, so a task with no
+due date leaves its place blank; write "No due date" beside it where the
+blank needs explaining.
+
+<Example layout="stack">
+  <span>
+    Due: <RelativeDate date="" now="2026-03-10" kind="due" locale="en-US" />
+    No due date
+  </span>
+</Example>
+
+## Accessibility
+
+It is a `<time>` element whose `dateTime` is the ISO date, so the date is
+in the page for software that reads it. When it reads as words, a screen
+reader hears the full date after them: "Tomorrow, Wednesday, March 11,
+2026". Late and today say so in words, so the tone is never the only sign.
+It takes no focus and answers no keys.
+
+## Props
+
+<Props name="RelativeDateProps" />

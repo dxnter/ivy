@@ -203,6 +203,13 @@ const docsAllowlist: Array<Allowed> = [
     why: "each example keeps Pagination's default name, as one page of an app would",
   },
   {
+    page: "/components/breadcrumbs",
+    kind: "axe",
+    rule: "landmark-unique",
+    element: 'figure nav[aria-label="Breadcrumbs"]',
+    why: "each example keeps Breadcrumbs' default name, as one page of an app would",
+  },
+  {
     page: "/components/split-view",
     kind: "axe",
     rule: "landmark-unique",

@@ -1,0 +1,245 @@
+---
+title: WaterfallChart
+description: An opening total, the changes that move it and a closing total, as floating bars joined at the running total.
+---
+
+import { numberFormat, WaterfallChart } from "@dxnter/charts";
+import { Kbd } from "@dxnter/ui";
+
+export const dollars = numberFormat(
+  { style: "currency", currency: "USD", maximumFractionDigits: 0 },
+  "en-US",
+);
+
+export const month = [
+  { label: "Sales", delta: 18650 },
+  { label: "Repairs", delta: 2300 },
+  { label: "Refunds", delta: -940 },
+  { label: "Rent", delta: -4200 },
+  { label: "Wages", delta: -9800 },
+  { label: "Supplies", delta: -1760 },
+];
+
+export const statement = [
+  { label: "Cost of goods", delta: -31500 },
+  { label: "Gross profit", subtotal: true },
+  { label: "Salaries", delta: -28000 },
+  { label: "Rent", delta: -6000 },
+  { label: "Marketing", delta: -4500 },
+];
+
+export const opening = [
+  { label: "Fit-out", delta: -34000 },
+  { label: "Loan", delta: 25000 },
+  { label: "Sales", delta: 6200 },
+  { label: "Wages", delta: -9400 },
+];
+
+<Example layout="fill">
+  <WaterfallChart
+    title="Cash in the bank"
+    description="Hollow Oak Bikes, October 2026"
+    data={month}
+    start={12400}
+    startLabel="Opening"
+    endLabel="Closing"
+    format={dollars}
+  />
+</Example>
+
+```tsx
+import { numberFormat, WaterfallChart } from "@dxnter/charts";
+
+const dollars = numberFormat(
+  { style: "currency", currency: "USD", maximumFractionDigits: 0 },
+  "en-US",
+);
+
+<WaterfallChart
+  title="Cash in the bank"
+  description="Hollow Oak Bikes, October 2026"
+  data={[
+    { label: "Sales", delta: 18650 },
+    { label: "Repairs", delta: 2300 },
+    { label: "Refunds", delta: -940 },
+    { label: "Rent", delta: -4200 },
+    { label: "Wages", delta: -9800 },
+    { label: "Supplies", delta: -1760 },
+  ]}
+  start={12400}
+  startLabel="Opening"
+  endLabel="Closing"
+  format={dollars}
+/>;
+```
+
+A waterfall chart explains how one total became another. The first bar is
+the opening total, `start`, drawn from zero. Each step after it floats from
+the running total before it to the running total after it, and a hairline
+joins each bar's end to the next bar's start, so the eye follows the total
+down the page. Increases take `data-rise` and decreases `data-fall`, the
+diverging pair; totals take the neutral `data-other`, so they read as
+where the changes start and end rather than as a change. The last bar is
+the closing total unless `end={false}`.
+
+Use it when the order of the changes matters and the totals between them
+are worth reading. Changes with no total to carry, compared side by side,
+are a [DivergingBarChart](/charts/diverging-bar-chart); where a quantity
+splits into several destinations at once, use a [Sankey](/charts/sankey).
+
+The readout gives the inspected change with its sign and the running total
+after it: "+$18,650 Sales · running total $31,050". A total reads its value
+and name. While nothing is inspected the readout gives the net change from
+the opening total to the last, unless `idle` says otherwise.
+
+## Subtotals
+
+A step written `{ label, subtotal: true }` in place of a change draws the
+running total so far as a bar from zero, such as gross profit between
+revenue and expenses. It takes no delta of its own.
+
+<Example layout="fill">
+  <WaterfallChart
+    title="Operating profit"
+    description="Third quarter 2026"
+    data={statement}
+    start={84000}
+    startLabel="Revenue"
+    endLabel="Operating profit"
+    format={dollars}
+  />
+</Example>
+
+```tsx
+<WaterfallChart
+  title="Operating profit"
+  description="Third quarter 2026"
+  data={[
+    { label: "Cost of goods", delta: -31500 },
+    { label: "Gross profit", subtotal: true },
+    { label: "Salaries", delta: -28000 },
+    { label: "Rent", delta: -6000 },
+    { label: "Marketing", delta: -4500 },
+  ]}
+  start={84000}
+  startLabel="Revenue"
+  endLabel="Operating profit"
+  format={dollars}
+/>
+```
+
+## Below zero
+
+The scale starts at zero and stretches below it when the running total
+does, and a line marks zero. A change that crosses zero floats across the
+line, and a total below zero hangs from it.
+
+<Example layout="fill">
+  <WaterfallChart
+    title="Cash through opening"
+    description="Northwind Café, first quarter 2026"
+    data={opening}
+    start={20000}
+    startLabel="Savings"
+    endLabel="March"
+    format={dollars}
+  />
+</Example>
+
+```tsx
+<WaterfallChart
+  title="Cash through opening"
+  description="Northwind Café, first quarter 2026"
+  data={[
+    { label: "Fit-out", delta: -34000 },
+    { label: "Loan", delta: 25000 },
+    { label: "Sales", delta: 6200 },
+    { label: "Wages", delta: -9400 },
+  ]}
+  start={20000}
+  startLabel="Savings"
+  endLabel="March"
+  format={dollars}
+/>
+```
+
+## Writing values and labels
+
+`format` writes values on the axis, in the readout and in the table, and
+changes take it with their sign: +$2,300, −$940. `startLabel` and
+`endLabel` name the opening and closing totals, "Start" and "End" unless
+given. `xLabel` heads the column of step names in the table, "Step" unless
+given. Labels stay level at every width: where they would collide, as on a
+phone, the axis leaves some out between the first and the last, and the
+readout names any bar a reader inspects.
+
+## States
+
+<Example layout="fill">
+  <WaterfallChart
+    title="Cash in the bank, one change"
+    data={[{ label: "Sales", delta: 18650 }]}
+    start={12400}
+    startLabel="Opening"
+    endLabel="Closing"
+    format={dollars}
+    height={140}
+  />
+  <WaterfallChart
+    title="Cash in the bank, loading"
+    data={month}
+    start={12400}
+    state="loading"
+    height={140}
+  />
+  <WaterfallChart
+    title="Cash in the bank, no changes yet"
+    data={[]}
+    start={12400}
+    emptyMessage="No transactions this month."
+    height={140}
+  />
+  <WaterfallChart
+    title="Cash in the bank, failed"
+    data={month}
+    start={12400}
+    state="error"
+    errorMessage="Could not load transactions."
+    height={140}
+  />
+</Example>
+
+A chart with no changes is empty without being told, since an opening and
+closing total alone explain nothing. A step whose delta is not a finite
+number is left out. Every state holds the plot's height, 200 pixels unless
+`height` says otherwise.
+
+## Accessibility
+
+The plot is one tab stop named by the title. The readout is announced only
+when the keyboard moved it. The chart writes a summary for screen readers:
+the opening and closing totals, how many changes went up and down, and the
+largest. "View as table" lists every bar with its change and the running
+total after it. Increases and decreases differ in direction as well as
+color, and the totals stand on zero, so the chart reads without color.
+
+### Keyboard
+
+| Key                                             | Action                                           |
+| ----------------------------------------------- | ------------------------------------------------ |
+| <Kbd>Left Arrow</Kbd> or <Kbd>Right Arrow</Kbd> | Reads the previous or next bar.                  |
+| <Kbd>Home</Kbd>                                 | Reads the opening total.                         |
+| <Kbd>End</Kbd>                                  | Reads the last bar.                              |
+| <Kbd>Escape</Kbd>                               | Lets go of the reading and shows the net change. |
+
+## Props
+
+<Props name="WaterfallChartProps" package="charts" />
+
+### WaterfallStep
+
+A step is a `WaterfallChange` or a `WaterfallSubtotal`.
+
+<Props name="WaterfallChange" package="charts" />
+
+<Props name="WaterfallSubtotal" package="charts" />

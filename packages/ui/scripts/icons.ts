@@ -265,6 +265,15 @@ const categories = {
     "armchair",
   ],
   Work: ["briefcase", "graduation-cap", "flask-conical", "wrench"],
+  // Glyphs for formatting text, such as a toolbar's toggles.
+  Text: [
+    "bold",
+    "italic",
+    "underline",
+    "text-align-start",
+    "text-align-center",
+    "text-align-end",
+  ],
 } satisfies Record<string, ReadonlyArray<string>>;
 
 // Glyphs that point along the reading direction, mirrored in right-to-left.
@@ -284,6 +293,8 @@ const directional = new Set([
   "undo-2",
   "redo-2",
   "send",
+  "text-align-start",
+  "text-align-end",
 ]);
 
 const pascal = (name: string) =>

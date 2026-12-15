@@ -3,7 +3,7 @@ import * as stylex from "@stylexjs/stylex";
 import { media } from "./media.stylex.ts";
 import { color, text } from "./tokens.stylex.ts";
 
-// The row a checkbox, radio or switch sits in: the control, then its label,
+// The row a checkbox, radio or switch sits in: the control and its label,
 // with any description aligned under the label. On touch screens the row is
 // 44px tall so the whole label is an easy target.
 export const choice = stylex.create({
@@ -31,8 +31,6 @@ export const choice = stylex.create({
   },
   // Under a 16px box or radio, past the 8px gap.
   indentBox: { paddingInlineStart: 24 },
-  // Under a 32px switch, past the 8px gap.
-  indentSwitch: { paddingInlineStart: 40 },
   error: {
     fontSize: text.smallSize,
     lineHeight: text.smallLeading,

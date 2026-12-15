@@ -1,0 +1,159 @@
+---
+title: SettingRow
+description: One setting with a control other than a switch, its label and description at the start and the control at the end.
+---
+
+import { Button, Kbd, SettingRow } from "@dxnter/ui";
+import {
+  Density,
+  States,
+  Workspace,
+} from "../../../app/components/examples/setting-row.tsx";
+
+<Example layout="fill">
+  <Workspace />
+</Example>
+
+```tsx
+import {
+  Button,
+  CopyField,
+  Section,
+  Select,
+  SettingRow,
+  Switch,
+} from "@dxnter/ui";
+import * as stylex from "@stylexjs/stylex";
+
+const s = stylex.create({ select: { width: 160 } });
+
+<Section
+  title="Northwind workspace"
+  description="These apply to everyone in the workspace."
+>
+  <SettingRow
+    label="Language"
+    description="Used for emails, invoices and receipts."
+  >
+    <Select items={languages} defaultValue="en-US" xstyle={s.select} />
+  </SettingRow>
+  <Switch
+    label="Two-step sign-in"
+    description="Asks for a code from an authenticator app on a new device."
+    defaultChecked
+  />
+  <SettingRow
+    label="Workspace ID"
+    description="Give it to support, or use it to set up the API."
+  >
+    <CopyField label="workspace ID" value="ws_northwind_4F8K2Q" size="sm" />
+  </SettingRow>
+  <SettingRow
+    label="Import key"
+    description="Signs in the nightly import. Rotating it stops the old key at once."
+  >
+    <Button loading={rotating} onClick={rotate}>
+      Rotate key
+    </Button>
+  </SettingRow>
+</Section>;
+```
+
+A SettingRow is one setting on a settings page whose control is not a
+switch: a [Select](/components/select), a
+[SegmentedControl](/components/segmented-control), a
+[CopyField](/components/copy-field) or a [Button](/components/button) that
+acts on the setting. Its label and description are set in the type of a
+[Switch](/components/switch)'s, so rows and switches share one
+[Section](/components/section) and read as one list. An on/off setting is a
+Switch, not a SettingRow holding one. A field in a form that waits for Save
+is a [Field](/components/field), which puts its label over the control.
+
+## Controls
+
+<Example layout="fill">
+  <Density />
+</Example>
+
+```tsx
+<SettingRow
+  label="Row density"
+  description="How much room each row of a table takes."
+>
+  <SegmentedControl label="Row density" defaultValue="regular">
+    <Segment value="compact">Compact</Segment>
+    <Segment value="regular">Regular</Segment>
+    <Segment value="relaxed">Relaxed</Segment>
+  </SegmentedControl>
+</SettingRow>
+```
+
+The control goes in `children`. A Select, an Input or a SegmentedControl
+takes the row's label as its name and its description as its description,
+as it would inside a Field. Give a Select a width in `xstyle`, such as
+160px, so choosing a longer option does not move the row.
+
+A Button is named by its own text, not by the row's label: the label says
+what the setting is, and the button says what pressing it does. Write the
+button's text to stand on its own, such as "Rotate key" rather than
+"Rotate".
+
+## On a phone
+
+The control sits beside the text while the text keeps at least 200px. On
+a narrower row it moves under the text, at the start. At a phone's width a
+short Button stays beside its text, and a Select, a value to copy or a
+SegmentedControl moves under it. Switch an example to Phone to see it.
+
+## Guidelines
+
+<DoDont>
+  <Do caption="Name the button for what it does to the setting.">
+    <SettingRow label="Import key" description="Signs in the nightly import.">
+      <Button>Rotate key</Button>
+    </SettingRow>
+  </Do>
+  <Dont caption="Don’t lean on the label to finish the button’s name.">
+    <SettingRow label="Import key" description="Signs in the nightly import.">
+      <Button>Rotate</Button>
+    </SettingRow>
+  </Dont>
+</DoDont>
+
+## States
+
+<Example layout="fill">
+  <States />
+</Example>
+
+`disabled` dims the label and disables a control that takes the row's
+label, such as a Select. Say in the description why it is disabled. A
+Button takes its own `disabled`, and its own `loading` while the change
+saves. A read-only control, such as a Select with `readOnly`, shows a value
+the person can see but someone else sets.
+
+A row has no error of its own: its change applies at once, so there is
+nothing to correct before a Save. If the server refuses a change, set the
+control back and say so in a [toast](/components/toast) with
+`tone: "danger"`, such as "Could not change the language". Hover, focus and
+pressed states are the control's own.
+
+## Accessibility
+
+The row is a [Field](/components/field) underneath. Its label is a
+`<label>`; a Select or SegmentedControl is named by it through
+`aria-labelledby`, and an Input through `for`. The description is attached
+to the control with `aria-describedby`. A Button keeps its own name, and a
+screen reader reaches the label and description just before it in reading
+order.
+
+### Keyboard
+
+| Key                               | Action                                                                   |
+| --------------------------------- | ------------------------------------------------------------------------ |
+| <Kbd>Tab</Kbd>                    | Moves to the row's control. The label and description are not tab stops. |
+| <Kbd>Shift</Kbd> + <Kbd>Tab</Kbd> | Moves back to the control before it.                                     |
+
+## Props
+
+<Props name="SettingRowProps" />

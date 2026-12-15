@@ -102,13 +102,18 @@ interface ComboboxBaseProps<V extends OptionValue> extends Pick<
    */
   clearable?: boolean;
   /**
-   * Offer to add what was typed when no option has that label. Return the new
-   * option to select it; it is kept in the list from then on.
+   * Offer to create what was typed when no option has that label, ignoring
+   * case and the spaces around it. Return the new option to select it; it is
+   * kept in the list from then on. Return nothing to select nothing, as when
+   * the app adds the option to `items` itself. While a returned promise is
+   * pending the row shows a spinner and the field stays usable; a rejection
+   * is shown above the list, in the words of an Error's message.
    */
-  onCreate?: (
-    label: string,
-  ) => Option<V> | undefined | Promise<Option<V> | undefined>;
-  /** The text of the add row. */
+  onCreate?: (label: string) => CreateResult<V> | Promise<CreateResult<V>>;
+  /**
+   * The text of the create row.
+   * @default (query) => `Create “${query}”`
+   */
   createLabel?: (query: string) => ReactNode;
   /** Draws an option row in place of the icon, label and description. */
   renderOption?: (option: Option<V>, state: ComboboxOptionState) => ReactNode;
@@ -146,6 +151,9 @@ export interface MultipleComboboxProps<
   onValueChange?: (value: Array<V>) => void;
 }
 
+/** What `onCreate` may return: the new option to select, or nothing. */
+type CreateResult<V extends OptionValue> = Option<V> | undefined | void;
+
 export type ComboboxProps<V extends OptionValue = string> =
   | SingleComboboxProps<V>
   | MultipleComboboxProps<V>;
@@ -155,7 +163,12 @@ export type ComboboxProps<V extends OptionValue = string> =
 const CREATE = "\u0000ivy:create";
 const isCreate = (option: Option<OptionValue>) => option.value === CREATE;
 
-const defaultCreateLabel = (query: string) => `Add "${query}"`;
+const defaultCreateLabel = (query: string) => `Create “${query}”`;
+
+const createFailure = (error: unknown, label: string) =>
+  error instanceof Error && error.message
+    ? error.message
+    : `Could not create “${label}”. Try again.`;
 
 const surfaceStyle = (state: BaseCombobox.Popup.State) =>
   stylex.props(popup.surface, offstage(state.transitionStatus) && popup.hidden);
@@ -214,6 +227,7 @@ export function Combobox<V extends OptionValue = string>(
   // own aria-label says what it does.
   const showOptions = useId();
   const { contains } = BaseCombobox.useFilter();
+  const actions = useRef<BaseCombobox.Root.Actions>(null);
 
   const [value, setValue] = useControlled<V | null | ReadonlyArray<V>>(
     valueProp,
@@ -239,6 +253,13 @@ export function Combobox<V extends OptionValue = string>(
     setQuery(labelOf(valueProp));
   });
   const [created, setCreated] = useState<Array<Option<V>>>([]);
+  // The label being created while onCreate's promise is pending, and the
+  // last failure, kept until the typed text changes.
+  const [creating, setCreating] = useState<string | null>(null);
+  const [createError, setCreateError] = useState<{
+    label: string;
+    message: ReactNode;
+  } | null>(null);
 
   // Every option ever shown, so chips and the field keep their labels after
   // a server search replaces the list.
@@ -319,8 +340,24 @@ export function Combobox<V extends OptionValue = string>(
   };
 
   const create = async (label: string, rest: Array<V>) => {
-    const option = await onCreate?.(label);
-    if (option === undefined) {
+    if (creating === label) {
+      return;
+    }
+    setCreateError(null);
+    let option: CreateResult<V>;
+    try {
+      const result = onCreate?.(label);
+      if (result instanceof Promise) {
+        setCreating(label);
+      }
+      option = await result;
+    } catch (error) {
+      setCreateError({ label, message: createFailure(error, label) });
+      return;
+    } finally {
+      setCreating((pending) => (pending === label ? null : pending));
+    }
+    if (option == null) {
       return;
     }
     known.current.set(option.value, option);
@@ -328,8 +365,9 @@ export function Combobox<V extends OptionValue = string>(
       list.some((o) => o.value === option.value) ? list : [...list, option],
     );
     commit(multiple ? [...rest, option.value] : option.value);
-    if (multiple) {
-      setQuery("");
+    setQuery(multiple ? "" : option.label);
+    if (!multiple) {
+      actions.current?.close();
     }
   };
 
@@ -339,6 +377,7 @@ export function Combobox<V extends OptionValue = string>(
   ) => {
     if (Array.isArray(next)) {
       if (next.some((v) => v === CREATE)) {
+        details.cancel();
         void create(
           trimmed,
           next.filter((v) => v !== CREATE),
@@ -351,6 +390,9 @@ export function Combobox<V extends OptionValue = string>(
       return;
     }
     if (next === CREATE) {
+      // Keeps the list open on the row, with the typed text, while the
+      // option is created.
+      details.cancel();
       void create(trimmed, []);
       return;
     }
@@ -390,11 +432,20 @@ export function Combobox<V extends OptionValue = string>(
       className={(state) => itemStyle(state).className}
       style={(state) => itemStyle(state).style}
       render={(itemProps, state) => (
-        <div {...itemProps}>
+        <div
+          {...itemProps}
+          {...(isCreate(option) && creating === option.label
+            ? { "aria-busy": true }
+            : {})}
+        >
           {isCreate(option) ? (
             <>
               <span {...stylex.props(popup.check)}>
-                <Icon icon={iconPlus} />
+                {creating === option.label ? (
+                  <Spinner />
+                ) : (
+                  <Icon icon={iconPlus} />
+                )}
               </span>
               <span {...stylex.props(popup.body)}>
                 {createLabel(option.label)}
@@ -451,6 +502,7 @@ export function Combobox<V extends OptionValue = string>(
     <BaseCombobox.Root
       {...rest}
       {...valueProps}
+      actionsRef={actions}
       readOnly={readOnly}
       // Read-only locks the value and keeps the list shut, as in a read-only
       // Select: Base UI would open it to be browsed.
@@ -467,6 +519,9 @@ export function Combobox<V extends OptionValue = string>(
       autoHighlight={autoHighlight}
       inputValue={query}
       onInputValueChange={(next, details) => {
+        if (createError !== null && next.trim() !== createError.label) {
+          setCreateError(null);
+        }
         setQuery(next);
         onInputValueChange?.(next, details.reason);
       }}
@@ -592,6 +647,8 @@ export function Combobox<V extends OptionValue = string>(
                   <Spinner />
                   Searching…
                 </>
+              ) : createError !== null && createError.label === trimmed ? (
+                createError.message
               ) : (
                 status
               )}

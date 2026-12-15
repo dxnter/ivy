@@ -2,13 +2,14 @@
 
 import { Popover as BasePopover } from "@base-ui/react";
 import * as stylex from "@stylexjs/stylex";
-import { useRef, useSyncExternalStore } from "react";
+import { useRef } from "react";
 import type { ReactElement, ReactNode } from "react";
 
 import { CalendarFill } from "./calendar.tsx";
 import { offstage, popup } from "./popup.ts";
-import { Sheet } from "./sheet.tsx";
+import { Sheet, usePhone } from "./sheet.tsx";
 import { usePortalContainer } from "./theme-scope.tsx";
+import { OutsideToolbar } from "./toolbar.tsx";
 
 // Where the date pickers and MonthPicker open their calendar. On a phone a
 // popover under the control is cramped and easy to miss, so by default it is
@@ -24,21 +25,6 @@ import { usePortalContainer } from "./theme-scope.tsx";
  * elsewhere.
  */
 export type PickerPresentation = "auto" | "popover" | "sheet";
-
-// A phone: a touch screen too narrow for a popover beside the control.
-const phoneQuery = "(pointer: coarse) and (max-width: 639px)";
-
-function usePhone(): boolean {
-  return useSyncExternalStore(
-    (onChange) => {
-      const query = window.matchMedia(phoneQuery);
-      query.addEventListener("change", onChange);
-      return () => query.removeEventListener("change", onChange);
-    },
-    () => window.matchMedia(phoneQuery).matches,
-    () => false,
-  );
-}
 
 const look = (state: BasePopover.Popup.State) =>
   stylex.props(
@@ -83,30 +69,32 @@ export function CalendarPopover({
   return (
     <BasePopover.Root open={open} onOpenChange={onOpenChange}>
       <BasePopover.Trigger render={trigger} />
-      <BasePopover.Portal {...(container ? { container } : {})}>
-        <BasePopover.Positioner
-          side="bottom"
-          align="start"
-          sideOffset={4}
-          collisionPadding={8}
-          positionMethod={container ? "fixed" : "absolute"}
-          {...stylex.props(popup.positioner)}
-        >
-          <BasePopover.Popup
-            ref={surface}
-            aria-label={label}
-            initialFocus={() =>
-              surface.current?.querySelector<HTMLElement>(
-                '[data-day][tabindex="0"], [data-month][tabindex="0"]',
-              ) ?? true
-            }
-            className={(state) => look(state).className}
-            style={(state) => look(state).style}
+      <OutsideToolbar>
+        <BasePopover.Portal {...(container ? { container } : {})}>
+          <BasePopover.Positioner
+            side="bottom"
+            align="start"
+            sideOffset={4}
+            collisionPadding={8}
+            positionMethod={container ? "fixed" : "absolute"}
+            {...stylex.props(popup.positioner)}
           >
-            {children}
-          </BasePopover.Popup>
-        </BasePopover.Positioner>
-      </BasePopover.Portal>
+            <BasePopover.Popup
+              ref={surface}
+              aria-label={label}
+              initialFocus={() =>
+                surface.current?.querySelector<HTMLElement>(
+                  '[data-day][tabindex="0"], [data-month][tabindex="0"]',
+                ) ?? true
+              }
+              className={(state) => look(state).className}
+              style={(state) => look(state).style}
+            >
+              {children}
+            </BasePopover.Popup>
+          </BasePopover.Positioner>
+        </BasePopover.Portal>
+      </OutsideToolbar>
     </BasePopover.Root>
   );
 }

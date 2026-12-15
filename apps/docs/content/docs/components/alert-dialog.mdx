@@ -105,6 +105,35 @@ export function FailingRemove() {
   );
 }
 
+export function TypeToDelete() {
+  const toast = useToast();
+  const [confirm, confirmation] = useConfirm();
+  return (
+    <>
+      <Button
+        variant="danger"
+        onClick={async () => {
+          const deleted = await confirm({
+            title: "Delete Northwind launch?",
+            description:
+              "Its 48 tasks, their files and its history go too. This cannot be undone.",
+            confirmLabel: "Delete",
+            tone: "danger",
+            confirmText: "Northwind launch",
+            onConfirm: () => wait(600),
+          });
+          if (deleted) {
+            toast.add({ title: "Project deleted" });
+          }
+        }}
+      >
+        Delete project
+      </Button>
+      {confirmation}
+    </>
+  );
+}
+
 <Example>
   <DeleteProject />
   <Leave />
@@ -203,6 +232,37 @@ says why.
 
 Decision 0018 records why a page keeps one confirmation.
 
+## Typing to confirm
+
+For an action that is both destructive and easy to confirm by habit, such
+as deleting a whole project, `confirmText` asks the person to type a word
+first, usually the name of what goes. The dialog shows a field labeled
+Type “Northwind launch” to confirm, with focus in it, and the confirm button
+stays disabled until the field holds exactly that text. Case counts and
+spaces around the text do not, so "northwind launch" does not match but
+" Northwind launch " does. Enter in the field confirms once it matches. The
+field is empty each time the dialog opens. Keep it for the rare action that
+deserves it: a dialog that always asks for typing teaches people to type
+without reading.
+
+<Example>
+  <TypeToDelete />
+</Example>
+
+```tsx
+const deleted = await confirm({
+  title: "Delete Northwind launch?",
+  description:
+    "Its 48 tasks, their files and its history go too. This cannot be undone.",
+  confirmLabel: "Delete",
+  tone: "danger",
+  confirmText: "Northwind launch",
+  onConfirm: () => deleteProject(project),
+});
+```
+
+`AlertDialog` takes the same `confirmText` prop.
+
 ## Guidelines
 
 <DoDont>
@@ -220,13 +280,17 @@ Decision 0018 records why a page keeps one confirmation.
 
 The examples show the closed dialog behind its trigger, the confirm button
 loading while the action runs (Delete project), a failure shown inside the
-dialog (Remove), and the default tone (Leave workspace).
+dialog (Remove), the default tone (Leave workspace), and the confirm button
+disabled until the typed text matches (Delete project under Typing to
+confirm).
 
 ## Accessibility
 
 - The dialog has the `alertdialog` role, named by its title and described
   by its description, both read when it opens.
-- Focus starts on Cancel, the first button in the dialog.
+- Focus starts on Cancel, the first button in the dialog. With
+  `confirmText`, it starts in the field, which is labeled with the text to
+  type.
 - A failure is announced as it appears.
 - On a phone the dialog stays centered rather than coming up as a sheet.
 
@@ -237,6 +301,7 @@ dialog (Remove), and the default tone (Leave workspace).
 | <Kbd>Tab</Kbd>                       | Moves to the next control in the dialog. Focus stays inside the dialog while it is open. |
 | <Kbd>Shift</Kbd> + <Kbd>Tab</Kbd>    | Moves to the previous control in the dialog.                                             |
 | <Kbd>Enter</Kbd> or <Kbd>Space</Kbd> | Presses the focused button. As focus starts on Cancel, a key pressed at once cancels.    |
+| <Kbd>Enter</Kbd>                     | In the `confirmText` field, confirms once the text matches.                              |
 | <Kbd>Escape</Kbd>                    | Closes the dialog as Cancel does. While the action runs, it waits.                       |
 
 ## Props

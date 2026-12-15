@@ -1,0 +1,161 @@
+---
+title: AvatarGroup
+description: A few people at a glance, as avatars that overlap, with a button that lists everyone.
+---
+
+import { Avatar, AvatarGroup, Kbd, Skeleton } from "@dxnter/ui";
+
+export const team = [
+  { name: "Ana Lima", tone: "accent" },
+  { name: "Theo Park", tone: "info" },
+  { name: "Mara Quill", tone: "success" },
+  { name: "Iris Vale" },
+  { name: "Jon Reyes", tone: "warning" },
+  { name: "Lena Okafor" },
+  { name: "Sami Ruiz", tone: "info" },
+];
+
+<Example>
+  <AvatarGroup items={team} label="Northwind members" />
+</Example>
+
+```tsx
+import { AvatarGroup } from "@dxnter/ui";
+
+const team = [
+  { name: "Ana Lima", tone: "accent" },
+  { name: "Theo Park", tone: "info" },
+  { name: "Mara Quill", tone: "success" },
+  { name: "Iris Vale" },
+  { name: "Jon Reyes", tone: "warning" },
+  { name: "Lena Okafor" },
+  { name: "Sami Ruiz", tone: "info" },
+];
+
+<AvatarGroup items={team} label="Northwind members" />;
+```
+
+An avatar group shows who is part of something without listing them: the
+members of a project, the people a record is shared with, who is viewing a
+page. The avatars overlap, and each has a gap cut around the next one, so
+the overlap reads on the canvas, on a card and on a picture alike. With more
+people than `max`, the row ends in a "+N" button that opens a list of
+everyone, by name. Where each person needs a row of their own, with a role
+or an action, use a [List](/components/list) with an
+[Avatar](/components/avatar) leading each row.
+
+## Items or Avatars
+
+Pass the people as `items`, each with a `name`, and an optional `src` and
+`tone` as [Avatar](/components/avatar) takes them, or as Avatars inside the
+group. The group reads each Avatar's name, photo and tone, and draws it at
+the group's own size.
+
+<Example>
+  <AvatarGroup>
+    <Avatar name="Ana Lima" tone="accent" />
+    <Avatar name="Theo Park" tone="info" />
+    <Avatar name="Mara Quill" />
+  </AvatarGroup>
+</Example>
+
+```tsx
+<AvatarGroup>
+  <Avatar name="Ana Lima" tone="accent" />
+  <Avatar name="Theo Park" tone="info" />
+  <Avatar name="Mara Quill" />
+</AvatarGroup>
+```
+
+## Max
+
+`max` is the most circles the group draws, the button included: 4 by
+default. With more people than that, the first `max - 1` show and the button
+counts the rest, so the group's width never grows past `max` circles. With
+`max` people or fewer, everyone shows and there is no button.
+
+<Example layout="stack">
+  <AvatarGroup items={team.slice(0, 4)} />
+  <AvatarGroup items={team} max={3} />
+  <AvatarGroup items={team} max={6} />
+</Example>
+
+```tsx
+<AvatarGroup items={team.slice(0, 4)} />
+<AvatarGroup items={team} max={3} />
+<AvatarGroup items={team} max={6} />
+```
+
+## Sizes
+
+`size` is one of Avatar's named sizes: `xs` 20px, `sm` 24px, `md` 32px (the
+default), `lg` 40px or `xl` 56px. The overlap and the gap scale with it.
+
+<Example layout="stack">
+  <AvatarGroup items={team} size="xs" />
+  <AvatarGroup items={team} size="sm" />
+  <AvatarGroup items={team} size="md" />
+  <AvatarGroup items={team} size="lg" />
+  <AvatarGroup items={team} size="xl" />
+</Example>
+
+```tsx
+<AvatarGroup items={team} size="xs" />
+<AvatarGroup items={team} size="xl" />
+```
+
+## Guidelines
+
+<DoDont>
+  <Do caption="Name the group for what the people share.">
+    <AvatarGroup items={team} label="Viewing this page" />
+  </Do>
+  <Dont caption="Don’t show so many that the faces stop reading as people.">
+    <AvatarGroup items={team} max={12} size="xs" />
+  </Dont>
+</DoDont>
+
+## States
+
+The button tints its count under a pointer that can hover, when pressed,
+and while its list is open. It takes the focus ring from the keyboard. On a
+touch screen its target reaches 44px, however small it is drawn.
+
+An avatar shows its initials until its photo loads, or when the photo fails,
+as [Avatar](/components/avatar#states) does. A group with no one in it
+renders nothing; say so in words where an empty group matters, such as "Not
+shared with anyone". While the people load, hold the group's place with
+circular [Skeletons](/components/skeleton) at the same size.
+
+<Example layout="stack">
+  <span>Not shared with anyone</span>
+  <span>
+    <Skeleton shape="circle" width={32} height={32} />{" "}
+    <Skeleton shape="circle" width={32} height={32} />{" "}
+    <Skeleton shape="circle" width={32} height={32} />
+  </span>
+</Example>
+
+## Accessibility
+
+The group is a `group` named by `label`, or by its count, "7 people", when
+there is no label. Each avatar inside is an image named for its person.
+The button's name is its count, "+4 more", and the list it opens is titled
+with the group's name.
+
+### Keyboard
+
+| Key               | Action                                           |
+| ----------------- | ------------------------------------------------ |
+| <Kbd>Tab</Kbd>    | Moves focus to the button.                       |
+| <Kbd>Enter</Kbd>  | Opens or closes the list.                        |
+| <Kbd>Space</Kbd>  | Opens or closes the list.                        |
+| <Kbd>Escape</Kbd> | Closes the list and returns focus to the button. |
+
+## Props
+
+<Props name="AvatarGroupProps" />
+
+### AvatarGroupItem
+
+<Props name="AvatarGroupItem" />

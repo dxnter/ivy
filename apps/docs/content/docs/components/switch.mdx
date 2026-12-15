@@ -30,7 +30,10 @@ import { Switch } from "@dxnter/ui";
 <Switch label="Mentions" description="When someone names you in a comment." />
 ```
 
-A switch changes a setting the moment it flips, with nothing to save. A
+A switch changes a setting the moment it flips, with nothing to save. It
+is drawn as a row, its label and description at the start and its track at
+the end, so a list of switches lines up with a
+[SettingRow](/components/setting-row) holding any other control. A
 choice that only applies when a form is submitted is a
 [Checkbox](/components/checkbox), and one of several options is a
 [RadioGroup](/components/radio-group) or a

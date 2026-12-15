@@ -1,0 +1,271 @@
+---
+title: ScatterChart
+description: Two values of each thing as a point, one along each axis, with an optional third as the point's area.
+---
+
+import { Kbd } from "@dxnter/ui";
+import { ScatterChart, numberFormat } from "@dxnter/charts";
+
+export const dollars = numberFormat(
+  {
+    style: "currency",
+    currency: "USD",
+    notation: "compact",
+    maximumFractionDigits: 1,
+  },
+  "en-US",
+);
+export const whole = numberFormat({ maximumFractionDigits: 0 }, "en-US");
+
+export const regions = ["North", "South", "Coast"];
+
+export const stores = Array.from({ length: 30 }, (_, i) => {
+  const spend = 900 + i * 340 + ((i * 37) % 11) * 70;
+  const wobble = (((i * 53) % 17) - 8) * 1400;
+  return {
+    name: `Store ${101 + i}`,
+    spend,
+    revenue: Math.round(21000 + spend * 5.6 + wobble + (i === 16 ? 26000 : 0)),
+    staff: 4 + ((i * 7) % 13),
+    region: regions[i % 3],
+  };
+});
+
+<Example layout="fill">
+  <ScatterChart
+    title="Ad spend and revenue"
+    description="30 stores, November 2026"
+    data={stores}
+    x="spend"
+    y="revenue"
+    xLabel="Ad spend"
+    yLabel="Revenue"
+    formatX={dollars}
+    formatY={dollars}
+    describe={(store) => store.name}
+    label={(store) => (store.name === "Store 117" ? store.name : null)}
+    trend
+  />
+</Example>
+
+```tsx
+import { ScatterChart, numberFormat } from "@dxnter/charts";
+
+const dollars = numberFormat(
+  { style: "currency", currency: "USD", notation: "compact" },
+  "en-US",
+);
+
+const stores = [
+  { name: "Store 101", spend: 900, revenue: 14840 },
+  { name: "Store 102", spend: 1520, revenue: 21112 },
+  // …
+];
+
+<ScatterChart
+  title="Ad spend and revenue"
+  description="30 stores, November 2026"
+  data={stores}
+  x="spend"
+  y="revenue"
+  xLabel="Ad spend"
+  yLabel="Revenue"
+  formatX={dollars}
+  formatY={dollars}
+  describe={(store) => store.name}
+  label={(store) => (store.name === "Store 117" ? store.name : null)}
+  trend
+/>;
+```
+
+A scatter chart places each thing at two values, one along each axis, so a
+relation between them, and the things that break it, read at a glance. Reach
+for it when both values are measured, such as ad spend and revenue per store.
+When one of them is a time, the chart is a
+[TrendChart](/charts/trend-chart); when one is a category, it is a
+[BarChart](/charts/bar-chart).
+
+Each datum is a point. `x` and `y` name the keys of its two values, and
+`xLabel` and `yLabel` name what they measure: above the vertical axis, at the
+end of the horizontal one, in the readout and heading the table's columns. A
+datum without a finite value for both is left out, and the summary for
+screen readers says how many were. `formatX` and `formatY` write the values
+on the axes, in the readout and in the table. Both axes run between round
+values around the points, and neither has to start at zero.
+
+`describe` names a point in the readout and the table: "Store 117". The
+readout then reads its name strong, followed by both values.
+
+## Trend
+
+`trend` draws the least-squares line through every point as a dashed gray
+line and names it in the key with its correlation coefficient, r, which runs
+from −1 to 1. An r near 1 means the points rise together along the line; near
+0, the line explains little. One line is drawn across every point, groups
+included.
+
+## Labels
+
+`label` writes text beside a point on the plot. Return text only for the few
+points worth naming, such as an outlier or the point a report is about, and
+nothing for the rest. Labels on every point cover each other and the points;
+any point can be read in the readout. A label near the right edge sits to its
+point's left.
+
+## Bubbles
+
+`size` names a third value that makes each point a bubble. The bubble's
+area, not its radius, is in proportion to the value, so a store with four
+times the staff has a bubble four times the size. Larger bubbles are drawn
+first, so smaller ones stay on top. Say what the size means in the
+description; `sizeLabel` names it in the readout and the table.
+
+<Example layout="fill">
+  <ScatterChart
+    title="Ad spend, revenue and staff"
+    description="30 stores, November 2026. A bubble's area is the store's staff."
+    data={stores}
+    x="spend"
+    y="revenue"
+    xLabel="Ad spend"
+    yLabel="Revenue"
+    size="staff"
+    sizeLabel="Staff"
+    formatX={dollars}
+    formatY={dollars}
+    formatSize={whole}
+    describe={(store) => store.name}
+  />
+</Example>
+
+```tsx
+<ScatterChart
+  title="Ad spend, revenue and staff"
+  description="30 stores, November 2026. A bubble's area is the store's staff."
+  data={stores}
+  x="spend"
+  y="revenue"
+  xLabel="Ad spend"
+  yLabel="Revenue"
+  size="staff"
+  sizeLabel="Staff"
+  formatX={dollars}
+  formatY={dollars}
+  formatSize={whole}
+  describe={(store) => store.name}
+/>
+```
+
+## Groups
+
+`group` names a key holding each point's category. Each category takes the
+data slot of the order it first appears in, and a legend names them. Past six
+categories the rest share the reserved gray, so keep groups few.
+
+<Example layout="fill">
+  <ScatterChart
+    title="Ad spend and revenue by region"
+    description="30 stores, November 2026"
+    data={stores}
+    x="spend"
+    y="revenue"
+    xLabel="Ad spend"
+    yLabel="Revenue"
+    group="region"
+    formatX={dollars}
+    formatY={dollars}
+    describe={(store) => store.name}
+    trend
+  />
+</Example>
+
+```tsx
+<ScatterChart
+  title="Ad spend and revenue by region"
+  description="30 stores, November 2026"
+  data={stores}
+  x="spend"
+  y="revenue"
+  xLabel="Ad spend"
+  yLabel="Revenue"
+  group="region"
+  formatX={dollars}
+  formatY={dollars}
+  describe={(store) => store.name}
+  trend
+/>
+```
+
+## States
+
+<Example layout="fill">
+  <ScatterChart
+    title="Ad spend and revenue, loading"
+    data={stores}
+    x="spend"
+    y="revenue"
+    xLabel="Ad spend"
+    yLabel="Revenue"
+    state="loading"
+  />
+  <ScatterChart
+    title="Ad spend and revenue, none yet"
+    data={[]}
+    x="spend"
+    y="revenue"
+    xLabel="Ad spend"
+    yLabel="Revenue"
+    emptyMessage="No stores have reported yet."
+  />
+  <ScatterChart
+    title="Ad spend and revenue, failed"
+    data={stores}
+    x="spend"
+    y="revenue"
+    xLabel="Ad spend"
+    yLabel="Revenue"
+    state="error"
+    errorMessage="Could not load stores."
+  />
+  <ScatterChart
+    title="Ad spend and revenue, one store"
+    data={stores.slice(0, 1)}
+    x="spend"
+    y="revenue"
+    xLabel="Ad spend"
+    yLabel="Revenue"
+    formatX={dollars}
+    formatY={dollars}
+    describe={(store) => store.name}
+    trend
+  />
+</Example>
+
+A chart with no point that has both values is empty without being told. A
+single point draws on a scale around it, and `trend` draws no line until two
+points differ in x. The plot keeps its `height`, 240 pixels by default, in
+every state.
+
+## Accessibility
+
+The plot is one tab stop, a group named by the title. The arrow keys read
+the points from left to right, and the readout names the point and its
+values, announced when the keyboard moved it. A mouse reads the point
+nearest the pointer; a finger reads the point nearest where it lands and
+scrubs as it drags sideways, while a vertical drag scrolls the page. The
+summary for screen readers gives each axis's range, the trend's r and any
+points left out, and "View as table" lists every point from left to right.
+
+### Keyboard
+
+| Key                    | Action                                                       |
+| ---------------------- | ------------------------------------------------------------ |
+| <Kbd>Right Arrow</Kbd> | Reads the next point to the right, or the leftmost at first. |
+| <Kbd>Left Arrow</Kbd>  | Reads the next point to the left, or the rightmost at first. |
+| <Kbd>Home</Kbd>        | Reads the leftmost point.                                    |
+| <Kbd>End</Kbd>         | Reads the rightmost point.                                   |
+| <Kbd>Escape</Kbd>      | Lets go of the reading.                                      |
+
+## Props
+
+<Props name="ScatterChartProps" package="charts" />

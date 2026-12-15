@@ -1,10 +1,13 @@
 "use client";
 
 import * as stylex from "@stylexjs/stylex";
-import { useMemo, useRef } from "react";
+import { Fragment, useId, useMemo, useRef } from "react";
 import type { ReactNode } from "react";
 
+import { IconButton } from "./button.tsx";
 import { CheckboxBox } from "./checkbox.tsx";
+import { iconChevronRight } from "./icon-set.ts";
+import { media } from "./media.stylex.ts";
 import { Skeleton } from "./skeleton.tsx";
 import {
   Table,
@@ -18,6 +21,7 @@ import {
 import type { Align, SortDirection, TableProps } from "./table.tsx";
 import { color, text } from "./tokens.stylex.ts";
 import { useControlled } from "./use-controlled.ts";
+import { visuallyHidden } from "./visually-hidden.ts";
 
 type Sortable = string | number | bigint | boolean | Date | null | undefined;
 
@@ -85,8 +89,28 @@ export interface DataTableProps<T> extends Pick<
   onSelectedChange?: (ids: Array<string>) => void;
   /** Rows that cannot be selected. */
   isRowDisabled?: (row: T) => boolean;
-  /** Names a row for its checkbox: "Select {label}". Defaults to its id. */
+  /**
+   * Names a row for its checkbox, "Select {label}", and its detail toggle,
+   * "Details for {label}". Defaults to its id.
+   */
   rowLabel?: (row: T) => string;
+
+  /**
+   * More about a row, drawn across the table in a row of its own beneath it
+   * once opened. Each row with a detail gets a toggle in a leading column;
+   * return `null` for a row that has none.
+   */
+  detail?: (row: T) => ReactNode;
+  /**
+   * `multiple` lets any number of rows stay open and adds "Expand all" to
+   * the header; `single` closes the open row when another opens.
+   * @default "multiple"
+   */
+  expandMode?: "single" | "multiple";
+  /** The ids of the open rows, when controlled. */
+  expanded?: ReadonlyArray<string>;
+  defaultExpanded?: ReadonlyArray<string>;
+  onExpandedChange?: (ids: Array<string>) => void;
 
   /**
    * Shows skeleton rows while there are no rows yet, or marks the rows as
@@ -135,8 +159,8 @@ const skeletonWidths = ["72%", "48%", "64%", "56%", "80%"];
 
 /**
  * A table of records from column definitions: sorting by header, row
- * selection with Shift for ranges, skeleton rows while loading, an empty
- * state and a footer row.
+ * selection with Shift for ranges, rows that open to a detail, skeleton rows
+ * while loading, an empty state and a footer row.
  */
 export function DataTable<T>({
   columns,
@@ -152,6 +176,11 @@ export function DataTable<T>({
   onSelectedChange,
   isRowDisabled,
   rowLabel,
+  detail,
+  expandMode = "multiple",
+  expanded: expandedProp,
+  defaultExpanded = [],
+  onExpandedChange,
   loading = false,
   loadingRows = 5,
   empty = "No results.",
@@ -162,7 +191,12 @@ export function DataTable<T>({
     selectedProp,
     defaultSelected,
   );
+  const [expanded, setExpanded] = useControlled<ReadonlyArray<string>>(
+    expandedProp,
+    defaultExpanded,
+  );
   const anchor = useRef<string | null>(null);
+  const detailId = useId();
 
   const sorted = useMemo(() => {
     if (manualSort || sort === null) {
@@ -254,15 +288,67 @@ export function DataTable<T>({
     commit(next);
   };
 
+  const expandable = detail !== undefined;
+  const open = new Set(expanded);
+  const details = new Map<string, ReactNode>();
+  if (detail) {
+    for (const row of sorted) {
+      const content = detail(row);
+      if (content != null && content !== false) {
+        details.set(getRowId(row), content);
+      }
+    }
+  }
+  const detailIds = [...details.keys()];
+  const allOpen = detailIds.length > 0 && detailIds.every((id) => open.has(id));
+
+  const commitExpanded = (next: ReadonlyArray<string>) => {
+    const ids = [...next];
+    setExpanded(ids);
+    onExpandedChange?.(ids);
+  };
+
+  const toggleDetail = (id: string) => {
+    if (expandMode === "single") {
+      commitExpanded(open.has(id) ? [] : [id]);
+      return;
+    }
+    const next = new Set(open);
+    if (next.has(id)) {
+      next.delete(id);
+    } else {
+      next.add(id);
+    }
+    commitExpanded([...next]);
+  };
+
+  const toggleAllDetails = () => {
+    const next = new Set(open);
+    for (const id of detailIds) {
+      if (allOpen) {
+        next.delete(id);
+      } else {
+        next.add(id);
+      }
+    }
+    commitExpanded([...next]);
+  };
+
   const hasFooter = columns.some((c) => c.footer != null);
-  const span = columns.length + (selectable ? 1 : 0);
+  const leading = selectable || expandable;
+  const span = columns.length + (leading ? 1 : 0);
   const showSkeleton = loading && rows.length === 0;
+  // The leading cell holds the checkbox, the detail toggle, or both.
+  const leadingLook = [
+    s.leadingCell,
+    expandable && (selectable ? s.leadingBoth : s.leadingToggle),
+  ];
 
   return (
     <Table
       {...tableProps}
       stickyFirstColumn={
-        selectable && tableProps.stickyFirstColumn
+        leading && tableProps.stickyFirstColumn
           ? "withSelection"
           : (tableProps.stickyFirstColumn ?? false)
       }
@@ -270,16 +356,33 @@ export function DataTable<T>({
     >
       <TableHeader>
         <TableRow>
-          {selectable && (
-            <TableHead width={40} xstyle={s.selectCell}>
+          {leading && (
+            <TableHead xstyle={leadingLook}>
               <span {...stylex.props(s.boxWrap)}>
-                <CheckboxBox
-                  aria-label="Select all rows"
-                  checked={all}
-                  indeterminate={some}
-                  disabled={enabledIds.length === 0 || showSkeleton}
-                  onCheckedChange={toggleAll}
-                />
+                {selectable && (
+                  <CheckboxBox
+                    aria-label="Select all rows"
+                    checked={all}
+                    indeterminate={some}
+                    disabled={enabledIds.length === 0 || showSkeleton}
+                    onCheckedChange={toggleAll}
+                  />
+                )}
+                {expandable && expandMode === "multiple" ? (
+                  <IconButton
+                    size="sm"
+                    icon={iconChevronRight}
+                    label={allOpen ? "Collapse all rows" : "Expand all rows"}
+                    disabled={detailIds.length === 0}
+                    onClick={toggleAllDetails}
+                    xstyle={[s.toggle, allOpen && s.toggleOpen]}
+                  />
+                ) : (
+                  expandable &&
+                  !selectable && (
+                    <span {...stylex.props(visuallyHidden.text)}>Details</span>
+                  )
+                )}
               </span>
             </TableHead>
           )}
@@ -303,7 +406,7 @@ export function DataTable<T>({
         {showSkeleton ? (
           Array.from({ length: loadingRows }, (_, r) => (
             <TableRow key={r}>
-              {selectable && <TableCell xstyle={s.selectCell} />}
+              {leading && <TableCell xstyle={leadingLook} />}
               {columns.map((column, c) => (
                 <TableCell key={column.key} {...cellLook(column)}>
                   <Skeleton
@@ -334,46 +437,88 @@ export function DataTable<T>({
             const id = getRowId(row);
             const isChosen = chosen.has(id);
             const disabled = isRowDisabled?.(row) ?? false;
+            const label = rowLabel ? rowLabel(row) : id;
+            const content = details.get(id);
+            const isOpen = content !== undefined && open.has(id);
+            const panelId = `${detailId}-${index}`;
             return (
-              <TableRow
-                key={id}
-                {...(selectable ? { selected: isChosen } : {})}
-                xstyle={loading && s.stale}
-              >
-                {selectable && (
-                  <TableCell xstyle={s.selectCell}>
-                    <span {...stylex.props(s.boxWrap)}>
-                      <CheckboxBox
-                        aria-label={`Select ${rowLabel ? rowLabel(row) : id}`}
-                        checked={isChosen}
-                        disabled={disabled}
-                        onCheckedChange={(checked, details) =>
-                          toggleRow(
-                            index,
-                            checked,
-                            "shiftKey" in details.event &&
-                              details.event.shiftKey === true,
-                          )
-                        }
-                      />
-                    </span>
-                  </TableCell>
+              <Fragment key={id}>
+                <TableRow
+                  {...(selectable ? { selected: isChosen } : {})}
+                  xstyle={loading && s.stale}
+                >
+                  {leading && (
+                    <TableCell
+                      xstyle={[
+                        ...leadingLook,
+                        isOpen &&
+                          (tableProps.stickyFirstColumn
+                            ? s.openPinnedCell
+                            : s.openCell),
+                      ]}
+                    >
+                      <span {...stylex.props(s.boxWrap)}>
+                        {selectable && (
+                          <CheckboxBox
+                            aria-label={`Select ${label}`}
+                            checked={isChosen}
+                            disabled={disabled}
+                            onCheckedChange={(checked, change) =>
+                              toggleRow(
+                                index,
+                                checked,
+                                "shiftKey" in change.event &&
+                                  change.event.shiftKey === true,
+                              )
+                            }
+                          />
+                        )}
+                        {content !== undefined && (
+                          <IconButton
+                            size="sm"
+                            icon={iconChevronRight}
+                            label={`Details for ${label}`}
+                            aria-expanded={isOpen}
+                            {...(isOpen ? { "aria-controls": panelId } : {})}
+                            onClick={() => toggleDetail(id)}
+                            xstyle={[s.toggle, isOpen && s.toggleOpen]}
+                          />
+                        )}
+                      </span>
+                    </TableCell>
+                  )}
+                  {columns.map((column) => (
+                    <TableCell
+                      key={column.key}
+                      {...cellLook(column)}
+                      rowHeader={column.rowHeader ?? false}
+                      mono={column.mono ?? false}
+                      muted={column.muted ?? false}
+                      wrap={column.wrap ?? false}
+                      {...(isOpen ? { xstyle: s.openCell } : {})}
+                    >
+                      {column.cell
+                        ? column.cell(row)
+                        : String(readValue(column, row) ?? "")}
+                    </TableCell>
+                  ))}
+                </TableRow>
+                {isOpen && (
+                  <TableRow xstyle={[s.detailRow, loading && s.stale]}>
+                    <TableCell
+                      id={panelId}
+                      colSpan={span}
+                      wrap
+                      xstyle={[
+                        s.detailCell,
+                        selectable ? s.detailAfterBoth : s.detailAfterToggle,
+                      ]}
+                    >
+                      <div {...stylex.props(s.detailBody)}>{content}</div>
+                    </TableCell>
+                  </TableRow>
                 )}
-                {columns.map((column) => (
-                  <TableCell
-                    key={column.key}
-                    {...cellLook(column)}
-                    rowHeader={column.rowHeader ?? false}
-                    mono={column.mono ?? false}
-                    muted={column.muted ?? false}
-                    wrap={column.wrap ?? false}
-                  >
-                    {column.cell
-                      ? column.cell(row)
-                      : String(readValue(column, row) ?? "")}
-                  </TableCell>
-                ))}
-              </TableRow>
+              </Fragment>
             );
           })
         )}
@@ -381,7 +526,7 @@ export function DataTable<T>({
       {hasFooter && (
         <TableFooter>
           <TableRow>
-            {selectable && <TableCell xstyle={s.selectCell} />}
+            {leading && <TableCell xstyle={leadingLook} />}
             {columns.map((column) => (
               <TableCell key={column.key} {...cellLook(column)}>
                 {column.footer}
@@ -402,9 +547,48 @@ function cellLook<T>(column: Column<T>) {
   };
 }
 
+// The leading cell's widths, so a detail lines up with the first column
+// beside it. The toggle is a small IconButton: 28px, 44px under a finger.
+// The checkbox is 18px with its border, and 8px apart from the toggle.
+const toggleOnly = { default: 36, [media.coarse]: 52 } as const;
+const checkboxAndToggle = { default: 66, [media.coarse]: 82 } as const;
+
 const s = stylex.create({
-  selectCell: { width: 44, minWidth: 44, paddingInlineEnd: 0 },
-  boxWrap: { display: "flex", alignItems: "center" },
+  leadingCell: { width: 44, minWidth: 44, paddingInlineEnd: 0 },
+  leadingToggle: {
+    width: toggleOnly,
+    minWidth: toggleOnly,
+    paddingInlineStart: 8,
+  },
+  leadingBoth: { width: checkboxAndToggle, minWidth: checkboxAndToggle },
+  boxWrap: { display: "flex", alignItems: "center", gap: 8 },
+  toggle: { color: color.textMuted },
+  // The chevron turns to point at the detail it opened.
+  toggleOpen: { rotate: "90deg" },
+  // An open row and its detail read as one: no rule between them, though a
+  // pinned leading cell keeps the rule along its edge.
+  openCell: { boxShadow: "none" },
+  openPinnedCell: { boxShadow: `inset -1px 0 0 ${color.strokeSubtle}` },
+  // A detail is read, not pointed at: it does not highlight on hover.
+  detailRow: { backgroundColor: null },
+  // The detail scrolls with the table rather than pinning as a first cell
+  // would, and starts in line with the first column of the row above.
+  detailCell: {
+    position: "static",
+    paddingTop: 4,
+    paddingBottom: 12,
+    paddingInlineEnd: 12,
+    boxShadow: `inset 0 -1px 0 var(--ivy-table-rule, ${color.strokeSubtle})`,
+  },
+  // A detail wraps to the width the columns already have and never widens
+  // them, so opening one moves no column.
+  detailBody: { contain: "inline-size" },
+  detailAfterToggle: {
+    paddingInlineStart: { default: 48, [media.coarse]: 64 },
+  },
+  detailAfterBoth: {
+    paddingInlineStart: { default: 78, [media.coarse]: 94 },
+  },
   skeletonEnd: { marginInlineStart: "auto" },
   empty: {
     height: 96,

@@ -7,8 +7,26 @@ import { Meter, meterStatus, numberFormat } from "@dxnter/charts";
 
 export const tenths = numberFormat({ maximumFractionDigits: 1 });
 export const gib = (value) => `${tenths(value)} GiB`;
+export const gb = (value) => `${tenths(value)} GB`;
 export const dollars = numberFormat({ style: "currency", currency: "USD" });
 export const minutes = (value) => `${Math.round(value)} min`;
+export const whole = numberFormat({ maximumFractionDigits: 0 });
+export const credits = [
+  { label: "Chat", value: 2300 },
+  { label: "Agents", value: 1450 },
+  { label: "Files", value: 400 },
+];
+export const kinds = [
+  { label: "Photos", value: 38.4 },
+  { label: "Video", value: 21.7 },
+  { label: "Documents", value: 6.2 },
+  { label: "Other", value: 3.1, color: "other" },
+];
+export const scores = [
+  { to: 2.5, label: "Poor" },
+  { to: 3.75, label: "Fair" },
+  { to: 5, label: "Good" },
+];
 
 <Example layout="stack">
   <Meter
@@ -156,6 +174,109 @@ reading.
 `color` sets the fill while the reading is under its levels, the first
 data slot by default.
 
+## Parts
+
+`parts` splits the fill into consecutive runs by category, such as what
+each feature used of a plan's credits. Each part takes the data slot of its
+position unless it names a `color`, and their total is the reading, so
+`value` is left out. A key under the track names each part with its value,
+written with `format`. A part with nothing in it draws no run and takes no
+slot.
+
+Pointing at a run fades the others and brings its name forward in the key;
+a tap does the same on a phone and holds until the next tap.
+
+<Example layout="stack">
+  <Meter
+    label="Plan credits"
+    max={5000}
+    format={whole}
+    reading="4,150 of 5,000"
+    parts={credits}
+    warning={4000}
+    projected={{ value: 4800, label: "On track for" }}
+    description="Resets on May 1"
+  />
+  <Meter
+    label="Shared drive"
+    max={100}
+    format={gb}
+    reading="69.4 of 100 GB"
+    parts={kinds}
+    size="sm"
+  />
+</Example>
+
+```tsx
+<Meter
+  label="Plan credits"
+  max={5000}
+  format={numberFormat({ maximumFractionDigits: 0 })}
+  reading="4,150 of 5,000"
+  parts={[
+    { label: "Chat", value: 2300 },
+    { label: "Agents", value: 1450 },
+    { label: "Files", value: 400 },
+  ]}
+  warning={4000}
+  projected={{ value: 4800, label: "On track for" }}
+  description="Resets on May 1"
+/>
+```
+
+The levels still apply to the total, but they tone only the written
+reading: the parts keep their slots, since recoloring them would erase the
+split the meter is there to show. The warning level stays a hairline across
+the track. A projection is drawn in the neutral ink, because it belongs to no
+one part.
+
+## Bands
+
+`bands` shades qualitative ranges behind the track, such as poor, fair and
+good. Each band runs from where the one before it ends, or from zero, to its
+`to`. The first takes the strongest shade and each after it a fainter one,
+and the track grows so the ranges show above and below the fill, which keeps
+its own height. The range the reading falls in is named after the reading.
+
+<Example layout="stack">
+  <Meter
+    label="Satisfaction"
+    value={3.4}
+    max={5}
+    format={tenths}
+    bands={scores}
+    marker={{ value: 4, label: "Target" }}
+    description="From 212 replies this quarter"
+  />
+  <Meter
+    label="Satisfaction, last quarter"
+    value={4.3}
+    max={5}
+    format={tenths}
+    bands={scores}
+    size="sm"
+  />
+</Example>
+
+```tsx
+<Meter
+  label="Satisfaction"
+  value={3.4}
+  max={5}
+  format={numberFormat({ maximumFractionDigits: 1 })}
+  bands={[
+    { to: 2.5, label: "Poor" },
+    { to: 3.75, label: "Fair" },
+    { to: 5, label: "Good" },
+  ]}
+  marker={{ value: 4, label: "Target" }}
+  description="From 212 replies this quarter"
+/>
+```
+
+Bands say what a reading means; `warning` and `critical` say when it needs
+attention. A meter can take both, but most need only one.
+
 ## Sizes
 
 `size` is `md`, a 6-pixel track, by default, or `sm`, 4 pixels, for meters
@@ -178,21 +299,33 @@ in a list or a dense card.
     unavailable="Not reporting"
     description="Last reading 3 hours ago"
   />
+  <Meter label="Plan credits" max={5000} parts={[]} />
+  <Meter label="Plan credits" value={null} max={5000} parts={credits} />
+  <Meter label="Satisfaction" value={null} max={5} bands={scores} />
 </Example>
 
 A null `value` is a reading that is unavailable: the track is empty, the
 reading says "Unavailable", or what `unavailable` says, and the levels and
 marks are dropped, since a level on an empty track would read as a reading
-of zero. A reading past `max` fills the track and is written as it is.
+of zero. An unavailable reading drops its key and its bands too, for the
+same reason, and keeps the taller track bands give it so nothing moves when
+the reading arrives. Parts that add up to nothing are a reading of zero. A reading past `max` fills the track and is written as it is.
 
 ## Accessibility
 
 A meter with a reading has `role="meter"`, named by its label and described
 by its description. Its `aria-valuetext` is the reading as written, then the
-projection and the marker with their labels, so a screen reader hears "1.1
-/ 3.5 GiB" rather than a bare number. An unavailable reading becomes a group
-named by its label. The warning and danger colors are not announced: say
-what a level means in the description, as the volumes above do.
+band it falls in, each part with its value, and the projection and the
+marker with their labels, so a screen reader hears "1.1 / 3.5 GiB" rather
+than a bare number. An unavailable reading becomes a group named by its
+label. The warning and danger colors are not announced: say what a level
+means in the description, as the volumes above do.
+
+The key under a split reading is hidden from screen readers, like the
+written reading, since `aria-valuetext` already names each part. A meter
+takes no focus and answers no keys. Pointing at a part's run only brings
+forward what the key and `aria-valuetext` already say, so a keyboard or
+screen reader misses nothing.
 
 ## Props
 
@@ -201,3 +334,11 @@ what a level means in the description, as the volumes above do.
 ### MeterMark
 
 <Props name="MeterMark" package="charts" />
+
+### MeterPart
+
+<Props name="MeterPart" package="charts" />
+
+### MeterBand
+
+<Props name="MeterBand" package="charts" />

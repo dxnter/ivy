@@ -18,6 +18,7 @@ import {
 } from "./icon-set.ts";
 import { defineIcon, Icon, IconTile, renderIcon, strokeFor } from "./icon.tsx";
 import { Spinner } from "./spinner.tsx";
+import { PriorityGlyph, StatusGlyph } from "./status-glyph.tsx";
 
 afterEach(cleanup);
 
@@ -142,5 +143,97 @@ describe("Spinner", () => {
   it("names the work when labeled", () => {
     render(<Spinner label="Loading jobs" />);
     expect(screen.getByRole("img", { name: "Loading jobs" })).toBeTruthy();
+  });
+});
+
+describe("StatusGlyph", () => {
+  it("is an image named by its label, or hidden when decorative", () => {
+    render(<StatusGlyph status="active" label="In progress" />);
+    const glyph = screen.getByRole("img", { name: "In progress" });
+    expect(glyph.getAttribute("width")).toBe("16");
+    expect(glyph.getAttribute("viewBox")).toBe("0 0 16 16");
+    const hidden = svg(
+      render(<StatusGlyph status="done" decorative size="xs" />).container,
+    );
+    expect(hidden.getAttribute("aria-hidden")).toBe("true");
+    expect(hidden.getAttribute("width")).toBe("12");
+  });
+
+  it("draws each status as its own shape", () => {
+    const shapes = (status: "planned" | "done" | "canceled" | "blocked") => {
+      const glyph = svg(
+        render(<StatusGlyph status={status} decorative />).container,
+      );
+      return {
+        dashed: glyph.querySelector("circle")?.getAttribute("stroke-dasharray"),
+        path: glyph.querySelector("path")?.getAttribute("d") ?? null,
+      };
+    };
+    expect(shapes("planned").dashed).toBeTruthy();
+    expect(shapes("planned").path).toBeNull();
+    const paths = (["done", "canceled", "blocked"] as const).map(
+      (status) => shapes(status).path,
+    );
+    expect(new Set(paths).size).toBe(3);
+    // The blocked octagon's corners sit on whole pixels at 16.
+    expect(paths[2]).toMatch(/^M5 1L11 1L15 5L15 11L11 15L5 15L1 11L1 5Z/);
+  });
+
+  it("fills the active pie as far as the work has gone", () => {
+    const pie = (progress?: number) =>
+      svg(
+        render(
+          progress === undefined ? (
+            <StatusGlyph status="active" decorative />
+          ) : (
+            <StatusGlyph status="active" decorative progress={progress} />
+          ),
+        ).container,
+      )
+        .querySelector("path")
+        ?.getAttribute("d") ?? null;
+    expect(pie(0)).toBeNull();
+    // Half: from twelve o'clock round to six.
+    expect(pie()).toBe("M8 8V4A4 4 0 0 1 8 12Z");
+    expect(pie(1)).toMatch(/^M4 8A4 4/);
+    expect(pie(0.25)).not.toBe(pie(0.75));
+  });
+});
+
+describe("PriorityGlyph", () => {
+  const rects = (container: HTMLElement) =>
+    Array.from(svg(container).querySelectorAll("rect"));
+
+  it("fills bars up to the level, each on whole pixels", () => {
+    render(<PriorityGlyph level={2} label="Medium priority" />);
+    const glyph = screen.getByRole("img", { name: "Medium priority" });
+    const bars = Array.from(glyph.querySelectorAll("rect"));
+    expect(
+      bars.map((bar) => [
+        bar.getAttribute("x"),
+        bar.getAttribute("y"),
+        bar.getAttribute("height"),
+      ]),
+    ).toEqual([
+      ["3", "10", "4"],
+      ["7", "6", "8"],
+      ["11", "2", "12"],
+    ]);
+    const empty = bars.filter((bar) => bar.hasAttribute("class"));
+    expect(empty).toEqual([bars[2]]);
+  });
+
+  it("leaves every bar empty at no priority, and draws urgent as a square", () => {
+    const none = rects(
+      render(<PriorityGlyph level={0} decorative />).container,
+    );
+    expect(none.every((bar) => bar.hasAttribute("class"))).toBe(true);
+    const urgent = svg(
+      render(<PriorityGlyph level="urgent" label="Urgent" />).container,
+    );
+    expect(urgent.querySelectorAll("rect")).toHaveLength(0);
+    expect(urgent.querySelector("path")?.getAttribute("fill-rule")).toBe(
+      "evenodd",
+    );
   });
 });

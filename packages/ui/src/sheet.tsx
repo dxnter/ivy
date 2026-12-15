@@ -13,6 +13,7 @@ import { CloseOverMedia, mediaClose, OverlayMedia } from "./overlay-media.tsx";
 import { overlay } from "./overlay.ts";
 import { PortalContainer, usePortalContainer } from "./theme-scope.tsx";
 import { motion, color, radius, shadow, text } from "./tokens.stylex.ts";
+import { OutsideToolbar } from "./toolbar.tsx";
 
 type RootProps = ComponentProps<typeof BaseDrawer.Root>;
 type PopupProps = ComponentProps<typeof BaseDrawer.Popup>;
@@ -115,6 +116,27 @@ export function useNarrow() {
   );
 }
 
+// A phone: a touch screen too narrow for a popover beside its control.
+const phoneQuery = "(pointer: coarse) and (max-width: 639px)";
+
+function watchPhone(change: () => void) {
+  const query = window.matchMedia?.(phoneQuery);
+  query?.addEventListener("change", change);
+  return () => query?.removeEventListener("change", change);
+}
+
+/**
+ * Whether this is a phone: a coarse pointer on a screen under 640px wide.
+ * The pickers' calendar and a menu open as a sheet from the bottom there.
+ */
+export function usePhone() {
+  return useSyncExternalStore(
+    watchPhone,
+    () => window.matchMedia?.(phoneQuery).matches ?? false,
+    () => false,
+  );
+}
+
 /**
  * A panel that slides in from an edge: navigation on a phone, filters, or a
  * record's details beside a list. It follows a drag toward its edge and
@@ -180,132 +202,139 @@ export function Sheet({
           reports the keyboard's height, which the viewport makes room for. */}
       <BaseDrawer.VirtualKeyboardProvider>
         {/* Popups opened inside render where the sheet does. */}
-        <PortalContainer container={container ?? null}>
-          <BaseDrawer.Portal {...(contained || container ? { container } : {})}>
-            <BaseDrawer.Backdrop
-              className={(state) =>
-                stylex.props(
-                  overlay.backdrop,
-                  contained && overlay.contained,
-                  sheetDim.follows,
-                  (state.transitionStatus === "starting" ||
-                    state.transitionStatus === "ending") &&
-                    overlay.backdropHidden,
-                ).className
-              }
-            />
-            <BaseDrawer.Viewport
-              {...stylex.props(
-                s.viewport,
-                contained && overlay.contained,
-                viewports[edge],
-              )}
+        <OutsideToolbar>
+          <PortalContainer container={container ?? null}>
+            <BaseDrawer.Portal
+              {...(contained || container ? { container } : {})}
             >
-              <BaseDrawer.Popup
-                ref={popupRef}
-                {...(initialFocus === undefined ? {} : { initialFocus })}
-                {...(finalFocus === undefined ? {} : { finalFocus })}
-                className={(state) => look(state).className}
-                style={(state) => look(state).style}
+              <BaseDrawer.Backdrop
+                className={(state) =>
+                  stylex.props(
+                    overlay.backdrop,
+                    contained && overlay.contained,
+                    sheetDim.follows,
+                    (state.transitionStatus === "starting" ||
+                      state.transitionStatus === "ending") &&
+                      overlay.backdropHidden,
+                  ).className
+                }
+              />
+              <BaseDrawer.Viewport
+                {...stylex.props(
+                  s.viewport,
+                  contained && overlay.contained,
+                  viewports[edge],
+                )}
               >
-                {edge === "bottom" &&
-                  (media == null ? (
-                    <span aria-hidden="true" {...stylex.props(s.handle)} />
-                  ) : (
-                    <span
-                      aria-hidden="true"
-                      data-theme="dark"
-                      {...stylex.props(s.handle, s.handleOverMedia)}
-                    />
-                  ))}
-                <BaseDrawer.Content {...stylex.props(s.content)}>
-                  {media != null && (
-                    <OverlayMedia
-                      media={media}
-                      ratio={mediaRatio}
-                      roundTop={edge === "bottom"}
-                    />
-                  )}
-                  <div
-                    {...stylex.props(
-                      overlay.header,
-                      edge !== "bottom" && media == null && s.headerSafe,
-                      hideTitle && s.headerQuiet,
+                <BaseDrawer.Popup
+                  ref={popupRef}
+                  {...(initialFocus === undefined ? {} : { initialFocus })}
+                  {...(finalFocus === undefined ? {} : { finalFocus })}
+                  className={(state) => look(state).className}
+                  style={(state) => look(state).style}
+                >
+                  {edge === "bottom" &&
+                    (media == null ? (
+                      <span aria-hidden="true" {...stylex.props(s.handle)} />
+                    ) : (
+                      <span
+                        aria-hidden="true"
+                        data-theme="dark"
+                        {...stylex.props(s.handle, s.handleOverMedia)}
+                      />
+                    ))}
+                  <BaseDrawer.Content {...stylex.props(s.content)}>
+                    {media != null && (
+                      <OverlayMedia
+                        media={media}
+                        ratio={mediaRatio}
+                        roundTop={edge === "bottom"}
+                      />
                     )}
-                  >
-                    <div
-                      {...stylex.props(overlay.heading, hideTitle && s.hidden)}
-                    >
-                      <BaseDrawer.Title {...stylex.props(overlay.title)}>
-                        {title}
-                      </BaseDrawer.Title>
-                      {description != null && (
-                        <BaseDrawer.Description
-                          {...stylex.props(overlay.description)}
-                        >
-                          {description}
-                        </BaseDrawer.Description>
-                      )}
-                    </div>
-                  </div>
-                  {children != null && (
                     <div
                       {...stylex.props(
-                        overlay.body,
-                        footer == null && s.lastSafe,
+                        overlay.header,
+                        edge !== "bottom" && media == null && s.headerSafe,
+                        hideTitle && s.headerQuiet,
                       )}
                     >
-                      {children}
+                      <div
+                        {...stylex.props(
+                          overlay.heading,
+                          hideTitle && s.hidden,
+                        )}
+                      >
+                        <BaseDrawer.Title {...stylex.props(overlay.title)}>
+                          {title}
+                        </BaseDrawer.Title>
+                        {description != null && (
+                          <BaseDrawer.Description
+                            {...stylex.props(overlay.description)}
+                          >
+                            {description}
+                          </BaseDrawer.Description>
+                        )}
+                      </div>
                     </div>
-                  )}
-                  {footer != null && (
-                    <div
-                      ref={footerRef}
-                      {...stylex.props(overlay.footer, s.footer, s.lastSafe)}
-                    >
-                      {footer}
-                    </div>
-                  )}
-                </BaseDrawer.Content>
-                {closeButton &&
-                  (media == null ? (
-                    <BaseDrawer.Close
-                      render={
-                        <IconButton
-                          label="Close"
-                          size="sm"
-                          xstyle={[
-                            overlay.close,
-                            edge !== "bottom" && s.closeSafe,
-                            edge === "right" && s.closeSafeEnd,
-                          ]}
-                          icon={iconX}
-                        />
-                      }
-                    />
-                  ) : (
-                    <CloseOverMedia
-                      xstyle={[
-                        edge !== "bottom" && s.mediaCloseSafe,
-                        edge === "right" && s.closeSafeEnd,
-                      ]}
-                    >
+                    {children != null && (
+                      <div
+                        {...stylex.props(
+                          overlay.body,
+                          footer == null && s.lastSafe,
+                        )}
+                      >
+                        {children}
+                      </div>
+                    )}
+                    {footer != null && (
+                      <div
+                        ref={footerRef}
+                        {...stylex.props(overlay.footer, s.footer, s.lastSafe)}
+                      >
+                        {footer}
+                      </div>
+                    )}
+                  </BaseDrawer.Content>
+                  {closeButton &&
+                    (media == null ? (
                       <BaseDrawer.Close
                         render={
                           <IconButton
                             label="Close"
                             size="sm"
-                            xstyle={mediaClose.button}
+                            xstyle={[
+                              overlay.close,
+                              edge !== "bottom" && s.closeSafe,
+                              edge === "right" && s.closeSafeEnd,
+                            ]}
                             icon={iconX}
                           />
                         }
                       />
-                    </CloseOverMedia>
-                  ))}
-              </BaseDrawer.Popup>
-            </BaseDrawer.Viewport>
-          </BaseDrawer.Portal>
-        </PortalContainer>
+                    ) : (
+                      <CloseOverMedia
+                        xstyle={[
+                          edge !== "bottom" && s.mediaCloseSafe,
+                          edge === "right" && s.closeSafeEnd,
+                        ]}
+                      >
+                        <BaseDrawer.Close
+                          render={
+                            <IconButton
+                              label="Close"
+                              size="sm"
+                              xstyle={mediaClose.button}
+                              icon={iconX}
+                            />
+                          }
+                        />
+                      </CloseOverMedia>
+                    ))}
+                </BaseDrawer.Popup>
+              </BaseDrawer.Viewport>
+            </BaseDrawer.Portal>
+          </PortalContainer>
+        </OutsideToolbar>
       </BaseDrawer.VirtualKeyboardProvider>
     </BaseDrawer.Root>
   );

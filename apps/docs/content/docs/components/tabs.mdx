@@ -168,6 +168,113 @@ as a small badge: how many items the view holds.
   </Tabs>
 </Example>
 
+## Overflow
+
+A horizontal list wider than its space scrolls sideways by default
+(`overflow="scroll"`). With `overflow="menu"`, the tabs that fit stay in the
+row and the rest move, from the end, into a More menu at its end, which
+lists them in their order with each one's count. Choosing one opens it as a
+click on its tab would. The More trigger then takes the open tab's style,
+with the line or thumb sliding to it, and keeps its label, so it never
+changes width and no tab moves when a folded one opens. Tabs fold and return
+as the row is resized, measured before each paint, so a tab is never drawn
+and then moved.
+
+<Example layout="fill">
+  <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
+    <div style={{ maxWidth: 360 }}>
+      <Tabs overflow="menu" defaultValue="summary">
+        <TabList aria-label="Reports">
+          <Tab value="summary">Summary</Tab>
+          <Tab value="revenue">Revenue</Tab>
+          <Tab value="costs" count={4}>
+            Costs
+          </Tab>
+          <Tab value="margins">Margins</Tab>
+          <Tab value="forecast">Forecast</Tab>
+          <Tab value="exports" disabled>
+            Exports
+          </Tab>
+        </TabList>
+        <TabPanel value="summary">
+          <p style={text}>Revenue, costs and margin for May 2026.</p>
+        </TabPanel>
+        <TabPanel value="revenue">
+          <p style={text}>Revenue by month, from January 2026.</p>
+        </TabPanel>
+        <TabPanel value="costs">
+          <p style={text}>Four cost lines rose since April.</p>
+        </TabPanel>
+        <TabPanel value="margins">
+          <p style={text}>Margin by product line.</p>
+        </TabPanel>
+        <TabPanel value="forecast">
+          <p style={text}>The forecast to December 2026.</p>
+        </TabPanel>
+        <TabPanel value="exports">
+          <p style={text}>Exports are not set up yet.</p>
+        </TabPanel>
+      </Tabs>
+    </div>
+    <div style={{ maxWidth: 300 }}>
+      <Tabs
+        overflow="menu"
+        variant="segmented"
+        size="sm"
+        defaultValue="forecast"
+      >
+        <TabList aria-label="Reports, segmented">
+          <Tab value="summary">Summary</Tab>
+          <Tab value="revenue">Revenue</Tab>
+          <Tab value="costs">Costs</Tab>
+          <Tab value="margins">Margins</Tab>
+          <Tab value="forecast">Forecast</Tab>
+        </TabList>
+        <TabPanel value="summary">
+          <p style={text}>Revenue, costs and margin for May 2026.</p>
+        </TabPanel>
+        <TabPanel value="revenue">
+          <p style={text}>Revenue by month, from January 2026.</p>
+        </TabPanel>
+        <TabPanel value="costs">
+          <p style={text}>Cost lines by supplier.</p>
+        </TabPanel>
+        <TabPanel value="margins">
+          <p style={text}>Margin by product line.</p>
+        </TabPanel>
+        <TabPanel value="forecast">
+          <p style={text}>
+            The forecast to December 2026, open from the More menu.
+          </p>
+        </TabPanel>
+      </Tabs>
+    </div>
+  </div>
+</Example>
+
+```tsx
+<Tabs overflow="menu" defaultValue="summary">
+  <TabList aria-label="Reports">
+    <Tab value="summary">Summary</Tab>
+    <Tab value="revenue">Revenue</Tab>
+    <Tab value="costs" count={4}>
+      Costs
+    </Tab>
+    <Tab value="margins">Margins</Tab>
+    <Tab value="forecast">Forecast</Tab>
+    <Tab value="exports" disabled>
+      Exports
+    </Tab>
+  </TabList>
+  …
+</Tabs>
+```
+
+With `overflow="menu"`, give the `TabList` its `Tab` elements as direct
+children, so it can list them in the menu. A vertical list never folds.
+Keep the order fixed and the important views first: the tabs at the end are
+the ones that fold.
+
 ## Vertical
 
 `orientation="vertical"` puts the list beside the panels, with the line on
@@ -230,7 +337,8 @@ then move up and down.
 
 A tab is open, closed or `disabled`. A disabled tab is drawn in the disabled
 text color and cannot be opened. A list wider than its space scrolls
-sideways, with room kept for the focus ring.
+sideways, with room kept for the focus ring, or with `overflow="menu"`
+folds into a More menu (see [Overflow](#overflow)).
 
 <Example layout="fill">
   <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
@@ -272,15 +380,23 @@ its content, such as a form's entries, while another tab is open.
 Name the list with `aria-label`, or `aria-labelledby` pointing at a visible
 heading. Each panel is named by its tab.
 
+With `overflow="menu"`, a folded tab leaves the tab list and is reached
+through the More trigger, a menu button beside the list. Its menu lists the
+folded tabs as radio items, the open one checked. While the open tab is
+folded, the trigger is named "More," and that tab's label, and it holds the
+row's place in the tab order.
+
 ### Keyboard
 
-| Key                                             | Action                                                                                                                                  |
-| ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| <Kbd>Tab</Kbd>                                  | Moves focus into the list, then to the open panel.                                                                                      |
-| <Kbd>Left Arrow</Kbd> or <Kbd>Right Arrow</Kbd> | Moves to the previous or next tab, from the last back to the first. A vertical list uses <Kbd>Up Arrow</Kbd> and <Kbd>Down Arrow</Kbd>. |
-| <Kbd>Home</Kbd>                                 | Moves to the first tab.                                                                                                                 |
-| <Kbd>End</Kbd>                                  | Moves to the last tab.                                                                                                                  |
-| <Kbd>Enter</Kbd> or <Kbd>Space</Kbd>            | Opens the focused tab. With `activateOnFocus` on the `TabList`, a tab opens as focus reaches it.                                        |
+| Key                                                                 | Action                                                                                                                                                                                                                                 |
+| ------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| <Kbd>Tab</Kbd>                                                      | Moves focus into the list, then to the open panel.                                                                                                                                                                                     |
+| <Kbd>Left Arrow</Kbd> or <Kbd>Right Arrow</Kbd>                     | Moves to the previous or next tab, from the last back to the first. A vertical list uses <Kbd>Up Arrow</Kbd> and <Kbd>Down Arrow</Kbd>.                                                                                                |
+| <Kbd>Home</Kbd>                                                     | Moves to the first tab.                                                                                                                                                                                                                |
+| <Kbd>End</Kbd>                                                      | Moves to the last tab.                                                                                                                                                                                                                 |
+| <Kbd>Right Arrow</Kbd> on the last tab that fits                    | With `overflow="menu"`, moves to the More trigger, as do <Kbd>End</Kbd> and <Kbd>Left Arrow</Kbd> on the first tab. From the trigger, <Kbd>Left Arrow</Kbd> returns to the last tab that fits and <Kbd>Right Arrow</Kbd> to the first. |
+| <Kbd>Enter</Kbd>, <Kbd>Space</Kbd> or <Kbd>Down Arrow</Kbd> on More | Opens the menu of folded tabs. <Kbd>Up Arrow</Kbd> and <Kbd>Down Arrow</Kbd> move through it, and <Kbd>Enter</Kbd> opens the tab chosen and closes it.                                                                                 |
+| <Kbd>Enter</Kbd> or <Kbd>Space</Kbd>                                | Opens the focused tab. With `activateOnFocus` on the `TabList`, a tab opens as focus reaches it.                                                                                                                                       |
 
 ## Props
 

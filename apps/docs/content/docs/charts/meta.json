@@ -9,6 +9,7 @@
     "sparkline",
     "small-multiples",
     "count-strip",
+    "status-history",
     "calendar-heatmap",
     "---Distributions---",
     "heatmap",
@@ -17,12 +18,15 @@
     "bar-chart",
     "bar-list",
     "diverging-bar-chart",
+    "funnel-chart",
     "range-rows",
     "dot-matrix",
+    "scatter-chart",
     "---Parts of a whole---",
     "donut-chart",
     "treemap",
     "sankey",
+    "waterfall-chart",
     "meter"
   ]
 }

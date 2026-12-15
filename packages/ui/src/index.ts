@@ -51,7 +51,18 @@ export {
   type AvatarSize,
   initials,
 } from "./avatar.tsx";
+export {
+  AvatarGroup,
+  type AvatarGroupItem,
+  type AvatarGroupProps,
+} from "./avatar-group.tsx";
 export { Badge, type BadgeProps } from "./badge.tsx";
+export {
+  type BreadcrumbItem,
+  Breadcrumbs,
+  type BreadcrumbsLabels,
+  type BreadcrumbsProps,
+} from "./breadcrumbs.tsx";
 export {
   Button,
   type ButtonAsButtonProps,
@@ -120,10 +131,12 @@ export {
   type CommandPaletteControls,
   useCommandPalette,
   useRegisterCommands,
+  useRegisteredCommands,
 } from "./command-palette.tsx";
 export { type Confirm, type ConfirmOptions, useConfirm } from "./confirm.tsx";
 export { ContextMenu, type ContextMenuProps } from "./context-menu.tsx";
 export type { ControlSize } from "./control.ts";
+export { CopyButton, type CopyButtonProps } from "./copy-button.tsx";
 export { CopyField, type CopyFieldProps } from "./copy-field.tsx";
 export {
   type Column,
@@ -367,6 +380,7 @@ export {
   useLongPress,
 } from "./press.ts";
 export { Pressable, type PressableProps } from "./pressable.tsx";
+export { PreviewCard, type PreviewCardProps } from "./preview-card.tsx";
 export {
   Masked,
   type MaskedProps,
@@ -392,6 +406,7 @@ export {
   type RadioProps,
 } from "./radio.tsx";
 export { Rail, type RailProps } from "./rail.tsx";
+export { RelativeDate, type RelativeDateProps } from "./relative-date.tsx";
 export { ScrollArea, type ScrollAreaProps } from "./scroll-area.tsx";
 export { SearchField, type SearchFieldProps } from "./search-field.tsx";
 export { Section, type SectionProps } from "./section.tsx";
@@ -407,7 +422,9 @@ export {
   type SelectProps,
   type SingleSelectProps,
 } from "./select.tsx";
+export { SelectionBar, type SelectionBarProps } from "./selection-bar.tsx";
 export { Separator, type SeparatorProps } from "./separator.tsx";
+export { SettingRow, type SettingRowProps } from "./setting-row.tsx";
 export { Sheet, type SheetProps, useNarrow } from "./sheet.tsx";
 export {
   ariaShortcut,
@@ -417,6 +434,10 @@ export {
   type ShortcutOptions,
   useShortcut,
 } from "./shortcut.ts";
+export {
+  ShortcutsDialog,
+  type ShortcutsDialogProps,
+} from "./shortcuts-dialog.tsx";
 export { Skeleton, type SkeletonProps } from "./skeleton.tsx";
 export type { SliderTone } from "./slider.tsx";
 export {
@@ -426,6 +447,7 @@ export {
   type SliderSpan,
 } from "./slider.tsx";
 export { Spinner, type SpinnerProps } from "./spinner.tsx";
+export { SplitButton, type SplitButtonProps } from "./split-button.tsx";
 export {
   SplitView,
   type SplitViewProps,
@@ -440,6 +462,15 @@ export {
   type StageStepperProps,
   stageStatuses,
 } from "./stage-stepper.tsx";
+export {
+  type GlyphNaming,
+  type GlyphPriority,
+  type GlyphStatus,
+  PriorityGlyph,
+  type PriorityGlyphProps,
+  StatusGlyph,
+  type StatusGlyphProps,
+} from "./status-glyph.tsx";
 export { Switch, type SwitchProps } from "./switch.tsx";
 export {
   type Align,
@@ -486,7 +517,16 @@ export {
   type ToastTone,
   useToast,
 } from "./toast.tsx";
+export {
+  type MultipleToggleGroupProps,
+  type SingleToggleGroupProps,
+  Toggle,
+  ToggleGroup,
+  type ToggleGroupProps,
+  type ToggleProps,
+} from "./toggle-group.tsx";
 export type { Tone } from "./tone.ts";
+export { Toolbar, type ToolbarProps, ToolbarSeparator } from "./toolbar.tsx";
 export {
   Tooltip,
   type TooltipProps,

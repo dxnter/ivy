@@ -289,6 +289,15 @@ export function useRegisterCommands(commands: ReadonlyArray<Command>): void {
   }, [register, unregister, key, commands]);
 }
 
+/**
+ * The commands registered with the nearest CommandProvider, for a view of
+ * them other than the palette, such as ShortcutsDialog. Empty outside a
+ * provider.
+ */
+export function useRegisteredCommands(): ReadonlyArray<Command> {
+  return useContext(CommandContext)?.commands ?? noCommands;
+}
+
 /** The palette's state, from `useCommandPalette`. */
 export interface CommandPaletteControls {
   open: boolean;
@@ -349,7 +358,8 @@ interface Row {
   hasChildren: boolean;
 }
 
-function Highlighted({
+/** Text with the ranges a search matched drawn in bold, as the palette does. */
+export function Highlighted({
   text: label,
   ranges,
 }: {

@@ -32,6 +32,11 @@ export {
   type DonutChartProps,
   type DonutDatum,
 } from "./donut-chart.tsx";
+export {
+  FunnelChart,
+  type FunnelChartProps,
+  type FunnelStage,
+} from "./funnel-chart.tsx";
 export { Histogram, type HistogramProps } from "./histogram.tsx";
 export {
   Heatmap,
@@ -75,7 +80,9 @@ export {
 } from "./legend.tsx";
 export {
   Meter,
+  type MeterBand,
   type MeterMark,
+  type MeterPart,
   type MeterProps,
   type MeterStatus,
   meterStatus,
@@ -100,6 +107,7 @@ export {
   type Scale,
   scaleFor,
 } from "./scale.ts";
+export { ScatterChart, type ScatterChartProps } from "./scatter-chart.tsx";
 export { SeriesChart, type SeriesChartProps } from "./series-chart.tsx";
 export {
   type Sentiment,
@@ -108,6 +116,13 @@ export {
   type SmallMultiplesProps,
 } from "./small-multiples.tsx";
 export { Sparkline, type SparklineProps } from "./sparkline.tsx";
+export {
+  type StatusDay,
+  StatusHistory,
+  type StatusHistoryProps,
+  type StatusRow,
+  type StatusState,
+} from "./status-history.tsx";
 export {
   squarify,
   type Tile,
@@ -123,7 +138,15 @@ export {
   type TrendChartProps,
   TrendComparison,
   type TrendComparisonProps,
+  type TrendForecast,
   type TrendPoint,
   type TrendSeries,
 } from "./trend-chart.tsx";
 export { useWidth } from "./use-width.ts";
+export {
+  type WaterfallChange,
+  WaterfallChart,
+  type WaterfallChartProps,
+  type WaterfallStep,
+  type WaterfallSubtotal,
+} from "./waterfall-chart.tsx";

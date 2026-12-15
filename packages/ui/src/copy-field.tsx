@@ -1,10 +1,11 @@
 "use client";
 
 import * as stylex from "@stylexjs/stylex";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useState, useSyncExternalStore } from "react";
 import type { ReactNode } from "react";
 
 import { Button } from "./button.tsx";
+import { useCopy } from "./copy-button.tsx";
 import { iconCheck, iconCopy, iconShare } from "./icon-set.ts";
 import { Masked, usePrivacy } from "./privacy.tsx";
 import { useToast } from "./toast.tsx";
@@ -44,34 +45,6 @@ export interface CopyFieldProps {
   xstyle?: stylex.StyleXStyles;
 }
 
-/** Writes text to the clipboard, falling back to a selection and copy. */
-export async function writeClipboard(value: string) {
-  if (navigator.clipboard?.writeText) {
-    await navigator.clipboard.writeText(value);
-    return;
-  }
-  const area = document.createElement("textarea");
-  area.value = value;
-  area.setAttribute("readonly", "");
-  area.style.position = "fixed";
-  area.style.opacity = "0";
-  document.body.append(area);
-  const previous = document.activeElement;
-  try {
-    area.select();
-    // oxlint-disable-next-line typescript/no-deprecated -- the fallback for browsers without the Clipboard API, which have nothing newer
-    const copied = document.execCommand("copy");
-    if (!copied) {
-      throw new Error("Copy was refused");
-    }
-  } finally {
-    area.remove();
-    if (previous instanceof HTMLElement) {
-      previous.focus({ preventScroll: true });
-    }
-  }
-}
-
 const subscribeNothing = () => () => {};
 const canShare = () => typeof navigator.share === "function";
 
@@ -95,43 +68,28 @@ export function CopyField({
   const toast = useToast();
   const { hidden } = usePrivacy();
   const [manual, setManual] = useState(false);
-  const [pending, setPending] = useState(false);
-  const [copied, setCopied] = useState(false);
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const sharing = useSyncExternalStore(subscribeNothing, canShare, () => false);
-  useEffect(() => () => clearTimeout(timer.current), []);
-
-  const copy = async () => {
-    if (pending || hidden) {
-      return;
-    }
-    setPending(true);
-    try {
-      await writeClipboard(value);
-    } catch {
+  const { copy, pending, copied } = useCopy({
+    onCopied: () => {
+      setManual(false);
+      if (toastOptions !== false) {
+        toast.add(
+          typeof toastOptions === "string"
+            ? { title: toastOptions, tone: "success" }
+            : { tone: "success", ...toastOptions },
+        );
+      }
+      onCopy?.();
+    },
+    onFailed: () => {
       setManual(true);
       toast.add({
         title: "Could not copy",
         description: "Select the text and copy it instead.",
         tone: "danger",
       });
-      return;
-    } finally {
-      setPending(false);
-    }
-    setManual(false);
-    setCopied(true);
-    clearTimeout(timer.current);
-    timer.current = setTimeout(() => setCopied(false), 2000);
-    if (toastOptions !== false) {
-      toast.add(
-        typeof toastOptions === "string"
-          ? { title: toastOptions, tone: "success" }
-          : { tone: "success", ...toastOptions },
-      );
-    }
-    onCopy?.();
-  };
+    },
+  });
 
   const share = () =>
     navigator
@@ -163,7 +121,11 @@ export function CopyField({
           loading={pending}
           icon={copied ? iconCheck : iconCopy}
           aria-label={copied ? `Copied ${label}` : `${copyLabel} ${label}`}
-          onClick={() => void copy()}
+          onClick={() => {
+            if (!hidden) {
+              void copy(value);
+            }
+          }}
         >
           <span {...stylex.props(s.labels)}>
             <span {...stylex.props(s.layer, copied && s.invisible)}>

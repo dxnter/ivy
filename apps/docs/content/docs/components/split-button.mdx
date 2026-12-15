@@ -1,0 +1,247 @@
+---
+title: SplitButton
+description: A main action joined to a menu of related ones.
+---
+
+import {
+  Button,
+  Kbd,
+  MenuItem,
+  MenuSeparator,
+  SplitButton,
+  useToast,
+} from "@dxnter/ui";
+import {
+  iconCalendarClock,
+  iconDownload,
+  iconFileText,
+  iconSend,
+  iconTrash2,
+} from "@dxnter/ui/icons";
+import { useState } from "react";
+
+export function Send() {
+  const toast = useToast();
+  return (
+    <SplitButton
+      label="Send"
+      icon={iconSend}
+      variant="primary"
+      menuLabel="More send options"
+      onClick={() => toast.add({ title: "Invoice #1042 sent" })}
+    >
+      <MenuItem
+        icon={iconCalendarClock}
+        onClick={() => toast.add({ title: "Scheduled for 9:00 AM" })}
+      >
+        Schedule send
+      </MenuItem>
+      <MenuItem
+        icon={iconFileText}
+        onClick={() => toast.add({ title: "Draft saved" })}
+      >
+        Save as draft
+      </MenuItem>
+      <MenuSeparator />
+      <MenuItem icon={iconTrash2} tone="danger">
+        Discard
+      </MenuItem>
+    </SplitButton>
+  );
+}
+
+export function Saving() {
+  const [saving, setSaving] = useState(false);
+  return (
+    <SplitButton
+      label="Save"
+      loading={saving}
+      menuLabel="More save options"
+      onClick={() => {
+        setSaving(true);
+        setTimeout(() => setSaving(false), 1500);
+      }}
+    >
+      <MenuItem>Save as copy</MenuItem>
+    </SplitButton>
+  );
+}
+
+<Example>
+  <Send />
+</Example>
+
+```tsx
+import { MenuItem, MenuSeparator, SplitButton } from "@dxnter/ui";
+import {
+  iconCalendarClock,
+  iconFileText,
+  iconSend,
+  iconTrash2,
+} from "@dxnter/ui/icons";
+
+<SplitButton
+  label="Send"
+  icon={iconSend}
+  variant="primary"
+  menuLabel="More send options"
+  onClick={send}
+>
+  <MenuItem icon={iconCalendarClock} onClick={schedule}>
+    Schedule send
+  </MenuItem>
+  <MenuItem icon={iconFileText} onClick={saveDraft}>
+    Save as draft
+  </MenuItem>
+  <MenuSeparator />
+  <MenuItem icon={iconTrash2} tone="danger" onClick={discard}>
+    Discard
+  </MenuItem>
+</SplitButton>;
+```
+
+A split button pairs the action people take most often with the variations
+of it they take less often: Send with Schedule send, Export with a choice of
+format. The main half runs its action in one press; the chevron half opens a
+[Menu](/components/menu) of the rest, under the whole button and aligned to
+its end. When there is no main action, only a list of choices, use a Menu
+with a [Button](/components/button) as its trigger. When the actions are
+unrelated, give each its own button.
+
+## Menu items
+
+The children are the menu's items: `MenuItem`, `MenuLinkItem`,
+`MenuSeparator`, `MenuGroup` and the rest, with the same behavior they have
+in a Menu. Items are verbs, and each names a variation of the main action.
+
+## Variants
+
+<Example>
+  <SplitButton label="Send" variant="primary" menuLabel="More send options">
+    <MenuItem>Schedule send</MenuItem>
+  </SplitButton>
+  <SplitButton label="Export" icon={iconDownload} menuLabel="Export formats">
+    <MenuItem>As CSV</MenuItem>
+    <MenuItem>As PDF</MenuItem>
+  </SplitButton>
+  <SplitButton label="Export" variant="ghost" menuLabel="Export formats">
+    <MenuItem>As CSV</MenuItem>
+  </SplitButton>
+  <SplitButton label="Delete" variant="danger" menuLabel="More delete options">
+    <MenuItem>Delete and block sender</MenuItem>
+  </SplitButton>
+</Example>
+
+```tsx
+<SplitButton label="Send" variant="primary" menuLabel="More send options">
+  …
+</SplitButton>
+<SplitButton label="Export" icon={iconDownload} menuLabel="Export formats">
+  …
+</SplitButton>
+<SplitButton label="Export" variant="ghost" menuLabel="Export formats">
+  …
+</SplitButton>
+<SplitButton label="Delete" variant="danger" menuLabel="More delete options">
+  …
+</SplitButton>
+```
+
+`variant` takes Button's variants, `secondary` by default, and draws them
+across both halves. An outlined variant shares one border, so the divider is
+the border itself; a filled or ghost variant draws a line between the halves
+in its own text color, or in the default stroke for ghost. Each half tints on
+its own under the pointer and when pressed, and neither moves on a press, so
+the join stays straight.
+
+## Sizes
+
+<Example>
+  <SplitButton label="Export" size="sm" menuLabel="Export formats">
+    <MenuItem>As CSV</MenuItem>
+  </SplitButton>
+  <SplitButton label="Export" menuLabel="Export formats">
+    <MenuItem>As CSV</MenuItem>
+  </SplitButton>
+  <SplitButton label="Export" size="lg" menuLabel="Export formats">
+    <MenuItem>As CSV</MenuItem>
+  </SplitButton>
+</Example>
+
+```tsx
+<SplitButton label="Export" size="sm" menuLabel="Export formats">…</SplitButton>
+<SplitButton label="Export" menuLabel="Export formats">…</SplitButton>
+<SplitButton label="Export" size="lg" menuLabel="Export formats">…</SplitButton>
+```
+
+`sm`, `md` and `lg` match Button's 28, 32 and 36px, and reach 44px on touch
+screens. The chevron half is square at every size, so on a touch screen it
+is a full 44px target.
+
+## Guidelines
+
+<DoDont>
+  <Do caption="Put variations of the main action behind the chevron.">
+    <SplitButton label="Send" variant="primary" menuLabel="More send options">
+      <MenuItem>Schedule send</MenuItem>
+      <MenuItem>Save as draft</MenuItem>
+    </SplitButton>
+  </Do>
+  <Dont caption="Don’t gather unrelated actions behind it; that is a Menu.">
+    <SplitButton label="Send" variant="primary" menuLabel="More send options">
+      <MenuItem>Rename</MenuItem>
+      <MenuItem>Print</MenuItem>
+    </SplitButton>
+  </Dont>
+</DoDont>
+
+## States
+
+<Example>
+  <Saving />
+  <SplitButton label="Save" loading menuLabel="More save options">
+    <MenuItem>Save as copy</MenuItem>
+  </SplitButton>
+  <SplitButton label="Save" disabled menuLabel="More save options">
+    <MenuItem>Save as copy</MenuItem>
+  </SplitButton>
+</Example>
+
+```tsx
+<SplitButton label="Save" loading={saving} menuLabel="More save options">
+  …
+</SplitButton>
+<SplitButton label="Save" disabled menuLabel="More save options">
+  …
+</SplitButton>
+```
+
+Hover tints a half only under a pointer that can hover; a press tints it on
+any pointer. Keyboard focus draws the focus ring around the focused half
+alone. `loading` shows a spinner on the main half, keeps focus there and its
+width unchanged, and keeps the menu closed until the action finishes.
+`disabled` dims both halves and takes them out of the tab order. A menu item
+can be disabled on its own, as in a [Menu](/components/menu#states).
+
+## Accessibility
+
+- The halves are two buttons, each in the tab order. The main half is named
+  by its `label`; the chevron half has no visible words and is named by
+  `menuLabel`, which should say what its menu holds: "More send options",
+  not "More".
+- The chevron half is announced as opening a menu.
+
+### Keyboard
+
+| Key                                    | Action                                                                                    |
+| -------------------------------------- | ----------------------------------------------------------------------------------------- |
+| <Kbd>Enter</Kbd> or <Kbd>Space</Kbd>   | On the main half, runs the main action. On the chevron, opens the menu at its first item. |
+| <Kbd>Alt</Kbd> + <Kbd>Down Arrow</Kbd> | On the main half, opens the menu at its first item; closing it returns focus there.       |
+| <Kbd>Down Arrow</Kbd>                  | On the chevron, opens the menu at its first item. In the menu, moves to the next item.    |
+| <Kbd>Up Arrow</Kbd>                    | On the chevron, opens the menu at its last item. In the menu, moves to the previous item. |
+| <Kbd>Escape</Kbd>                      | Closes the menu and returns focus to the half that opened it.                             |
+| <Kbd>Tab</Kbd>                         | Moves from the main half to the chevron.                                                  |
+
+## Props
+
+<Props name="SplitButtonProps" />

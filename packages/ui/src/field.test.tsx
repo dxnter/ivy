@@ -8,9 +8,13 @@ import {
 import { createRef } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { Button } from "./button.tsx";
 import { Field } from "./field.tsx";
 import { Input } from "./input.tsx";
 import { SearchField } from "./search-field.tsx";
+import { Segment, SegmentedControl } from "./segmented-control.tsx";
+import { Select } from "./select.tsx";
+import { SettingRow } from "./setting-row.tsx";
 
 afterEach(cleanup);
 
@@ -191,5 +195,61 @@ describe("SearchField", () => {
     );
     expect(screen.getByRole("searchbox").hasAttribute("disabled")).toBe(true);
     expect(screen.queryByRole("button", { name: "Clear search" })).toBeNull();
+  });
+});
+
+describe("SettingRow", () => {
+  const days = [
+    { value: "sunday", label: "Sunday" },
+    { value: "monday", label: "Monday" },
+  ];
+
+  it("names and describes a Select with its label and description", () => {
+    render(
+      <SettingRow
+        label="Week starts on"
+        description="The first column of every calendar."
+      >
+        <Select items={days} defaultValue="monday" />
+      </SettingRow>,
+    );
+    const select = screen.getByRole("combobox", { name: "Week starts on" });
+    expect(describedBy(select)).toContain(
+      "The first column of every calendar.",
+    );
+  });
+
+  it("names a SegmentedControl with its label", () => {
+    render(
+      <SettingRow label="Density">
+        <SegmentedControl label="Density" defaultValue="regular">
+          <Segment value="compact">Compact</Segment>
+          <Segment value="regular">Regular</Segment>
+        </SegmentedControl>
+      </SettingRow>,
+    );
+    const group = screen.getByRole("radiogroup");
+    const label = screen.getByText("Density", { selector: "label" });
+    expect(group.getAttribute("aria-labelledby")).toBe(label.id);
+  });
+
+  it("leaves a Button named by its own text", () => {
+    render(
+      <SettingRow label="API key" description="Used by the import script.">
+        <Button>Rotate key</Button>
+      </SettingRow>,
+    );
+    expect(screen.getByRole("button", { name: "Rotate key" })).toBeTruthy();
+    expect(screen.getByText("API key")).toBeTruthy();
+  });
+
+  it("disables a Select with the row", () => {
+    render(
+      <SettingRow label="Week starts on" disabled>
+        <Select items={days} defaultValue="monday" />
+      </SettingRow>,
+    );
+    const select = screen.getByRole("combobox", { name: "Week starts on" });
+    expect(select.hasAttribute("data-disabled")).toBe(true);
   });
 });

@@ -1,0 +1,126 @@
+---
+title: ShortcutsDialog
+description: A searchable list of the keyboard shortcuts an app has registered, opened with the question mark key.
+---
+
+import { Kbd } from "@dxnter/ui";
+import {
+  Empty,
+  Registered,
+} from "../../../app/components/examples/shortcuts-dialog.tsx";
+
+<Example>
+  <Registered />
+</Example>
+
+```tsx title="app.tsx"
+import {
+  CommandPalette,
+  CommandProvider,
+  ShortcutsDialog,
+  useRegisterCommands,
+} from "@dxnter/ui";
+import type { Command } from "@dxnter/ui";
+
+const commands: Array<Command> = [
+  {
+    id: "new-project",
+    label: "New project",
+    section: "Create",
+    shortcut: "alt+shift+N",
+    perform: () => createProject(),
+  },
+];
+
+function AppCommands() {
+  useRegisterCommands(commands);
+  return null;
+}
+
+export function App() {
+  return (
+    <CommandProvider>
+      <AppCommands />
+      <Routes />
+      <CommandPalette />
+      <ShortcutsDialog />
+    </CommandProvider>
+  );
+}
+```
+
+ShortcutsDialog lists the keyboard shortcuts of the commands registered
+with a [CommandProvider](/components/command-palette#commandprovider-and-registering),
+so the list and the keys that work are one set: a command registered with
+a `shortcut` is bound on the page, shown in the
+[CommandPalette](/components/command-palette), and listed here. Put it
+inside the provider, once, near the root. A command without a `shortcut`
+is left out, and so is a disabled one, whose shortcut is not bound while it
+is disabled. To find and run commands by name, use the CommandPalette; this
+dialog is a reference of keys.
+
+## Opening
+
+The dialog opens with <Kbd>?</Kbd>, which is <Kbd>Shift</Kbd> + <Kbd>/</Kbd>
+on most keyboards, while no text field has focus, so typing a question mark
+into a field never opens it. Pressing it again outside a field closes it.
+`shortcut` changes the key, in the form the palette's shortcuts take, or
+turns it off with `false`. `open` and `onOpenChange` control it, such as
+from a Keyboard shortcuts item in a help menu, as the example does with a
+button. Press <Kbd>?</Kbd> on this page to open it the usual way.
+
+## Sections and search
+
+Shortcuts are grouped under their command's `section`, in the order the
+sections were first registered. A command on a page of the palette, such
+as a theme under Change theme, takes the section of the page above it and
+is named with that page first: "Change theme › Dark". Each shortcut is
+drawn as its keys, as this platform writes them: ⌘ on a Mac and Ctrl
+elsewhere for `$mod`.
+
+Typing in the search finds shortcuts the way the palette finds commands,
+by label first and then by keywords and subtitle, and draws the matched
+letters in bold. While searching, the section with the best match comes
+first. The number of results is announced.
+
+## On a phone
+
+On a screen under 640px wide the dialog comes up from the bottom as a
+sheet, as every [Dialog](/components/dialog) does.
+
+## States
+
+When no command has a shortcut, the dialog says "No keyboard shortcuts"
+and shows no search. When a search matches nothing, it says "Nothing found
+for" and what was typed, as the palette does.
+
+<Example>
+  <Empty />
+</Example>
+
+```tsx
+<CommandProvider>
+  <ShortcutsDialog />
+</CommandProvider>
+```
+
+## Accessibility
+
+- The dialog is named by `title`, "Keyboard shortcuts" by default. On a
+  wide screen focus moves to the search when it opens; on a phone it
+  opens as a sheet and focus moves into the sheet, as with every Sheet.
+- Each section is a region named by its heading, holding a list with one
+  item per shortcut: its name, then its keys.
+- The number of shortcuts found is announced politely as the person types.
+
+### Keyboard
+
+| Key                             | Action                                                     |
+| ------------------------------- | ---------------------------------------------------------- |
+| <Kbd>Shift</Kbd> + <Kbd>/</Kbd> | Opens or closes the dialog, while no text field has focus. |
+| <Kbd>Escape</Kbd>               | Clears the search, then closes the dialog.                 |
+| <Kbd>Tab</Kbd>                  | Moves between the search and the close button.             |
+
+## Props
+
+<Props name="ShortcutsDialogProps" />

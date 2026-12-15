@@ -13,7 +13,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AlertDialog } from "./alert-dialog.tsx";
 import { Button, IconButton } from "./button.tsx";
-import { clearance } from "./clearance.ts";
+import { clearance, useTopObstacle } from "./clearance.ts";
 import type { Box } from "./clearance.ts";
 import {
   CommandPalette,
@@ -24,11 +24,12 @@ import {
 } from "./command-palette.tsx";
 import type { Command } from "./command-palette.tsx";
 import { useConfirm } from "./confirm.tsx";
+import { CopyButton } from "./copy-button.tsx";
 import { CopyField } from "./copy-field.tsx";
 import { Dialog, DialogClose } from "./dialog.tsx";
 import { focus } from "./focus.ts";
 import { iconSearch } from "./icon-set.ts";
-import { LinkProvider } from "./link.tsx";
+import { Link, LinkProvider } from "./link.tsx";
 import {
   Menu,
   MenuCheckboxItem,
@@ -39,8 +40,10 @@ import {
   MenuSeparator,
 } from "./menu.tsx";
 import { Popover } from "./popover.tsx";
+import { PreviewCard } from "./preview-card.tsx";
 import { PrivacyProvider } from "./privacy.tsx";
 import { Select } from "./select.tsx";
+import { SelectionBar } from "./selection-bar.tsx";
 import { Sheet, sheetDim } from "./sheet.tsx";
 import {
   ariaShortcut,
@@ -49,6 +52,8 @@ import {
   matchShortcut,
   useShortcut,
 } from "./shortcut.ts";
+import { ShortcutsDialog } from "./shortcuts-dialog.tsx";
+import { SplitButton } from "./split-button.tsx";
 import { TabBar as PhoneTabBar } from "./tab-bar.tsx";
 import { ToastProvider, useToast } from "./toast.tsx";
 import type { ToastOptions } from "./toast.tsx";
@@ -269,6 +274,75 @@ describe("Popover", () => {
   });
 });
 
+describe("PreviewCard", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  const card = (
+    <PreviewCard trigger={<Link href="/people/ana-lima">Ana Lima</Link>}>
+      Head of planting, Northwind
+    </PreviewCard>
+  );
+
+  it("opens after its delay while a mouse rests on the link", () => {
+    render(card);
+    const link = screen.getByRole("link", { name: "Ana Lima" });
+    fireEvent.pointerEnter(link, { pointerType: "mouse" });
+    fireEvent.mouseEnter(link);
+    act(() => {
+      vi.advanceTimersByTime(500);
+    });
+    expect(screen.queryByText("Head of planting, Northwind")).toBeNull();
+    act(() => {
+      vi.advanceTimersByTime(200);
+    });
+    expect(screen.getByText("Head of planting, Northwind")).toBeTruthy();
+  });
+
+  it("opens after its delay on keyboard focus", () => {
+    render(card);
+    const link = screen.getByRole("link", { name: "Ana Lima" });
+    fireEvent.keyDown(document.body, { key: "Tab" });
+    act(() => link.focus());
+    expect(screen.queryByText("Head of planting, Northwind")).toBeNull();
+    act(() => {
+      vi.advanceTimersByTime(600);
+    });
+    expect(screen.getByText("Head of planting, Northwind")).toBeTruthy();
+  });
+
+  it("opens nothing under a finger", () => {
+    render(card);
+    const link = screen.getByRole("link", { name: "Ana Lima" });
+    fireEvent.pointerEnter(link, { pointerType: "touch" });
+    fireEvent.mouseEnter(link);
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+    expect(screen.queryByText("Head of planting, Northwind")).toBeNull();
+  });
+
+  it("closes on Escape", () => {
+    const onOpenChange = vi.fn();
+    render(
+      <PreviewCard
+        defaultOpen
+        onOpenChange={onOpenChange}
+        trigger={<Link href="/people/ana-lima">Ana Lima</Link>}
+      >
+        Head of planting, Northwind
+      </PreviewCard>,
+    );
+    expect(screen.getByText("Head of planting, Northwind")).toBeTruthy();
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    expect(onOpenChange).toHaveBeenLastCalledWith(false, expect.anything());
+  });
+});
+
 describe("Tooltip", () => {
   it("shows its hint and shortcut while open", async () => {
     render(
@@ -281,9 +355,18 @@ describe("Tooltip", () => {
   });
 });
 
-function MenuExample({ onDelete }: { onDelete: () => void }) {
+function MenuExample({
+  onDelete,
+  presentation,
+}: {
+  onDelete: () => void;
+  presentation?: "auto" | "popover" | "sheet";
+}) {
   return (
-    <Menu trigger={<Button>Actions</Button>}>
+    <Menu
+      trigger={<Button>Actions</Button>}
+      {...(presentation === undefined ? {} : { presentation })}
+    >
       <MenuItem shortcut="⌘D">Duplicate</MenuItem>
       <MenuCheckboxItem defaultChecked>Show archived</MenuCheckboxItem>
       <MenuRadioGroup label="Sort by" defaultValue="name">
@@ -423,6 +506,133 @@ describe("Menu", () => {
       name: "Show archived",
     });
     expect(plain.firstElementChild?.querySelector("svg")).not.toBeNull();
+  });
+
+  it("opens as a sheet on a phone, with the same items and a Cancel item", async () => {
+    const spy = screenWidth(true);
+    const onDelete = vi.fn();
+    render(<MenuExample onDelete={onDelete} />);
+    const trigger = screen.getByRole("button", { name: "Actions" });
+    fireEvent.click(trigger);
+    const menu = await screen.findByRole("menu");
+    expect(
+      within(menu).getByRole("menuitem", { name: /Duplicate/ }),
+    ).toBeTruthy();
+    expect(
+      within(menu)
+        .getByRole("menuitemcheckbox", { name: "Show archived" })
+        .getAttribute("aria-checked"),
+    ).toBe("true");
+    expect(
+      within(menu).getByRole("menuitemradio", { name: "Name" }),
+    ).toBeTruthy();
+    expect(within(menu).getByRole("menuitem", { name: "Delete" })).toBeTruthy();
+    const items = within(menu).getAllByRole("menuitem");
+    expect(items.at(-1)?.textContent).toBe("Cancel");
+    fireEvent.click(within(menu).getByRole("menuitem", { name: "Cancel" }));
+    await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+    expect(onDelete).not.toHaveBeenCalled();
+    await waitFor(() => expect(document.activeElement).toBe(trigger));
+    spy.mockRestore();
+  });
+
+  it("keeps a sheet's checkbox items open and its keys a menu's", async () => {
+    render(<MenuExample onDelete={() => {}} presentation="sheet" />);
+    const trigger = screen.getByRole("button", { name: "Actions" });
+    fireEvent.keyDown(trigger, { key: "ArrowDown" });
+    const menu = await screen.findByRole("menu");
+    const archived = within(menu).getByRole("menuitemcheckbox", {
+      name: "Show archived",
+    });
+    fireEvent.click(archived);
+    expect(archived.getAttribute("aria-checked")).toBe("false");
+    expect(screen.getByRole("menu")).toBeTruthy();
+    fireEvent.keyDown(menu, { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+  });
+
+  it("stays a popover on a phone when asked to", async () => {
+    const spy = screenWidth(true);
+    render(<MenuExample onDelete={() => {}} presentation="popover" />);
+    fireEvent.click(screen.getByRole("button", { name: "Actions" }));
+    const menu = await screen.findByRole("menu");
+    expect(within(menu).queryByRole("menuitem", { name: "Cancel" })).toBeNull();
+    spy.mockRestore();
+  });
+
+  it("opens as a popover on a wider screen", async () => {
+    const spy = screenWidth(false);
+    render(<MenuExample onDelete={() => {}} />);
+    fireEvent.click(screen.getByRole("button", { name: "Actions" }));
+    const menu = await screen.findByRole("menu");
+    expect(within(menu).queryByRole("menuitem", { name: "Cancel" })).toBeNull();
+    spy.mockRestore();
+  });
+});
+
+describe("SplitButton", () => {
+  function Send({
+    onSend = () => {},
+    onSchedule = () => {},
+    loading = false,
+  }: {
+    onSend?: () => void;
+    onSchedule?: () => void;
+    loading?: boolean;
+  }) {
+    return (
+      <SplitButton
+        label="Send"
+        onClick={onSend}
+        loading={loading}
+        menuLabel="More send options"
+      >
+        <MenuItem onClick={onSchedule}>Schedule send</MenuItem>
+        <MenuItem>Save as draft</MenuItem>
+      </SplitButton>
+    );
+  }
+
+  it("runs the main action from its own half", () => {
+    const onSend = vi.fn();
+    render(<Send onSend={onSend} />);
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    expect(onSend).toHaveBeenCalledOnce();
+    expect(screen.queryByRole("menu")).toBeNull();
+  });
+
+  it("opens the related actions from the chevron", async () => {
+    const onSchedule = vi.fn();
+    render(<Send onSchedule={onSchedule} />);
+    const chevron = screen.getByRole("button", { name: "More send options" });
+    expect(chevron.getAttribute("aria-haspopup")).toBe("menu");
+    fireEvent.click(chevron);
+    fireEvent.click(
+      await screen.findByRole("menuitem", { name: "Schedule send" }),
+    );
+    expect(onSchedule).toHaveBeenCalledOnce();
+  });
+
+  it("opens the menu at its first item with Alt and Down Arrow on the main half", async () => {
+    render(<Send />);
+    const main = screen.getByRole("button", { name: "Send" });
+    main.focus();
+    fireEvent.keyDown(main, { key: "ArrowDown", altKey: true });
+    const first = await screen.findByRole("menuitem", {
+      name: "Schedule send",
+    });
+    await waitFor(() => expect(document.activeElement).toBe(first));
+    fireEvent.keyDown(first, { key: "Escape" });
+    await waitFor(() => expect(document.activeElement).toBe(main));
+  });
+
+  it("keeps the menu closed while the main action runs", () => {
+    render(<Send loading />);
+    const main = screen.getByRole("button", { name: "Send" });
+    expect(main.getAttribute("aria-busy")).toBe("true");
+    fireEvent.click(screen.getByRole("button", { name: "More send options" }));
+    fireEvent.keyDown(main, { key: "ArrowDown", altKey: true });
+    expect(screen.queryByRole("menu")).toBeNull();
   });
 });
 
@@ -1088,9 +1298,11 @@ function SheetOverToast() {
 function Remover({
   onConfirm,
   onResult,
+  confirmText,
 }: {
   onConfirm: () => void | Promise<void>;
   onResult: (confirmed: boolean) => void;
+  confirmText?: string;
 }) {
   const [confirm, confirmation] = useConfirm();
   return (
@@ -1103,6 +1315,7 @@ function Remover({
             confirmLabel: "Remove",
             tone: "danger",
             onConfirm,
+            ...(confirmText === undefined ? {} : { confirmText }),
           }).then(onResult)
         }
       >
@@ -1154,6 +1367,62 @@ describe("useConfirm", () => {
     );
     expect(screen.getByRole("alertdialog")).toBeTruthy();
     expect(onResult).not.toHaveBeenCalled();
+  });
+
+  it("waits for the typed text before it allows the action", async () => {
+    const onConfirm = vi.fn();
+    const onResult = vi.fn();
+    render(
+      <Remover
+        onConfirm={onConfirm}
+        onResult={onResult}
+        confirmText="Spare key"
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Remove key" }));
+    const dialog = await screen.findByRole("alertdialog");
+    const field = within(dialog).getByRole("textbox", {
+      name: "Type “Spare key” to confirm",
+    });
+    await waitFor(() => expect(document.activeElement).toBe(field));
+    const remove = within(dialog).getByRole<HTMLButtonElement>("button", {
+      name: "Remove",
+    });
+    expect(remove.disabled).toBe(true);
+    // Case counts.
+    fireEvent.change(field, { target: { value: "spare key" } });
+    expect(remove.disabled).toBe(true);
+    fireEvent.keyDown(field, { key: "Enter" });
+    fireEvent.click(remove);
+    expect(onConfirm).not.toHaveBeenCalled();
+    // Spaces around it do not.
+    fireEvent.change(field, { target: { value: " Spare key " } });
+    expect(remove.disabled).toBe(false);
+    fireEvent.keyDown(field, { key: "Enter" });
+    await waitFor(() => expect(onResult).toHaveBeenCalledWith(true));
+    expect(onConfirm).toHaveBeenCalledOnce();
+  });
+
+  it("starts each confirmation with an empty field", async () => {
+    render(
+      <Remover
+        onConfirm={() => {}}
+        onResult={() => {}}
+        confirmText="Spare key"
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Remove key" }));
+    let dialog = await screen.findByRole("alertdialog");
+    fireEvent.change(within(dialog).getByRole("textbox"), {
+      target: { value: "Spare" },
+    });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+    fireEvent.click(screen.getByRole("button", { name: "Remove key" }));
+    dialog = await screen.findByRole("alertdialog");
+    expect(within(dialog).getByRole<HTMLInputElement>("textbox").value).toBe(
+      "",
+    );
   });
 });
 
@@ -1241,6 +1510,101 @@ describe("CopyField", () => {
       url: "https://example.test/a",
     });
     Reflect.deleteProperty(navigator, "share");
+  });
+});
+
+describe("CopyButton", () => {
+  it("shows a check only once the clipboard has the value", async () => {
+    let resolve = () => {};
+    const writeText = vi.fn(
+      () =>
+        new Promise<void>((done) => {
+          resolve = done;
+        }),
+    );
+    Object.defineProperty(navigator, "clipboard", {
+      value: { writeText },
+      configurable: true,
+    });
+    const onCopy = vi.fn();
+    render(
+      <ToastProvider>
+        <CopyButton
+          value={() => "https://example.test/orders/1042"}
+          label="Copy link"
+          onCopy={onCopy}
+        />
+      </ToastProvider>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Copy link" }));
+    expect(writeText).toHaveBeenCalledWith("https://example.test/orders/1042");
+    expect(screen.queryByRole("button", { name: "Copied" })).toBeNull();
+    expect(onCopy).not.toHaveBeenCalled();
+    await act(async () => resolve());
+    expect(screen.getByRole("button", { name: "Copied" })).toBeTruthy();
+    expect(onCopy).toHaveBeenCalledOnce();
+  });
+
+  it("returns to Copy after two seconds", async () => {
+    vi.useFakeTimers();
+    try {
+      Object.defineProperty(navigator, "clipboard", {
+        value: { writeText: vi.fn().mockResolvedValue(undefined) },
+        configurable: true,
+      });
+      render(
+        <ToastProvider>
+          <CopyButton value="NW-1042" label="Copy code" />
+        </ToastProvider>,
+      );
+      fireEvent.click(screen.getByRole("button", { name: "Copy code" }));
+      await act(async () => {});
+      expect(screen.getByRole("button", { name: "Copied" })).toBeTruthy();
+      act(() => {
+        vi.advanceTimersByTime(2000);
+      });
+      expect(screen.getByRole("button", { name: "Copy code" })).toBeTruthy();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("says it could not copy when the browser refuses", async () => {
+    Object.defineProperty(navigator, "clipboard", {
+      value: { writeText: vi.fn().mockRejectedValue(new Error("Denied")) },
+      configurable: true,
+    });
+    const onCopy = vi.fn();
+    render(
+      <ToastProvider>
+        <CopyButton value="NW-1042" label="Copy code" onCopy={onCopy} />
+      </ToastProvider>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Copy code" }));
+    expect(
+      (await screen.findAllByText("Could not copy")).length,
+    ).toBeGreaterThan(0);
+    expect(screen.getByRole("button", { name: "Copy code" })).toBeTruthy();
+    expect(onCopy).not.toHaveBeenCalled();
+  });
+
+  it("does not copy while values are hidden", () => {
+    const writeText = vi.fn();
+    Object.defineProperty(navigator, "clipboard", {
+      value: { writeText },
+      configurable: true,
+    });
+    render(
+      <ToastProvider>
+        <PrivacyProvider defaultHidden>
+          <CopyButton value="NW-1042" label="Copy code" />
+        </PrivacyProvider>
+      </ToastProvider>,
+    );
+    const button = screen.getByRole("button", { name: "Copy code" });
+    expect(button.hasAttribute("disabled")).toBe(true);
+    fireEvent.click(button);
+    expect(writeText).not.toHaveBeenCalled();
   });
 });
 
@@ -1542,4 +1906,308 @@ it("keeps the toast actions stable when a command consumer renders again", () =>
     </ToastProvider>,
   );
   expect(actions.at(-1)).toBe(actions[0]);
+});
+
+describe("SelectionBar", () => {
+  const actions = (archive = vi.fn(), remove = vi.fn()) => (
+    <>
+      <Button onClick={archive}>Archive</Button>
+      <Button>Move</Button>
+      <Button variant="danger" onClick={remove}>
+        Delete
+      </Button>
+    </>
+  );
+
+  it("stays hidden with nothing selected, then shows and announces the count", () => {
+    const { rerender } = render(
+      <SelectionBar count={0} onClear={vi.fn()}>
+        {actions()}
+      </SelectionBar>,
+    );
+    const bar = screen.getByRole("region", { name: "Selection" });
+    expect(bar.hasAttribute("data-closed")).toBe(true);
+    expect(bar.hasAttribute("inert")).toBe(true);
+    expect(screen.getByRole("status").textContent).toBe("");
+    rerender(
+      <SelectionBar count={3} onClear={vi.fn()}>
+        {actions()}
+      </SelectionBar>,
+    );
+    expect(bar.hasAttribute("data-closed")).toBe(false);
+    expect(bar.hasAttribute("inert")).toBe(false);
+    expect(within(bar).getByText("3 selected")).toBeTruthy();
+    expect(screen.getByRole("status").textContent).toBe("3 selected");
+    // Leaving, it keeps the last count rather than reading "0 selected".
+    rerender(
+      <SelectionBar count={0} onClear={vi.fn()}>
+        {actions()}
+      </SelectionBar>,
+    );
+    expect(within(bar).getByText("3 selected")).toBeTruthy();
+    expect(screen.getByRole("status").textContent).toBe("");
+  });
+
+  it("offers to select all while the total is more than the count", () => {
+    const onSelectAll = vi.fn();
+    const { rerender } = render(
+      <SelectionBar
+        count={3}
+        total={1312}
+        onSelectAll={onSelectAll}
+        onClear={vi.fn()}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Select all 1,312" }));
+    expect(onSelectAll).toHaveBeenCalledTimes(1);
+    rerender(
+      <SelectionBar
+        count={1312}
+        total={1312}
+        onSelectAll={onSelectAll}
+        onClear={vi.fn()}
+      />,
+    );
+    expect(screen.queryByRole("button", { name: /Select all/ })).toBeNull();
+  });
+
+  it("clears with its Clear button, and with Escape from inside it", () => {
+    const onClear = vi.fn();
+    render(
+      <>
+        <input aria-label="Name" />
+        <SelectionBar count={2} onClear={onClear}>
+          {actions()}
+        </SelectionBar>
+      </>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Clear" }));
+    expect(onClear).toHaveBeenCalledTimes(1);
+    fireEvent.keyDown(screen.getByRole("button", { name: "Archive" }), {
+      key: "Escape",
+    });
+    expect(onClear).toHaveBeenCalledTimes(2);
+    // Escape elsewhere on the page is not the bar's.
+    fireEvent.keyDown(screen.getByRole("textbox", { name: "Name" }), {
+      key: "Escape",
+    });
+    expect(onClear).toHaveBeenCalledTimes(2);
+  });
+
+  it("returns focus to where it came from when cleared from inside", () => {
+    function Selected() {
+      const [count, setCount] = useState(2);
+      return (
+        <>
+          <input type="checkbox" aria-label="Select Fern" />
+          <SelectionBar count={count} onClear={() => setCount(0)} />
+        </>
+      );
+    }
+    render(<Selected />);
+    const checkbox = screen.getByRole("checkbox", { name: "Select Fern" });
+    checkbox.focus();
+    const clear = screen.getByRole("button", { name: "Clear" });
+    clear.focus();
+    fireEvent.keyDown(clear, { key: "Escape" });
+    expect(document.activeElement).toBe(checkbox);
+  });
+
+  it("keeps every action in the bar on a wide screen", () => {
+    render(
+      <SelectionBar count={2} onClear={vi.fn()}>
+        {actions()}
+      </SelectionBar>,
+    );
+    expect(screen.getByRole("button", { name: "Delete" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "More" })).toBeNull();
+  });
+
+  it("folds actions past the second into a More menu on a phone", async () => {
+    const restore = screenWidth(true);
+    try {
+      const remove = vi.fn();
+      render(
+        <SelectionBar count={2} onClear={vi.fn()}>
+          {actions(vi.fn(), remove)}
+        </SelectionBar>,
+      );
+      expect(screen.getByRole("button", { name: "Archive" })).toBeTruthy();
+      expect(screen.getByRole("button", { name: "Move" })).toBeTruthy();
+      expect(screen.queryByRole("button", { name: "Delete" })).toBeNull();
+      fireEvent.click(screen.getByRole("button", { name: "More" }));
+      fireEvent.click(await screen.findByRole("menuitem", { name: "Delete" }));
+      expect(remove).toHaveBeenCalledTimes(1);
+    } finally {
+      restore.mockRestore();
+    }
+  });
+
+  it("keeps toasts clear of it while it shows", async () => {
+    const box = vi
+      .spyOn(HTMLElement.prototype, "getBoundingClientRect")
+      .mockReturnValue(
+        DOMRect.fromRect({ x: 400, y: 740, width: 480, height: 46 }),
+      );
+    try {
+      function Probe() {
+        const obstacle = useTopObstacle();
+        return (
+          <span data-probe="">{obstacle ? obstacle.footer.top : "none"}</span>
+        );
+      }
+      const { rerender } = render(
+        <>
+          <SelectionBar count={0} onClear={vi.fn()} />
+          <Probe />
+        </>,
+      );
+      expect(document.querySelector("[data-probe]")?.textContent).toBe("none");
+      rerender(
+        <>
+          <SelectionBar count={1} onClear={vi.fn()} />
+          <Probe />
+        </>,
+      );
+      await waitFor(() =>
+        expect(document.querySelector("[data-probe]")?.textContent).toBe("740"),
+      );
+    } finally {
+      box.mockRestore();
+    }
+  });
+});
+
+describe("ShortcutsDialog", () => {
+  const commands: Array<Command> = [
+    {
+      id: "new-project",
+      label: "New project",
+      section: "Create",
+      shortcut: "alt+shift+N",
+      perform: () => {},
+    },
+    {
+      id: "new-note",
+      label: "New note",
+      section: "Create",
+      shortcut: "alt+shift+M",
+      perform: () => {},
+    },
+    { id: "inbox", label: "Inbox", section: "Go to", href: "/inbox" },
+    {
+      id: "archive",
+      label: "Archive project",
+      section: "This project",
+      shortcut: "alt+shift+A",
+      disabled: true,
+    },
+    { id: "theme", label: "Change theme", section: "Preferences" },
+    {
+      id: "theme-dark",
+      label: "Dark",
+      parent: "theme",
+      shortcut: "alt+shift+D",
+      perform: () => {},
+    },
+  ];
+
+  function App({ list = commands }: { list?: ReadonlyArray<Command> }) {
+    return (
+      <CommandProvider shortcut={false}>
+        <PageCommands commands={list} />
+        <input aria-label="Title" />
+        <ShortcutsDialog />
+      </CommandProvider>
+    );
+  }
+
+  const question = (target: Element) =>
+    fireEvent.keyDown(target, { key: "?", code: "Slash", shiftKey: true });
+
+  it("opens with ? and lists the registered shortcuts by section", async () => {
+    render(<App />);
+    question(document.body);
+    const dialog = await screen.findByRole("dialog", {
+      name: "Keyboard shortcuts",
+    });
+    const create = within(dialog).getByRole("region", { name: "Create" });
+    expect(
+      within(create)
+        .getAllByRole("listitem")
+        .map((row) => row.textContent),
+    ).toEqual([
+      `New project${formatShortcut("alt+shift+N").join("")}`,
+      `New note${formatShortcut("alt+shift+M").join("")}`,
+    ]);
+    // A command on a page of the palette takes that page's section and
+    // shows its path; commands without a shortcut, or disabled, are left out.
+    const preferences = within(dialog).getByRole("region", {
+      name: "Preferences",
+    });
+    expect(within(preferences).getByText("Change theme ›")).toBeTruthy();
+    expect(within(dialog).queryByText("Inbox")).toBeNull();
+    expect(within(dialog).queryByText("Archive project")).toBeNull();
+  });
+
+  it("does not open from ? typed into a text field", () => {
+    render(<App />);
+    const field = screen.getByRole("textbox", { name: "Title" });
+    field.focus();
+    question(field);
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("finds shortcuts as you type, with the match in bold", async () => {
+    render(<App />);
+    question(document.body);
+    const search = await screen.findByRole("searchbox", {
+      name: "Search shortcuts",
+    });
+    fireEvent.change(search, { target: { value: "proj" } });
+    const dialog = screen.getByRole("dialog");
+    await waitFor(() =>
+      expect(within(dialog).getAllByRole("listitem")).toHaveLength(1),
+    );
+    expect(dialog.querySelector("mark")?.textContent).toBe("proj");
+    expect(
+      screen.getAllByRole("status").map((status) => status.textContent),
+    ).toContain("1 shortcut");
+    fireEvent.change(search, { target: { value: "qqq" } });
+    expect(
+      await within(dialog).findByText("Nothing found for “qqq”"),
+    ).toBeTruthy();
+  });
+
+  it("says so when no shortcuts are registered", async () => {
+    render(<ShortcutsDialog open />);
+    const dialog = await screen.findByRole("dialog", {
+      name: "Keyboard shortcuts",
+    });
+    expect(within(dialog).getByText("No keyboard shortcuts")).toBeTruthy();
+    expect(within(dialog).queryByRole("searchbox")).toBeNull();
+  });
+
+  it("follows open and onOpenChange, and takes another shortcut or none", async () => {
+    const onOpenChange = vi.fn();
+    const { rerender } = render(
+      <ShortcutsDialog
+        shortcut={false}
+        open={false}
+        onOpenChange={onOpenChange}
+      />,
+    );
+    question(document.body);
+    expect(onOpenChange).not.toHaveBeenCalled();
+    rerender(
+      <ShortcutsDialog
+        shortcut="alt+K"
+        open={false}
+        onOpenChange={onOpenChange}
+      />,
+    );
+    fireEvent.keyDown(document.body, { key: "k", code: "KeyK", altKey: true });
+    expect(onOpenChange).toHaveBeenLastCalledWith(true);
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
 });

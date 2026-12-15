@@ -1,0 +1,301 @@
+---
+title: ToggleGroup
+description: Toggles that share one value, any number of them on at once or one at a time, and none at all.
+---
+
+import {
+  IconButton,
+  Kbd,
+  Toggle,
+  ToggleGroup,
+  Tooltip,
+  TooltipProvider,
+} from "@dxnter/ui";
+import {
+  iconBold,
+  iconCopy,
+  iconItalic,
+  iconListChecks,
+  iconTextAlignCenter,
+  iconTextAlignEnd,
+  iconTextAlignStart,
+  iconUnderline,
+} from "@dxnter/ui/icons";
+import { useState } from "react";
+
+export function TextStyle() {
+  const [style, setStyle] = useState(["bold"]);
+  return (
+    <div
+      style={{
+        display: "flex",
+        flexDirection: "column",
+        alignItems: "center",
+        gap: 12,
+      }}
+    >
+      <TooltipProvider>
+        <ToggleGroup
+          label="Text style"
+          multiple
+          value={style}
+          onValueChange={setStyle}
+        >
+          <Tooltip content="Bold">
+            <Toggle value="bold" icon={iconBold} label="Bold" />
+          </Tooltip>
+          <Tooltip content="Italic">
+            <Toggle value="italic" icon={iconItalic} label="Italic" />
+          </Tooltip>
+          <Tooltip content="Underline">
+            <Toggle value="underline" icon={iconUnderline} label="Underline" />
+          </Tooltip>
+        </ToggleGroup>
+      </TooltipProvider>
+      <span>{style.length === 0 ? "Plain text" : style.join(", ")}</span>
+    </div>
+  );
+}
+
+<Example>
+  <TextStyle />
+</Example>
+
+```tsx
+import { Toggle, ToggleGroup, Tooltip, TooltipProvider } from "@dxnter/ui";
+import { iconBold, iconItalic, iconUnderline } from "@dxnter/ui/icons";
+
+const [style, setStyle] = useState(["bold"]);
+
+<TooltipProvider>
+  <ToggleGroup
+    label="Text style"
+    multiple
+    value={style}
+    onValueChange={setStyle}
+  >
+    <Tooltip content="Bold">
+      <Toggle value="bold" icon={iconBold} label="Bold" />
+    </Tooltip>
+    <Tooltip content="Italic">
+      <Toggle value="italic" icon={iconItalic} label="Italic" />
+    </Tooltip>
+    <Tooltip content="Underline">
+      <Toggle value="underline" icon={iconUnderline} label="Underline" />
+    </Tooltip>
+  </ToggleGroup>
+</TooltipProvider>;
+```
+
+A toggle is a button that stays pressed until it is pressed again, drawn as
+a ghost [IconButton](/components/button) so it sits beside icon buttons in a
+[Toolbar](/components/toolbar). A `ToggleGroup` holds toggles that share one
+value: with `multiple` any number of them can be on at once, such as bold,
+italic and underline, and otherwise one at a time, such as alignment. Either
+way the group can be empty. A choice that always holds exactly one of a few
+values, standing on its own, is a
+[SegmentedControl](/components/segmented-control); a filter drawn as pills is
+a [ChipGroup](/components/chips). Decision 0027 sets out which to use.
+
+## One at a time
+
+Without `multiple`, pressing a toggle lets go of the one that was on, and
+pressing the one that is on lets go of it too. `required` keeps one on, for a
+value that cannot be empty, such as alignment. `value` is then a string, or
+`null` when none is on.
+
+<Example>
+  <ToggleGroup label="Alignment" required defaultValue="start">
+    <Toggle value="start" icon={iconTextAlignStart} label="Align start" />
+    <Toggle value="center" icon={iconTextAlignCenter} label="Center" />
+    <Toggle value="end" icon={iconTextAlignEnd} label="Align end" />
+  </ToggleGroup>
+</Example>
+
+```tsx
+<ToggleGroup label="Alignment" required defaultValue="start">
+  <Toggle value="start" icon={iconTextAlignStart} label="Align start" />
+  <Toggle value="center" icon={iconTextAlignCenter} label="Center" />
+  <Toggle value="end" icon={iconTextAlignEnd} label="Align end" />
+</ToggleGroup>
+```
+
+## Labels and icons
+
+A toggle that shows only its icon takes `label`, its accessible name; wrap
+it in a [Tooltip](/components/tooltip) with the same words, as an
+`IconButton` is. A toggle with a visible label takes it as children, with an
+optional `icon` before it.
+
+<Example>
+  <ToggleGroup label="Show" multiple defaultValue={["done"]}>
+    <Toggle value="done" icon={iconListChecks}>
+      Done
+    </Toggle>
+    <Toggle value="archived">Archived</Toggle>
+  </ToggleGroup>
+</Example>
+
+```tsx
+<ToggleGroup label="Show" multiple defaultValue={["done"]}>
+  <Toggle value="done" icon={iconListChecks}>
+    Done
+  </Toggle>
+  <Toggle value="archived">Archived</Toggle>
+</ToggleGroup>
+```
+
+A `Toggle` also stands alone, outside any group, with `pressed`,
+`defaultPressed` and `onPressedChange`:
+
+<Example>
+  <Toggle icon={iconListChecks} defaultPressed>
+    Show done
+  </Toggle>
+</Example>
+
+```tsx
+<Toggle icon={iconListChecks} defaultPressed>
+  Show done
+</Toggle>
+```
+
+## Sizes
+
+`sm`, `md` (the default) and `lg` are the sizes of a Button and an
+IconButton, so a toggle group lines up with the buttons beside it. A group's
+`size` sets every toggle inside.
+
+<Example layout="stack">
+  <div style={{ display: "flex", alignItems: "center", gap: 2 }}>
+    <ToggleGroup
+      label="Text style, small"
+      size="sm"
+      multiple
+      defaultValue={["bold"]}
+    >
+      <Toggle value="bold" icon={iconBold} label="Bold" />
+      <Toggle value="italic" icon={iconItalic} label="Italic" />
+    </ToggleGroup>
+    <IconButton size="sm" label="Copy" icon={iconCopy} />
+  </div>
+  <div style={{ display: "flex", alignItems: "center", gap: 2 }}>
+    <ToggleGroup label="Text style, medium" multiple defaultValue={["bold"]}>
+      <Toggle value="bold" icon={iconBold} label="Bold" />
+      <Toggle value="italic" icon={iconItalic} label="Italic" />
+    </ToggleGroup>
+    <IconButton label="Copy" icon={iconCopy} />
+  </div>
+  <div style={{ display: "flex", alignItems: "center", gap: 2 }}>
+    <ToggleGroup
+      label="Text style, large"
+      size="lg"
+      multiple
+      defaultValue={["bold"]}
+    >
+      <Toggle value="bold" icon={iconBold} label="Bold" />
+      <Toggle value="italic" icon={iconItalic} label="Italic" />
+    </ToggleGroup>
+    <IconButton size="lg" label="Copy" icon={iconCopy} />
+  </div>
+</Example>
+
+```tsx
+<ToggleGroup label="Text style" size="sm" multiple>
+  …
+</ToggleGroup>
+<IconButton size="sm" label="Copy" icon={iconCopy} />
+```
+
+## Guidelines
+
+<DoDont>
+  <Do caption="Use a toggle group for options that can be on together.">
+    <ToggleGroup label="Text style" multiple defaultValue={["bold", "italic"]}>
+      <Toggle value="bold" icon={iconBold} label="Bold" />
+      <Toggle value="italic" icon={iconItalic} label="Italic" />
+      <Toggle value="underline" icon={iconUnderline} label="Underline" />
+    </ToggleGroup>
+  </Do>
+  <Dont caption="Don’t use one for a value that always holds one choice; use a SegmentedControl.">
+    <ToggleGroup label="Period" required defaultValue="week">
+      <Toggle value="week">Week</Toggle>
+      <Toggle value="month">Month</Toggle>
+      <Toggle value="year">Year</Toggle>
+    </ToggleGroup>
+  </Dont>
+</DoDont>
+
+## States
+
+<Example layout="stack">
+  <ToggleGroup label="Text style, none on" multiple>
+    <Toggle value="bold" icon={iconBold} label="Bold" />
+    <Toggle value="italic" icon={iconItalic} label="Italic" />
+    <Toggle value="underline" icon={iconUnderline} label="Underline" />
+  </ToggleGroup>
+  <ToggleGroup
+    label="Text style, one disabled"
+    multiple
+    defaultValue={["bold"]}
+  >
+    <Toggle value="bold" icon={iconBold} label="Bold" />
+    <Toggle value="italic" icon={iconItalic} label="Italic" />
+    <Toggle value="underline" icon={iconUnderline} label="Underline" disabled />
+  </ToggleGroup>
+  <ToggleGroup
+    label="Text style, disabled"
+    multiple
+    disabled
+    defaultValue={["bold"]}
+  >
+    <Toggle value="bold" icon={iconBold} label="Bold" />
+    <Toggle value="italic" icon={iconItalic} label="Italic" />
+    <Toggle value="underline" icon={iconUnderline} label="Underline" />
+  </ToggleGroup>
+</Example>
+
+With no `defaultValue` every toggle is off. A toggle that is on takes the
+selected surface, a stroke around its edge and the primary text color, so it
+reads as on by its outline as well as its color. Hover tints a toggle only
+under a pointer that can hover, and a press lightens it on any pointer.
+`disabled` on a toggle or on the group dims it and stops it changing; a
+disabled toggle that is on keeps its outline. There is no loading, invalid
+or read-only state: a toggle acts at once.
+
+## Accessibility
+
+`label` on the group names it for assistive technology and is required. Each
+toggle is a button announced as pressed or not pressed, named by its visible
+label or, when it shows only an icon, by its `label`. On its own a group is
+one tab stop; inside a [Toolbar](/components/toolbar) its toggles are the
+toolbar's items and the toolbar is the tab stop.
+
+### Keyboard
+
+| Key                                  | Action                                                                                     |
+| ------------------------------------ | ------------------------------------------------------------------------------------------ |
+| <Kbd>Tab</Kbd>                       | Moves into the group at the toggle used last, the first at the start, and on out of it.    |
+| <Kbd>Right Arrow</Kbd>               | Moves to the next toggle, from the last back to the first, passing over disabled ones.     |
+| <Kbd>Left Arrow</Kbd>                | Moves to the previous toggle, from the first back to the last, passing over disabled ones. |
+| <Kbd>Home</Kbd>                      | Moves to the first toggle.                                                                 |
+| <Kbd>End</Kbd>                       | Moves to the last toggle.                                                                  |
+| <Kbd>Enter</Kbd> or <Kbd>Space</Kbd> | Turns the focused toggle on or off.                                                        |
+
+The arrow keys move focus without changing the value, unlike a
+SegmentedControl's, which choose as they move.
+
+## Props
+
+`ToggleGroupProps` is one of two shapes. Without `multiple`, the group holds
+one value:
+
+<Props name="SingleToggleGroupProps" />
+
+With `multiple`, it holds an array:
+
+<Props name="MultipleToggleGroupProps" />
+
+### Toggle
+
+<Props name="ToggleProps" />

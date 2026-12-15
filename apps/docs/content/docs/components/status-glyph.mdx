@@ -1,0 +1,201 @@
+---
+title: StatusGlyph
+description: A small shape for where a piece of work stands, and one for its priority, that read without their color.
+---
+
+import { List, ListRow, PriorityGlyph, StatusGlyph } from "@dxnter/ui";
+
+<Example layout="fill">
+  <List aria-label="Spring launch">
+    <ListRow
+      leading={<StatusGlyph status="planned" label="Planned" />}
+      title="Write the release notes"
+      meta={<PriorityGlyph level={1} label="Low priority" />}
+    />
+    <ListRow
+      leading={
+        <StatusGlyph status="active" progress={0.6} label="In progress" />
+      }
+      title="Redraw the onboarding screens"
+      meta={<PriorityGlyph level={3} label="High priority" />}
+    />
+    <ListRow
+      leading={<StatusGlyph status="blocked" label="Blocked" />}
+      title="Move billing to the new provider"
+      meta={<PriorityGlyph level="urgent" label="Urgent" />}
+    />
+    <ListRow
+      leading={<StatusGlyph status="done" label="Done" />}
+      title="Archive the 2025 price list"
+      meta={<PriorityGlyph level={2} label="Medium priority" />}
+    />
+    <ListRow
+      leading={<StatusGlyph status="canceled" label="Canceled" />}
+      title="Print the spring catalog"
+      meta={<PriorityGlyph level={0} label="No priority" />}
+    />
+  </List>
+</Example>
+
+```tsx
+import { ListRow, PriorityGlyph, StatusGlyph } from "@dxnter/ui";
+
+<ListRow
+  leading={<StatusGlyph status="active" progress={0.6} label="In progress" />}
+  title="Redraw the onboarding screens"
+  meta={<PriorityGlyph level={3} label="High priority" />}
+/>;
+```
+
+A status glyph marks where a piece of work stands in a 12 to 24 pixel
+square, at the start of a row, in a table cell or beside a title. Its shape
+carries the state, so it reads in grayscale, to someone who cannot tell its
+colors apart, and at 16px on a dense list. A priority glyph does the same
+for how much the work matters. Where there is room for a word, a
+[Badge](/components/badge) says the state outright; a sequence of steps
+with one under way is a [StageStepper](/components/stage-stepper).
+
+Ivy defines no workflow. An app maps its own statuses onto these five
+shapes: "Backlog" and "To do" might both be `planned`, "In review" an
+`active` glyph at 0.8, "Won't do" `canceled`. Keep the mapping in one place
+in the app, with each status's label, so every screen draws a status the
+same way.
+
+## Statuses
+
+`status` picks the shape, and each shape has its own tone, which `tone`
+overrides with any of the [Badge](/components/badge) tones.
+
+| Status     | Shape                    | Tone      |
+| ---------- | ------------------------ | --------- |
+| `planned`  | A dashed ring            | `neutral` |
+| `active`   | A ring with a pie inside | `accent`  |
+| `done`     | A disc with a check      | `success` |
+| `canceled` | A disc with a cross      | `neutral` |
+| `blocked`  | A stop sign with a bar   | `danger`  |
+
+A filled shape is a closed one: done or canceled, nothing left to do. The
+check, the cross and the bar are cut out of their shape, so they show
+whatever surface the glyph sits on.
+
+<Example>
+  <StatusGlyph status="planned" label="Planned" />
+  <StatusGlyph status="active" label="In progress" />
+  <StatusGlyph status="done" label="Done" />
+  <StatusGlyph status="canceled" label="Canceled" />
+  <StatusGlyph status="blocked" label="Blocked" />
+  <StatusGlyph status="active" tone="info" label="In review" />
+</Example>
+
+```tsx
+<StatusGlyph status="planned" label="Planned" />
+<StatusGlyph status="active" label="In progress" />
+<StatusGlyph status="done" label="Done" />
+<StatusGlyph status="canceled" label="Canceled" />
+<StatusGlyph status="blocked" label="Blocked" />
+<StatusGlyph status="active" tone="info" label="In review" />
+```
+
+## Progress
+
+`progress`, from 0 to 1, fills the active glyph's pie clockwise from twelve
+o'clock: half by default, none at 0 and all of it at 1. Use it to tell
+active states apart, such as started, in review and ready, or to show a
+share of subtasks done.
+
+<Example>
+  <StatusGlyph status="active" progress={0} label="Started" />
+  <StatusGlyph status="active" progress={0.25} label="A quarter done" />
+  <StatusGlyph status="active" label="Half done" />
+  <StatusGlyph status="active" progress={0.75} label="Three quarters done" />
+  <StatusGlyph status="active" progress={1} label="Ready" />
+</Example>
+
+```tsx
+<StatusGlyph status="active" progress={0.25} label="A quarter done" />
+```
+
+## Priority
+
+`PriorityGlyph` shows `level` 0 to 3 as three ascending bars, filled up to
+the level; the rest stay faint, so the level reads as a count. 0 is no
+priority. `urgent` is a filled square with an exclamation mark, in the
+danger tone. The filled bars are neutral; `tone` colors them.
+
+<Example>
+  <PriorityGlyph level={0} label="No priority" />
+  <PriorityGlyph level={1} label="Low priority" />
+  <PriorityGlyph level={2} label="Medium priority" />
+  <PriorityGlyph level={3} label="High priority" />
+  <PriorityGlyph level="urgent" label="Urgent" />
+  <PriorityGlyph level={3} tone="warning" label="High priority" />
+</Example>
+
+```tsx
+<PriorityGlyph level={0} label="No priority" />
+<PriorityGlyph level={2} label="Medium priority" />
+<PriorityGlyph level="urgent" label="Urgent" />
+```
+
+## Sizes
+
+`size` is one of [Icon](/components/icon)'s: `xs` 12px, `sm` 14px, `md`
+16px (the default), `lg` 20px or `xl` 24px, so a glyph lines up with the
+icons beside it. Each size is drawn for its own pixels rather than scaled:
+the rings take Icon's stroke for that size, and every bar, octagon edge and
+square edge sits on a whole pixel, so the glyphs stay crisp at 16px.
+
+<Example>
+  <StatusGlyph status="done" size="xs" label="Done" />
+  <StatusGlyph status="done" size="sm" label="Done" />
+  <StatusGlyph status="done" size="md" label="Done" />
+  <StatusGlyph status="done" size="lg" label="Done" />
+  <StatusGlyph status="done" size="xl" label="Done" />
+  <PriorityGlyph level={2} size="xs" label="Medium priority" />
+  <PriorityGlyph level={2} size="sm" label="Medium priority" />
+  <PriorityGlyph level={2} size="md" label="Medium priority" />
+  <PriorityGlyph level={2} size="lg" label="Medium priority" />
+  <PriorityGlyph level={2} size="xl" label="Medium priority" />
+</Example>
+
+```tsx
+<StatusGlyph status="done" size="xs" label="Done" />
+<PriorityGlyph level={2} size="xl" label="Medium priority" />
+```
+
+## Guidelines
+
+<DoDont>
+  <Do caption="Write the status beside its glyph where there is room.">
+    <span>
+      <StatusGlyph status="blocked" decorative /> Blocked
+    </span>
+  </Do>
+  <Dont caption="Don’t give the glyph a tone that contradicts its shape.">
+    <StatusGlyph status="blocked" tone="success" label="Blocked" />
+  </Dont>
+</DoDont>
+
+## Accessibility
+
+A glyph is an image, and `label` is its name: the app's own word for the
+status or priority, "In review" rather than "active". When text beside the
+glyph says the same, set `decorative` instead, and the glyph is hidden from
+assistive technology so the word is not read twice. One of the two is
+required. Glyphs take no focus and answer no keys; to explain a glyph on
+hover, put it in a [Tooltip](/components/tooltip) on a focusable trigger.
+
+```tsx
+<StatusGlyph status="done" label="Done" />
+<span>
+  <StatusGlyph status="done" decorative /> Done
+</span>
+```
+
+## Props
+
+<Props name="StatusGlyphProps" />
+
+### PriorityGlyph
+
+<Props name="PriorityGlyphProps" />

@@ -30,6 +30,7 @@ import {
 } from "./dates.ts";
 import { Field } from "./field.tsx";
 import { MonthCalendar, MonthPicker } from "./month-calendar.tsx";
+import { RelativeDate } from "./relative-date.tsx";
 
 // Every date here is invented. The clock is held at noon on 2026-12-10, a
 // Thursday, so "today" is the same on every run.
@@ -919,6 +920,75 @@ describe("DateRangePicker", () => {
   });
 });
 
+describe("RelativeDate", () => {
+  // Today is 2026-12-10, from the clock held above.
+  const timeOf = (container: HTMLElement) =>
+    container.querySelector("time") as HTMLElement;
+  const words = (container: HTMLElement) =>
+    timeOf(container).firstChild?.textContent;
+
+  it("names a close date by its distance, and the full date after it", () => {
+    const { container, rerender } = render(
+      <RelativeDate date="2026-12-10" locale={locale} />,
+    );
+    const time = timeOf(container);
+    expect(time.getAttribute("datetime")).toBe("2026-12-10");
+    expect(time.textContent).toBe("Today, Thursday, December 10, 2026");
+    rerender(<RelativeDate date="2026-12-11" locale={locale} />);
+    expect(words(container)).toBe("Tomorrow");
+    rerender(<RelativeDate date="2026-12-09" locale={locale} />);
+    expect(words(container)).toBe("Yesterday");
+    rerender(<RelativeDate date="2026-12-13" locale={locale} />);
+    expect(words(container)).toBe("In 3 days");
+    rerender(<RelativeDate date="2026-12-05" locale={locale} />);
+    expect(words(container)).toBe("5 days ago");
+  });
+
+  it("shows the date past the threshold, with the year when it is another", () => {
+    const { container, rerender } = render(
+      <RelativeDate date="2026-12-30" locale={locale} />,
+    );
+    expect(timeOf(container).textContent).toBe("Dec 30");
+    rerender(<RelativeDate date="2027-01-04" locale={locale} />);
+    expect(timeOf(container).textContent).toBe("Jan 4, 2027");
+    rerender(<RelativeDate date="2026-12-13" threshold={2} locale={locale} />);
+    expect(timeOf(container).textContent).toBe("Dec 13");
+    rerender(<RelativeDate date="2026-12-10" threshold={0} locale={locale} />);
+    expect(words(container)).toBe("Today");
+  });
+
+  it("counts a due date that has passed as days late, in the danger tone", () => {
+    const { container, rerender } = render(
+      <RelativeDate date="2026-12-08" kind="due" locale={locale} />,
+    );
+    const late = timeOf(container).className;
+    expect(words(container)).toBe("2 days late");
+    rerender(<RelativeDate date="2026-11-09" kind="due" locale={locale} />);
+    expect(words(container)).toBe("31 days late");
+    rerender(<RelativeDate date="2026-12-09" kind="due" locale={locale} />);
+    expect(words(container)).toBe("1 day late");
+    rerender(<RelativeDate date="2026-12-10" kind="due" locale={locale} />);
+    const due = timeOf(container).className;
+    expect(words(container)).toBe("Today");
+    rerender(<RelativeDate date="2026-12-12" kind="due" locale={locale} />);
+    const plain = timeOf(container).className;
+    expect(new Set([late, due, plain]).size).toBe(3);
+    rerender(<RelativeDate date="2026-12-12" locale={locale} />);
+    expect(timeOf(container).className).toBe(plain);
+  });
+
+  it("reads from the today it is given, and renders nothing for no date", () => {
+    const { container, rerender } = render(
+      <RelativeDate date="2026-03-02" now="2026-03-01" locale={locale} />,
+    );
+    expect(words(container)).toBe("Tomorrow");
+    rerender(<RelativeDate date="" locale={locale} />);
+    expect(container.firstChild).toBeNull();
+    rerender(<RelativeDate date="2026-02-30" locale={locale} />);
+    expect(container.firstChild).toBeNull();
+  });
+});
+
 describe("server rendering", () => {
   // A page rendered on a server one day hydrates in a browser on another day,
   // or in another time zone. The calendars render the same in both, then
@@ -957,6 +1027,20 @@ describe("server rendering", () => {
     }
     return errors;
   };
+
+  it("renders a date on the server, then its words in the browser", async () => {
+    const errors = await hydrate(
+      <RelativeDate date="2026-12-11" locale={locale} />,
+      new Date(2026, 11, 10, 12),
+    );
+    expect(errors).toEqual([]);
+    expect(document.querySelector("time")?.firstChild?.textContent).toBe(
+      "Tomorrow",
+    );
+    expect(
+      renderToString(<RelativeDate date="2026-12-11" locale={locale} />),
+    ).toContain("Dec 11, 2026");
+  });
 
   it("hydrates a calendar with no value, then opens on the browser's month", async () => {
     const errors = await hydrate(

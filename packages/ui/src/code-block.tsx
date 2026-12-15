@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import type { ComponentProps, ReactNode } from "react";
 
 import { IconButton } from "./button.tsx";
-import { writeClipboard } from "./copy-field.tsx";
+import { writeClipboard } from "./copy-button.tsx";
 import { focus } from "./focus.ts";
 import {
   iconCheck,
