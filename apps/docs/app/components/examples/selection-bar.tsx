@@ -105,7 +105,7 @@ export function TableSelection() {
   return (
     <>
       <DataTable
-        aria-label="Orders"
+        aria-label="Recent orders"
         columns={columns}
         rows={orders}
         getRowId={(order) => order.id}
