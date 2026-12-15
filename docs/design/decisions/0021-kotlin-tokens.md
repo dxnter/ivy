@@ -27,8 +27,8 @@ version as its web front end and the staleness test covers it like the CSS.
 - **Control heights and the row height.** They are sized for a mouse and for
   touch. A native app sizes its controls for its own input, such as a remote's
   focus.
-- **Font stacks.** A native app bundles its fonts as resources. The type ramp
-  is set in Inter, and the app wires Inter into its own typography.
+- **Font stacks.** A native app bundles its fonts as resources. The app sets
+  its own typography in IBM Plex Sans using the sizes and leading in `IvyText`.
 
 A property the writer has no rule for fails the build, so a new token is placed
 in the Kotlin file, or kept out of it, on purpose.

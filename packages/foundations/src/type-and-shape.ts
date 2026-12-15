@@ -4,9 +4,9 @@
 // names that typeAndShapeVars writes.
 
 export const faces = {
-  inter: {
-    label: "Inter",
-    stack: '"Inter Variable", system-ui, sans-serif',
+  ibmPlexSans: {
+    label: "IBM Plex Sans",
+    stack: '"IBM Plex Sans Variable", system-ui, sans-serif',
     tracking: "-0.015em",
   },
   geist: {
@@ -133,7 +133,7 @@ export interface TypeAndShape {
 
 // The choice recorded in docs/design/decisions/0008-type-and-shape.md.
 export const chosenTypeAndShape: TypeAndShape = {
-  face: "inter",
+  face: "ibmPlexSans",
   mono: "geistMono",
   ramp: "balanced",
   density: "regular",

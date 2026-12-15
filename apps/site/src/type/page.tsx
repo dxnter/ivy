@@ -121,7 +121,7 @@ export function TypePage() {
 
         <Section
           title="Face"
-          note="One family for the whole interface, in weights 400, 500 and 600. Look at the numerals: tabular figures must line up in columns, and the proportional ones should not look loose in prose."
+          note="One family for the whole interface, in weights 400, 500 and 600. Compare each face’s default digits with its tabular figures. Tabular digits line up in columns."
         >
           {keysOf(faces).map((face) => (
             <Option
@@ -242,7 +242,7 @@ function FaceSample() {
         <TableHeader>
           <TableRow>
             <TableHead align="end">Tabular</TableHead>
-            <TableHead align="end">Proportional</TableHead>
+            <TableHead align="end">Default</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>

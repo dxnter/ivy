@@ -126,8 +126,8 @@ data palette that leaves the orange out. They ship as `--ivy-*` custom propertie
 
 ### Type
 
-Decided in [0008](decisions/0008-type-and-shape.md): Inter with Geist Mono, on the
-balanced ramp.
+Ivy pairs IBM Plex Sans with Geist Mono on the balanced ramp
+([0008](decisions/0008-type-and-shape.md)).
 
 - **Open:** whether long-form reading pages (statements, reports) get a serif.
   One app uses one today; Ivy either adds a reading face as a token or that
@@ -315,7 +315,7 @@ components. It shares the foundations instead. Settled in
 `kotlin/IvyTokens.kt`, both themes' colors as sRGB, type sizes and leading in
 sp, radii and spacing in dp, generated beside `tokens.css`. Its components stay
 native, designed for focus and a screen read from across the room, and it sets
-its text in Inter from its own font resources.
+its text in IBM Plex Sans from its own font resources.
 
 ## Open questions
 

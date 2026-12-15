@@ -83,7 +83,7 @@ function place(
 
 const groupDocs: Record<Group, (face: string) => string> = {
   IvyText: (face) =>
-    `/** The type ramp, set in ${face}: each role's size and leading. Headings take \`trackingHeading\`. */`,
+    `/** Sizes and leading for ${face}. Headings use \`trackingHeading\`. */`,
   IvyRadius: () =>
     "/** Corner radii: a control, a card inside a screen, a frame around one. */",
   IvySpace: () =>

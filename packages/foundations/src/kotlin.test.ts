@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import { composeColor, kotlinTokens } from "./kotlin.ts";
 
-const options = { header: "//", packageName: "test", face: "Inter" };
+const options = { header: "//", packageName: "test", face: "IBM Plex Sans" };
 
 describe("composeColor", () => {
   it("writes an opaque hex color with a full alpha byte", () => {
@@ -33,10 +33,11 @@ describe("kotlinTokens", () => {
         "radius-card": "10px",
         "space-4": "16px",
         "control-md": "32px",
-        "font-sans": "Inter",
+        "font-sans": options.face,
       },
       options,
     );
+    expect(file).toContain(options.face);
     expect(file).toContain("val bodySize = 14.sp");
     expect(file).toContain("val trackingHeading = (-0.015).em");
     expect(file).toContain("val card = 10.dp");

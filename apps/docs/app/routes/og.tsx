@@ -1,5 +1,5 @@
-import interRegular from "@fontsource/inter/files/inter-latin-400-normal.woff?inline";
-import interSemibold from "@fontsource/inter/files/inter-latin-600-normal.woff?inline";
+import plexRegular from "@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-400-normal.woff?inline";
+import plexSemibold from "@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-600-normal.woff?inline";
 import { Resvg } from "@resvg/resvg-js";
 import { findPath } from "fumadocs-core/page-tree";
 import satori from "satori";
@@ -63,8 +63,8 @@ const fontData = (dataUrl: string) =>
   Buffer.from(dataUrl.slice(dataUrl.indexOf(",") + 1), "base64");
 
 const fonts = [
-  { name: "Inter", data: fontData(interRegular), weight: 400 as const },
-  { name: "Inter", data: fontData(interSemibold), weight: 600 as const },
+  { name: "IBM Plex Sans", data: fontData(plexRegular), weight: 400 as const },
+  { name: "IBM Plex Sans", data: fontData(plexSemibold), weight: 600 as const },
 ];
 
 const mark = `data:image/svg+xml;base64,${Buffer.from(markSvg).toString("base64")}`;
@@ -103,7 +103,7 @@ function Card({
         boxSizing: "border-box",
         padding: 80,
         backgroundColor: token("surface-canvas"),
-        fontFamily: "Inter",
+        fontFamily: "IBM Plex Sans",
       }}
     >
       <div

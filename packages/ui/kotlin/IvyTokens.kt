@@ -220,7 +220,7 @@ private constructor(
     }
 }
 
-/** The type ramp, set in Inter: each role's size and leading. Headings take `trackingHeading`. */
+/** Sizes and leading for IBM Plex Sans. Headings use `trackingHeading`. */
 object IvyText {
     val trackingHeading = (-0.015).em
     val captionSize = 12.sp

@@ -83,7 +83,7 @@ import "@dxnter/ui/tokens.css";
 import "@dxnter/ui/base.css";
 ```
 
-`fonts` self-hosts Inter and Geist Mono. `tokens.css` defines the tokens as
+`fonts` self-hosts IBM Plex Sans and Geist Mono. `tokens.css` defines the tokens as
 CSS custom properties for light and dark, following the system theme.
 `base.css` sets the page's text and canvas and the behavior of touch screens
 and installed apps, in a cascade layer the app's own rules override.
