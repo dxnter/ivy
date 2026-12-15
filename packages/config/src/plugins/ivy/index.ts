@@ -10,6 +10,7 @@ import { hoverBehindMedia } from "./rules/hover-behind-media.ts";
 import { noDirectViewTransition } from "./rules/no-direct-view-transition.ts";
 import { noRawElement } from "./rules/no-raw-element.ts";
 import { transitionAll } from "./rules/transition-all.ts";
+import { xstyleNullDefault } from "./rules/xstyle-null-default.ts";
 
 export default definePlugin({
   meta: { name: "ivy" },
@@ -22,5 +23,6 @@ export default definePlugin({
     "hover-behind-media": hoverBehindMedia,
     "no-raw-element": noRawElement,
     "transition-all": transitionAll,
+    "xstyle-null-default": xstyleNullDefault,
   },
 });

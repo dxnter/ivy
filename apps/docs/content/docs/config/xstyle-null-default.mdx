@@ -1,0 +1,59 @@
+---
+title: ivy/xstyle-null-default
+description: A default of null in a style passed as xstyle, which removes the component's own value instead of keeping it.
+---
+
+Ivy's components take an `xstyle` prop and merge it after their own styles,
+so the caller's style wins. StyleX reads a `null` value as "remove": when the
+merged style says `default: null` for a property, the component's value for
+that property is dropped, not kept. A style written to change a control on
+a phone, with nothing to say on a wide screen, then takes the control's
+padding away on the wide screen too.
+
+The rule flags a top-level `default: null` in a style that `stylex.create`
+makes and the same file passes as `xstyle`, directly, in an array or behind
+a condition.
+
+```tsx
+const s = stylex.create({
+  // Flagged: the Button's padding is lost on a wide screen.
+  trigger: { paddingInline: { default: null, [narrow]: 0 } },
+});
+<Button xstyle={s.trigger} />;
+
+const s = stylex.create({
+  // Fine: the value at rest is written out.
+  trigger: { paddingInline: { default: 12, [narrow]: 0 } },
+});
+<Button xstyle={s.trigger} />;
+```
+
+Write the component's value, or the property's initial value (`auto`,
+`none`, `transparent`) when the component sets none. A `null` under a
+condition, such as a guarded hover's `":hover": { default: null, … }`, is
+not flagged: its property has a value at rest.
+
+The rule takes no options.
+
+## What it does not catch
+
+- A style made in another file and passed here.
+- A style passed as a prop under another name, or merged with
+  `stylex.props` inside a component, where the author sees both styles.
+- Whether the component sets the property at all. A `null` on a property the
+  component leaves alone changes nothing today, but is flagged, so the style
+  stays correct if the component starts to set it.
+
+## Suppressing it
+
+Mark a deliberate exception on the line before it, with the reason after
+`--`:
+
+```ts
+// oxlint-disable-next-line ivy/xstyle-null-default -- removes the component's shadow on purpose
+```
+
+## Presets
+
+`recommended` turns the rule on as an error. `base` leaves it off, since it
+assumes Ivy's `xstyle` prop.
