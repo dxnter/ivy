@@ -1,5 +1,11 @@
 # @dxnter/ui
 
+## 0.16.1
+
+### Patch Changes
+
+- 5b49c5a: Keep the callout icon aligned with the first line of text when a taller action button sits beside it.
+
 ## 0.16.0
 
 ### Patch Changes
