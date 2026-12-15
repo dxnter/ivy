@@ -182,6 +182,13 @@ export {
   useDropZone,
 } from "./drop-zone.tsx";
 export {
+  DurationField,
+  type DurationFieldProps,
+  type DurationUnit,
+  formatDuration,
+  parseDuration,
+} from "./duration-field.tsx";
+export {
   EmptyState,
   type EmptyStateProps,
   type EmptyStateSize,
@@ -370,6 +377,11 @@ export {
   pageRange,
   usePagination,
 } from "./pagination.tsx";
+export {
+  PasswordField,
+  type PasswordFieldProps,
+  type PasswordRule,
+} from "./password-field.tsx";
 export { Popover, type PopoverProps } from "./popover.tsx";
 export {
   haptic,
@@ -446,6 +458,12 @@ export {
   type SliderProps,
   type SliderSpan,
 } from "./slider.tsx";
+export {
+  SortableList,
+  type SortableListProps,
+  type SortableMove,
+  type SortableRow,
+} from "./sortable-list.tsx";
 export { Spinner, type SpinnerProps } from "./spinner.tsx";
 export { SplitButton, type SplitButtonProps } from "./split-button.tsx";
 export {
@@ -471,6 +489,12 @@ export {
   StatusGlyph,
   type StatusGlyphProps,
 } from "./status-glyph.tsx";
+export {
+  SwatchPicker,
+  type SwatchPickerProps,
+  type SwatchSlot,
+  swatchSlots,
+} from "./swatch-picker.tsx";
 export { Switch, type SwitchProps } from "./switch.tsx";
 export {
   type Align,
@@ -492,6 +516,11 @@ export {
   type TableRowProps,
 } from "./table.tsx";
 export {
+  TableOfContents,
+  type TableOfContentsItem,
+  type TableOfContentsProps,
+} from "./table-of-contents.tsx";
+export {
   Tab,
   TabList,
   type TabListProps,
@@ -501,6 +530,7 @@ export {
   Tabs,
   type TabsProps,
 } from "./tabs.tsx";
+export { TagInput, type TagInputProps } from "./tag-input.tsx";
 export { Textarea, type TextareaProps } from "./textarea.tsx";
 export {
   PortalContainer,
@@ -508,6 +538,7 @@ export {
   ThemeScope,
   type ThemeScopeProps,
 } from "./theme-scope.tsx";
+export { TimeField, type TimeFieldProps } from "./time-field.tsx";
 export {
   createToaster,
   type Toaster,
@@ -533,6 +564,12 @@ export {
   TooltipProvider,
   type TooltipProviderProps,
 } from "./tooltip.tsx";
+export {
+  Tree,
+  type TreeNode,
+  type TreeProps,
+  type TreeSelectionMode,
+} from "./tree.tsx";
 export {
   type AsyncOptions,
   type AsyncOptionsSettings,

@@ -137,6 +137,8 @@ const shellPages = [
   "/patterns/first-run",
   "/patterns/list-detail",
   "/patterns/settings",
+  "/patterns/notifications",
+  "/components/table-of-contents",
 ];
 
 // An address with no page. The host answers it with 404.html, the app's
@@ -239,6 +241,15 @@ const docsAllowlist: Array<Allowed> = [
     rule: "heading-order",
     element: "figure h3",
     why: "the first example shows a group's default h3 under the page's h1",
+  },
+  {
+    // WCAG 1.4.3 exempts the text of an inactive component; a disabled
+    // TagInput's entries are spans, so axe cannot tell.
+    page: "/components/tag-input",
+    kind: "axe",
+    rule: "color-contrast",
+    element: "figure [data-disabled] [data-tag-input] span",
+    why: "shows a disabled field's entries, drawn in the disabled color",
   },
   {
     // WCAG 1.4.3 exempts the text of an inactive component; the label is a
@@ -465,6 +476,13 @@ function workbenchAllowlist(groups: Map<string, Array<string>>) {
       }
       if (entry.kind === "request") {
         entries.push({ ...entry, page });
+      } else if (
+        entry.rule === "landmark-no-duplicate-main" &&
+        name !== "components/app-shell"
+      ) {
+        // axe names a second main once per page. In a group, AppShell's own
+        // examples come first and take that one.
+        continue;
       } else if (entry.rule !== "heading-order") {
         const scope = `[data-page="${name}"]`;
         // axe can flag the outer main when example screens have their own.

@@ -1,0 +1,241 @@
+---
+title: TagInput
+description: "Free text entered as separate values, such as email addresses or tags."
+---
+
+import { Button, Combobox, Field, Form, Kbd, TagInput } from "@dxnter/ui";
+import { useState } from "react";
+
+export const email = (value) =>
+  /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value) ||
+  "Enter a full email address, like name@example.com.";
+
+export function Controlled() {
+  const [tags, setTags] = useState(["ferns", "mosses"]);
+  return (
+    <Field
+      label="Tags"
+      description={
+        tags.length === 0 ? "No tags yet." : `Tagged ${tags.join(", ")}.`
+      }
+    >
+      <TagInput value={tags} onValueChange={setTags} placeholder="Add a tag" />
+    </Field>
+  );
+}
+
+export function Invite() {
+  const [sent, setSent] = useState(null);
+  return (
+    <Form
+      onSubmit={(event) => {
+        event.preventDefault();
+        setSent(new FormData(event.currentTarget).getAll("invite"));
+      }}
+    >
+      <Field
+        label="Invite"
+        description="Press Enter or type a comma after each address."
+      >
+        <TagInput
+          name="invite"
+          validate={email}
+          defaultValue={["ana.lima@northwind.test", "theo.park@northwind"]}
+          placeholder="Add an email"
+        />
+      </Field>
+      <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+        <Button type="submit" variant="primary">
+          Send invites
+        </Button>
+        {sent !== null && (
+          <span>Invited {sent.length}. Nothing was sent anywhere.</span>
+        )}
+      </div>
+    </Form>
+  );
+}
+
+<Example layout="stack">
+  <Field label="Recipients" description="Up to 10 people.">
+    <TagInput
+      name="recipients"
+      validate={email}
+      max={10}
+      defaultValue={["ana.lima@northwind.test"]}
+      placeholder="Add an email"
+    />
+  </Field>
+</Example>
+
+```tsx
+import { Field, TagInput } from "@dxnter/ui";
+
+const email = (value: string) =>
+  /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value) ||
+  "Enter a full email address, like name@example.com.";
+
+<Field label="Recipients" description="Up to 10 people.">
+  <TagInput
+    name="recipients"
+    validate={email}
+    max={10}
+    defaultValue={["ana.lima@northwind.test"]}
+    placeholder="Add an email"
+  />
+</Field>;
+```
+
+A tag input takes values a person types and keeps each one as a chip in the
+field: email addresses, tags, keywords. Enter or a comma adds what was
+typed, and a pasted list splits on commas, semicolons and new lines. Text
+still in the field when focus leaves it is added too, so it is not lost
+when the form is sent. When the values come from a known list, such as the
+people on a team, use a [Combobox](/components/combobox) with `multiple`,
+which only takes values from its options.
+
+## Adding and removing
+
+Each chip has a remove button, and Backspace in an empty field selects the
+last chip on the first press and removes it on the second. Pressing a chip
+puts its text back in the field to be changed. An entry already in the list
+is not added again, compared without regard to case, so `Ferns` and `ferns`
+are one entry; the first spelling stays. With `max`, text past the limit
+stays in the field and a line under it says how many fit.
+
+<Example layout="stack">
+  <Controlled />
+</Example>
+
+```tsx
+const [tags, setTags] = useState(["ferns", "mosses"]);
+
+<Field label="Tags">
+  <TagInput value={tags} onValueChange={setTags} placeholder="Add a tag" />
+</Field>;
+```
+
+## Checking entries
+
+`validate` checks each entry and returns `true`, or the reason it fails.
+An entry that fails is kept, so the person can fix it: its chip turns to the
+danger tone with an alert icon, and its reason shows under the field. The
+value passed to `onValueChange` holds every entry, valid or not.
+
+While any entry fails, the form does not submit. Pressing submit moves focus
+to the field and shows an error, and the error clears once the last failing
+entry is fixed or removed. `name` submits each entry as its own value under
+that name, as a multiple Combobox does, so read them with
+`formData.getAll(name)`. Give the name to the TagInput, not its `Field`.
+
+<Example layout="stack">
+  <Invite />
+</Example>
+
+```tsx
+<Form onSubmit={send}>
+  <Field
+    label="Invite"
+    description="Press Enter or type a comma after each address."
+  >
+    <TagInput name="invite" validate={email} placeholder="Add an email" />
+  </Field>
+  <Button type="submit" variant="primary">
+    Send invites
+  </Button>
+</Form>
+```
+
+## Guidelines
+
+<DoDont>
+  <Do caption="Say why an entry fails and how to fix it.">
+    <Field label="Invite">
+      <TagInput
+        validate={email}
+        defaultValue={["ana.lima@northwind.test", "theo.park@northwind"]}
+      />
+    </Field>
+  </Do>
+  <Dont caption="Don’t only say that an entry is wrong.">
+    <Field label="Invite">
+      <TagInput
+        validate={(value) => value.includes(".test") || "Invalid."}
+        defaultValue={["ana.lima@northwind.test", "theo.park@northwind"]}
+      />
+    </Field>
+  </Dont>
+</DoDont>
+
+<DoDont>
+  <Do caption="Use a multiple Combobox when the values come from a list.">
+    <Field label="Reviewers">
+      <Combobox
+        multiple
+        items={[
+          { value: "ana", label: "Ana Lima" },
+          { value: "theo", label: "Theo Park" },
+        ]}
+        defaultValue={["ana"]}
+      />
+    </Field>
+  </Do>
+  <Dont caption="Don’t ask people to type names that must match a list.">
+    <Field label="Reviewers">
+      <TagInput defaultValue={["Ana Lima"]} placeholder="Type a name" />
+    </Field>
+  </Dont>
+</DoDont>
+
+## States
+
+<Example layout="stack">
+  <Field label="Empty">
+    <TagInput placeholder="Add a tag" />
+  </Field>
+  <Field label="With entries">
+    <TagInput defaultValue={["ferns", "mosses", "lichens"]} />
+  </Field>
+  <Field label="An entry that fails">
+    <TagInput validate={email} defaultValue={["theo.park@northwind"]} />
+  </Field>
+  <Field label="Invalid" error="Add at least one person to invite.">
+    <TagInput placeholder="Add an email" />
+  </Field>
+  <Field label="Disabled" disabled>
+    <TagInput defaultValue={["ferns", "mosses"]} />
+  </Field>
+  <Field label="Read-only">
+    <TagInput defaultValue={["ferns", "mosses"]} readOnly />
+  </Field>
+</Example>
+
+A disabled tag input dims and leaves the tab order. A read-only one sits on
+a sunken background and stays focusable, but its chips have no remove
+buttons and nothing can be added.
+
+## Accessibility
+
+Name it with a `Field` label, or `aria-label` without one. Only the text
+field is in the tab order; the chips are reached with the arrow keys, and
+the field tells a screen reader how many entries there are, how many fail
+and how to reach them. Each chip is a button named by its text, described by
+its reason when it fails, and its remove button is named "Remove" and the
+text. Adding, removing and turning away a duplicate or an entry past `max`
+are read out politely.
+
+### Keyboard
+
+| Key                                  | Action                                                                                    |
+| ------------------------------------ | ----------------------------------------------------------------------------------------- |
+| <Kbd>Enter</Kbd>                     | Adds the typed text. In an empty field, submits the form.                                 |
+| <Kbd>,</Kbd>                         | Adds the text typed before it.                                                            |
+| <Kbd>Backspace</Kbd>                 | In an empty field, moves to the last chip; on a chip, removes it.                         |
+| <Kbd>Delete</Kbd>                    | On a chip, removes it.                                                                    |
+| <Kbd>Left Arrow</Kbd>                | At the start of the field, moves to the last chip; on a chip, moves to the one before it. |
+| <Kbd>Right Arrow</Kbd>               | On a chip, moves to the next chip, or back to the field from the last.                    |
+| <Kbd>Enter</Kbd> or <Kbd>Space</Kbd> | On a chip, puts its text back in the field to change it.                                  |
+
+## Props
+
+<Props name="TagInputProps" />

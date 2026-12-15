@@ -122,7 +122,7 @@ export function Input({
 
 // A press on the box outside the text and its buttons moves focus to the
 // text, as it would in a plain input.
-function focusFromSlot(event: PointerEvent<HTMLDivElement>) {
+export function focusFromSlot(event: PointerEvent<HTMLDivElement>) {
   const target = event.target;
   if (
     !(target instanceof Element) ||

@@ -9,7 +9,7 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { AvatarGroup } from "./avatar-group.tsx";
@@ -46,6 +46,8 @@ import { ScrollArea } from "./scroll-area.tsx";
 import { Section } from "./section.tsx";
 import { Separator } from "./separator.tsx";
 import { Skeleton } from "./skeleton.tsx";
+import { SortableList } from "./sortable-list.tsx";
+import type { SortableMove } from "./sortable-list.tsx";
 import { StageStepper } from "./stage-stepper.tsx";
 
 afterEach(() => {
@@ -877,6 +879,150 @@ describe("ListRow", () => {
     expect(screen.getByRole("button").textContent).toBe(
       "Studio laptop This device",
     );
+  });
+});
+
+describe("SortableList", () => {
+  interface Stage {
+    id: string;
+    name: string;
+  }
+  const stages: Array<Stage> = [
+    { id: "brief", name: "Brief" },
+    { id: "design", name: "Design" },
+    { id: "build", name: "Build" },
+  ];
+
+  function Stages({
+    initial = stages,
+    disabled = false,
+    onReorder,
+  }: {
+    initial?: Array<Stage>;
+    disabled?: boolean;
+    onReorder?: (next: Array<Stage>, move: SortableMove<Stage>) => void;
+  }) {
+    const [order, setOrder] = useState(initial);
+    return (
+      <SortableList
+        label="Project stages"
+        items={order}
+        getKey={(stage) => stage.id}
+        getLabel={(stage) => stage.name}
+        disabled={disabled}
+        onReorder={(next, move) => {
+          setOrder(next);
+          onReorder?.(next, move);
+        }}
+        renderItem={(stage, { handle }) => (
+          <ListRow title={stage.name} actions={handle} />
+        )}
+      />
+    );
+  }
+
+  // happy-dom lays nothing out, so each row is drawn 64px tall in its
+  // list's order, and anything inside a row takes the row's box.
+  function layOut() {
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(
+      function (this: Element) {
+        const row = this.closest("li");
+        const index =
+          row?.parentElement == null
+            ? 0
+            : [...row.parentElement.children].indexOf(row);
+        return DOMRect.fromRect({
+          x: 0,
+          y: index * 64,
+          width: 480,
+          height: 64,
+        });
+      },
+    );
+  }
+
+  const tick = () =>
+    act(
+      () =>
+        new Promise<void>((done) => {
+          setTimeout(done, 20);
+        }),
+    );
+  const status = () =>
+    screen
+      .getAllByRole("status")
+      .find((region) => region.getAttribute("aria-live") === "polite");
+  const titles = () =>
+    [...screen.getByRole("list", { name: "Project stages" }).children].map(
+      (row) => row.textContent,
+    );
+
+  it("is a named list with a grip named for each row", () => {
+    render(<Stages />);
+    expect(titles()).toEqual(["Brief", "Design", "Build"]);
+    const grip = screen.getByRole("button", { name: "Reorder Design" });
+    expect(grip.hasAttribute("disabled")).toBe(false);
+    expect(grip.getAttribute("aria-describedby")).toBeTruthy();
+  });
+
+  it("moves a row from the keyboard and announces each step politely", async () => {
+    layOut();
+    const onReorder = vi.fn();
+    render(<Stages onReorder={onReorder} />);
+    const grip = screen.getByRole("button", { name: "Reorder Brief" });
+    grip.focus();
+    fireEvent.keyDown(grip, { code: "Space", key: " " });
+    await tick();
+    expect(status()?.textContent).toBe("Picked up Brief at position 1 of 3.");
+    fireEvent.keyDown(grip, { code: "ArrowDown", key: "ArrowDown" });
+    await tick();
+    expect(status()?.textContent).toBe("Moved Brief to position 2 of 3.");
+    fireEvent.keyDown(grip, { code: "Space", key: " " });
+    await tick();
+    expect(status()?.textContent).toBe("Dropped Brief at position 2 of 3.");
+    expect(onReorder).toHaveBeenCalledOnce();
+    expect(onReorder).toHaveBeenCalledWith([stages[1], stages[0], stages[2]], {
+      item: stages[0],
+      from: 0,
+      to: 1,
+    });
+    expect(titles()).toEqual(["Design", "Brief", "Build"]);
+  });
+
+  it("puts a row back on Escape without reordering", async () => {
+    layOut();
+    const onReorder = vi.fn();
+    render(<Stages onReorder={onReorder} />);
+    const grip = screen.getByRole("button", { name: "Reorder Design" });
+    grip.focus();
+    fireEvent.keyDown(grip, { code: "Space", key: " " });
+    await tick();
+    fireEvent.keyDown(grip, { code: "ArrowDown", key: "ArrowDown" });
+    await tick();
+    fireEvent.keyDown(grip, { code: "Escape", key: "Escape" });
+    await tick();
+    expect(status()?.textContent).toBe("Returned Design to position 2 of 3.");
+    expect(onReorder).not.toHaveBeenCalled();
+    expect(titles()).toEqual(["Brief", "Design", "Build"]);
+  });
+
+  it("turns its grips off when disabled or holding one item", () => {
+    const { unmount } = render(<Stages disabled />);
+    for (const grip of screen.getAllByRole("button", { name: /^Reorder / })) {
+      expect(grip.hasAttribute("disabled")).toBe(true);
+    }
+    unmount();
+    render(<Stages initial={[{ id: "brief", name: "Brief" }]} />);
+    expect(
+      screen
+        .getByRole("button", { name: "Reorder Brief" })
+        .hasAttribute("disabled"),
+    ).toBe(true);
+  });
+
+  it("shows an empty list with nothing in it", () => {
+    render(<Stages initial={[]} />);
+    expect(titles()).toEqual([]);
   });
 });
 

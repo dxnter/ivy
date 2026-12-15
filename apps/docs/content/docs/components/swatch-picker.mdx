@@ -1,0 +1,195 @@
+---
+title: SwatchPicker
+description: A choice of color for a label or a category, from the data colors charts use.
+---
+
+import { Field, Input, Kbd, SwatchPicker } from "@dxnter/ui";
+import { LabelEditor } from "../../../app/components/examples/swatch-picker.tsx";
+
+<Example>
+  <SwatchPicker label="Label color" defaultValue="data1" />
+</Example>
+
+```tsx
+import { SwatchPicker } from "@dxnter/ui";
+
+<SwatchPicker label="Label color" defaultValue="data1" />;
+```
+
+A swatch picker lets a person give a label, a tag or a category a color of
+their own. Its colors are the six data colors charts use and their gray,
+so a color picked here reads the same in a chart, keeps 3:1 contrast
+against the page in light and dark, and never takes the brand orange, which
+stays for actions. It does not take a free color: when a person needs any
+color, such as for a brand, use an [Input](/components/input) for its hex
+value instead. For a choice between options that are not colors, use a
+[RadioGroup](/components/radio-group) or a
+[SegmentedControl](/components/segmented-control).
+
+## Slots
+
+The value is a slot: the name of a data color token, from `data1` to
+`data6`, or `dataOther` for the gray. Store the slot, not the color it
+draws: the token gives the right color in each theme, and a theme that
+changes the palette changes every label with it. `swatchSlots` lists every
+slot in order. Each swatch is announced by its color's name:
+
+| Slot        | Name   |
+| ----------- | ------ |
+| `data1`     | Blue   |
+| `data2`     | Green  |
+| `data3`     | Purple |
+| `data4`     | Teal   |
+| `data5`     | Gold   |
+| `data6`     | Pink   |
+| `dataOther` | Gray   |
+
+Draw the label with the token the slot names. Here a label's dot takes it,
+with a style for each slot:
+
+<Example layout="stack">
+  <LabelEditor />
+</Example>
+
+```tsx
+import { Field, Input, SwatchPicker } from "@dxnter/ui";
+import type { SwatchSlot } from "@dxnter/ui";
+import { color } from "@dxnter/ui/tokens.stylex";
+import * as stylex from "@stylexjs/stylex";
+
+const [slot, setSlot] = useState<SwatchSlot>("data4");
+
+<Field label="Color">
+  <SwatchPicker value={slot} onValueChange={setSlot} />
+</Field>
+<span {...stylex.props(s.label)}>
+  <span aria-hidden="true" {...stylex.props(s.dot, dots[slot])} />
+  {name}
+</span>;
+
+const dots = stylex.create({
+  data1: { backgroundColor: color.data1 },
+  // …one for each slot
+  dataOther: { backgroundColor: color.dataOther },
+});
+```
+
+`slots` offers fewer, in the order given. Leave out a color that would be
+read as a meaning nearby, such as the gray where it means "no label".
+
+<Example>
+  <SwatchPicker
+    label="Tag color"
+    slots={["data1", "data2", "data3", "data6"]}
+    defaultValue="data3"
+  />
+</Example>
+
+```tsx
+<SwatchPicker
+  label="Tag color"
+  slots={["data1", "data2", "data3", "data6"]}
+  defaultValue="data3"
+/>
+```
+
+## Sizes
+
+`md`, the default, draws 24px swatches for a form. `sm` draws 20px swatches
+for a menu, a popover or a dense row. On a touch screen both answer a tap
+across 44px, and the swatches spread apart so those areas do not overlap.
+
+<Example layout="stack">
+  <SwatchPicker label="Color, small" size="sm" defaultValue="data2" />
+  <SwatchPicker label="Color, medium" defaultValue="data2" />
+</Example>
+
+```tsx
+<SwatchPicker label="Color" size="sm" defaultValue="data2" />
+```
+
+## In a field
+
+Inside a [Field](/components/field) the field's label names the group, and
+the field's `name` submits the chosen slot with a form. Leave `label` off
+there.
+
+<Example layout="stack">
+  <Field
+    label="Project color"
+    description="Shown beside the project in the sidebar and in charts."
+    name="color"
+  >
+    <SwatchPicker defaultValue="data1" />
+  </Field>
+</Example>
+
+```tsx
+<Field
+  label="Project color"
+  description="Shown beside the project in the sidebar and in charts."
+  name="color"
+>
+  <SwatchPicker defaultValue="data1" />
+</Field>
+```
+
+## Guidelines
+
+<DoDont>
+  <Do caption="Offer the palette's slots, which keep their contrast in both themes.">
+    <Field label="Label color">
+      <SwatchPicker defaultValue="data1" />
+    </Field>
+  </Do>
+  <Dont caption="Don’t ask for a color value, which can vanish against one theme's page.">
+    <Field label="Label color" description="A hex color, such as #F4F4F2.">
+      <Input defaultValue="#F4F4F2" />
+    </Field>
+  </Dont>
+</DoDont>
+
+## States
+
+With no `defaultValue` nothing is chosen until the person picks. The chosen
+swatch shows a check cut out in the page's color, which keeps at least 3:1
+contrast on every swatch in both themes, and a ring in its own color 2px
+clear of it. With a fine pointer, a ring in a quiet gray answers hover, and
+the same ring answers a press. Keyboard focus draws the focus ring in the
+ring's place. `disabled` fades every swatch and refuses a choice. Inside a
+Field with an `error`, the error shows under the swatches.
+
+<Example layout="stack">
+  <Field label="Nothing chosen">
+    <SwatchPicker />
+  </Field>
+  <Field label="Chosen">
+    <SwatchPicker defaultValue="data6" />
+  </Field>
+  <Field label="Disabled" disabled>
+    <SwatchPicker defaultValue="data6" disabled />
+  </Field>
+  <Field label="Invalid" error="Choose a color for the label.">
+    <SwatchPicker />
+  </Field>
+</Example>
+
+## Accessibility
+
+It is a radio group, and each swatch is a radio button named by its color,
+such as "Teal", so the choice never rests on seeing the color. Name the
+group with `label`, or put it in a Field. The swatches keep their colors in
+a forced-colors theme.
+
+### Keyboard
+
+| Key                                             | Action                                                                                         |
+| ----------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| <Kbd>Tab</Kbd>                                  | Moves into the group at the chosen swatch, or the first when none is chosen, and on out of it. |
+| <Kbd>Right Arrow</Kbd> or <Kbd>Down Arrow</Kbd> | Chooses the next swatch, from the last back to the first.                                      |
+| <Kbd>Left Arrow</Kbd> or <Kbd>Up Arrow</Kbd>    | Chooses the previous swatch, from the first back to the last.                                  |
+| <Kbd>Space</Kbd>                                | Chooses the focused swatch, when none is chosen yet.                                           |
+
+## Props
+
+<Props name="SwatchPickerProps" />

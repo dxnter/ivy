@@ -1,0 +1,208 @@
+---
+title: TableOfContents
+description: The headings of a long page, as links that scroll to each one, with the section being read marked as the page scrolls.
+---
+
+import { Kbd, TableOfContents } from "@dxnter/ui";
+import { HelpArticle } from "../../../app/components/examples/table-of-contents.tsx";
+
+<Example layout="fill">
+  <HelpArticle prefix="guide" />
+</Example>
+
+```tsx
+import { TableOfContents } from "@dxnter/ui";
+import * as stylex from "@stylexjs/stylex";
+
+const headings = [
+  { id: "before-you-start", label: "Before you start", level: 2 },
+  { id: "invite-your-team", label: "Invite your team", level: 2 },
+  { id: "roles", label: "Roles", level: 3 },
+  { id: "pending-invitations", label: "Pending invitations", level: 3 },
+  { id: "connect-a-calendar", label: "Connect a calendar", level: 2 },
+  { id: "billing", label: "Billing", level: 2 },
+  { id: "invoices", label: "Invoices", level: 3 },
+  { id: "leaving-a-workspace", label: "Leaving a workspace", level: 2 },
+];
+
+<div {...stylex.props(s.columns)}>
+  <article {...stylex.props(s.article)}>…</article>
+  <aside {...stylex.props(s.rail)}>
+    <TableOfContents items={headings} />
+  </aside>
+</div>;
+```
+
+A table of contents helps a person find their way through one long page,
+such as a help article, a policy or a report, and shows them where they are
+as they read. Put it in a column beside the content, where it stays in
+view. A page short enough to read in a screen or two needs none. To move
+between pages rather than within one, use the app's navigation in
+[AppShell](/components/app-shell), or [Tabs](/components/tabs) for views of
+one record.
+
+## Headings
+
+Pass the page's headings as `items`, in order, each with the `id` its link
+goes to, its `label` and its `level`. The list renders with the page on the
+server, so it is there from the first paint. Give each heading in the page
+the same `id`.
+
+`levels`, `[2, 3]` by default, says which levels to list. The first level
+is drawn flush and each level under it one step in. An item at a level not
+listed is left out, so one list of every heading can feed a short table of
+contents.
+
+<Example>
+  <div style={{ width: 208 }}>
+    <TableOfContents
+      label="In this report"
+      levels={[2]}
+      items={[
+        { id: "report-summary", label: "Summary", level: 2 },
+        { id: "report-orders", label: "Orders by region", level: 2 },
+        { id: "report-north", label: "North", level: 3 },
+        { id: "report-refunds", label: "Refunds", level: 2 },
+      ]}
+    />
+  </div>
+</Example>
+
+```tsx
+<TableOfContents label="In this report" levels={[2]} items={headings} />
+```
+
+### From the page
+
+For content drawn in the browser, such as an article rendered from
+Markdown after it loads, pass the element that holds it as `container`
+instead. Once it mounts, the table of contents lists every heading inside
+at one of `levels` that has an `id`. It is empty until then, so a page
+rendered on the server passes `items`, and never shows a list that
+appears late and moves the page.
+
+<Example layout="fill">
+  <HelpArticle prefix="read" from="container" />
+</Example>
+
+```tsx
+const article = useRef<HTMLElement>(null);
+
+<TableOfContents container={article} />
+<article ref={article}>…</article>
+```
+
+## Following the page
+
+As the page scrolls, the link of the section being read is marked: the
+last heading that has passed a line a quarter of the way down the area the
+headings scroll in. Before the first heading reaches that line, the first
+is marked while it is in view. An `IntersectionObserver` tells it when a
+heading crosses the line, and the mark is read from where every heading
+is, so it does not flicker between two close headings.
+
+A link scrolls its heading to the top of that area, short of the heading's
+`scroll-margin-top`, smoothly or at once when the reader asks for reduced
+motion. Inside a scrolling element only that element scrolls. The link
+puts the heading's `id` in the address with `history.replaceState`, so the
+address can be shared and the back button does not step through every
+section read. While its scroll runs, the clicked link stays marked.
+
+## On a phone
+
+Under 640px wide, by the window or by an [AppShell](/components/app-shell)'s
+own width, the list folds into a framed [Disclosure](/components/disclosure)
+named by `label`. Place the table of contents where the disclosure belongs
+on a phone, at the top of the content, and let the page's layout move it
+beside the content on a wider screen. Choosing a link folds it again
+before the page scrolls. Here the article sits in an AppShell at a phone's
+width:
+
+<Example layout="fill">
+  <HelpArticle prefix="phone" phone />
+</Example>
+
+```tsx
+const s = stylex.create({
+  columns: {
+    display: "grid",
+    gridTemplateColumns: {
+      default: "minmax(0, 1fr) 12rem",
+      "@media (max-width: 639px)": "minmax(0, 1fr)",
+    },
+    gridTemplateAreas: {
+      default: '"article rail"',
+      "@media (max-width: 639px)": '"rail" "article"',
+    },
+  },
+  rail: { gridArea: "rail", alignSelf: "start", position: "sticky", top: 0 },
+  article: { gridArea: "article" },
+});
+```
+
+## Guidelines
+
+<DoDont>
+  <Do caption="List the sections a reader looks for, two levels deep at most.">
+    <div style={{ width: 208 }}>
+      <TableOfContents
+        items={[
+          { id: "do-billing", label: "Billing", level: 2 },
+          { id: "do-invoices", label: "Invoices", level: 3 },
+          { id: "do-refunds", label: "Refunds", level: 2 },
+        ]}
+      />
+    </div>
+  </Do>
+  <Dont caption="Don’t list every heading down to the smallest.">
+    <div style={{ width: 208 }}>
+      <TableOfContents
+        levels={[2, 3, 4, 5]}
+        items={[
+          { id: "dont-billing", label: "Billing", level: 2 },
+          { id: "dont-invoices", label: "Invoices", level: 3 },
+          { id: "dont-dates", label: "Dates", level: 4 },
+          { id: "dont-format", label: "Format", level: 5 },
+          { id: "dont-refunds", label: "Refunds", level: 2 },
+        ]}
+      />
+    </div>
+  </Dont>
+</DoDont>
+
+## States
+
+A link is in the secondary text color, and steps up to the primary color
+on hover with a fine pointer, and on press. The section being read is in
+the primary color with an accent bar on the line down the start; its weight
+stays the same, so marking a heading never rewraps it. Keyboard focus draws
+the focus ring around the link. With no headings, from `items` or from the
+`container`, it renders nothing, and the column beside the content stays
+empty. On a phone it is a closed disclosure until opened.
+
+## Accessibility
+
+It is a `nav` landmark named by `label`, "On this page" by default, which
+also titles the list and the phone's disclosure. The marked link has
+`aria-current="location"`, so a screen reader announces it as the current
+location. A link moves focus to its heading as well as the view, so Tab and
+a screen reader go on from there; a heading without a `tabindex` gets
+`tabindex="-1"` to take focus. A click with a modifier key is left to the
+browser, so a link can open in a new tab. Each link is 44px tall on a touch
+screen.
+
+### Keyboard
+
+| Key              | Action                                                                                                  |
+| ---------------- | ------------------------------------------------------------------------------------------------------- |
+| <Kbd>Tab</Kbd>   | Moves through the links, or on a phone to the disclosure and, once it is open, its links.               |
+| <Kbd>Enter</Kbd> | On a link, scrolls to its heading and moves focus there. On the phone's disclosure, opens or closes it. |
+| <Kbd>Space</Kbd> | Opens or closes the phone's disclosure.                                                                 |
+
+## Props
+
+<Props name="TableOfContentsProps" />
+
+### TableOfContentsItem
+
+<Props name="TableOfContentsItem" />

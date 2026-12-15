@@ -1,5 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -21,6 +22,7 @@ import { Input } from "./input.tsx";
 import { NumberField } from "./number-field.tsx";
 import { Select } from "./select.tsx";
 import { Slider } from "./slider.tsx";
+import { TagInput } from "./tag-input.tsx";
 import { Textarea } from "./textarea.tsx";
 import { ThemeScope } from "./theme-scope.tsx";
 
@@ -929,6 +931,201 @@ describe("DropZone", () => {
       screen.getByRole<HTMLButtonElement>("button", {
         name: "Choose files",
       }).disabled,
+    ).toBe(true);
+  });
+});
+
+describe("TagInput", () => {
+  const email = (value: string) =>
+    /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value) || "Enter a full email address.";
+
+  const entries = () =>
+    Array.from(document.querySelectorAll("[data-tag-input] button[tabindex]"))
+      .filter((button) => !button.hasAttribute("aria-label"))
+      .map((button) => button.textContent);
+
+  it("is labeled by its field and adds an entry on Enter or a comma", () => {
+    const onValueChange = vi.fn();
+    render(
+      <Field label="Invite">
+        <TagInput onValueChange={onValueChange} placeholder="Add an email" />
+      </Field>,
+    );
+    const input = screen.getByLabelText("Invite");
+    expect(input.getAttribute("placeholder")).toBe("Add an email");
+    fireEvent.change(input, { target: { value: "ana@northwind.test" } });
+    fireEvent.keyDown(input, { key: "Enter" });
+    expect(onValueChange).toHaveBeenLastCalledWith(["ana@northwind.test"]);
+    fireEvent.change(input, { target: { value: "theo@northwind.test," } });
+    expect(onValueChange).toHaveBeenLastCalledWith([
+      "ana@northwind.test",
+      "theo@northwind.test",
+    ]);
+    expect((input as HTMLInputElement).value).toBe("");
+    expect(input.hasAttribute("placeholder")).toBe(false);
+    expect(
+      screen.getByRole("button", { name: "Remove theo@northwind.test" }),
+    ).toBeTruthy();
+  });
+
+  it("splits a pasted list and skips duplicates in any case", () => {
+    render(<TagInput aria-label="Tags" defaultValue={["Botany"]} />);
+    const input = screen.getByLabelText("Tags");
+    fireEvent.paste(input, {
+      clipboardData: { getData: () => "ferns; mosses\nbotany, lichens" },
+    });
+    expect(entries()).toEqual(["Botany", "ferns", "mosses", "lichens"]);
+    expect(screen.getByRole("status").textContent).toBe(
+      "Added 3. botany is already added.",
+    );
+  });
+
+  it("keeps text past max in the field", () => {
+    render(<TagInput aria-label="Tags" max={2} />);
+    const input = screen.getByLabelText("Tags");
+    fireEvent.paste(input, { clipboardData: { getData: () => "a, b, c" } });
+    expect(entries()).toEqual(["a", "b"]);
+    expect((input as HTMLInputElement).value).toBe("c");
+    expect(screen.getByText("You can add up to 2.")).toBeTruthy();
+  });
+
+  it("keeps an entry that is not valid, says why, and blocks the form", async () => {
+    const onFormSubmit = vi.fn();
+    render(
+      <Form onFormSubmit={onFormSubmit}>
+        <Field label="Invite">
+          <TagInput validate={email} defaultValue={["ana@northwind.test"]} />
+        </Field>
+        <button type="submit">Send</button>
+      </Form>,
+    );
+    const input = screen.getByLabelText("Invite");
+    fireEvent.change(input, { target: { value: "theo@north" } });
+    fireEvent.keyDown(input, { key: "Enter" });
+    expect(entries()).toEqual(["ana@northwind.test", "theo@north"]);
+    const entry = screen.getByRole("button", { name: "theo@north" });
+    expect(describedBy(entry)).toEqual([
+      "theo@north: Enter a full email address.",
+    ]);
+    expect(input.getAttribute("aria-invalid")).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    await waitFor(() =>
+      expect(input.getAttribute("aria-invalid")).toBe("true"),
+    );
+    expect(onFormSubmit).not.toHaveBeenCalled();
+    expect(
+      screen.getByText("“theo@north” is not valid. Fix or remove it."),
+    ).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Remove theo@north" }));
+    await waitFor(() => expect(input.getAttribute("aria-invalid")).toBeNull());
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    expect(onFormSubmit).toHaveBeenCalledTimes(1);
+  });
+
+  it("puts a pressed entry back in the field to fix it", () => {
+    render(
+      <TagInput
+        aria-label="Invite"
+        validate={email}
+        defaultValue={["theo@"]}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "theo@" }));
+    const input = screen.getByLabelText("Invite");
+    expect(entries()).toEqual([]);
+    expect((input as HTMLInputElement).value).toBe("theo@");
+    expect(document.activeElement).toBe(input);
+  });
+
+  it("selects the last entry on Backspace, then removes it", () => {
+    render(<TagInput aria-label="Tags" defaultValue={["ferns", "mosses"]} />);
+    const input = screen.getByLabelText("Tags");
+    act(() => input.focus());
+    fireEvent.keyDown(input, { key: "Backspace" });
+    expect(document.activeElement).toBe(
+      screen.getByRole("button", { name: "mosses" }),
+    );
+    fireEvent.keyDown(document.activeElement as Element, { key: "Backspace" });
+    expect(entries()).toEqual(["ferns"]);
+    expect(document.activeElement).toBe(input);
+    expect(screen.getByRole("status").textContent).toBe("Removed mosses.");
+  });
+
+  it("moves between entries with the arrow keys", () => {
+    render(
+      <TagInput
+        aria-label="Tags"
+        defaultValue={["ferns", "mosses", "lichens"]}
+      />,
+    );
+    const input = screen.getByLabelText("Tags");
+    act(() => input.focus());
+    fireEvent.keyDown(input, { key: "ArrowLeft" });
+    const lichens = screen.getByRole("button", { name: "lichens" });
+    expect(document.activeElement).toBe(lichens);
+    fireEvent.keyDown(lichens, { key: "ArrowLeft" });
+    const mosses = screen.getByRole("button", { name: "mosses" });
+    expect(document.activeElement).toBe(mosses);
+    fireEvent.keyDown(mosses, { key: "Delete" });
+    expect(entries()).toEqual(["ferns", "lichens"]);
+    expect(document.activeElement).toBe(
+      screen.getByRole("button", { name: "lichens" }),
+    );
+    fireEvent.keyDown(document.activeElement as Element, {
+      key: "ArrowRight",
+    });
+    expect(document.activeElement).toBe(input);
+  });
+
+  it("submits one value per entry under its name", () => {
+    let sent: Array<FormDataEntryValue> = [];
+    render(
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          sent = new FormData(event.currentTarget).getAll("tags");
+        }}
+      >
+        <Field label="Tags">
+          <TagInput name="tags" defaultValue={["ferns", "mosses"]} />
+        </Field>
+        <button type="submit">Save</button>
+      </form>,
+    );
+    fireEvent.change(screen.getByLabelText("Tags"), {
+      target: { value: "half typed" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(sent).toEqual(["ferns", "mosses"]);
+  });
+
+  it("adds text left in the field when focus leaves it", () => {
+    render(<TagInput aria-label="Tags" />);
+    const input = screen.getByLabelText("Tags");
+    fireEvent.change(input, { target: { value: "ferns" } });
+    fireEvent.blur(input);
+    expect(entries()).toEqual(["ferns"]);
+  });
+
+  it("offers no remove buttons when read-only or disabled", () => {
+    render(
+      <>
+        <TagInput aria-label="Read-only" readOnly defaultValue={["ferns"]} />
+        <Field label="Disabled" disabled>
+          <TagInput defaultValue={["mosses"]} name="tags" />
+        </Field>
+      </>,
+    );
+    expect(screen.queryByRole("button")).toBeNull();
+    expect(screen.getByText("ferns")).toBeTruthy();
+    expect(screen.getByLabelText("Disabled").hasAttribute("disabled")).toBe(
+      true,
+    );
+    expect(
+      document.querySelector<HTMLInputElement>('input[type="hidden"]')
+        ?.disabled,
     ).toBe(true);
   });
 });

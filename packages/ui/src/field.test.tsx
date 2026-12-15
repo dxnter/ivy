@@ -11,6 +11,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { Button } from "./button.tsx";
 import { Field } from "./field.tsx";
 import { Input } from "./input.tsx";
+import { PasswordField } from "./password-field.tsx";
 import { SearchField } from "./search-field.tsx";
 import { Segment, SegmentedControl } from "./segmented-control.tsx";
 import { Select } from "./select.tsx";
@@ -251,5 +252,105 @@ describe("SettingRow", () => {
     );
     const select = screen.getByRole("combobox", { name: "Week starts on" });
     expect(select.hasAttribute("data-disabled")).toBe(true);
+  });
+});
+
+describe("PasswordField", () => {
+  const rules = [
+    { label: "At least 12 characters", test: (v: string) => v.length >= 12 },
+    { label: "One number", test: (v: string) => /\d/.test(v) },
+  ];
+
+  it("is a password input for signing in, labeled by its field", () => {
+    render(
+      <Field label="Password">
+        <PasswordField />
+      </Field>,
+    );
+    const input = screen.getByLabelText("Password");
+    expect(input.getAttribute("type")).toBe("password");
+    expect(input.getAttribute("autocomplete")).toBe("current-password");
+  });
+
+  it("asks for a new password when its purpose is new", () => {
+    render(<PasswordField aria-label="New password" purpose="new" />);
+    expect(
+      screen.getByLabelText("New password").getAttribute("autocomplete"),
+    ).toBe("new-password");
+  });
+
+  it("shows and hides the password with a pressed button", () => {
+    render(<PasswordField aria-label="Password" defaultValue="fern-42" />);
+    const input = screen.getByLabelText("Password");
+    const toggle = screen.getByRole("button", { name: "Show password" });
+    expect(toggle.getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(toggle);
+    expect(input.getAttribute("type")).toBe("text");
+    expect(toggle.getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(toggle);
+    expect(input.getAttribute("type")).toBe("password");
+  });
+
+  it("takes its field's error and disabled state", () => {
+    render(
+      <>
+        <Field label="Password" error="Enter your password.">
+          <PasswordField />
+        </Field>
+        <Field label="Old password" disabled>
+          <PasswordField />
+        </Field>
+      </>,
+    );
+    const input = screen.getByLabelText("Password");
+    expect(input.getAttribute("aria-invalid")).toBe("true");
+    expect(describedBy(input)).toContain("Enter your password.");
+    expect(
+      screen
+        .getAllByRole("button", { name: "Show password" })[1]
+        ?.hasAttribute("disabled"),
+    ).toBe(true);
+  });
+
+  it("ticks off its rules, and reads out changes once typing pauses", () => {
+    vi.useFakeTimers();
+    try {
+      render(
+        <Field label="New password" description="Use a phrase you remember.">
+          <PasswordField purpose="new" rules={rules} />
+        </Field>,
+      );
+      const input = screen.getByLabelText("New password");
+      expect(describedBy(input)).toEqual([
+        "At least 12 characters, not metOne number, not met",
+        "Use a phrase you remember.",
+      ]);
+      const status = screen.getByRole("status");
+      fireEvent.change(input, { target: { value: "fern" } });
+      fireEvent.change(input, { target: { value: "fern4" } });
+      expect(
+        screen.getAllByRole("listitem").map((item) => item.textContent),
+      ).toEqual(["At least 12 characters, not met", "One number, met"]);
+      expect(status.textContent).toBe("");
+      act(() => {
+        vi.advanceTimersByTime(1000);
+      });
+      expect(status.textContent).toBe("One number: met.");
+      fireEvent.change(input, { target: { value: "fern4-and-moss" } });
+      fireEvent.change(input, { target: { value: "fern-and-moss" } });
+      act(() => {
+        vi.advanceTimersByTime(1000);
+      });
+      expect(status.textContent).toBe(
+        "At least 12 characters: met. One number: not met.",
+      );
+      fireEvent.change(input, { target: { value: "fern-and-moss-7" } });
+      act(() => {
+        vi.advanceTimersByTime(1000);
+      });
+      expect(status.textContent).toBe("All requirements met.");
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

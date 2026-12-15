@@ -1,0 +1,374 @@
+---
+title: Tree
+description: A hierarchy opened level by level, such as folders and files, with an optional selection of one node or a checkbox on each.
+---
+
+import { Kbd, Tree } from "@dxnter/ui";
+import {
+  iconFile,
+  iconFileText,
+  iconFolder,
+  iconImage,
+} from "@dxnter/ui/icons";
+import { useState } from "react";
+
+export const files = [
+  {
+    id: "northwind",
+    label: "Northwind",
+    icon: iconFolder,
+    meta: "4",
+    children: [
+      { id: "brief", label: "Brief.md", icon: iconFileText },
+      { id: "budget", label: "Budget.csv", icon: iconFile },
+      {
+        id: "photos",
+        label: "Site photos",
+        icon: iconFolder,
+        meta: "2",
+        children: [
+          { id: "entrance", label: "Entrance.jpg", icon: iconImage },
+          { id: "courtyard", label: "Courtyard.jpg", icon: iconImage },
+        ],
+      },
+      {
+        id: "drafts",
+        label: "Drafts",
+        icon: iconFolder,
+        meta: "1",
+        children: [{ id: "outline", label: "Outline.md", icon: iconFileText }],
+      },
+    ],
+  },
+  {
+    id: "harbor",
+    label: "Harbor Street",
+    icon: iconFolder,
+    meta: "2",
+    children: [
+      { id: "survey", label: "Survey.pdf", icon: iconFile },
+      { id: "quote", label: "Quote 1042.pdf", icon: iconFile },
+    ],
+  },
+  { id: "readme", label: "Read me.md", icon: iconFileText },
+];
+
+export function Folders() {
+  return (
+    <Tree
+      aria-label="Files"
+      items={files}
+      selectionMode="single"
+      defaultExpanded={["northwind", "photos"]}
+      defaultSelected={["entrance"]}
+    />
+  );
+}
+
+<Example layout="stack">
+  <Folders />
+</Example>
+
+```tsx
+import { Tree } from "@dxnter/ui";
+import { iconFile, iconFileText, iconFolder } from "@dxnter/ui/icons";
+
+const files = [
+  {
+    id: "northwind",
+    label: "Northwind",
+    icon: iconFolder,
+    meta: "4",
+    children: [
+      { id: "brief", label: "Brief.md", icon: iconFileText },
+      { id: "budget", label: "Budget.csv", icon: iconFile },
+    ],
+  },
+  { id: "readme", label: "Read me.md", icon: iconFileText },
+];
+
+<Tree
+  aria-label="Files"
+  items={files}
+  selectionMode="single"
+  defaultExpanded={["northwind"]}
+/>;
+```
+
+A Tree shows a hierarchy a person opens one level at a time: folders and
+the files in them, a project's parts, or a set of permissions grouped by
+area. Use it when the hierarchy is more than one level deep and a person
+needs to see where a thing sits in it. Records a person manages in one
+level are a [List](/components/list), rows with columns are a
+[DataTable](/components/data-table), and sections of a page that each open
+are an [Accordion](/components/accordion).
+
+## Nodes
+
+`items` is the top level, and each node holds its own `children`. A node
+has an `id`, unique across the whole tree, and a `label`, which is also its
+accessible name and what type-ahead matches. `icon` draws an icon before the
+label, such as a folder or a file, and `meta` puts quiet text at the end of
+the row, such as how many items the node holds.
+
+Each level steps in under its parent, with a hairline guide running down
+from the parent's chevron. Only the rows under open nodes are rendered, so
+a closed branch costs nothing until it opens. `defaultExpanded` opens
+nodes from the start, or `expanded` and `onExpandedChange` control which
+are open.
+
+## Selection
+
+`selectionMode` decides what a click, <Kbd>Enter</Kbd> or <Kbd>Space</Kbd>
+does to a row.
+
+- `none`, the default, opens and closes a node that has children. Use it to
+  show a structure without choosing from it.
+- `single` selects one node and tints its row, as the folder tree above
+  does. The chevron still opens and closes a node without selecting it.
+- `multiple` gives each row a checkbox.
+
+`selected` and `onSelectedChange` control the selection with a list of
+node ids, or `defaultSelected` starts it. In `single` mode the list holds at
+most one id.
+
+### Checkboxes
+
+With `multiple`, checking a parent checks every loaded node under it, and
+clearing it clears them. A parent shows mixed while only some of the nodes
+under it are checked, and a press on a mixed parent checks them all. A
+parent's id is in the selection while every node under it is checked.
+
+export const projects = [
+  {
+    id: "northwind",
+    label: "Northwind",
+    children: [
+      { id: "northwind-brief", label: "Brief" },
+      { id: "northwind-budget", label: "Budget" },
+      { id: "northwind-photos", label: "Site photos" },
+    ],
+  },
+  {
+    id: "harbor",
+    label: "Harbor Street",
+    children: [
+      { id: "harbor-survey", label: "Survey" },
+      { id: "harbor-quote", label: "Quote" },
+    ],
+  },
+  { id: "notes", label: "Meeting notes" },
+];
+
+export function Export() {
+  const [selected, setSelected] = useState(["northwind-brief", "notes"]);
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+      <Tree
+        aria-label="Projects to export"
+        items={projects}
+        selectionMode="multiple"
+        defaultExpanded={["northwind", "harbor"]}
+        selected={selected}
+        onSelectedChange={setSelected}
+      />
+      <p style={{ margin: 0 }}>
+        {selected.length === 0
+          ? "Nothing to export."
+          : `Exporting ${selected.length} ${selected.length === 1 ? "item" : "items"}.`}
+      </p>
+    </div>
+  );
+}
+
+<Example layout="stack">
+  <Export />
+</Example>
+
+## Loading children
+
+A node with `hasChildren` and no `children` loads them the first time it
+opens, from `getChildren`. While the promise runs, a loading row sits where
+the children will be. When it rejects, an error row says so, and a click or
+an <Kbd>Enter</Kbd> on it tries again, as does closing and opening the node.
+Children that load under a checked parent arrive checked, and a node whose
+children load empty becomes a leaf.
+
+export const regions = [
+  { id: "north", label: "North", hasChildren: true },
+  { id: "coast", label: "Coast", hasChildren: true },
+  { id: "valley", label: "Valley", hasChildren: true },
+];
+
+export function Lazy() {
+  const [failed, setFailed] = useState(false);
+  const getChildren = (node) =>
+    new Promise((resolve, reject) => {
+      setTimeout(() => {
+        if (node.id === "coast" && !failed) {
+          setFailed(true);
+          reject(new Error("The server did not answer."));
+          return;
+        }
+        resolve(
+          ["Depot", "Office", "Yard"].map((name) => ({
+            id: `${node.id}-${name}`,
+            label: `${node.label} ${name}`,
+          })),
+        );
+      }, 800);
+    });
+  return <Tree aria-label="Sites" items={regions} getChildren={getChildren} />;
+}
+
+<Example layout="stack">
+  <Lazy />
+</Example>
+
+```tsx
+<Tree
+  aria-label="Sites"
+  items={[{ id: "north", label: "North", hasChildren: true }]}
+  getChildren={(node) => fetchSites(node.id)}
+/>
+```
+
+Open Coast to see the error row: it fails the first time and loads on the
+next try.
+
+## Guidelines
+
+<DoDont>
+  <Do caption="Use a tree for a hierarchy more than one level deep.">
+    <Tree
+      aria-label="Files"
+      items={files.slice(0, 2)}
+      defaultExpanded={["northwind"]}
+    />
+  </Do>
+  <Dont caption="Don’t use a tree for records in one level; that is a List.">
+    <Tree
+      aria-label="Files"
+      items={[
+        { id: "brief", label: "Brief.md", icon: iconFileText },
+        { id: "budget", label: "Budget.csv", icon: iconFile },
+        { id: "survey", label: "Survey.pdf", icon: iconFile },
+      ]}
+    />
+  </Dont>
+</DoDont>
+
+## States
+
+### Disabled
+
+A `disabled` node cannot be selected, checked, opened or closed, and the
+nodes under it are disabled with it. It stays in the keyboard order and is
+announced as unavailable, so a person can still find it.
+
+<Example layout="stack">
+  <Tree
+    aria-label="Projects to export"
+    selectionMode="multiple"
+    defaultExpanded={["northwind", "archive"]}
+    defaultSelected={["northwind-brief", "archive-2025"]}
+    items={[
+      projects[0],
+      {
+        id: "archive",
+        label: "Archive",
+        disabled: true,
+        children: [
+          { id: "archive-2025", label: "Projects from 2025" },
+          { id: "archive-2024", label: "Projects from 2024" },
+        ],
+      },
+    ]}
+  />
+</Example>
+
+### Loading and error
+
+export function Loading() {
+  return (
+    <Tree
+      aria-label="Sites"
+      items={[{ id: "north", label: "North", hasChildren: true }]}
+      defaultExpanded={["north"]}
+      getChildren={() => new Promise(() => {})}
+    />
+  );
+}
+
+export function Failed() {
+  return (
+    <Tree
+      aria-label="Sites"
+      items={[{ id: "coast", label: "Coast", hasChildren: true }]}
+      defaultExpanded={["coast"]}
+      getChildren={() =>
+        Promise.reject(new Error("The server did not answer."))
+      }
+    />
+  );
+}
+
+<Example layout="stack">
+  <Loading />
+  <Failed />
+</Example>
+
+The loading row is as tall as the rows that replace it, so nothing below it
+moves twice.
+
+### Empty
+
+With no `items`, the tree shows "No items." in its place. `empty` replaces
+it with text or an [EmptyState](/components/empty-state).
+
+<Example layout="stack">
+  <Tree aria-label="Files" items={[]} empty="No files in this folder yet." />
+</Example>
+
+## Accessibility
+
+A Tree is a WAI-ARIA tree: a `tree` of `treeitem`s. The items are siblings
+in one list rather than nested in groups, so each item is named by its own
+row alone, and every item carries its level, its position among its
+siblings and how many there are. A parent says whether it is open. In
+`single` mode items carry `aria-selected`; in `multiple` mode the tree is
+multiselectable and items carry `aria-checked`, mixed for a parent with
+some of its nodes checked. Name the tree with `aria-label` or, when a
+heading names it, `aria-labelledby`.
+
+The tree is one stop in the tab order. Tab lands on the selected node, or
+the first node, and the arrow keys move from there. Rows sit edge to edge,
+so the focus ring is drawn inside the row. Under a coarse pointer each row is
+44px tall and the chevron has its own 44px slot, apart from the rest of the
+row.
+
+### Keyboard
+
+| Key                    | Action                                                                                    |
+| ---------------------- | ----------------------------------------------------------------------------------------- |
+| <Kbd>Down Arrow</Kbd>  | Moves to the next row.                                                                    |
+| <Kbd>Up Arrow</Kbd>    | Moves to the previous row.                                                                |
+| <Kbd>Right Arrow</Kbd> | Opens a closed node; on an open node, moves to its first child.                           |
+| <Kbd>Left Arrow</Kbd>  | Closes an open node; on a closed node or a leaf, moves to its parent.                     |
+| <Kbd>Home</Kbd>        | Moves to the first row.                                                                   |
+| <Kbd>End</Kbd>         | Moves to the last row.                                                                    |
+| <Kbd>Enter</Kbd>       | Selects or checks the row, opens or closes it with no selection, or retries an error row. |
+| <Kbd>Space</Kbd>       | Does the same as Enter.                                                                   |
+| <Kbd>\*</Kbd>          | Opens every node at the same level as the focused one.                                    |
+| A letter               | Moves to the next row whose label starts with the letters typed.                          |
+
+In a right-to-left page, <Kbd>Right Arrow</Kbd> and <Kbd>Left Arrow</Kbd>
+swap.
+
+## Props
+
+<Props name="TreeProps" />
+
+### TreeNode
+
+<Props name="TreeNode" />

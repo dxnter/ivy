@@ -118,7 +118,46 @@ export function CheckboxBox(props: BoxProps) {
   );
 }
 
+/**
+ * The box's look alone, for a row that is the control itself, such as a
+ * tree item that carries `aria-checked`. It is hidden from assistive
+ * technology and takes no focus or clicks of its own.
+ */
+export function CheckboxMark({
+  checked,
+  disabled = false,
+}: {
+  checked: boolean | "mixed";
+  disabled?: boolean;
+}) {
+  const on = checked !== false;
+  return (
+    <span
+      aria-hidden="true"
+      {...stylex.props(
+        s.box,
+        s.mark,
+        on && s.on,
+        disabled && s.disabled,
+        disabled && on && s.disabledOn,
+      )}
+    >
+      {on && (
+        <span {...stylex.props(s.indicator)}>
+          <Icon
+            icon={checked === "mixed" ? iconMinus : iconCheck}
+            size="xs"
+            weight="bold"
+          />
+        </span>
+      )}
+    </span>
+  );
+}
+
 const s = stylex.create({
+  // A span is content-box; the Base UI root, a button, is border-box.
+  mark: { boxSizing: "border-box" },
   box: {
     display: "grid",
     placeItems: "center",

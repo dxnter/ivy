@@ -1,0 +1,237 @@
+---
+title: TimeField
+description: A time of day typed into segments of hours, minutes, and AM or PM.
+---
+
+import { Field, Kbd, TimeField } from "@dxnter/ui";
+import { useState } from "react";
+
+export function Controlled() {
+  const [time, setTime] = useState("09:30");
+  return (
+    <Field label="Reminder" description={`Stored as ${time ?? "null"}.`}>
+      <TimeField value={time} onValueChange={setTime} locale="en-US" />
+    </Field>
+  );
+}
+
+export function Limited() {
+  const [time, setTime] = useState("18:30");
+  const outside = time !== null && (time < "09:00" || time > "17:30");
+  return (
+    <Field
+      label="Delivery time"
+      description="Deliveries arrive between 9:00 AM and 5:30 PM."
+      error={outside ? "Choose a time between 9:00 AM and 5:30 PM." : null}
+    >
+      <TimeField
+        value={time}
+        onValueChange={setTime}
+        min="09:00"
+        max="17:30"
+        locale="en-US"
+      />
+    </Field>
+  );
+}
+
+<Example layout="stack">
+  <Field label="Start time">
+    <TimeField defaultValue="16:30" locale="en-US" />
+  </Field>
+</Example>
+
+```tsx
+import { Field, TimeField } from "@dxnter/ui";
+
+<Field label="Start time">
+  <TimeField defaultValue="16:30" locale="en-US" />
+</Field>;
+```
+
+A time field is a control box, the height of an [Input](/components/input),
+holding a segment for the hours, one for the minutes and, on a 12-hour clock,
+one for AM or PM. Typing fills a segment and moves to the next once no
+further digit could fit: 4, 3, 0 is 4:30, and 1, 7, 0, 5 is 17:05. A colon or
+a space moves on early, the arrow keys step a segment, and Backspace clears
+one.
+
+Use a time field for a time of day on its own, such as a reminder or an
+opening hour. A date is a [DatePicker](/components/date-picker), and a length
+of time, such as a meeting's, is a [DurationField](/components/duration-field).
+
+## Times are strings
+
+The value is a 24-hour `"HH:MM"` string, `"16:30"` for 4:30 PM, whatever
+clock the field shows. It is what a native `<input type="time">` holds, with
+no date and no time zone, so it cannot move when it is read somewhere else.
+`min` and `max` take the same strings, and two times compare correctly as
+strings. While any segment is empty the value is `null`, and
+`onValueChange` is called each time the value changes.
+
+<Example layout="stack">
+  <Controlled />
+</Example>
+
+## Hour cycles
+
+`hourCycle` is `12` for a clock with an AM/PM segment, or `24`. Without it
+the field takes the locale's: `en-US` reads 4:30 PM, `en-GB` and `de-DE` read
+16:30. The locale also sets the order of the segments and the AM/PM words.
+On a 12-hour clock the time is `null` until AM or PM is set; type A or P, or
+step it with the arrow keys.
+
+<Example layout="stack">
+  <Field label="12-hour clock">
+    <TimeField defaultValue="07:45" hourCycle={12} locale="en-US" />
+  </Field>
+  <Field label="24-hour clock">
+    <TimeField defaultValue="19:45" hourCycle={24} locale="en-US" />
+  </Field>
+  <Field label="The locale's clock, en-GB">
+    <TimeField defaultValue="19:45" locale="en-GB" />
+  </Field>
+</Example>
+
+```tsx
+<TimeField defaultValue="07:45" hourCycle={12} locale="en-US" />
+<TimeField defaultValue="19:45" hourCycle={24} locale="en-US" />
+<TimeField defaultValue="19:45" locale="en-GB" />
+```
+
+## Step
+
+`step` is how many minutes Up Arrow and Down Arrow move the minutes, 1 by
+default. A minute off the step moves to the nearest one in that direction,
+so 9:20 with a step of 15 goes up to 9:30. Typing still takes any minute.
+The hours step one at a time through the day, so 11 AM up is 12 PM.
+
+<Example layout="stack">
+  <Field label="Pickup" description="Arrow keys move in 15 minutes.">
+    <TimeField defaultValue="09:15" step={15} locale="en-US" />
+  </Field>
+</Example>
+
+```tsx
+<TimeField defaultValue="09:15" step={15} locale="en-US" />
+```
+
+## Limits
+
+`min` and `max` mark a time outside them as invalid: the box takes the
+invalid border and each segment reports itself invalid. They do not stop the
+keys, so say why in the `Field`'s error and what to choose instead.
+
+<Example layout="stack">
+  <Limited />
+</Example>
+
+## Sizes
+
+`size` matches [Button](/components/button)'s `sm`, `md` and `lg`, so a time
+field lines up with the controls beside it. On a touch screen every size
+reaches 44px.
+
+<Example layout="stack">
+  <TimeField
+    aria-label="Time, small"
+    size="sm"
+    defaultValue="08:00"
+    locale="en-US"
+  />
+  <TimeField aria-label="Time, medium" defaultValue="08:00" locale="en-US" />
+  <TimeField
+    aria-label="Time, large"
+    size="lg"
+    defaultValue="08:00"
+    locale="en-US"
+  />
+</Example>
+
+```tsx
+<TimeField aria-label="Time" size="sm" defaultValue="08:00" />
+```
+
+## Guidelines
+
+<DoDont>
+  <Do caption="Say in the error which times are allowed.">
+    <Field
+      label="Delivery time"
+      error="Choose a time between 9:00 AM and 5:30 PM."
+    >
+      <TimeField defaultValue="18:30" min="09:00" max="17:30" locale="en-US" />
+    </Field>
+  </Do>
+  <Dont caption="Don’t only say that the time is invalid.">
+    <Field label="Delivery time" error="Invalid time.">
+      <TimeField defaultValue="18:30" min="09:00" max="17:30" locale="en-US" />
+    </Field>
+  </Dont>
+</DoDont>
+
+## States
+
+<Example layout="stack">
+  <Field label="Empty">
+    <TimeField locale="en-US" />
+  </Field>
+  <Field label="Invalid" error="Choose a time after the start time.">
+    <TimeField defaultValue="08:15" locale="en-US" />
+  </Field>
+  <Field label="Disabled" description="Set by the schedule." disabled>
+    <TimeField defaultValue="12:00" locale="en-US" />
+  </Field>
+  <Field label="Read-only">
+    <TimeField defaultValue="22:30" readOnly locale="en-US" />
+  </Field>
+</Example>
+
+An empty segment shows two dashes. Inside a `Field` the time field takes the
+field's label, description, disabled state and error. `disabled` dims the
+box and takes every segment out of the tab order. `readOnly` shows the time
+on a sunken background and keeps the segments focusable, so a screen reader
+can still reach it, but typing and the arrow keys do not change it.
+
+## In a form
+
+With `name`, the field submits its time as `16:30` in a hidden input, as a
+native time input would, or an empty string while it is incomplete. Inside a
+`Field` with a `name`, the field's name is used.
+
+```tsx
+<Field label="Start time">
+  <TimeField name="start" />
+</Field>
+```
+
+## Accessibility
+
+The field is a group named by the `Field`'s label, or by `aria-label` when it
+stands alone, and described by the field's description and error. Each
+segment is a spin button named "Hours", "Minutes" or "AM/PM", with its
+number as its value and its text, such as "30" or "PM", as the value a
+screen reader reads. An empty segment reads as "Empty". As focus enters the
+field, a screen reader announces the group's name, then the focused
+segment's name and value, so "Hours" is heard as the hours of the start
+time.
+
+Each segment is a text input, so a phone opens its numeric keyboard for the
+hours and minutes and its text keyboard for AM or PM. On a phone with no
+arrow keys, change AM or PM by typing A or P.
+
+### Keyboard
+
+| Key                                                 | Action                                                                                                              |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| <Kbd>0</Kbd> to <Kbd>9</Kbd>                        | Types into the hours or minutes. The segment moves focus to the next once it is full or no further digit could fit. |
+| <Kbd>A</Kbd> or <Kbd>P</Kbd>                        | In the AM/PM segment, sets AM or PM.                                                                                |
+| <Kbd>:</Kbd> or <Kbd>Space</Kbd>                    | Moves to the next segment once this one has a value.                                                                |
+| <Kbd>Up Arrow</Kbd> or <Kbd>Down Arrow</Kbd>        | Steps the segment up or down: hours by one through the day, minutes by `step`, and AM and PM between each other.    |
+| <Kbd>Left Arrow</Kbd> or <Kbd>Right Arrow</Kbd>     | Moves to the segment before or after.                                                                               |
+| <Kbd>Backspace</Kbd> or <Kbd>Delete</Kbd>           | Clears the segment. <Kbd>Backspace</Kbd> in an empty segment moves to the one before.                               |
+| <Kbd>Tab</Kbd> or <Kbd>Shift</Kbd> + <Kbd>Tab</Kbd> | Moves to the next or previous segment, and out of the field after the last.                                         |
+
+## Props
+
+<Props name="TimeFieldProps" />
