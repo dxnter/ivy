@@ -12,7 +12,13 @@ import { AccountMenu } from "./account-menu.tsx";
 import { AppGrid } from "./app-grid.tsx";
 import { AppMark } from "./app-mark.tsx";
 import { AppSwitcher } from "./app-switcher.tsx";
-import { iconBookOpen, iconLogOut, iconSettings } from "./icon-set.ts";
+import { Button } from "./button.tsx";
+import {
+  iconBookOpen,
+  iconLayoutGrid,
+  iconLogOut,
+  iconSettings,
+} from "./icon-set.ts";
 import { LinkProvider } from "./link.tsx";
 import type { RenderLink } from "./link.tsx";
 
@@ -129,6 +135,20 @@ describe("AppSwitcher", () => {
       within(admin).getByRole("menuitem", { name: "Billing" }),
     ).toBeTruthy();
     expect(screen.getAllByRole("separator")).toHaveLength(1);
+  });
+
+  it("keeps every style of the ghost Button its trigger is", () => {
+    const button = (node: HTMLElement) =>
+      node.querySelector("button")?.className.split(" ") ?? [];
+    const trigger = button(render(<AppSwitcher apps={apps} />).container);
+    const plain = button(
+      render(
+        <Button variant="ghost" icon={iconLayoutGrid}>
+          Apps
+        </Button>,
+      ).container,
+    );
+    expect(plain.filter((name) => !trigger.includes(name))).toEqual([]);
   });
 
   it("tells the app as it opens and closes, and shows rows to come while loading", async () => {

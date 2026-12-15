@@ -164,10 +164,12 @@ const narrowWindow = "@media (max-width: 639px)";
 const narrowShell = "@container ivy-shell (max-width: 639px)";
 
 const s = stylex.create({
-  // On a phone the trigger is a square around its icon.
+  // On a phone the trigger is a square around its icon. Merged after the
+  // Button's own styles, this sets every value it changes: a null default
+  // would drop the Button's padding instead of keeping it.
   trigger: {
-    paddingInline: { default: null, [narrowWindow]: 0, [narrowShell]: 0 },
-    aspectRatio: { default: null, [narrowWindow]: "1", [narrowShell]: "1" },
+    paddingInline: { default: 12, [narrowWindow]: 0, [narrowShell]: 0 },
+    aspectRatio: { default: "auto", [narrowWindow]: "1", [narrowShell]: "1" },
   },
   // The label is spoken on a phone, where it is not drawn.
   triggerLabel: {

@@ -91,9 +91,9 @@ overrides: [
 ### An interface without Ivy
 
 A React app not on `@dxnter/ui` extends `base` and turns on the interface
-rules that hold without Ivy. `ivy/color-literal`, `ivy/hover-behind-media`
-and `ivy/no-raw-element` assume Ivy's tokens, its StyleX `media.hover` and
-its components, so they wait until the app moves to `@dxnter/ui` and
+rules that hold without Ivy. `ivy/color-literal`, `ivy/hover-behind-media`,
+`ivy/no-raw-element` and `ivy/xstyle-null-default` assume Ivy's tokens, its
+StyleX `media.hover` and its components, so they wait until the app moves to `@dxnter/ui` and
 `recommended`:
 
 ```ts
@@ -236,6 +236,23 @@ backgroundColor: {
 
 A `:hover` that repeats its `default`, to cancel an inherited hover, is
 allowed.
+
+### `ivy/xstyle-null-default`
+
+A `default: null` in a StyleX style the same file passes to a component as
+`xstyle`. The component merges `xstyle` after its own styles, and StyleX
+reads a null as "remove", so the component's value for that property is
+dropped rather than kept:
+
+```ts
+// The Button's own padding is lost on a wide screen.
+trigger: { paddingInline: { default: null, [narrow]: 0 } },
+// Fine: the value at rest is written out.
+trigger: { paddingInline: { default: 12, [narrow]: 0 } },
+```
+
+Write the component's value, or the property's initial value when the
+component sets none.
 
 ## TypeScript
 

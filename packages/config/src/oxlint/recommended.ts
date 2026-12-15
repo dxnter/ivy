@@ -28,5 +28,6 @@ export const recommended: Preset = {
     "ivy/hover-behind-media": "error",
     "ivy/no-raw-element": "error",
     "ivy/transition-all": "error",
+    "ivy/xstyle-null-default": "error",
   },
 };

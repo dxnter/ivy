@@ -458,7 +458,7 @@ const s = stylex.create({
     textDecorationLine: "none",
     transitionProperty: "transform",
     transitionDuration: { default: "120ms", [media.reducedMotion]: "0s" },
-    transform: { default: null, ":active": "scale(0.98)" },
+    transform: { default: "none", ":active": "scale(0.98)" },
     borderRadius: radius.card,
   },
   art: {
