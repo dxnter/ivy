@@ -4,6 +4,12 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
+    inputs:
+      mirror_version:
+        description: "Restore the current version to GitHub Packages (without the v prefix)"
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -14,6 +20,9 @@ concurrency:
 
 jobs:
   check:
+    if: github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/main'
+    outputs:
+      release_sha: ${{ steps.version.outputs.release_sha }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -41,6 +50,47 @@ jobs:
             git log -1 --format=%B "$sha" > "$RUNNER_TEMP/message.txt"
             node scripts/check-conventions.ts --message "$RUNNER_TEMP/message.txt"
           done
+      - name: Check the shared package version
+        id: version
+        shell: bash
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          MIRROR_VERSION: ${{ inputs.mirror_version }}
+        run: |
+          shared_version() {
+            git show "$1":packages/{ui,charts,config}/package.json | jq -ers '
+              map(.version) | unique |
+              if length == 1 and (.[0] | type == "string" and length > 0)
+              then .[0] else error("UI, charts and config must share a version") end'
+          }
+
+          version=$(shared_version HEAD)
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            # A later commit on main can contain changes awaiting the next release.
+            if [[ "$MIRROR_VERSION" != "$version" ]]; then
+              echo "Expected the current version $version" >&2
+              exit 1
+            fi
+            sha=$(git rev-parse --verify "refs/tags/v$version^{commit}")
+            git merge-base --is-ancestor "$sha" HEAD
+            tagged_version=$(shared_version "$sha")
+            if [[ "$tagged_version" != "$version" ]]; then
+              echo "Tag v$version contains version $tagged_version" >&2
+              exit 1
+            fi
+            echo "release_sha=$sha" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          before=$(shared_version "$BASE")
+          if [[ "$before" == "$version" ]]; then
+            echo "No release needed for $version"
+            exit 0
+          fi
+          scripts/release-notes.sh "$version" > /dev/null
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            echo "release_sha=$GITHUB_SHA" >> "$GITHUB_OUTPUT"
+          fi
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
       - run: pnpm build
@@ -50,16 +100,11 @@ jobs:
       - run: pnpm --filter site exec vite build --mode sweep
       - run: pnpm --filter docs sweep --ci
 
-  # Publishes every package whose version is not on npm yet, so a push that
-  # carries a `changeset version` commit releases it and any other push
-  # publishes nothing. npm trusts this workflow to publish and attaches
-  # provenance. The packages share one version, so the version is tagged
-  # `v<version>` and gets one GitHub Release, made the first time it
-  # appears on main. Each version is then mirrored to GitHub Packages, for
-  # apps that route the whole @dxnter scope there.
+  # A version change publishes to both registries. Manual recovery only
+  # fills gaps in the GitHub Packages mirror from the original release tag.
   release:
     needs: check
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && needs.check.outputs.release_sha != ''
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -68,6 +113,8 @@ jobs:
       packages: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.check.outputs.release_sha }}
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -75,8 +122,10 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
-      - run: pnpm -r publish --access public --provenance --no-git-checks
+      - if: github.event_name == 'push'
+        run: pnpm -r publish --access public --provenance --no-git-checks
       - name: Create the GitHub Release
+        if: github.event_name == 'push'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
