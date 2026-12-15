@@ -425,6 +425,15 @@ const s = stylex.create({
     paddingBlock: 0,
     paddingInlineStart: 2,
     paddingInlineEnd: { default: 10, [narrowWindow]: 2, [narrowShell]: 2 },
+    // On a phone the avatar alone is narrower than a touch target, so the
+    // trigger keeps the large control's width (44px on a touch screen).
+    // Pressable's own minimum is 0.
+    minWidth: {
+      default: 0,
+      [narrowWindow]: size.controlLg,
+      [narrowShell]: size.controlLg,
+    },
+    justifyContent: "center",
     borderRadius: radius.pill,
     fontWeight: 500,
     whiteSpace: "nowrap",
