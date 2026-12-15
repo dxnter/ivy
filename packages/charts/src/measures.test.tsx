@@ -5,6 +5,7 @@ import { BarList } from "./bar-list.tsx";
 import { CountStrip } from "./count-strip.tsx";
 import { numberFormat } from "./format.ts";
 import { Meter, meterStatus } from "./meter.tsx";
+import { chartTable } from "./test-setup.ts";
 
 afterEach(cleanup);
 
@@ -230,7 +231,7 @@ describe("CountStrip", () => {
     expect(container.querySelector("summary")?.textContent).toBe(
       "View as table",
     );
-    const table = screen.getByRole("table", { hidden: true });
+    const table = chartTable();
     expect(table.textContent).toContain("Period 0");
     expect(table.textContent).toContain("Failed");
   });
@@ -242,7 +243,7 @@ describe("CountStrip", () => {
     expect(readout(container)).toContain("Partial total");
     fireEvent.keyDown(screen.getByRole("img"), { key: "Home" });
     expect(readout(container)).toContain("No reading");
-    const table = screen.getByRole("table", { hidden: true });
+    const table = chartTable();
     expect(table.textContent).toContain(
       "Period 0 (partial)2No readingPeriod 100",
     );

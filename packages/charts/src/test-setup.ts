@@ -1,3 +1,5 @@
+import { fireEvent, screen } from "@testing-library/react";
+
 // happy-dom lays nothing out, so every element measures zero. Charts draw to
 // the width a ResizeObserver reports; this one reports a fixed width at once,
 // the width of a chart at a quarter of a desktop screen.
@@ -25,3 +27,16 @@ class FixedResizeObserver {
 }
 
 globalThis.ResizeObserver = FixedResizeObserver;
+
+/**
+ * Opens a chart's "View as table" and returns its table: the rows exist only
+ * while it is open.
+ */
+export function chartTable(): HTMLElement {
+  for (const summary of document.querySelectorAll("summary")) {
+    if (summary.textContent === "View as table") {
+      fireEvent.click(summary);
+    }
+  }
+  return screen.getByRole("table");
+}
