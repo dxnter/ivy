@@ -398,6 +398,130 @@ describe("AppShell", () => {
     expect(plain.account).toBeTruthy();
   });
 
+  it("draws the app's actions, then the switcher, then the account, last in the bar", () => {
+    const order = (props: Partial<Parameters<typeof AppShell>[0]>) => {
+      const { unmount } = render(
+        <AppShell
+          brand={{ mark: <svg />, name: "Northwind" }}
+          nav={nav}
+          actions={<button type="button">Search</button>}
+          switcher={<button type="button">Apps</button>}
+          account={<button type="button">Ana Lima</button>}
+          {...props}
+        >
+          Page
+        </AppShell>,
+      );
+      const names = within(screen.getByRole("banner"))
+        .getAllByRole("button")
+        .map((button) => button.textContent)
+        .filter((name) => name !== "");
+      unmount();
+      return names;
+    };
+    const expected = ["Search", "Apps", "Ana Lima"];
+    expect(order({})).toEqual(expected);
+    expect(order({ layout: "sidebar" })).toEqual(expected);
+    expect(order({ phoneNav: "tabs", phoneHeader: "plain" })).toEqual(expected);
+    expect(
+      order({
+        layout: "sidebar",
+        areas: [{ label: "Guides", href: "#guides", current: true }],
+      }),
+    ).toEqual(expected);
+  });
+
+  it("draws the switcher and the account without actions of the app's own", () => {
+    render(
+      <AppShell
+        brand="Northwind"
+        nav={nav}
+        switcher={<button type="button">Apps</button>}
+        account={<button type="button">Ana Lima</button>}
+      >
+        Page
+      </AppShell>,
+    );
+    const banner = screen.getByRole("banner");
+    expect(
+      within(banner)
+        .getAllByRole("button")
+        .map((button) => button.textContent)
+        .slice(-2),
+    ).toEqual(["Apps", "Ana Lima"]);
+  });
+
+  it("sets the layout and the phone's navigation and header from a presentation", () => {
+    const drawn = (props: Partial<Parameters<typeof AppShell>[0]>) => {
+      const { unmount } = render(
+        <AppShell
+          brand={{ mark: <svg />, name: "Northwind" }}
+          nav={nav}
+          {...props}
+        >
+          Page
+        </AppShell>,
+      );
+      const banner = screen.getByRole("banner");
+      const shape = {
+        bar: banner.className,
+        menuButton:
+          screen.queryByRole("button", { name: "Open navigation" }) !== null,
+        navInBar:
+          within(banner).queryByRole("navigation", { name: "Main" }) !== null,
+        navs: screen.getAllByRole("navigation", { name: "Main" }).length,
+      };
+      unmount();
+      return shape;
+    };
+    // An app: navigation in the bar, a tab bar on a phone, the plain header.
+    const app = drawn({ presentation: "app" });
+    expect(app).toEqual(
+      drawn({ layout: "header", phoneNav: "tabs", phoneHeader: "plain" }),
+    );
+    expect(app.menuButton).toBe(false);
+    expect(app.navInBar).toBe(true);
+    expect(app.navs).toBe(2);
+    // A workspace: a sidebar, a sheet on a phone, the bar header.
+    const workspace = drawn({ presentation: "workspace" });
+    expect(workspace).toEqual(
+      drawn({ layout: "sidebar", phoneNav: "sheet", phoneHeader: "bar" }),
+    );
+    expect(workspace.menuButton).toBe(true);
+    expect(workspace.navInBar).toBe(false);
+    // Without one, the shell's defaults are as they were.
+    expect(drawn({})).toEqual(
+      drawn({ layout: "header", phoneNav: "sheet", phoneHeader: "bar" }),
+    );
+  });
+
+  it("lets a prop given beside a presentation win over it", () => {
+    render(
+      <AppShell brand="Northwind" nav={nav} presentation="app" phoneNav="sheet">
+        Page
+      </AppShell>,
+    );
+    expect(
+      screen.getByRole("button", { name: "Open navigation" }),
+    ).toBeTruthy();
+    cleanup();
+    render(
+      <AppShell
+        brand="Northwind"
+        nav={nav}
+        presentation="workspace"
+        layout="header"
+      >
+        Page
+      </AppShell>,
+    );
+    expect(
+      within(screen.getByRole("banner")).getByRole("navigation", {
+        name: "Main",
+      }),
+    ).toBeTruthy();
+  });
+
   it("scrolls the bar's navigation sideways where it does not fit, by mouse drag too", () => {
     // The bar is narrower than its items: 600px of navigation in 240px.
     const spies = [

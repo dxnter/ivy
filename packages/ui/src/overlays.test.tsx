@@ -383,6 +383,47 @@ describe("Menu", () => {
     expect(visited).toEqual(["/reports/activity"]);
     await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
   });
+
+  it("draws an element in an item's icon place at its own size", async () => {
+    render(
+      <Menu trigger={<Button>Apps</Button>}>
+        <MenuItem icon={iconSearch}>Search</MenuItem>
+        <MenuItem icon={<span data-testid="tile" />}>Recipes</MenuItem>
+      </Menu>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Apps" }));
+    const search = await screen.findByRole("menuitem", { name: "Search" });
+    const recipes = screen.getByRole("menuitem", { name: "Recipes" });
+    const iconSlot = search.firstElementChild;
+    const artSlot = screen.getByTestId("tile").parentElement;
+    expect(artSlot?.parentElement).toBe(recipes);
+    // A set icon's slot is fixed at 16px; an element's is sized by it.
+    expect(artSlot?.className).not.toBe(iconSlot?.className);
+  });
+
+  it("leads a checkbox item with its icon and moves the check to the end", async () => {
+    render(
+      <Menu trigger={<Button>View</Button>}>
+        <MenuCheckboxItem checked icon={<span data-testid="icon" />}>
+          Compact rows
+        </MenuCheckboxItem>
+        <MenuCheckboxItem checked>Show archived</MenuCheckboxItem>
+      </Menu>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "View" }));
+    const withIcon = await screen.findByRole("menuitemcheckbox", {
+      name: "Compact rows",
+    });
+    expect(withIcon.getAttribute("aria-checked")).toBe("true");
+    expect(
+      withIcon.firstElementChild?.contains(screen.getByTestId("icon")),
+    ).toBe(true);
+    expect(withIcon.lastElementChild?.querySelector("svg")).not.toBeNull();
+    const plain = screen.getByRole("menuitemcheckbox", {
+      name: "Show archived",
+    });
+    expect(plain.firstElementChild?.querySelector("svg")).not.toBeNull();
+  });
 });
 
 /** Makes the screen match `narrow` (under 640px wide) until restored. */

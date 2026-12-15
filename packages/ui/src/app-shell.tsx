@@ -29,8 +29,9 @@ import { createLayerStack, LayerStackContext } from "./stack-page.tsx";
 import { TabBar } from "./tab-bar.tsx";
 import { color, radius, text } from "./tokens.stylex.ts";
 
-// The frame around every screen: the brand, the navigation, actions such as
-// search and the account menu, and the page. Navigation runs across the top
+// The frame around every screen: the brand, the navigation, the app's own
+// actions such as search, the app switcher and the account menu, and the
+// page. Navigation runs across the top
 // or down a sidebar. Below a breakpoint of the shell's own width, not the
 // window's, it moves into a sheet behind a menu button, or into a tab bar
 // floating at the bottom, so a shell embedded in a narrow panel behaves like
@@ -129,12 +130,40 @@ export interface AppShellProps {
    */
   areasLabel?: string;
   /**
+   * A named arrangement of the navigation, which sets the defaults of
+   * `layout`, `phoneNav` and `phoneHeader`. `app` is for an app used mostly
+   * on a phone with a few destinations: navigation in the top bar on a wide
+   * shell, a tab bar floating at the bottom on a phone, and the plain phone
+   * header. `workspace` is for an app with many destinations and dense
+   * data: a sidebar on a wide shell, a sheet behind a menu button on a
+   * phone, and the bar phone header. Any of the three props given as well
+   * wins over the presentation. Without it the shell takes `header`,
+   * `sheet` and `bar`.
+   */
+  presentation?: "app" | "workspace";
+  /**
    * `header` puts navigation in the top bar; `sidebar` in a column.
-   * @default "header"
+   * @default "header", or "sidebar" with the `workspace` presentation
    */
   layout?: "header" | "sidebar";
-  /** Controls at the end of the top bar: search, notifications, account. */
+  /**
+   * The app's own tools at the end of the top bar, such as search,
+   * notifications or downloads. The shell draws `switcher` and `account`
+   * after them.
+   */
   actions?: ReactNode;
+  /**
+   * The menu for moving between sibling apps, an AppSwitcher. The shell
+   * draws it at the end of the top bar, after `actions` and before
+   * `account`, in every layout and in a phone's plain header too.
+   */
+  switcher?: ReactNode;
+  /**
+   * The signed-in person's menu, an AccountMenu. The shell draws it last in
+   * the top bar, after `actions` and `switcher`, in every layout and in a
+   * phone's plain header too.
+   */
+  account?: ReactNode;
   /** The bottom of the sidebar, such as the account or a plan notice. */
   sidebarFooter?: ReactNode;
   /**
@@ -152,7 +181,7 @@ export interface AppShellProps {
    * or `tabs` in a glass bar floating at the bottom, for an app used mostly
    * on a phone with three to five destinations. With `tabs` the header
    * scrolls away on a phone, as the tab bar holds the navigation.
-   * @default "sheet"
+   * @default "sheet", or "tabs" with the `app` presentation
    */
   phoneNav?: "sheet" | "tabs";
   /**
@@ -161,7 +190,7 @@ export interface AppShellProps {
    * end, on the canvas under the status bar, scrolling away with the page above
    * its own large title, as an app's own home screen does on a phone. A wide
    * shell keeps its bar either way.
-   * @default "bar"
+   * @default "bar", or "plain" with the `app` presentation
    */
   phoneHeader?: "bar" | "plain";
   /**
@@ -176,18 +205,34 @@ export interface AppShellProps {
   children: ReactNode;
 }
 
+type Presentation = Required<
+  Pick<AppShellProps, "layout" | "phoneNav" | "phoneHeader">
+>;
+
+// What each presentation sets, and the shell's defaults without one.
+const presentations: Readonly<
+  Record<NonNullable<AppShellProps["presentation"]> | "default", Presentation>
+> = {
+  default: { layout: "header", phoneNav: "sheet", phoneHeader: "bar" },
+  app: { layout: "header", phoneNav: "tabs", phoneHeader: "plain" },
+  workspace: { layout: "sidebar", phoneNav: "sheet", phoneHeader: "bar" },
+};
+
 export function AppShell({
   brand,
   nav,
   areas,
   areasLabel = "Sections",
-  layout = "header",
+  presentation,
+  layout = presentations[presentation ?? "default"].layout,
   actions,
+  switcher,
+  account,
   sidebarFooter,
   navLabel = "Main",
   renderLink: ownRenderLink,
-  phoneNav = "sheet",
-  phoneHeader = "bar",
+  phoneNav = presentations[presentation ?? "default"].phoneNav,
+  phoneHeader = presentations[presentation ?? "default"].phoneHeader,
   fullHeight = true,
   xstyle,
   children,
@@ -323,7 +368,15 @@ export function AppShell({
           <NavList nav={nav} renderLink={renderLink} />
         </nav>
       )}
-      {actions != null && <div {...stylex.props(s.actions)}>{actions}</div>}
+      {(actions != null || switcher != null || account != null) && (
+        // The app's own tools, then where to go, then who is signed in: the
+        // same order in every app.
+        <div {...stylex.props(s.actions)}>
+          {actions}
+          {switcher}
+          {account}
+        </div>
+      )}
       {topped && (
         <nav
           ref={barNav.ref}

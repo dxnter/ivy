@@ -5,7 +5,7 @@ import * as stylex from "@stylexjs/stylex";
 import type { ComponentProps, ReactElement, ReactNode } from "react";
 
 import { iconCheck, iconChevronRight } from "./icon-set.ts";
-import { Icon, renderIcon } from "./icon.tsx";
+import { Icon, isIconDefinition, renderIcon } from "./icon.tsx";
 import type { IconSlot } from "./icon.tsx";
 import { useRenderLink } from "./link.tsx";
 import type { RenderLink } from "./link.tsx";
@@ -129,7 +129,10 @@ export function MenuPopup({
 }
 
 interface ItemLook {
-  /** A 16px icon before the label: an icon from the set, or an element. */
+  /**
+   * Before the label: an icon from the set, drawn at 16px, or an element,
+   * drawn at its own size, such as a 24 to 28px tile for an app or a person.
+   */
   icon?: IconSlot | undefined;
   /** The keys for the same action, shown at the end: "⌘D". */
   shortcut?: ReactNode;
@@ -173,7 +176,9 @@ function ItemBody({
   return (
     <>
       {icon != null && (
-        <span {...stylex.props(s.icon)}>{renderIcon(icon, "md")}</span>
+        <span {...stylex.props(isIconDefinition(icon) ? s.icon : s.art)}>
+          {renderIcon(icon, "md")}
+        </span>
       )}
       <span {...stylex.props(s.label)}>{children}</span>
       {shortcut != null && (
@@ -268,7 +273,7 @@ export function MenuLinkItem({
 
 export interface MenuCheckboxItemProps
   extends
-    Omit<ItemLook, "icon" | "tone">,
+    Omit<ItemLook, "tone">,
     Omit<
       ComponentProps<typeof BaseMenu.CheckboxItem>,
       "className" | "style" | "render" | "children"
@@ -276,29 +281,40 @@ export interface MenuCheckboxItemProps
   children: ReactNode;
 }
 
-/** An option that is on or off. It stays open so several can be set. */
+/**
+ * An option that is on or off. It stays open so several can be set. With an
+ * `icon` the icon leads and the check moves to the end, so the label lines
+ * up with the items around it that have icons.
+ */
 export function MenuCheckboxItem({
+  icon,
   shortcut,
   xstyle,
   children,
   ...props
 }: MenuCheckboxItemProps) {
-  const look = itemLook("default", xstyle, s.checkable);
+  const look = itemLook("default", xstyle, icon == null && s.checkable);
+  const check = (
+    <BaseMenu.CheckboxItemIndicator
+      keepMounted
+      className={(state) =>
+        stylex.props(s.check, !state.checked && s.unchecked).className
+      }
+    >
+      <CheckMark />
+    </BaseMenu.CheckboxItemIndicator>
+  );
   return (
     <BaseMenu.CheckboxItem
       {...props}
       className={(state) => look(state).className}
       style={(state) => look(state).style}
     >
-      <BaseMenu.CheckboxItemIndicator
-        keepMounted
-        className={(state) =>
-          stylex.props(s.check, !state.checked && s.unchecked).className
-        }
-      >
-        <CheckMark />
-      </BaseMenu.CheckboxItemIndicator>
-      <ItemBody shortcut={shortcut}>{children}</ItemBody>
+      {icon == null && check}
+      <ItemBody icon={icon} shortcut={shortcut}>
+        {children}
+      </ItemBody>
+      {icon != null && check}
     </BaseMenu.CheckboxItem>
   );
 }
@@ -478,6 +494,16 @@ const s = stylex.create({
     placeItems: "center",
     width: 16,
     height: 16,
+    flexShrink: 0,
+    color: color.textSecondary,
+  },
+  // An element in the icon's place, such as an app's tile, keeps its own
+  // size, and the row grows to hold it.
+  art: {
+    display: "grid",
+    placeItems: "center",
+    minWidth: 16,
+    minHeight: 16,
     flexShrink: 0,
     color: color.textSecondary,
   },
