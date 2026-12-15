@@ -12,7 +12,7 @@ import {
 import { iconCircleAlert } from "@dxnter/ui/icons";
 import { color, radius, text } from "@dxnter/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
-import { useId } from "react";
+import { useId, useState } from "react";
 import type { ReactNode } from "react";
 
 import { useWidth } from "./use-width.ts";
@@ -113,6 +113,12 @@ export function ChartFrame({
   const titleId = useId();
   const summaryId = useId();
   const [ref, width] = useWidth<HTMLDivElement>();
+  // The table's rows exist only while it is open. A chart that refreshes
+  // would otherwise rebuild every row of a table nobody opened, once per
+  // reading, on every refresh. The cost is that the browser's find cannot
+  // reach a closed table's readings; the summary and readout still state
+  // them.
+  const [tableOpen, setTableOpen] = useState(false);
   const note = state === "ready" ? caption?.(width) : null;
   const plotHeight = typeof height === "function" ? height(width) : height;
   return (
@@ -158,39 +164,46 @@ export function ChartFrame({
         </p>
       )}
       {table && state === "ready" && table.rows.length > 0 && (
-        <Disclosure summary="View as table" size="sm">
-          <Table
-            density="compact"
-            surface="raised"
-            stickyHeader
-            maxHeight={320}
-            aria-label={typeof title === "string" ? title : "Chart data"}
-          >
-            <TableHeader>
-              <TableRow>
-                {table.columns.map((column) => (
-                  <TableHead key={column.label} numeric={column.numeric}>
-                    {column.label}
-                  </TableHead>
-                ))}
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {table.rows.map((row) => (
-                <TableRow key={row.key}>
-                  {row.cells.map((cell, i) => (
-                    <TableCell
-                      // oxlint-disable-next-line react/no-array-index-key -- a row's cells are its columns, in order.
-                      key={i}
-                      numeric={table.columns[i]?.numeric}
-                    >
-                      {cell}
-                    </TableCell>
+        <Disclosure
+          summary="View as table"
+          size="sm"
+          open={tableOpen}
+          onOpenChange={setTableOpen}
+        >
+          {tableOpen && (
+            <Table
+              density="compact"
+              surface="raised"
+              stickyHeader
+              maxHeight={320}
+              aria-label={typeof title === "string" ? title : "Chart data"}
+            >
+              <TableHeader>
+                <TableRow>
+                  {table.columns.map((column) => (
+                    <TableHead key={column.label} numeric={column.numeric}>
+                      {column.label}
+                    </TableHead>
                   ))}
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+              </TableHeader>
+              <TableBody>
+                {table.rows.map((row) => (
+                  <TableRow key={row.key}>
+                    {row.cells.map((cell, i) => (
+                      <TableCell
+                        // oxlint-disable-next-line react/no-array-index-key -- a row's cells are its columns, in order.
+                        key={i}
+                        numeric={table.columns[i]?.numeric}
+                      >
+                        {cell}
+                      </TableCell>
+                    ))}
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
         </Disclosure>
       )}
     </figure>

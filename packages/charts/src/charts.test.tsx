@@ -20,7 +20,7 @@ import { Sankey } from "./sankey.tsx";
 import { SeriesChart } from "./series-chart.tsx";
 import { SmallMultiples } from "./small-multiples.tsx";
 import { Sparkline } from "./sparkline.tsx";
-import { testWidth } from "./test-setup.ts";
+import { chartTable, testWidth } from "./test-setup.ts";
 import { squarify, Treemap } from "./treemap.tsx";
 import { TrendChart, TrendComparison } from "./trend-chart.tsx";
 
@@ -145,6 +145,7 @@ describe("SeriesChart", () => {
     const { rerender } = render(
       <SeriesChart title="Visits" data={months} x="month" series={series} />,
     );
+    chartTable();
     expect(screen.getByRole("columnheader", { name: "Category" })).toBeTruthy();
     expect(screen.queryByRole("columnheader", { name: "month" })).toBeNull();
     rerender(
@@ -270,6 +271,7 @@ describe("BarChart", () => {
     const { rerender } = render(
       <BarChart title="Orders" data={regions} x="region" series={orders} />,
     );
+    chartTable();
     expect(screen.getByRole("columnheader", { name: "Category" })).toBeTruthy();
     expect(screen.queryByRole("columnheader", { name: "region" })).toBeNull();
     rerender(
@@ -617,6 +619,7 @@ describe("CalendarHeatmap", () => {
           .getAllByRole("gridcell")
           .find((cell) => cell.tabIndex === 0);
         expect(stop?.getAttribute("aria-label")).toBe("Feb 28: 2");
+        chartTable();
         expect(screen.getByRole("cell", { name: "Feb 1" })).toBeTruthy();
         expect(container.textContent).toContain("from Feb 1 to Feb 28");
         act(() => stop?.focus());
@@ -1100,7 +1103,7 @@ it("distinguishes an observed zero from a gap in a quiet calendar", () => {
   );
 });
 it("keeps offsetting stack parts in the table", () => {
-  const { container } = render(
+  render(
     <BarChart
       title="Changes"
       data={[{ month: "Jan", north: 5, south: -5 }]}
@@ -1109,7 +1112,7 @@ it("keeps offsetting stack parts in the table", () => {
       stacked
     />,
   );
-  expect(container.querySelector("table")?.textContent).toContain("−5");
+  expect(chartTable().textContent).toContain("−5");
 });
 
 it("shows zero rows as text when a log axis cannot be drawn", () => {
@@ -1143,9 +1146,7 @@ describe("Histogram", () => {
     expect(readout(container)).toContain("3 (75%) · 100% cumulative");
     fireEvent.keyDown(document.activeElement ?? first, { key: "Home" });
     expect(readout(container)).toContain("1 (25%) · 25% cumulative");
-    expect(screen.getByRole("table", { hidden: true }).textContent).toContain(
-      "10 to 20375%100%",
-    );
+    expect(chartTable().textContent).toContain("10 to 20375%100%");
   });
   it("rejects uneven, unordered and incomplete boundaries", () => {
     const show = (edges: Array<number>) => (
@@ -1202,9 +1203,7 @@ describe("Heatmap", () => {
     expect(readout(container)).toContain("4South · North");
     fireEvent.keyDown(cells[2]!, { key: "ArrowUp" });
     expect(readout(container)).toContain("0North · North");
-    expect(screen.getByRole("table", { hidden: true }).textContent).toContain(
-      "NorthSouthNo reading",
-    );
+    expect(chartTable().textContent).toContain("NorthSouthNo reading");
   });
   it("distinguishes known zeros from an empty or invalid matrix", () => {
     const { rerender } = render(
@@ -1266,7 +1265,7 @@ it("pairs a trend with previous values, ranges and events between samples", () =
       format={format}
     />,
   );
-  const table = screen.getByRole("table", { hidden: true });
+  const table = chartTable();
   expect(table.textContent).toContain("Period beforeLowHighEvents");
   expect(table.textContent).toContain("Time 5No reading");
   expect(table.textContent).toContain("Restart at Time 5");

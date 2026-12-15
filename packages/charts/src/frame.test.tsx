@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { ChartFrame } from "./frame.tsx";
 import { Legend } from "./legend.tsx";
 import { Readout } from "./readout.tsx";
-import { testWidth } from "./test-setup.ts";
+import { chartTable, testWidth } from "./test-setup.ts";
 
 afterEach(cleanup);
 
@@ -140,6 +140,9 @@ describe("ChartFrame", () => {
     );
     const disclosure = screen.getByText("View as table");
     expect(disclosure.closest("details")).not.toBeNull();
+    // Closed, it holds no rows to rebuild when the chart refreshes.
+    expect(screen.queryByRole("table", { hidden: true })).toBeNull();
+    chartTable();
     expect(screen.getByRole("columnheader", { name: "Orders" })).toBeTruthy();
     expect(screen.getByRole("cell", { name: "1,204" })).toBeTruthy();
   });

@@ -256,7 +256,9 @@ apart.
   summary written from its data, hidden from view.
 - "View as table" under each framed chart opens its readings in a
   [Table](/components/table), inside a [Disclosure](/components/disclosure).
-  A native `<details>` holds it, so the browser's find opens it to a match.
+  Its rows are built only once it is opened, so a chart that refreshes does
+  not rebuild a table nobody reads. The browser's find therefore reaches a
+  table's readings only while it is open.
 - Each chart is one tab stop. Continuous plots move with the arrow keys,
   Home, End and Escape; the calendar and the dot matrix are ARIA grids moved
   in two directions; discrete marks carry their reading in their own
