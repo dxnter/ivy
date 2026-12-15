@@ -180,6 +180,20 @@ describe("Callout", () => {
     );
   });
 
+  it("keeps the icon with the first line when an action is taller", () => {
+    const { container } = render(
+      <Callout
+        title="Export complete."
+        action={<button type="button">Open</button>}
+      />,
+    );
+    const message = screen.getByText("Export complete.").parentElement;
+    expect(message?.contains(container.querySelector("svg"))).toBe(true);
+    expect(
+      message?.contains(screen.getByRole("button", { name: "Open" })),
+    ).toBe(false);
+  });
+
   it("renders an action and can drop its icon", () => {
     const { container } = render(
       <Callout icon={false} action={<button type="button">Review</button>}>

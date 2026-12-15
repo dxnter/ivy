@@ -96,13 +96,13 @@ export function Callout({
         xstyle,
       )}
     >
-      {icon !== false && (
-        <span aria-hidden="true" {...stylex.props(s.icon)}>
-          {renderIcon(icon ?? icons[tone], "md")}
-        </span>
-      )}
-      <div {...stylex.props(s.body)}>
+      <div {...stylex.props(s.body, icon !== false && iconSpace[size])}>
         <div {...stylex.props(s.content)}>
+          {icon !== false && (
+            <span aria-hidden="true" {...stylex.props(s.icon, iconGap[size])}>
+              {renderIcon(icon ?? icons[tone], "md")}
+            </span>
+          )}
           {label !== undefined && (
             <span {...stylex.props(s.hidden)}>{label}: </span>
           )}
@@ -136,11 +136,13 @@ const s = stylex.create({
     borderWidth: 1,
     borderStyle: "solid",
   },
-  // A 16px icon centered on the first line of text.
+  // The first line moves with the message when a taller action centers it.
   icon: {
     display: "grid",
     placeItems: "center",
-    flexShrink: 0,
+    position: "absolute",
+    insetInlineEnd: "100%",
+    top: 0,
     width: 16,
     height: "1lh",
   },
@@ -154,6 +156,7 @@ const s = stylex.create({
     minWidth: 0,
   },
   content: {
+    position: "relative",
     display: "flex",
     flexDirection: "column",
     gap: 2,
@@ -186,6 +189,16 @@ const s = stylex.create({
     clipPath: "inset(50%)",
     whiteSpace: "nowrap",
   },
+});
+
+// Reserve the icon column for both the message and a wrapped action.
+const iconSpace = stylex.create({
+  sm: { marginInlineStart: 16 + 8 },
+  md: { marginInlineStart: 16 + 10 },
+});
+const iconGap = stylex.create({
+  sm: { marginInlineEnd: 8 },
+  md: { marginInlineEnd: 10 },
 });
 
 const sizes = stylex.create({
