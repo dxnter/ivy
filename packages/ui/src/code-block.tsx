@@ -58,7 +58,7 @@ const documents = new Set([
 ]);
 
 /** The icon for a language: a terminal, a page or brackets. */
-function languageIcon(language: string | undefined): IconDefinition {
+export function languageIcon(language: string | undefined): IconDefinition {
   if (language !== undefined && shells.has(language)) {
     return iconTerminal;
   }

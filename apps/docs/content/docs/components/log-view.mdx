@@ -1,0 +1,240 @@
+---
+title: LogView
+description: A console of log lines in the mono face, with level filters, search and following of new lines.
+---
+
+import { EmptyState, Kbd, LogView } from "@dxnter/ui";
+import { iconCircleAlert } from "@dxnter/ui/icons";
+import {
+  importLog,
+  linesOf,
+  LiveLog,
+} from "../../../app/components/examples/log-view.tsx";
+
+<Example layout="fill">
+  <LogView
+    lines={importLog}
+    label="Nightly import log"
+    locale="en-US"
+    timeZone="UTC"
+  />
+</Example>
+
+```tsx
+import { LogView } from "@dxnter/ui";
+
+<LogView
+  lines={[
+    {
+      time: "2026-03-14T09:00:00.120Z",
+      level: "info",
+      message: "Fetched 120 orders from the Northwind store",
+    },
+    {
+      time: "2026-03-14T09:00:01.480Z",
+      level: "error",
+      message: "Could not reach the shipping service: timed out after 30 s",
+    },
+  ]}
+  label="Nightly import log"
+  locale="en-US"
+  timeZone="UTC"
+/>;
+```
+
+LogView shows the output of a job, a deploy or a service as it was
+written: one line per entry, each with its time, its level and its message.
+Use it where a person reads or searches many lines to find what went wrong.
+A handful of events with people and outcomes reads better as an
+[EventTimeline](/components/event-timeline), and records with columns to
+sort are a [DataTable](/components/data-table).
+
+The log above holds ten thousand lines. LogView draws only the rows in view,
+and a few beyond each edge, so the page holds about fifty rows however long
+the log is.
+
+## Lines
+
+`lines` is the log, oldest first. Each line has a `time` as an ISO 8601
+string, a `level` and a `message`. The time shows as hours, minutes,
+seconds and milliseconds on a 24-hour clock, in `locale`'s digits and
+separators, in `timeZone`. Leave `timeZone` out to show the person's own;
+pass one, such as `"UTC"`, for a page rendered on a server, which cannot
+know the person's zone.
+
+The level shows as a word, ERROR, WARN, INFO or DEBUG, in its tone. Error
+lines have a danger tint and warnings a warning tint, so they stand out in
+a long log; the word carries the level without the color.
+
+## Levels and search
+
+The chips above the lines filter them by level, each with the count of
+lines at that level. All four are on to start; a level turned off hides its
+lines until it is turned on again.
+
+The search field highlights every match in the lines shown, case aside,
+and counts the lines that match. <Kbd>Enter</Kbd> in the field, or the next
+button, moves to the next matching line, scrolls it to the middle of the
+view and makes it the current line; <Kbd>Shift</Kbd> + <Kbd>Enter</Kbd> or
+the previous button moves back. The count then reads "3 of 11". Search the
+log above for "shipping" to try it.
+
+## Following new lines
+
+With `follow`, the view stays at the newest line as lines arrive. Scrolling
+up pauses it, so the line a person is reading does not move, and a "Jump to
+latest" button shows over the lines with a count of the lines that arrived
+since. The button, or scrolling back to the end, resumes following. Pass a
+longer `lines` array to add lines.
+
+<Example layout="fill">
+  <LiveLog />
+</Example>
+
+Press Send lines to add a line every half second, then scroll up.
+
+## Wrapping and copying
+
+Long lines stay on one line and the view scrolls sideways. Wrap breaks
+them under their message instead, so a long message reads without
+scrolling; the time and level keep their column.
+
+A click or a tap makes a line current, as do the arrow keys. The first copy
+button copies the current line, with its ISO time and level; the second
+copies every line in view. Both say "Copied" once the clipboard has the
+text and raise a toast when the browser refuses, so LogView needs a
+`ToastProvider`.
+
+## Guidelines
+
+<DoDont>
+  <Do caption="Write a message that says what happened and to what.">
+    <LogView
+      lines={[
+        {
+          time: "2026-03-14T09:00:07.004Z",
+          level: "error",
+          message: "Could not reach the shipping service: timed out after 30 s",
+        },
+      ]}
+      label="Log with a specific message"
+      locale="en-US"
+      timeZone="UTC"
+    />
+  </Do>
+  <Dont caption="Don’t log a message that only says something failed.">
+    <LogView
+      lines={[
+        {
+          time: "2026-03-14T09:00:07.004Z",
+          level: "error",
+          message: "Error",
+        },
+      ]}
+      label="Log with a vague message"
+      locale="en-US"
+      timeZone="UTC"
+    />
+  </Dont>
+</DoDont>
+
+## States
+
+### Loading
+
+`loading` with no lines yet shows placeholder rows the height of the lines
+that replace them, and marks the list busy.
+
+<Example layout="fill">
+  <LogView lines={[]} label="Loading log" loading />
+</Example>
+
+```tsx
+<LogView lines={[]} label="Deploy log" loading />
+```
+
+### Empty and error
+
+With no lines, the view says "No log lines yet." `empty` replaces it with
+other text or an [EmptyState](/components/empty-state), such as one in the
+danger tone when the log could not be loaded. Turning off every level shows
+"No lines at the chosen levels."
+
+<Example layout="fill">
+  <LogView lines={[]} label="Empty log" />
+  <LogView
+    lines={[]}
+    label="Log that could not load"
+    empty={
+      <EmptyState
+        size="sm"
+        tone="danger"
+        icon={iconCircleAlert}
+        title="Could not load the log"
+        description="The deploy service did not answer. Try again in a minute."
+      />
+    }
+  />
+</Example>
+
+```tsx
+<LogView lines={[]} label="Deploy log" />
+<LogView
+  lines={[]}
+  label="Deploy log"
+  empty={
+    <EmptyState
+      size="sm"
+      tone="danger"
+      icon={iconCircleAlert}
+      title="Could not load the log"
+      description="The deploy service did not answer. Try again in a minute."
+    />
+  }
+/>
+```
+
+The current line has the selected surface and a bar down its start. A
+match has an accent tint, and the match the search moved to a stronger one.
+The chips, buttons and toggle above the lines have their own hover, focus
+and pressed states.
+
+<Example layout="fill">
+  <LogView
+    lines={linesOf(12)}
+    label="Short import log"
+    locale="en-US"
+    timeZone="UTC"
+  />
+</Example>
+
+## Accessibility
+
+The lines are a listbox named by `label`. It is one stop in the tab order,
+and the arrow keys move the current line, which is announced with its
+position in the log, such as "12 of 10,000", although most of the rows are
+not drawn. Each line reads as its time, its level as a word and its
+message. The match count is announced as it changes. The listbox's edges
+are the view's, so its focus ring is drawn inside.
+
+### Keyboard
+
+| Key                                 | Action                                                  |
+| ----------------------------------- | ------------------------------------------------------- |
+| <Kbd>Down Arrow</Kbd>               | Makes the next line current, scrolling it into view.    |
+| <Kbd>Up Arrow</Kbd>                 | Makes the line before current.                          |
+| <Kbd>Page Down</Kbd>                | Moves the current line down by a view's height.         |
+| <Kbd>Page Up</Kbd>                  | Moves the current line up by a view's height.           |
+| <Kbd>Home</Kbd>                     | Makes the first line current.                           |
+| <Kbd>End</Kbd>                      | Makes the last line current.                            |
+| <Kbd>Enter</Kbd>                    | In the search field, moves to the next matching line.   |
+| <Kbd>Shift</Kbd> + <Kbd>Enter</Kbd> | In the search field, moves to the matching line before. |
+| <Kbd>Escape</Kbd>                   | In the search field, clears the search.                 |
+
+## Props
+
+<Props name="LogViewProps" />
+
+### LogLine
+
+<Props name="LogLine" />

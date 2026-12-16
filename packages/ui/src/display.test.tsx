@@ -15,6 +15,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { AvatarGroup } from "./avatar-group.tsx";
 import { Avatar, initials } from "./avatar.tsx";
 import { Badge } from "./badge.tsx";
+import { Board } from "./board.tsx";
+import type { BoardColumn, BoardMove } from "./board.tsx";
 import { Button } from "./button.tsx";
 import { Callout } from "./callout.tsx";
 import { Card, CardBody, CardHeader, CardLink } from "./card.tsx";
@@ -30,6 +32,7 @@ import { Image } from "./image.tsx";
 import type { ImageStatus } from "./image.tsx";
 import { LinkProvider } from "./link.tsx";
 import { List, ListRow } from "./list.tsx";
+import { Menu } from "./menu.tsx";
 import { Delta, MetricCard, MetricGroup } from "./metric-card.tsx";
 import { NextAction } from "./next-action.tsx";
 import { ActionGroup } from "./page-header.tsx";
@@ -1023,6 +1026,238 @@ describe("SortableList", () => {
   it("shows an empty list with nothing in it", () => {
     render(<Stages initial={[]} />);
     expect(titles()).toEqual([]);
+  });
+});
+
+describe("Board", () => {
+  interface Task {
+    id: string;
+    title: string;
+  }
+  const columns: Array<BoardColumn<Task>> = [
+    {
+      id: "todo",
+      title: "To do",
+      items: [
+        { id: "NW-1", title: "Draft the brief" },
+        { id: "NW-2", title: "Book the venue" },
+      ],
+    },
+    {
+      id: "doing",
+      title: "In progress",
+      items: [{ id: "NW-3", title: "Order samples" }],
+    },
+    { id: "done", title: "Done", items: [] },
+  ];
+
+  function Tasks({
+    initial = columns,
+    disabled = false,
+    onMove,
+  }: {
+    initial?: Array<BoardColumn<Task>>;
+    disabled?: boolean;
+    onMove?: (next: Array<BoardColumn<Task>>, move: BoardMove<Task>) => void;
+  }) {
+    const [board, setBoard] = useState(initial);
+    return (
+      <Board
+        label="Northwind tasks"
+        columns={board}
+        getKey={(task) => task.id}
+        getLabel={(task) => task.title}
+        disabled={disabled}
+        onMove={(next, move) => {
+          setBoard(next);
+          onMove?.(next, move);
+        }}
+        renderCard={(task, { handle, moves }) => (
+          <div>
+            <span>{task.title}</span>
+            <Menu
+              trigger={<button type="button">{`${task.title} actions`}</button>}
+            >
+              {moves}
+            </Menu>
+            {handle}
+          </div>
+        )}
+      />
+    );
+  }
+
+  // happy-dom lays nothing out, so each column's cards are drawn 288px
+  // wide, 300px apart, and each card 64px tall in its column's order;
+  // anything inside a card takes the card's box.
+  function layOut() {
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(
+      function (this: Element) {
+        const lists = [
+          ...screen
+            .getByRole("region", { name: "Northwind tasks" })
+            .querySelectorAll("ul"),
+        ];
+        const card = this.closest("li");
+        const list = card?.parentElement ?? this.querySelector("ul");
+        const x =
+          list == null ? 0 : lists.indexOf(list as HTMLUListElement) * 300;
+        if (card?.parentElement == null) {
+          return DOMRect.fromRect({ x, y: 0, width: 288, height: 400 });
+        }
+        const index = [...card.parentElement.children].indexOf(card);
+        return DOMRect.fromRect({ x, y: index * 64, width: 288, height: 64 });
+      },
+    );
+  }
+
+  const tick = () =>
+    act(
+      () =>
+        new Promise<void>((done) => {
+          setTimeout(done, 20);
+        }),
+    );
+  const status = () =>
+    screen
+      .getAllByRole("status")
+      .find((region) => region.getAttribute("aria-live") === "polite");
+  const titles = (column: string) =>
+    [...screen.getByRole("list", { name: column }).children].map(
+      (card) => card.querySelector("span")?.textContent,
+    );
+  const press = async (name: string, code: string, key = code) => {
+    fireEvent.keyDown(screen.getByRole("button", { name }), { code, key });
+    await tick();
+  };
+
+  it("names each column's list by its title and counts its cards", () => {
+    render(<Tasks />);
+    expect(
+      screen.getByRole("region", { name: "Northwind tasks" }),
+    ).toBeTruthy();
+    expect(titles("To do")).toEqual(["Draft the brief", "Book the venue"]);
+    expect(titles("In progress")).toEqual(["Order samples"]);
+    expect(titles("Done")).toEqual([]);
+    expect(screen.getByText("No cards")).toBeTruthy();
+    const grip = screen.getByRole("button", { name: "Move Book the venue" });
+    expect(grip.getAttribute("aria-describedby")).toBeTruthy();
+    expect(
+      within(screen.getByRole("radiogroup", { name: "Column" }))
+        .getAllByRole("radio")
+        .map((option) => option.textContent),
+    ).toEqual(["To do", "In progress", "Done"]);
+  });
+
+  it("moves a card within its column from the keyboard", async () => {
+    layOut();
+    const onMove = vi.fn();
+    render(<Tasks onMove={onMove} />);
+    screen.getByRole("button", { name: "Move Draft the brief" }).focus();
+    await press("Move Draft the brief", "Space", " ");
+    expect(status()?.textContent).toBe(
+      "Picked up Draft the brief in To do, position 1 of 2.",
+    );
+    await press("Move Draft the brief", "ArrowDown");
+    expect(status()?.textContent).toBe(
+      "Moved Draft the brief to To do, position 2 of 2.",
+    );
+    await press("Move Draft the brief", "Space", " ");
+    expect(status()?.textContent).toBe(
+      "Dropped Draft the brief in To do, position 2 of 2.",
+    );
+    expect(onMove).toHaveBeenCalledOnce();
+    expect(onMove.mock.calls[0]?.[1]).toEqual({
+      item: columns[0]?.items[0],
+      from: { column: "todo", index: 0 },
+      to: { column: "todo", index: 1 },
+    });
+    expect(titles("To do")).toEqual(["Book the venue", "Draft the brief"]);
+  });
+
+  it("moves a card across columns from the keyboard", async () => {
+    layOut();
+    const onMove = vi.fn();
+    render(<Tasks onMove={onMove} />);
+    screen.getByRole("button", { name: "Move Book the venue" }).focus();
+    await press("Move Book the venue", "Space", " ");
+    await press("Move Book the venue", "ArrowRight");
+    expect(status()?.textContent).toBe(
+      "Moved Book the venue to In progress, position 2 of 2.",
+    );
+    expect(document.activeElement).toBe(
+      screen.getByRole("button", { name: "Move Book the venue" }),
+    );
+    await press("Move Book the venue", "ArrowUp");
+    expect(status()?.textContent).toBe(
+      "Moved Book the venue to In progress, position 1 of 2.",
+    );
+    await press("Move Book the venue", "ArrowRight");
+    expect(status()?.textContent).toBe(
+      "Moved Book the venue to Done, position 1 of 1.",
+    );
+    await press("Move Book the venue", "Space", " ");
+    expect(status()?.textContent).toBe(
+      "Dropped Book the venue in Done, position 1 of 1.",
+    );
+    expect(onMove).toHaveBeenCalledOnce();
+    expect(onMove.mock.calls[0]?.[1]).toEqual({
+      item: columns[0]?.items[1],
+      from: { column: "todo", index: 1 },
+      to: { column: "done", index: 0 },
+    });
+    expect(titles("To do")).toEqual(["Draft the brief"]);
+    expect(titles("Done")).toEqual(["Book the venue"]);
+  });
+
+  it("puts a card back on Escape without moving it", async () => {
+    layOut();
+    const onMove = vi.fn();
+    render(<Tasks onMove={onMove} />);
+    screen.getByRole("button", { name: "Move Draft the brief" }).focus();
+    await press("Move Draft the brief", "Space", " ");
+    await press("Move Draft the brief", "ArrowRight");
+    await press("Move Draft the brief", "Escape");
+    expect(status()?.textContent).toBe(
+      "Returned Draft the brief to To do, position 1 of 2.",
+    );
+    expect(onMove).not.toHaveBeenCalled();
+    expect(titles("To do")).toEqual(["Draft the brief", "Book the venue"]);
+    expect(titles("In progress")).toEqual(["Order samples"]);
+  });
+
+  it("moves a card to the end of another column from its menu", async () => {
+    const onMove = vi.fn();
+    render(<Tasks onMove={onMove} />);
+    fireEvent.click(
+      screen.getByRole("button", { name: "Draft the brief actions" }),
+    );
+    expect(
+      (await screen.findAllByRole("menuitem")).map((item) => item.textContent),
+    ).toEqual(["In progress", "Done"]);
+    fireEvent.click(screen.getByRole("menuitem", { name: "In progress" }));
+    expect(onMove.mock.calls[0]?.[1]).toEqual({
+      item: columns[0]?.items[0],
+      from: { column: "todo", index: 0 },
+      to: { column: "doing", index: 1 },
+    });
+    expect(titles("In progress")).toEqual(["Order samples", "Draft the brief"]);
+    expect(status()?.textContent).toBe(
+      "Moved Draft the brief to In progress, position 2 of 2.",
+    );
+  });
+
+  it("turns off every grip and move when disabled", async () => {
+    render(<Tasks disabled />);
+    for (const grip of screen.getAllByRole("button", { name: /^Move / })) {
+      expect(grip.hasAttribute("disabled")).toBe(true);
+    }
+    fireEvent.click(
+      screen.getByRole("button", { name: "Order samples actions" }),
+    );
+    for (const item of await screen.findAllByRole("menuitem")) {
+      expect(item.getAttribute("aria-disabled")).toBe("true");
+    }
   });
 });
 

@@ -1,0 +1,569 @@
+---
+title: EventCalendar
+description: A calendar of events by day, week or month, with empty time that can be selected to create one.
+---
+
+import {
+  EventCalendar,
+  Kbd,
+  Segment,
+  SegmentedControl,
+  useToast,
+} from "@dxnter/ui";
+import { useState } from "react";
+
+export const week = [
+  {
+    id: "launch",
+    title: "Northwind launch week",
+    start: "2026-12-14",
+    end: "2026-12-18",
+    tone: "accent",
+  },
+  {
+    id: "review",
+    title: "Design review",
+    start: "2026-12-14T09:30",
+    end: "2026-12-14T10:30",
+    tone: "info",
+  },
+  {
+    id: "standup",
+    title: "Standup",
+    start: "2026-12-14T10:00",
+    end: "2026-12-14T10:15",
+  },
+  {
+    id: "lunch",
+    title: "Lunch with Ana Lima",
+    start: "2026-12-14T12:00",
+    end: "2026-12-14T13:00",
+    tone: "success",
+  },
+  {
+    id: "kickoff",
+    title: "Northwind kickoff",
+    start: "2026-12-15T09:00",
+    end: "2026-12-15T10:30",
+    tone: "accent",
+  },
+  {
+    id: "panel",
+    title: "Hiring panel",
+    start: "2026-12-15T14:00",
+    end: "2026-12-15T15:30",
+    tone: "info",
+  },
+  {
+    id: "call",
+    title: "Call with Theo Park",
+    start: "2026-12-15T14:30",
+    end: "2026-12-15T15:00",
+  },
+  {
+    id: "budget",
+    title: "Budget sync",
+    start: "2026-12-16T11:00",
+    end: "2026-12-16T12:00",
+  },
+  {
+    id: "release",
+    title: "Release 4.2",
+    start: "2026-12-17T16:00",
+    end: "2026-12-17T16:30",
+    tone: "success",
+  },
+  {
+    id: "retro",
+    title: "Sprint retro",
+    start: "2026-12-18T15:00",
+    end: "2026-12-18T16:00",
+    tone: "info",
+  },
+  {
+    id: "open-day",
+    title: "Studio open day",
+    start: "2026-12-19T10:00",
+    end: "2026-12-19T14:00",
+    tone: "warning",
+  },
+  {
+    id: "dentist",
+    title: "Dentist",
+    start: "2026-12-03T08:30",
+    end: "2026-12-03T09:15",
+  },
+  {
+    id: "offsite",
+    title: "Team offsite",
+    start: "2026-12-08",
+    end: "2026-12-09",
+    tone: "warning",
+  },
+  {
+    id: "closed",
+    title: "Office closed",
+    start: "2026-12-24",
+    end: "2026-12-25",
+    tone: "danger",
+  },
+];
+
+export function Overview() {
+  const toast = useToast();
+  const [view, setView] = useState("week");
+  const [date, setDate] = useState("2026-12-14");
+  const [events, setEvents] = useState(week);
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+      <SegmentedControl label="View" value={view} onValueChange={setView}>
+        <Segment value="day">Day</Segment>
+        <Segment value="week">Week</Segment>
+        <Segment value="month">Month</Segment>
+      </SegmentedControl>
+      <EventCalendar
+        aria-label="Northwind team calendar"
+        locale="en-US"
+        view={view}
+        date={date}
+        onDateChange={setDate}
+        now="2026-12-15T10:12"
+        events={events}
+        onEventPress={(event) => toast.add({ title: `Opened ${event.title}` })}
+        onSlotSelect={(range) =>
+          setEvents((current) => [
+            ...current,
+            { id: `new-${current.length}`, title: "New event", ...range },
+          ])
+        }
+      />
+    </div>
+  );
+}
+
+export function Hours() {
+  const [date, setDate] = useState("2026-12-15");
+  return (
+    <EventCalendar
+      aria-label="Studio hours"
+      locale="en-US"
+      view="day"
+      date={date}
+      onDateChange={setDate}
+      now="2026-12-15T10:12"
+      startHour={8}
+      endHour={18}
+      step={15}
+      events={week}
+      onSlotSelect={() => {}}
+    />
+  );
+}
+
+export function Creating() {
+  const toast = useToast();
+  const [date, setDate] = useState("2026-12-14");
+  return (
+    <EventCalendar
+      aria-label="Room booking"
+      locale="en-US"
+      date={date}
+      onDateChange={setDate}
+      startHour={8}
+      endHour={18}
+      events={week.filter((event) => !event.id.startsWith("launch"))}
+      onSlotSelect={(range) =>
+        toast.add({
+          title: "Slot selected",
+          description: `${range.start} to ${range.end}`,
+        })
+      }
+    />
+  );
+}
+
+export function Month() {
+  const [date, setDate] = useState("2026-12-14");
+  return (
+    <EventCalendar
+      aria-label="December schedule"
+      locale="en-US"
+      view="month"
+      date={date}
+      onDateChange={setDate}
+      now="2026-12-15T10:12"
+      events={week}
+      onEventPress={() => {}}
+    />
+  );
+}
+
+<Example layout="fill">
+  <Overview />
+</Example>
+
+```tsx
+import { EventCalendar } from "@dxnter/ui";
+import { useState } from "react";
+
+const [date, setDate] = useState("2026-12-14");
+
+<EventCalendar
+  aria-label="Northwind team calendar"
+  view="week"
+  date={date}
+  onDateChange={setDate}
+  events={events}
+  onEventPress={(event) => openEvent(event)}
+  onSlotSelect={({ start, end }) => openNewEvent(start, end)}
+/>;
+```
+
+An EventCalendar lays out what happens over a day, a week or a month:
+timed events at their hours, all-day events in a band above them, and empty
+time a person can select to create an event. Use it where the schedule
+itself is the content, such as a team's week or a room's bookings. To
+choose a date, use a [Calendar](/components/calendar) or a
+[DatePicker](/components/date-picker). For what happened to one record over
+time, use an [EventTimeline](/components/event-timeline).
+
+## Events
+
+Each event is `{ id, title, start, end, allDay?, tone? }`. `start` and `end`
+are local date-times, `"2026-12-14T09:30"`, with no time zone or offset: they
+are wall-clock times, drawn at the hour they name wherever the page is read.
+An app that stores instants converts them to the zone it shows before
+passing them in, and converts a selection back the same way. A string with
+a zone, such as `"2026-12-14T09:30Z"`, is not read, and the event is left
+out.
+
+An all-day event's `start` and `end` are dates, and `end` is the last day it
+covers: `"2026-12-14"` to `"2026-12-18"` runs Monday through Friday. A
+timed event ends at its `end`, so one ending at midnight stays on its day,
+and one that runs past midnight is drawn in both days. `tone` colors the
+event by its calendar or kind; it defaults to `neutral`.
+
+```ts
+const events = [
+  {
+    id: "review",
+    title: "Design review",
+    start: "2026-12-14T09:30",
+    end: "2026-12-14T10:30",
+    tone: "info",
+  },
+  {
+    id: "launch",
+    title: "Northwind launch week",
+    start: "2026-12-14",
+    end: "2026-12-18",
+    tone: "accent",
+  },
+];
+```
+
+Events that overlap sit side by side, each as wide as the lanes beside it
+leave free. An event shorter than 30 minutes is drawn 30 minutes tall so its
+title fits, and one outside the hours shown is drawn at the edge it falls
+past.
+
+## Views
+
+`view` is `week`, `day` or `month`, and the caller holds it, as the switch
+above does. A week and a day are a time grid that scrolls inside 640 pixels,
+opening on the hour of the first event shown, or on 8 in the morning. Set a
+`height` in `xstyle` to fill a page instead.
+
+A month is a grid of six weeks. A day shows up to `maxEventsPerDay` lines,
+3 by default; with more events than that, the last line is "+N more", which
+opens a list of every event that day.
+
+<Example layout="fill">
+  <Month />
+</Example>
+
+```tsx
+<EventCalendar
+  aria-label="December schedule"
+  view="month"
+  date={date}
+  onDateChange={setDate}
+  events={events}
+  onEventPress={openEvent}
+/>
+```
+
+In a container under 640 pixels wide, as on a phone, a week shows one day at
+a time under a strip of the week's days, and pressing a day in the strip
+shows it. A month draws a dot for each of a day's first three events, and
+lists the events of `date` under the grid. Switch an example to Phone to see
+both.
+
+## Hours and steps
+
+`startHour` and `endHour` bound the time grid, from 0 to 24. `step` is the
+minutes a slot covers and a selection snaps to, 30 by default.
+
+<Example layout="fill">
+  <Hours />
+</Example>
+
+```tsx
+<EventCalendar
+  aria-label="Studio hours"
+  view="day"
+  date={date}
+  onDateChange={setDate}
+  startHour={8}
+  endHour={18}
+  step={15}
+  events={events}
+/>
+```
+
+## Creating events
+
+With `onSlotSelect`, empty time in a week or a day can be selected: a click
+selects one slot, a drag down or up selects a run of slots in one day, and
+`onSlotSelect` is called with `{ start, end }` as local date-times. A tap on
+a touch screen selects one slot, since a drag scrolls the grid. From the
+keyboard, a person moves to a slot and presses Enter. The calendar draws the
+selection only while it is being dragged; open the form that creates the
+event from `onSlotSelect`.
+
+<Example layout="fill">
+  <Creating />
+</Example>
+
+```tsx
+<EventCalendar
+  aria-label="Room booking"
+  date={date}
+  onDateChange={setDate}
+  startHour={8}
+  endHour={18}
+  events={events}
+  onSlotSelect={({ start, end }) => openNewEvent(start, end)}
+/>
+```
+
+## Navigation
+
+The calendar shows the day, week or month that holds `date`, and the caller
+holds it. The header shows the range and buttons for the previous range,
+today and the next; each calls `onDateChange` with the date to show.
+`onDateChange` is also called when a person picks a day in the phone strip
+or the month, and when the keyboard moves to another day, so `date` follows
+focus. `hideHeader` leaves the header out, for a page that pages the
+calendar from its own controls.
+
+## Now
+
+`now`, as `"2026-12-15T10:12"`, marks today and draws a line across today at
+that time. Without it, the calendar reads the person's clock once the page
+has hydrated and moves the line each minute. A page rendered on a server
+cannot know the reader's time, so until then neither today nor the line is
+drawn, and the page hydrates without a mismatch. Pass `now` for a page that
+must draw them from the first paint, or for a fixed example such as these.
+
+## Custom event content
+
+`renderEvent` returns what an event's block shows in place of its title and
+time. The block, its tone and its accessible name stay the calendar's.
+
+```tsx
+<EventCalendar
+  aria-label="Shifts"
+  date={date}
+  events={shifts}
+  renderEvent={(event) => <strong>{event.title}</strong>}
+/>
+```
+
+## Guidelines
+
+<DoDont>
+  <Do caption="Keep a title to the event's name; the calendar draws its time.">
+    <EventCalendar
+      aria-label="Calendar with plain titles"
+      locale="en-US"
+      view="day"
+      date="2026-12-14"
+      startHour={9}
+      endHour={12}
+      hideHeader
+      events={[
+        {
+          id: "review",
+          title: "Design review",
+          start: "2026-12-14T09:30",
+          end: "2026-12-14T10:30",
+          tone: "info",
+        },
+      ]}
+    />
+  </Do>
+  <Dont caption="Don’t repeat the time in the title.">
+    <EventCalendar
+      aria-label="Calendar with times in titles"
+      locale="en-US"
+      view="day"
+      date="2026-12-14"
+      startHour={9}
+      endHour={12}
+      hideHeader
+      events={[
+        {
+          id: "review",
+          title: "9:30 AM Design review",
+          start: "2026-12-14T09:30",
+          end: "2026-12-14T10:30",
+          tone: "info",
+        },
+      ]}
+    />
+  </Dont>
+</DoDont>
+
+## States
+
+### Empty
+
+A range with no events draws its grid with nothing on it. A person can
+still page through it, and select time when `onSlotSelect` is given.
+
+<Example layout="fill">
+  <EventCalendar
+    aria-label="Empty week"
+    locale="en-US"
+    date="2026-12-21"
+    startHour={8}
+    endHour={14}
+    events={[]}
+  />
+</Example>
+
+```tsx
+<EventCalendar aria-label="Empty week" date="2026-12-21" events={[]} />
+```
+
+### Loading
+
+`loading` keeps the grid and leaves the events out, with a spinner beside
+the range, while a page of events loads. The header can still page.
+
+<Example layout="fill">
+  <EventCalendar
+    aria-label="Loading week"
+    locale="en-US"
+    date="2026-12-14"
+    startHour={8}
+    endHour={14}
+    events={week}
+    loading
+  />
+</Example>
+
+```tsx
+<EventCalendar aria-label="Team calendar" date={date} events={[]} loading />
+```
+
+### Read only
+
+Without `onEventPress`, events are not buttons: they are drawn and read in
+place, and the tab order holds only the header. Without `onSlotSelect`,
+empty time cannot be selected.
+
+<Example layout="fill">
+  <EventCalendar
+    aria-label="Shared week"
+    locale="en-US"
+    view="day"
+    date="2026-12-15"
+    now="2026-12-15T10:12"
+    startHour={8}
+    endHour={16}
+    events={week}
+  />
+</Example>
+
+```tsx
+<EventCalendar
+  aria-label="Shared week"
+  view="day"
+  date="2026-12-15"
+  events={events}
+/>
+```
+
+An event that can be pressed draws a line in its tone around its block
+under a pointer that can hover and while pressed, and shows the focus ring
+from the keyboard. Slots and a month's days tint under a pointer that can
+hover and show the ring inside their edge. A
+calendar that could not load its events shows the failure around it, such
+as a [Callout](/components/callout) above it, with the grid left empty.
+
+## Accessibility
+
+Name the calendar with `aria-label`; it is a region with that name. Each
+event is a button named in full, as "Design review, Monday, December 14,
+9:30 to 10:30 AM", and an all-day event ends in "all day". The name is
+hidden text inside the button that starts with the title it draws, so a
+person who says what they see reaches it; the drawn title and times are
+hidden from a screen reader, which hears the full name once.
+
+In a week or a day, each day's events are a list, in the tab order by day
+and time, and each event's name says its day. Empty
+time is a separate grid with one tab stop, named after the calendar with
+"time slots": a row for each slot and a column for each day, each slot named
+by its day and time. The two are kept apart so arrow keys move through time
+without stopping on events, and Tab moves through events without stopping
+on every slot.
+
+A month is a grid of days with one tab stop, as a
+[Calendar](/components/calendar) is. Each day is named by hidden text with
+its date and how many events it holds, followed by its events; the drawn day
+number is hidden from a screen reader. The shown date is selected, and today is the current
+date. The focused day's events and its "+N more" button follow it in the tab
+order, and "+2 more" is read as "2 more events on" the day. The phone
+strip's days are buttons named by their full date, the shown day pressed.
+
+### Keyboard
+
+In the time slots of a week or a day:
+
+| Key                                          | Action                                                   |
+| -------------------------------------------- | -------------------------------------------------------- |
+| <Kbd>Up Arrow</Kbd> or <Kbd>Down Arrow</Kbd> | Moves one step earlier or later.                         |
+| <Kbd>Left Arrow</Kbd>                        | Moves to the day before, paging the week when it leaves. |
+| <Kbd>Right Arrow</Kbd>                       | Moves to the day after, paging the week when it leaves.  |
+| <Kbd>Home</Kbd> or <Kbd>End</Kbd>            | Moves to the first or last slot of the day.              |
+| <Kbd>Enter</Kbd> or <Kbd>Space</Kbd>         | Selects the slot and calls `onSlotSelect`.               |
+| <Kbd>Escape</Kbd>                            | Lets go of a selection being dragged.                    |
+
+In a month:
+
+| Key                                             | Action                                             |
+| ----------------------------------------------- | -------------------------------------------------- |
+| <Kbd>Left Arrow</Kbd> or <Kbd>Right Arrow</Kbd> | Moves to the day before or after.                  |
+| <Kbd>Up Arrow</Kbd> or <Kbd>Down Arrow</Kbd>    | Moves to the same day of the week before or after. |
+| <Kbd>Page Up</Kbd> or <Kbd>Page Down</Kbd>      | Moves a month back or on.                          |
+| <Kbd>Shift</Kbd> + <Kbd>Page Up</Kbd>           | Moves a year back.                                 |
+| <Kbd>Shift</Kbd> + <Kbd>Page Down</Kbd>         | Moves a year on.                                   |
+| <Kbd>Home</Kbd> or <Kbd>End</Kbd>               | Moves to the first or last day of the week.        |
+| <Kbd>Tab</Kbd>                                  | Moves to the focused day's events, then out.       |
+
+Each move to another day calls `onDateChange`, and a month or week that
+leaves the range shown pages to it.
+
+## Props
+
+<Props name="EventCalendarProps" />
+
+### CalendarEvent
+
+<Props name="CalendarEvent" />
+
+### TimeRange
+
+<Props name="TimeRange" />

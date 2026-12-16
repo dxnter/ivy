@@ -58,6 +58,14 @@ export {
 } from "./avatar-group.tsx";
 export { Badge, type BadgeProps } from "./badge.tsx";
 export {
+  Board,
+  type BoardCardParts,
+  type BoardColumn,
+  type BoardMove,
+  type BoardPlace,
+  type BoardProps,
+} from "./board.tsx";
+export {
   type BreadcrumbItem,
   Breadcrumbs,
   type BreadcrumbsLabels,
@@ -133,6 +141,12 @@ export {
   useRegisterCommands,
   useRegisteredCommands,
 } from "./command-palette.tsx";
+export {
+  CommentThread,
+  type CommentPerson,
+  type CommentThreadProps,
+  type ThreadComment,
+} from "./comment-thread.tsx";
 export { type Confirm, type ConfirmOptions, useConfirm } from "./confirm.tsx";
 export { ContextMenu, type ContextMenuProps } from "./context-menu.tsx";
 export type { ControlSize } from "./control.ts";
@@ -153,6 +167,7 @@ export {
 export {
   type DateRange,
   type IsoDate,
+  type IsoInstant,
   type IsoMonth,
   today,
   type Weekday,
@@ -164,6 +179,7 @@ export {
   type DescriptionListLayout,
   type DescriptionListProps,
 } from "./description-list.tsx";
+export { DiffView, type DiffToken, type DiffViewProps } from "./diff-view.tsx";
 export {
   Dialog,
   type DialogChangeDetails,
@@ -193,6 +209,13 @@ export {
   type EmptyStateProps,
   type EmptyStateSize,
 } from "./empty-state.tsx";
+export {
+  type CalendarEvent,
+  EventCalendar,
+  type EventCalendarProps,
+  type EventCalendarView,
+  type TimeRange,
+} from "./event-calendar.tsx";
 export {
   EventTimeline,
   type EventTimelineProps,
@@ -298,7 +321,13 @@ export {
   useThemeColor,
   whenScreenReady,
 } from "./installed.ts";
+export { JsonTree, type JsonTreeProps } from "./json-tree.tsx";
 export { Kbd, type KbdProps } from "./kbd.tsx";
+export {
+  Lightbox,
+  type LightboxItem,
+  type LightboxProps,
+} from "./lightbox.tsx";
 export {
   Link,
   type LinkProps,
@@ -309,6 +338,12 @@ export {
   useRenderLink,
 } from "./link.tsx";
 export { List, type ListProps, ListRow, type ListRowProps } from "./list.tsx";
+export {
+  type LogLevel,
+  type LogLine,
+  LogView,
+  type LogViewProps,
+} from "./log-view.tsx";
 export {
   Menu,
   MenuCheckboxItem,

@@ -21,8 +21,10 @@ import {
   addMonths,
   dateFormatting,
   dayOf,
+  instantFormatting,
   isoOfDay,
   parseDay,
+  parseInstant,
   parseMonth,
   today,
   weekdayOf,
@@ -115,6 +117,52 @@ describe("calendar dates", () => {
 
   it("reports today in local time", () => {
     expect(today()).toBe("2026-12-10");
+  });
+});
+
+describe("instants", () => {
+  it("reads an ISO instant only with its offset", () => {
+    expect(parseInstant("2026-12-10T14:32:00Z")).toBe(
+      Date.UTC(2026, 11, 10, 14, 32),
+    );
+    expect(parseInstant("2026-12-10T15:32:00.250+01:00")).toBe(
+      Date.UTC(2026, 11, 10, 14, 32, 0, 250),
+    );
+    expect(parseInstant("2026-12-10T14:32:00")).toBeNull();
+    expect(parseInstant("2026-12-10")).toBeNull();
+    expect(parseInstant("2026-13-10T14:32:00Z")).toBeNull();
+    expect(parseInstant(undefined)).toBeNull();
+  });
+
+  it("says how long ago in elapsed time, up to a week", () => {
+    const format = instantFormatting("en-US", "UTC");
+    const now = Date.UTC(2026, 11, 10, 14, 0);
+    const ago = (ms: number) => format.elapsed(now - ms, now);
+    expect(ago(20_000)).toBe("Now");
+    // A clock a few seconds behind still reads as now.
+    expect(ago(-30_000)).toBe("Now");
+    expect(ago(5 * 60_000)).toBe("5m ago");
+    expect(ago(2 * 3_600_000 + 59 * 60_000)).toBe("2h ago");
+    expect(ago(3 * 86_400_000)).toBe("3d ago");
+    expect(ago(7 * 86_400_000)).toBeNull();
+    expect(ago(-5 * 60_000)).toBeNull();
+  });
+
+  it("writes the date in a time zone, with the year when it is another", () => {
+    const format = instantFormatting("en-US", "UTC");
+    const now = Date.UTC(2026, 11, 10, 14, 0);
+    expect(format.date(Date.UTC(2026, 10, 2, 9), now)).toBe("Nov 2");
+    expect(format.date(Date.UTC(2025, 10, 2, 9), now)).toBe("Nov 2, 2025");
+    expect(format.date(Date.UTC(2026, 10, 2, 9), null)).toBe("Nov 2, 2026");
+    expect(format.full(Date.UTC(2026, 11, 10, 14, 32))).toBe(
+      "Thursday, December 10, 2026 at 2:32 PM",
+    );
+    expect(
+      instantFormatting("en-US", "America/New_York").date(
+        Date.UTC(2026, 11, 10, 3),
+        now,
+      ),
+    ).toBe("Dec 9");
   });
 });
 

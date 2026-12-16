@@ -29,6 +29,8 @@ import { CopyField } from "./copy-field.tsx";
 import { Dialog, DialogClose } from "./dialog.tsx";
 import { focus } from "./focus.ts";
 import { iconSearch } from "./icon-set.ts";
+import { Lightbox } from "./lightbox.tsx";
+import type { LightboxItem } from "./lightbox.tsx";
 import { Link, LinkProvider } from "./link.tsx";
 import {
   Menu,
@@ -2209,5 +2211,174 @@ describe("ShortcutsDialog", () => {
     fireEvent.keyDown(document.body, { key: "k", code: "KeyK", altKey: true });
     expect(onOpenChange).toHaveBeenLastCalledWith(true);
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+});
+
+// Three invented pictures of a garden, as tiny SVGs.
+const pictures: Array<LightboxItem> = [
+  "Seed trays",
+  "Bean rows",
+  "Potting shed",
+].map((alt, at) => ({
+  src: `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="30"><text y="20">${at}</text></svg>`)}`,
+  alt,
+  caption: `${alt}, north beds`,
+}));
+
+/** A strip of thumbnails that opens the lightbox at the one pressed. */
+function Gallery({
+  onIndexChange,
+}: {
+  onIndexChange?: (index: number) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [index, setIndex] = useState(0);
+  return (
+    <>
+      {pictures.map((picture, at) => (
+        <Button
+          key={picture.alt}
+          onClick={() => {
+            setIndex(at);
+            setOpen(true);
+          }}
+        >
+          {`Open ${picture.alt}`}
+        </Button>
+      ))}
+      <Lightbox
+        label="Garden photos"
+        items={pictures}
+        open={open}
+        onOpenChange={setOpen}
+        index={index}
+        onIndexChange={(next) => {
+          setIndex(next);
+          onIndexChange?.(next);
+        }}
+      />
+    </>
+  );
+}
+
+describe("Lightbox", () => {
+  it("opens at the picture pressed, with its counter and caption", async () => {
+    render(<Gallery />);
+    fireEvent.click(screen.getByRole("button", { name: "Open Bean rows" }));
+    const dialog = await screen.findByRole("dialog", { name: "Garden photos" });
+    expect(dialog.textContent).toContain("2 of 3");
+    expect(dialog.textContent).toContain("Bean rows, north beds");
+    expect(
+      within(dialog).getByRole("img", { hidden: true }).getAttribute("alt"),
+    ).toBe("Bean rows");
+    const strip = within(dialog).getByRole("list", { name: "Pictures" });
+    const current = within(strip).getByRole("button", { name: "Bean rows" });
+    expect(current.getAttribute("aria-current")).toBe("true");
+  });
+
+  it("moves with the arrow keys, the side buttons and the thumbnails", async () => {
+    const onIndexChange = vi.fn();
+    render(<Gallery onIndexChange={onIndexChange} />);
+    fireEvent.click(screen.getByRole("button", { name: "Open Seed trays" }));
+    const dialog = await screen.findByRole("dialog");
+    const previous = within(dialog).getByRole<HTMLButtonElement>("button", {
+      name: "Previous picture",
+    });
+    expect(previous.disabled).toBe(true);
+    fireEvent.keyDown(document.activeElement ?? dialog, { key: "ArrowRight" });
+    expect(onIndexChange).toHaveBeenLastCalledWith(1);
+    expect(dialog.textContent).toContain("2 of 3");
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: "Next picture" }),
+    );
+    expect(onIndexChange).toHaveBeenLastCalledWith(2);
+    expect(
+      within(dialog).getByRole<HTMLButtonElement>("button", {
+        name: "Next picture",
+      }).disabled,
+    ).toBe(true);
+    // Past the last picture there is nowhere to go.
+    fireEvent.keyDown(document.activeElement ?? dialog, { key: "ArrowRight" });
+    expect(onIndexChange).toHaveBeenCalledTimes(2);
+    fireEvent.keyDown(document.activeElement ?? dialog, { key: "ArrowLeft" });
+    expect(onIndexChange).toHaveBeenLastCalledWith(1);
+    fireEvent.click(within(dialog).getByRole("button", { name: "Seed trays" }));
+    expect(onIndexChange).toHaveBeenLastCalledWith(0);
+    expect(dialog.textContent).toContain("1 of 3");
+  });
+
+  it("moves focus to the other side button when one reaches an end", async () => {
+    render(<Gallery />);
+    fireEvent.click(screen.getByRole("button", { name: "Open Bean rows" }));
+    const dialog = await screen.findByRole("dialog");
+    const next = within(dialog).getByRole("button", { name: "Next picture" });
+    next.focus();
+    fireEvent.click(next);
+    await waitFor(() =>
+      expect(document.activeElement?.getAttribute("aria-label")).toBe(
+        "Previous picture",
+      ),
+    );
+  });
+
+  it("closes on Escape and returns focus to the thumbnail that opened it", async () => {
+    render(<Gallery />);
+    const opener = screen.getByRole("button", { name: "Open Potting shed" });
+    opener.focus();
+    fireEvent.click(opener);
+    const dialog = await screen.findByRole("dialog");
+    await waitFor(() =>
+      expect(dialog.contains(document.activeElement)).toBe(true),
+    );
+    fireEvent.keyDown(dialog, { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await waitFor(() => expect(document.activeElement).toBe(opener));
+  });
+
+  it("closes with its close button", async () => {
+    render(<Gallery />);
+    fireEvent.click(screen.getByRole("button", { name: "Open Seed trays" }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Close" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
+  it("swipes to the next picture, and holds at the last", async () => {
+    const onIndexChange = vi.fn();
+    render(<Gallery onIndexChange={onIndexChange} />);
+    fireEvent.click(screen.getByRole("button", { name: "Open Bean rows" }));
+    const dialog = await screen.findByRole("dialog");
+    // The stage holds the slide, which holds the picture's frame.
+    const swipe = (from: number, to: number) => {
+      const img = within(dialog).getByRole("img", { hidden: true });
+      const stage = img.parentElement?.parentElement?.parentElement
+        ?.parentElement as HTMLElement;
+      const at = { pointerId: 1, pointerType: "touch", clientY: 200 };
+      fireEvent.pointerDown(stage, { ...at, clientX: from });
+      fireEvent.pointerMove(stage, { ...at, clientX: to });
+      fireEvent.pointerUp(stage, { ...at, clientX: to });
+    };
+    swipe(300, 100);
+    expect(onIndexChange).toHaveBeenLastCalledWith(2);
+    swipe(300, 100);
+    expect(onIndexChange).toHaveBeenCalledOnce();
+    swipe(100, 300);
+    expect(onIndexChange).toHaveBeenLastCalledWith(1);
+  });
+
+  it("leaves out the side buttons and the strip for one picture", async () => {
+    render(
+      <Lightbox
+        label="Garden photos"
+        items={pictures.slice(0, 1)}
+        defaultOpen
+      />,
+    );
+    const dialog = await screen.findByRole("dialog");
+    expect(dialog.textContent).toContain("1 of 1");
+    expect(
+      within(dialog).queryByRole("button", { name: "Next picture" }),
+    ).toBeNull();
+    expect(within(dialog).queryByRole("list")).toBeNull();
   });
 });

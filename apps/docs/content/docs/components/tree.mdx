@@ -185,6 +185,31 @@ export function Export() {
   <Export />
 </Example>
 
+### Actions and labels
+
+`onAction` runs when a row is pressed with a click, <Kbd>Enter</Kbd> or
+
+<Kbd>Space</Kbd>, after the selection or the opening the press makes, such as to
+open the file a row stands for. It does not run for a disabled node, for the
+chevron or for the arrow keys.
+
+`renderLabel` draws a node's label in its row in place of the `label` text,
+such as the label of the open file in bold. What it draws is the row's
+accessible name, so keep it to the label's own words; `label` stays what
+type-ahead matches. [JsonTree](/components/json-tree) uses both.
+
+```tsx
+<Tree
+  aria-label="Files"
+  items={files}
+  selectionMode="single"
+  onAction={(node) => openFile(node.id)}
+  renderLabel={(node) =>
+    node.id === openId ? <strong>{node.label}</strong> : node.label
+  }
+/>
+```
+
 ## Loading children
 
 A node with `hasChildren` and no `children` loads them the first time it
