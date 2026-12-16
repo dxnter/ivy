@@ -18,6 +18,12 @@ export default defineConfig({
       rules: { "ivy/no-raw-element": "off" },
     },
     {
+      // Ivy's fonts module loads the faces, and the workbench compares
+      // faces Ivy does not ship.
+      files: ["packages/ui/src/fonts.ts", "apps/site/**"],
+      rules: { "ivy/no-direct-font": "off" },
+    },
+    {
       // The interface rules and their tests hold the patterns they look
       // for as data, and an autofix would rewrite them.
       files: ["packages/config/src/plugins/ivy/**"],

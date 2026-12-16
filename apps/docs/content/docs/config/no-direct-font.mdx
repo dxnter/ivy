@@ -1,0 +1,25 @@
+---
+title: ivy/no-direct-font
+description: Load the interface faces through Ivy's fonts module.
+---
+
+`@dxnter/ui/fonts` loads IBM Plex Sans and Geist Mono and declares a
+fallback for Plex that takes the same room. Until Plex arrives the page
+draws in the fallback, and the swap moves no line or label. A face added
+straight from a `@fontsource` package comes without that fallback.
+
+```ts
+// Flagged
+import "@fontsource-variable/ibm-plex-sans";
+
+// Fine
+import "@dxnter/ui/fonts";
+```
+
+The rule flags only imports for their side effect, which add `@font-face`
+rules to the page. Importing a font file for its URL or bytes, as an image
+renderer does, is fine.
+
+## Options
+
+The rule takes no options. The `recommended` preset turns it on.
