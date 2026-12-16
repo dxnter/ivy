@@ -486,6 +486,14 @@ own.
 />
 ```
 
+## Selecting items
+
+Set `selectedId` to keep an item highlighted as the reader inspects other
+items. With `onSelectionChange`, clicking an item or pressing Enter or
+Space on it reports its id. Choosing it again reports `null`. Use the id
+to show details beside the chart. A lane's optional `detail` holds a short
+value or badge beside its label.
+
 ## Phones
 
 Below 480 pixels, each lane's label moves above its items, and the plot

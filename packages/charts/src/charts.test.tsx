@@ -4,6 +4,7 @@ import {
   cleanup,
   fireEvent,
   render,
+  renderHook,
   screen,
   within,
 } from "@testing-library/react";
@@ -19,6 +20,7 @@ import { numberFormat } from "./format.ts";
 import { FunnelChart } from "./funnel-chart.tsx";
 import { Heatmap } from "./heatmap.tsx";
 import { Histogram } from "./histogram.tsx";
+import { useChartCursor } from "./interaction.ts";
 import { LaneChart } from "./lane-chart.tsx";
 import { RangeHistogram } from "./range-histogram.tsx";
 import { RangeRows } from "./range-rows.tsx";
@@ -2615,4 +2617,229 @@ describe("LaneChart", () => {
     rerender(<LaneChart title="Plan" lanes={lanes} items={[]} />);
     expect(screen.getByText("Nothing to show yet.")).toBeTruthy();
   });
+});
+
+describe("linked plots", () => {
+  const points = [
+    [10, 1],
+    [20, 2],
+    [30, 3],
+  ] as const;
+  it("shares time, selects a window and activates a mark", () => {
+    const change = vi.fn(),
+      zoom = vi.fn(),
+      press = vi.fn();
+    const { container } = render(
+      <TrendComparison
+        title="Rain"
+        format={String}
+        cursorTime={20}
+        onCursorChange={change}
+        onWindowChange={zoom}
+        series={[
+          { name: "May", points },
+          { name: "April", points, dashed: true },
+        ]}
+        annotations={[{ start: 20, end: 20, label: "Storm", onPress: press }]}
+      />,
+    );
+    const plot = screen.getByRole("group", { name: "Rain" });
+    expect(
+      container.querySelectorAll("polyline[stroke-dasharray]"),
+    ).toHaveLength(1);
+    fireEvent.keyDown(plot, { key: "ArrowLeft", shiftKey: true });
+    expect(change).toHaveBeenCalledWith(10);
+    fireEvent.keyDown(plot, { key: "Enter" });
+    expect(zoom).toHaveBeenCalledWith([10, 20]);
+    fireEvent.click(screen.getByText("Events"));
+    fireEvent.click(screen.getByRole("button", { name: /Storm at/ }));
+    expect(press).toHaveBeenCalledOnce();
+  });
+  it("keeps a touch reading when focus transfers from another plot", () => {
+    function Pair() {
+      const cursor = useChartCursor();
+      return (
+        <>
+          {["A", "B"].map((label) => (
+            <Sparkline
+              key={label}
+              label={label}
+              values={[1, 2, 3]}
+              {...cursor}
+            />
+          ))}
+          <output>{cursor.cursorTime ?? "idle"}</output>
+        </>
+      );
+    }
+    render(<Pair />);
+    const a = screen.getByRole("img", { name: "A" });
+    const b = screen.getByRole("img", { name: "B" });
+    vi.useFakeTimers();
+    try {
+      act(() => a.focus());
+      fireEvent.pointerDown(b, { pointerType: "touch", clientX: 1 });
+      act(() => b.focus());
+      act(() => {
+        vi.runAllTimers();
+      });
+      expect(screen.getByRole("status").textContent).toBe("2");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+  it("selects by dragging and leaves vertical gestures to the page", () => {
+    const zoom = vi.fn();
+    render(
+      <TrendChart
+        title="Rain"
+        format={String}
+        points={points}
+        onWindowChange={zoom}
+      />,
+    );
+    const plot = screen.getByRole("group", { name: "Rain" });
+    vi.spyOn(plot, "getBoundingClientRect").mockReturnValue(
+      new DOMRect(0, 0, 400, 200),
+    );
+    fireEvent.pointerDown(plot, { clientX: 0, clientY: 10 });
+    fireEvent.pointerMove(plot, { clientX: 30, clientY: 110 });
+    fireEvent.pointerUp(plot, { clientX: 30, clientY: 110 });
+    expect(zoom).not.toHaveBeenCalled();
+    fireEvent.pointerDown(plot, {
+      pointerType: "touch",
+      clientX: 10,
+      clientY: 10,
+    });
+    fireEvent.pointerMove(plot, {
+      pointerType: "touch",
+      clientX: 395,
+      clientY: 12,
+    });
+    fireEvent.pointerCancel(plot);
+    fireEvent.keyDown(plot, { key: "Home" });
+    fireEvent.keyDown(plot, { key: "ArrowRight", shiftKey: true });
+    fireEvent.keyDown(plot, { key: "Escape" });
+    fireEvent.keyDown(plot, { key: "Enter" });
+    expect(zoom).not.toHaveBeenCalled();
+    fireEvent.pointerDown(plot, { clientX: 399, clientY: 10 });
+    fireEvent.pointerMove(plot, { clientX: 10, clientY: 10 });
+    fireEvent.pointerUp(plot, { clientX: 10, clientY: 10 });
+    expect(zoom).toHaveBeenCalledWith([10, 30]);
+  });
+  it("projects a cursor over missing data without inventing a reading", () => {
+    const change = vi.fn();
+    const { container } = render(
+      <Sparkline
+        values={[5, null, 3]}
+        label="Rain"
+        timestamps={[10, 20, 30]}
+        timeRange={[10, 30]}
+        cursorTime={20}
+        onCursorChange={change}
+        markers={[{ time: 15, label: "Storm" }]}
+      />,
+    );
+    expect(container.querySelector('line[x1="50"]')).toBeTruthy();
+    expect(container.querySelector('line[x1="25"] title')?.textContent).toBe(
+      "Storm",
+    );
+    expect(change).not.toHaveBeenCalled();
+    const line = screen.getByRole("img");
+    vi.spyOn(line, "getBoundingClientRect").mockReturnValue(
+      new DOMRect(0, 0, 100, 40),
+    );
+    fireEvent.pointerMove(line, { pointerType: "mouse", clientX: 50 });
+    expect(change).toHaveBeenLastCalledWith(20);
+    fireEvent.keyDown(line, { key: "Home" });
+    expect(change).toHaveBeenCalledWith(10);
+  });
+});
+
+it("selects whole stacked categories by key and toggles them off", () => {
+  const change = vi.fn();
+  render(
+    <BarChart
+      title="Months"
+      data={months}
+      x="month"
+      series={series}
+      stacked
+      selectedX="Jan"
+      onSelectionChange={change}
+    />,
+  );
+  const plot = screen.getByRole("group", { name: "Months" });
+  expect(readout(plot.closest("figure") ?? plot)).toContain("Jan");
+  fireEvent.keyDown(plot, { key: "Home" });
+  fireEvent.keyDown(plot, { key: "Enter" });
+  expect(change).toHaveBeenLastCalledWith(null);
+  fireEvent.keyDown(plot, { key: "ArrowRight" });
+  fireEvent.keyDown(plot, { key: " " });
+  expect(change).toHaveBeenLastCalledWith("Feb");
+});
+it("selects whole lane items independently of inspection", () => {
+  const change = vi.fn();
+  render(
+    <LaneChart
+      title="Plan"
+      lanes={[{ id: "a", label: "Print", detail: <em>West</em> }]}
+      items={[
+        { lane: "a", id: "one", start: 1, end: 20 },
+        { lane: "a", id: "two", kind: "milestone", start: 22 },
+      ]}
+      selectedId="one"
+      onSelectionChange={change}
+    />,
+  );
+  expect(screen.getByText("West")).toBeTruthy();
+  const first = screen.getByRole("button", { pressed: true });
+  fireEvent.click(first);
+  expect(change).toHaveBeenLastCalledWith(null);
+  fireEvent.keyDown(screen.getByRole("button", { pressed: false }), {
+    key: "Enter",
+  });
+  expect(change).toHaveBeenLastCalledWith("two");
+});
+
+it("keeps inspection through a handoff at the same time", () => {
+  vi.useFakeTimers();
+  try {
+    const { result } = renderHook(useChartCursor);
+    act(() => result.current.onCursorChange(10));
+    act(() => result.current.onCursorChange(null));
+    expect(result.current.cursorTime).toBe(10);
+    act(() => result.current.onCursorChange(10));
+    act(() => {
+      vi.runAllTimers();
+    });
+    expect(result.current.cursorTime).toBe(10);
+    act(() => result.current.onCursorChange(null));
+    act(() => {
+      vi.runAllTimers();
+    });
+    expect(result.current.cursorTime).toBeNull();
+  } finally {
+    vi.useRealTimers();
+  }
+});
+it("reads the nearest sample across cadences and preserves long gaps", () => {
+  const chart = (time: number) => (
+    <TrendChart
+      title="Rain"
+      points={[
+        [0, 4],
+        [10, 7],
+        [20, 8],
+        [90, 2],
+      ]}
+      cursorTime={time}
+      format={String}
+      formatTime={String}
+    />
+  );
+  const { container, rerender } = render(chart(12));
+  expect(readout(container)).toBe("710");
+  rerender(chart(50));
+  expect(readout(container)).toBe("No reading50");
 });

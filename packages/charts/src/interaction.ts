@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { FocusEvent, KeyboardEvent, PointerEvent } from "react";
 
 // How a reader points at a chart's marks. A chart has one readout, and it
@@ -169,6 +169,29 @@ export function useMarks({ keys, move, initial }: MarksOptions): Marks {
   };
 }
 
+/**
+ * One time shared by several plots. Spread the result onto each plot.
+ * Leave the cursor in place briefly while the pointer crosses a gutter.
+ */
+export function useChartCursor() {
+  const [cursorTime, setTime] = useState<number | null>(null);
+  const pending = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const cancel = useCallback(() => clearTimeout(pending.current), []);
+  useEffect(() => cancel, [cancel]);
+  const onCursorChange = useCallback(
+    (time: number | null) => {
+      cancel();
+      if (time === null) {
+        pending.current = setTimeout(() => setTime(null), 100);
+      } else {
+        setTime(time);
+      }
+    },
+    [cancel],
+  );
+  return { cursorTime, onCursorChange };
+}
+
 /** A key that moves an inspection along a plot. */
 export type InspectionKey = "ArrowLeft" | "ArrowRight" | "Home" | "End";
 
@@ -196,8 +219,20 @@ const verticalKeys = new Map<string, InspectionKey>([
 export function useInspection<T>({
   pick,
   step,
+  value,
+  onChange,
+  onRangeChange,
+  onActivate,
   vertical = false,
 }: {
+  /** Pass null for a controlled plot with no cursor. */
+  value?: T | null | undefined;
+  /** Reports local gestures only. */
+  onChange?: ((next: T | null) => void) | undefined;
+  /** Drag or use Shift with a movement key, then Enter. Ends follow gesture order. */
+  onRangeChange?: ((from: T, to: T) => void) | undefined;
+  /** A tap or keyboard activation, distinct from inspection and dragging. */
+  onActivate?: ((target: T, event?: PointerEvent<Element>) => void) | undefined;
   pick: (event: PointerEvent<Element>) => T | null;
   step: (selected: T | null, key: InspectionKey) => T | null;
   /** Whether the plot runs down the page, so up and down move along it. */
@@ -207,33 +242,69 @@ export function useInspection<T>({
     x: number;
     y: number;
     previous: T | null;
+    anchor: T | null;
+    id: number;
     direction: "pending" | "horizontal" | "vertical";
   } | null>(null);
   const [keyboard, setKeyboard] = useState(false);
   const [ring, setRing] = useState(false);
-  const [selected, setSelected] = useState<T | null>(null);
+  const [local, setLocal] = useState<T | null>(null);
+  const selected = value === undefined ? local : value;
+  const [range, setRange] = useState<readonly [T, T] | null>(null);
+  const setSelected = (next: T | null) => {
+    if (value === undefined) {
+      setLocal(next);
+    }
+    onChange?.(next);
+  };
+  const commit = (from: T, to: T) => {
+    setRange(null);
+    if (from !== to) {
+      setSelected(null);
+      onRangeChange?.(from, to);
+    }
+  };
   const inspect = (event: PointerEvent<Element>) => {
     const picked = pick(event);
     if (picked !== null) {
       setSelected(picked);
     }
+    return picked;
   };
   return {
     selected,
+    range,
     /** Whether the keyboard chose the selection: only then is it announced. */
     keyboard,
     /** Whether the plot has keyboard focus and shows the ring. */
     ring,
     handlers: {
       onPointerDown: (event: PointerEvent<Element>) => {
+        if (event.button > 0 || gesture.current) {
+          return;
+        }
+        // Transfer focus before reporting a tap. Otherwise the previous plot
+        // can blur after this one reports its time and clear the shared cursor.
+        if (
+          onChange &&
+          (event.currentTarget instanceof HTMLElement ||
+            event.currentTarget instanceof SVGElement)
+        ) {
+          event.currentTarget.focus({ preventScroll: true });
+        }
         setKeyboard(false);
+        setRange(null);
+        if (event.pointerType === "mouse" && (onRangeChange || onActivate)) {
+          event.currentTarget.setPointerCapture?.(event.pointerId);
+        }
         gesture.current = {
+          anchor: inspect(event),
+          id: event.pointerId,
           x: event.clientX,
           y: event.clientY,
           previous: selected,
           direction: "pending",
         };
-        inspect(event);
       },
       onPointerMove: (event: PointerEvent<Element>) => {
         if (event.pointerType === "mouse" && !gesture.current) {
@@ -242,7 +313,7 @@ export function useInspection<T>({
           return;
         }
         const active = gesture.current;
-        if (!active) {
+        if (!active || active.id !== event.pointerId) {
           return;
         }
         const dx = Math.abs(event.clientX - active.x);
@@ -256,16 +327,43 @@ export function useInspection<T>({
           }
         }
         if (active.direction === "horizontal") {
-          inspect(event);
+          const target = inspect(event);
+          if (target !== null && onRangeChange && active.anchor !== null) {
+            setRange([active.anchor, target]);
+          }
         }
       },
       onPointerUp: (event: PointerEvent<Element>) => {
+        const active = gesture.current;
+        if (!active || active.id !== event.pointerId) {
+          return;
+        }
         gesture.current = null;
+        const target = pick(event);
+        if (
+          active.direction === "horizontal" &&
+          onRangeChange &&
+          active.anchor !== null &&
+          target !== null
+        ) {
+          commit(active.anchor, target);
+        } else if (
+          active.direction === "pending" &&
+          target !== null &&
+          Math.hypot(event.clientX - active.x, event.clientY - active.y) <= 8
+        ) {
+          onActivate?.(target, event);
+        }
+        setRange(null);
         if (event.currentTarget.hasPointerCapture?.(event.pointerId)) {
           event.currentTarget.releasePointerCapture(event.pointerId);
         }
       },
-      onPointerCancel: () => {
+      onPointerCancel: (event: PointerEvent<Element>) => {
+        if (gesture.current && event.pointerId !== gesture.current.id) {
+          return;
+        }
+        setRange(null);
         if (gesture.current) {
           setSelected(gesture.current.previous);
         }
@@ -280,11 +378,28 @@ export function useInspection<T>({
         setRing(focusVisible(event.currentTarget)),
       onBlur: () => {
         setRing(false);
+        setRange(null);
         setSelected(null);
       },
       onKeyDown: (event: KeyboardEvent<Element>) => {
         if (event.key === "Escape") {
+          gesture.current = null;
+          setRange(null);
           setSelected(null);
+          return;
+        }
+        if (event.key === "Enter" && range) {
+          event.preventDefault();
+          commit(...range);
+          return;
+        }
+        if (
+          (event.key === "Enter" || event.key === " ") &&
+          selected !== null &&
+          onActivate
+        ) {
+          event.preventDefault();
+          onActivate(selected);
           return;
         }
         const key = (vertical ? verticalKeys : inspectionKeys).get(event.key);
@@ -293,7 +408,17 @@ export function useInspection<T>({
         }
         event.preventDefault();
         setKeyboard(true);
-        setSelected(step(selected, key));
+        const anchor =
+          event.shiftKey && onRangeChange
+            ? (range?.[0] ?? selected ?? step(null, "End"))
+            : null;
+        const next = step(selected, key);
+        setRange(
+          event.shiftKey && onRangeChange && anchor !== null && next !== null
+            ? [anchor, next]
+            : null,
+        );
+        setSelected(next);
       },
     },
   };

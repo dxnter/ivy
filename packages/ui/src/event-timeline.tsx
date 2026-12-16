@@ -6,6 +6,7 @@ import { Avatar } from "./avatar.tsx";
 import { Badge } from "./badge.tsx";
 import { renderIcon } from "./icon.tsx";
 import type { IconSlot } from "./icon.tsx";
+import { media } from "./media.stylex.ts";
 import { Skeleton } from "./skeleton.tsx";
 import { color, radius, text } from "./tokens.stylex.ts";
 import { outline, subtle } from "./tone.ts";
@@ -22,6 +23,12 @@ export interface TimelineActor {
 export interface TimelineEvent {
   /** A stable key, unique within the timeline. */
   key: string;
+  /** Make the row a button. A trailing action stays independent. */
+  onPress?: () => void;
+  /** Preview this event on pointer hover or keyboard focus. */
+  onInspect?: (active: boolean) => void;
+  /** Indicates whether this event's details are selected. */
+  selected?: boolean;
   /**
    * What happened, in one line: "Released 1.4.2". With an `actor`, what
    * they did, with what it was done to in `TimelineObject`s: "moved
@@ -115,6 +122,9 @@ export function EventTimeline({
   xstyle,
 }: EventTimelineProps) {
   const id = useId();
+  const inset = groups.some((group) =>
+    group.events.some((event) => event.onPress),
+  );
   const Heading = `h${headingLevel}` as const;
   if (loading !== false) {
     const rows = typeof loading === "number" ? loading : 3;
@@ -161,8 +171,10 @@ export function EventTimeline({
                 const tone = event.tone ?? "neutral";
                 const brand = isValidElement(event.icon);
                 const { actor } = event;
+                const titleId = heading + "-" + at;
                 const title = (
                   <span
+                    id={titleId}
                     {...stylex.props(
                       s.title,
                       actor !== undefined && s.titleWithActor,
@@ -179,9 +191,41 @@ export function EventTimeline({
                   </span>
                 );
                 return (
-                  <li key={event.key} {...stylex.props(s.event)}>
+                  <li
+                    key={event.key}
+                    {...stylex.props(
+                      s.event,
+                      inset && s.inset,
+                      event.onPress && s.interactive,
+                      event.selected && s.selected,
+                    )}
+                  >
+                    {event.onPress && (
+                      <button
+                        type="button"
+                        aria-labelledby={titleId}
+                        aria-pressed={event.selected}
+                        onClick={event.onPress}
+                        onFocus={() => event.onInspect?.(true)}
+                        onBlur={() => event.onInspect?.(false)}
+                        onPointerEnter={(e) => {
+                          if (e.pointerType !== "touch") {
+                            event.onInspect?.(true);
+                          }
+                        }}
+                        onPointerLeave={(e) => {
+                          if (e.pointerType !== "touch") {
+                            event.onInspect?.(false);
+                          }
+                        }}
+                        {...stylex.props(s.button)}
+                      />
+                    )}
                     {at < group.events.length - 1 && (
-                      <span aria-hidden="true" {...stylex.props(s.rail)} />
+                      <span
+                        aria-hidden="true"
+                        {...stylex.props(s.rail, inset && s.insetRail)}
+                      />
                     )}
                     {actor === undefined ? (
                       <span
@@ -270,6 +314,37 @@ const s = stylex.create({
     display: "flex",
     flexDirection: "column",
     minWidth: 0,
+  },
+  inset: { paddingInline: 12 },
+  insetRail: { insetInlineStart: 25 },
+  interactive: {
+    borderRadius: radius.control,
+    backgroundColor: {
+      default: null,
+      ":hover": { default: null, [media.hover]: color.surfaceHover },
+      ":active": color.surfaceHover,
+    },
+  },
+  selected: {
+    backgroundColor: {
+      default: color.surfaceSelected,
+      ":hover": { default: null, [media.hover]: color.surfaceSelected },
+    },
+  },
+  button: {
+    position: "absolute",
+    inset: 0,
+    zIndex: 1,
+    margin: 0,
+    padding: 0,
+    borderWidth: 0,
+    backgroundColor: "transparent",
+    cursor: "pointer",
+    borderRadius: radius.control,
+    outlineStyle: { default: "none", ":focus-visible": "solid" },
+    outlineWidth: 2,
+    outlineOffset: -2,
+    outlineColor: color.focus,
   },
   event: {
     position: "relative",
@@ -376,7 +451,7 @@ const s = stylex.create({
     color: color.textMuted,
     fontVariantNumeric: "tabular-nums",
   },
-  action: { marginBlock: -2 },
+  action: { marginBlock: -2, position: "relative", zIndex: 2 },
   titleSkeleton: { marginBlock: 4 },
   lineSkeleton: { marginBlock: 3 },
 });

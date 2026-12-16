@@ -19,6 +19,8 @@ export interface BarListItem {
   mark?: ReactNode;
   /** Where the name links to. */
   href?: string;
+  /** Activate the row as a button when it has no link. */
+  onPress?: () => void;
   /** The move from the period before, written before the value. */
   change?: {
     label: string;
@@ -132,6 +134,14 @@ export function BarList({
                     <a href={item.href} {...stylex.props(s.link)}>
                       {item.name}
                     </a>
+                  ) : item.onPress ? (
+                    <button
+                      type="button"
+                      onClick={item.onPress}
+                      {...stylex.props(s.link, s.button)}
+                    >
+                      {item.name}
+                    </button>
                   ) : (
                     item.name
                   )}
@@ -204,7 +214,13 @@ const s = stylex.create({
     listStyle: "none",
     minWidth: 0,
   },
-  row: { display: "flex", flexDirection: "column", gap: 4, minWidth: 0 },
+  row: {
+    position: "relative",
+    display: "flex",
+    flexDirection: "column",
+    gap: 4,
+    minWidth: 0,
+  },
   head: {
     display: "flex",
     alignItems: "center",
@@ -240,6 +256,19 @@ const s = stylex.create({
     fontSize: text.captionSize,
     lineHeight: text.captionLeading,
     color: color.textMuted,
+  },
+  button: {
+    padding: 0,
+    margin: 0,
+    borderWidth: 0,
+    backgroundColor: "transparent",
+    fontFamily: "inherit",
+    fontWeight: "inherit",
+    fontSize: "inherit",
+    lineHeight: "inherit",
+    textAlign: "start",
+    cursor: "pointer",
+    "::after": { content: '""', position: "absolute", inset: 0, zIndex: 1 },
   },
   link: {
     color: "inherit",

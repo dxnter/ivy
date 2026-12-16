@@ -1,5 +1,11 @@
-import { cleanup, render, screen, within } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { EventTimeline, TimelineObject } from "./event-timeline.tsx";
 import { iconPackage } from "./icon-set.ts";
@@ -158,4 +164,50 @@ describe("EventTimeline", () => {
       within(versions).getByRole("button", { name: "Restore Version 3" }),
     ).toBeTruthy();
   });
+});
+
+it("inspects and opens an event independently of its trailing action", () => {
+  const inspect = vi.fn(),
+    open = vi.fn(),
+    save = vi.fn();
+  render(
+    <EventTimeline
+      groups={[
+        {
+          label: "Today",
+          events: [
+            {
+              key: "a",
+              title: "Draft ready",
+              onInspect: inspect,
+              onPress: open,
+              selected: true,
+              action: (
+                <button type="button" onClick={save}>
+                  Save
+                </button>
+              ),
+            },
+          ],
+        },
+      ]}
+    />,
+  );
+  const row = screen.getByRole("button", {
+    name: "Draft ready",
+    pressed: true,
+  });
+  fireEvent.focus(row);
+  expect(inspect).toHaveBeenCalledWith(true);
+  fireEvent.blur(row);
+  expect(inspect).toHaveBeenLastCalledWith(false);
+  fireEvent.pointerEnter(row, { pointerType: "mouse" });
+  expect(inspect).toHaveBeenLastCalledWith(true);
+  fireEvent.pointerLeave(row, { pointerType: "mouse" });
+  expect(inspect).toHaveBeenLastCalledWith(false);
+  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  expect(save).toHaveBeenCalledOnce();
+  expect(open).not.toHaveBeenCalled();
+  fireEvent.click(row);
+  expect(open).toHaveBeenCalledOnce();
 });

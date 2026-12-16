@@ -106,6 +106,8 @@ export interface ListRowProps {
    * it moves under the description rather than crowd the title.
    */
   meta?: ReactNode;
+  /** Decorative, noninteractive content before the actions, such as a small chart. */
+  visual?: ReactNode;
   /** Controls at the end: an IconButton, a Menu. */
   actions?: ReactNode;
   /**
@@ -441,6 +443,7 @@ export function ListRow({
   badges,
   description,
   meta,
+  visual,
   actions,
   onPress,
   pressLabel,
@@ -551,28 +554,37 @@ export function ListRow({
         )}
       </span>
       {meta != null && <span {...stylex.props(s.meta, slide)}>{meta}</span>}
-      {(actions != null || pressable || swipe.enabled) && (
+      {(actions != null || visual != null || pressable || swipe.enabled) && (
         <span {...stylex.props(s.end, slide)}>
-          {actions}
+          {visual != null && (
+            <span aria-hidden="true" inert {...stylex.props(s.visual)}>
+              {visual}
+            </span>
+          )}
+          {actions != null && (
+            <span {...stylex.props(s.actions)}>{actions}</span>
+          )}
           {swipe.enabled && (
-            <Menu
-              align="end"
-              trigger={
-                <IconButton
-                  label={
-                    actionsLabel ??
-                    (typeof title === "string"
-                      ? `${title} actions`
-                      : "More actions")
-                  }
-                  icon={iconEllipsis}
-                />
-              }
-            >
-              {calm.map(actionItem)}
-              {calm.length > 0 && danger.length > 0 && <MenuSeparator />}
-              {danger.map(actionItem)}
-            </Menu>
+            <span {...stylex.props(s.actions)}>
+              <Menu
+                align="end"
+                trigger={
+                  <IconButton
+                    label={
+                      actionsLabel ??
+                      (typeof title === "string"
+                        ? `${title} actions`
+                        : "More actions")
+                    }
+                    icon={iconEllipsis}
+                  />
+                }
+              >
+                {calm.map(actionItem)}
+                {calm.length > 0 && danger.length > 0 && <MenuSeparator />}
+                {danger.map(actionItem)}
+              </Menu>
+            </span>
           )}
           {pressable && (
             <span {...stylex.props(s.chevron)}>
@@ -730,7 +742,15 @@ const s = stylex.create({
     fontVariantNumeric: "tabular-nums",
     whiteSpace: "nowrap",
   },
+  visual: { display: "flex", pointerEvents: "none" },
+  actions: {
+    display: "flex",
+    alignItems: "center",
+    gap: 4,
+    pointerEvents: "auto",
+  },
   end: {
+    pointerEvents: "none",
     gridArea: "end",
     position: "relative",
     zIndex: 1,

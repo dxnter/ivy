@@ -47,6 +47,12 @@ export interface SparklineProps {
    * whether the keyboard chose it. Show that reading beside the line.
    */
   onInspect?: (index: number | null, keyboard: boolean) => void;
+  /** Inspection time in epoch milliseconds, or a reading index without timestamps. */
+  cursorTime?: number | null;
+  /** Reports the time or index chosen here, or null on release. */
+  onCursorChange?: (time: number | null) => void;
+  /** Named instants on the time axis, in the same units as cursorTime. */
+  markers?: ReadonlyArray<{ time: number; label: string }>;
 }
 
 const finite = (value: number | null | undefined): value is number =>
@@ -70,6 +76,9 @@ export function Sparkline({
   stale = false,
   height = 40,
   onInspect,
+  cursorTime,
+  onCursorChange,
+  markers = [],
 }: SparklineProps) {
   const gradient = useId();
   const instructions = useId();
@@ -92,19 +101,58 @@ export function Sparkline({
         ? 50
         : (index / (values.length - 1)) * 100;
   };
+  const positionOf = (time: number) => {
+    if (timeRange && timestamps) {
+      return ((time - timeRange[0]) / (timeRange[1] - timeRange[0] || 1)) * 100;
+    }
+    const index = timestamps ? timestamps.indexOf(time) : time;
+    return index >= 0 && index < values.length ? x(index) : Number.NaN;
+  };
+  const nearestIndex = (at: number, includeGaps: boolean) => {
+    if (!(at >= 0 && at <= 100)) {
+      return null;
+    }
+    return values.reduce<number | null>((best, value, index) => {
+      if (!includeGaps && !finite(value)) {
+        return best;
+      }
+      return best === null || Math.abs(x(index) - at) < Math.abs(x(best) - at)
+        ? index
+        : best;
+    }, null);
+  };
+  const match =
+    cursorTime == null
+      ? cursorTime
+      : nearestIndex(positionOf(cursorTime), true);
   const { selected, keyboard, ring, handlers } = useInspection<number>({
+    value: match,
+    onChange:
+      onCursorChange &&
+      ((index) =>
+        onCursorChange(index === null ? null : (timestamps?.[index] ?? index))),
     pick: (event) => {
       const bounds = event.currentTarget.getBoundingClientRect();
       const at = ((event.clientX - bounds.left) / (bounds.width || 1)) * 100;
-      return observed.reduce<number | null>(
-        (best, index) =>
-          best === null || Math.abs(x(index) - at) < Math.abs(x(best) - at)
-            ? index
-            : best,
-        null,
+      // A linked pointer can name the time of a missing reading.
+      return nearestIndex(
+        Math.max(0, Math.min(100, at)),
+        onCursorChange !== undefined,
       );
     },
     step: (current, key) => {
+      if (current !== null && !finite(values[current])) {
+        if (key === "ArrowLeft") {
+          return (
+            observed.findLast((index) => index < current) ?? observed[0] ?? null
+          );
+        }
+        if (key === "ArrowRight") {
+          return (
+            observed.find((index) => index > current) ?? observed.at(-1) ?? null
+          );
+        }
+      }
       const position =
         current === null ? observed.length - 1 : observed.indexOf(current);
       const next =
@@ -118,7 +166,12 @@ export function Sparkline({
       return observed[Math.max(0, Math.min(observed.length - 1, next))] ?? null;
     },
   });
-  const report = useEffectEvent(() => onInspect?.(selected, keyboard));
+  const report = useEffectEvent(() =>
+    onInspect?.(
+      selected !== null && finite(values[selected]) ? selected : null,
+      keyboard,
+    ),
+  );
   useEffect(() => {
     report();
   }, [selected, keyboard]);
@@ -173,7 +226,13 @@ export function Sparkline({
         : [],
     )
     .join(" ");
-  const inspectable = onInspect !== undefined;
+  const inspectable = onInspect !== undefined || onCursorChange !== undefined;
+  const cursor =
+    cursorTime != null
+      ? positionOf(cursorTime)
+      : selected === null
+        ? Number.NaN
+        : x(selected);
   const marked = selected === null ? null : values[selected];
   return (
     <>
@@ -281,17 +340,36 @@ export function Sparkline({
             )}
           </>
         )}
-        {selected !== null && finite(marked) && (
-          <g>
+        {markers.map(({ time, label: name }) => {
+          const at = positionOf(time);
+          return at >= 0 && at <= 100 ? (
             <line
-              x1={x(selected)}
-              x2={x(selected)}
+              key={time + "-" + name}
+              x1={at}
+              x2={at}
               y1="0"
               y2="40"
-              stroke={ink.strong}
-              strokeWidth="1"
+              stroke={ink.muted}
+              strokeDasharray="2 2"
               vectorEffect="non-scaling-stroke"
-            />
+            >
+              <title>{name}</title>
+            </line>
+          ) : null;
+        })}
+        {cursor >= 0 && cursor <= 100 && (
+          <line
+            x1={cursor}
+            x2={cursor}
+            y1="0"
+            y2="40"
+            stroke={ink.strong}
+            strokeWidth="1"
+            vectorEffect="non-scaling-stroke"
+          />
+        )}
+        {selected !== null && finite(marked) && (
+          <g>
             <path
               d={`M${x(selected)} ${y(marked)}h0`}
               stroke={ink.surface}

@@ -31,6 +31,8 @@ export interface MetricCardProps extends Omit<
   change?: MetricChange;
   /** A line of context under the value: "Median, last hour". */
   note?: ReactNode;
+  /** Keep space for a Delta, a caption or an empty note during inspection. */
+  reserveNote?: boolean;
   /** A 16px icon beside the label: an icon from the set, or an element. */
   icon?: IconSlot | undefined;
   /**
@@ -133,6 +135,7 @@ export function MetricCard({
   unit,
   change,
   note,
+  reserveNote = false,
   icon,
   chart,
   action,
@@ -169,8 +172,12 @@ export function MetricCard({
       {loading ? (
         <>
           <Skeleton width="55%" height={28} xstyle={s.valueSkeleton} />
-          {note != null && (
-            <Skeleton width="70%" height={10} xstyle={s.noteSkeleton} />
+          {(reserveNote || note != null) && (
+            <Skeleton
+              width="70%"
+              height={reserveNote ? 12 : 10}
+              xstyle={s.noteSkeleton}
+            />
           )}
         </>
       ) : (
@@ -190,8 +197,12 @@ export function MetricCard({
               <Delta {...change} {...(stale ? { sentiment: "neutral" } : {})} />
             )}
           </div>
-          {note != null && (
-            <span {...stylex.props(s.note, s.arrives)}>{note}</span>
+          {(reserveNote || note != null) && (
+            <span
+              {...stylex.props(s.note, reserveNote && s.reserved, s.arrives)}
+            >
+              {note}
+            </span>
           )}
         </>
       )}
@@ -344,6 +355,12 @@ const s = stylex.create({
     WebkitBoxOrient: "vertical",
     WebkitLineClamp: 2,
     minHeight: { default: null, [compact]: "2lh" },
+  },
+  reserved: {
+    minHeight: {
+      default: text.smallLeading,
+      [compact]: `calc(${text.smallLeading} + ${text.captionLeading})`,
+    },
   },
   arrives: {
     animationName: appear,

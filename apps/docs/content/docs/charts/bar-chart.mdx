@@ -331,6 +331,14 @@ the zero line.
 />
 ```
 
+## Selecting categories
+
+Pass `selectedX` and `onSelectionChange` to select a whole category,
+including every segment in a stack. The callback receives the original
+value of the x field. Tap the category or inspect it and press Enter or
+Space. Choosing it again returns `null`. Future buckets stay unavailable.
+The selected reading returns when the pointer leaves.
+
 ## States
 
 <Example layout="fill">

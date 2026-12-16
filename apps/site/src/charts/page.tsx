@@ -1,5 +1,8 @@
 import {
   BarChart,
+  BarList,
+  LaneChart,
+  useChartCursor,
   CalendarHeatmap,
   DivergingBarChart,
   DonutChart,
@@ -29,7 +32,17 @@ import {
   solveLightness,
 } from "@dxnter/foundations";
 import type { DivergingName, Theme } from "@dxnter/foundations";
-import { Badge, IconButton, MetricCard, ThemeScope } from "@dxnter/ui";
+import {
+  Badge,
+  Button,
+  Delta,
+  EventTimeline,
+  List,
+  ListRow,
+  IconButton,
+  MetricCard,
+  ThemeScope,
+} from "@dxnter/ui";
 import { iconArrowUpRight } from "@dxnter/ui/icons";
 import { color, radius, text } from "@dxnter/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
@@ -339,6 +352,23 @@ export function ChartsPage() {
               color={3}
             />
           </div>
+        </Themes>
+      </Section>
+
+      <Section
+        title="Linked readings"
+        note="Inspect either chart or an event to compare readings. Drag across the trend to zoom, or hold Shift while moving with the arrow keys and press Enter."
+      >
+        <Themes>
+          <LinkedReadings />
+        </Themes>
+      </Section>
+      <Section
+        title="Selecting a category"
+        note="Choose a month, then choose a bread to see its time in the oven."
+      >
+        <Themes>
+          <BreadOrders />
         </Themes>
       </Section>
 
@@ -830,7 +860,177 @@ function Swatches({
   );
 }
 
+const week = [weekStart, weekStart + 167 * hour] as const;
+
+function LinkedReadings() {
+  const cursor = useChartCursor();
+  const [range, setRange] = useState<readonly [number, number]>(week);
+  const [selected, select] = useState<number | null>(null);
+  const points = riverLevel.filter(([at]) => at >= range[0] && at <= range[1]);
+  const reading =
+    cursor.cursorTime === null
+      ? points.at(-1)
+      : points.find(([at]) => at === cursor.cursorTime);
+  const annotations = riverMarks.map((mark) => ({
+    ...mark,
+    onPress: () => select(mark.start === selected ? null : mark.start),
+  }));
+  const reset = () => {
+    setRange(week);
+    select(null);
+  };
+  return (
+    <div {...stylex.props(s.stack)}>
+      <MetricCard
+        headingLevel={3}
+        label="Water level"
+        value={reading?.[1] == null ? "—" : meters(reading[1])}
+        reserveNote
+        note={
+          cursor.cursorTime === null ? (
+            <Delta label="Latest reading" />
+          ) : (
+            weekday(cursor.cursorTime)
+          )
+        }
+        chart={
+          <Sparkline
+            label="Hourly water level"
+            {...cursor}
+            timestamps={points.map(([at]) => at)}
+            values={points.map(([, value]) => value)}
+            timeRange={range}
+            markers={annotations.map(({ start, label }) => ({
+              time: start,
+              label,
+            }))}
+            area
+          />
+        }
+      />
+      <TrendComparison
+        title="Gauge comparison"
+        format={meters}
+        formatTime={weekday}
+        {...cursor}
+        window={range}
+        onWindowChange={setRange}
+        annotations={annotations}
+        series={[
+          { name: "This week", points: riverLevel },
+          { name: "Last week", points: riverBefore, dashed: true },
+        ]}
+      />
+      <Button size="sm" disabled={range === week} onClick={reset}>
+        Show full week
+      </Button>
+      <EventTimeline
+        label="Gauge events"
+        groups={[
+          {
+            label: "This week",
+            events: annotations.toReversed().map((mark) => ({
+              key: mark.label,
+              title: mark.label,
+              time: weekday(mark.start),
+              onPress: mark.onPress,
+              selected: selected === mark.start,
+              description:
+                selected === mark.start
+                  ? mark.start === mark.end
+                    ? "Gate raised at the town gauge"
+                    : "Rain continued for 18 hours"
+                  : null,
+              onInspect: (active) =>
+                cursor.onCursorChange(active ? mark.start : null),
+            })),
+          },
+        ]}
+      />
+      <List aria-label="Intervals">
+        {annotations.map((mark) => (
+          <ListRow
+            key={mark.start}
+            title={mark.label}
+            description="View six hours around the start"
+            onPress={() =>
+              setRange([mark.start - 3 * hour, mark.start + 3 * hour])
+            }
+            visual={
+              <span {...stylex.props(s.mini)}>
+                <Sparkline
+                  label={mark.label}
+                  values={riverLevel
+                    .filter(([at]) => Math.abs(at - mark.start) <= 3 * hour)
+                    .map(([, value]) => value)}
+                  height={24}
+                />
+              </span>
+            }
+          />
+        ))}
+      </List>
+    </div>
+  );
+}
+
+function BreadOrders() {
+  const [month, choose] = useState<string | number | null>(null);
+  const [bread, select] = useState<string | null>(null);
+  const row = loaves.find((item) => item.month === month) ?? loaves[0];
+  if (!row) {
+    return null;
+  }
+  const kinds = [
+    { name: "Sourdough", value: row.sourdough },
+    { name: "Rye", value: row.rye },
+    { name: "Seeded", value: row.seeded },
+  ];
+  return (
+    <div {...stylex.props(s.stack)}>
+      <BarChart
+        title="Monthly baking"
+        stacked
+        data={loaves}
+        x="month"
+        series={breads}
+        selectedX={month}
+        onSelectionChange={choose}
+      />
+      <Demo title={`Loaves in ${row.month}`}>
+        <BarList
+          label="Loaves by kind"
+          format={formatNumber}
+          items={kinds.map((item) => ({
+            ...item,
+            onPress: () => select(item.name),
+          }))}
+        />
+      </Demo>
+      <LaneChart
+        title={bread ? `${bread} baking time` : "Baking time"}
+        selectedId={bread}
+        onSelectionChange={select}
+        lanes={kinds.map((item) => ({
+          id: item.name,
+          label: item.name,
+          detail: `${item.value}`,
+        }))}
+        items={kinds.map(({ name }, i) => ({
+          id: name,
+          lane: name,
+          start: "2026-03-04T08:00",
+          end:
+            ["2026-03-04T08:45", "2026-03-04T08:35", "2026-03-04T08:30"][i] ??
+            "2026-03-04T08:30",
+        }))}
+      />
+    </div>
+  );
+}
+
 const s = stylex.create({
+  mini: { display: "block", width: 70 },
   page: {
     maxWidth: 1440,
     marginInline: "auto",

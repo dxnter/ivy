@@ -167,6 +167,15 @@ const at = index ?? orders.length - 1;
 />;
 ```
 
+## Linked readings
+
+Pass `timestamps` and `timeRange` to position `markers` and a shared
+`cursorTime` in epoch milliseconds. A marker has a `time` and a `label`.
+Without timestamps the cursor and markers use reading indexes. Spread
+`useChartCursor()` onto each linked plot to share inspection with a
+[trend chart](/charts/trend-chart). Keep `onInspect` for a local readout
+that needs the sample index.
+
 ## States
 
 <Example layout="stack">
@@ -190,8 +199,8 @@ arrive.
 
 `label` names the line for screen readers, which read it as an image:
 "Requests, last 24 hours". Write the label to say what and over when.
-Without `onInspect` the line is not focusable, and the number beside it
-carries the reading. With `onInspect` it is one tab stop: the arrow keys
+Without either inspection callback the line is not focusable, and the number beside it
+carries the reading. With `onInspect` or `onCursorChange` it is one tab stop. The arrow keys
 move between readings, Home and End go to the first and last, and Escape
 lets go.
 

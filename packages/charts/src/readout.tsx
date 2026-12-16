@@ -91,7 +91,32 @@ export function Readout({
   );
 }
 
+// Let the browser wrap a representative reading at the actual plot width.
+// It holds the row open when moving focus to a control below the chart.
+export function ReadoutSpace({
+  sample,
+  children,
+}: {
+  sample: ReactNode;
+  children: ReactNode;
+}) {
+  if (sample == null) {
+    return children;
+  }
+  return (
+    <div {...stylex.props(s.space)}>
+      <div {...stylex.props(s.layer)}>{children}</div>
+      <div inert aria-hidden="true" {...stylex.props(s.layer, s.sample)}>
+        {sample}
+      </div>
+    </div>
+  );
+}
+
 const s = stylex.create({
+  space: { display: "grid", gridTemplateColumns: "minmax(0,1fr)" },
+  layer: { gridArea: "1 / 1" },
+  sample: { visibility: "hidden", pointerEvents: "none" },
   readout: {
     display: "flex",
     flexWrap: "wrap",

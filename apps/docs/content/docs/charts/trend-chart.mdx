@@ -463,6 +463,55 @@ A fixed window keeps charts side by side on one time axis.
 />
 ```
 
+## Linked inspection and zoom
+
+Spread the result of `useChartCursor()` onto each chart that shares a time
+axis. It supplies `cursorTime` and `onCursorChange` and keeps the cursor
+visible briefly while the pointer crosses between charts. To inspect an
+event from another control, call `onCursorChange(time)` with its epoch
+milliseconds. Pass `null` to clear it. Each plot shows its nearest sample
+and the time of that sample. A gap still reads “No reading”.
+
+Use `onWindowChange` to receive the two times in chronological order. Drag
+horizontally with a mouse or finger, or hold Shift while moving with the
+arrow keys and press Enter. Escape cancels the selection. Pass the range
+back as `window` to zoom. Both trend components support these controls.
+
+```tsx
+import { TrendChart, useChartCursor } from "@dxnter/charts";
+import { Button } from "@dxnter/ui";
+import { useState } from "react";
+
+function Readings() {
+  const cursor = useChartCursor();
+  const [range, setRange] = useState<readonly [number, number]>([
+    at(0),
+    at(27),
+  ]);
+  const shared = {
+    ...cursor,
+    window: range,
+    onWindowChange: setRange,
+    format: ms,
+  };
+  return (
+    <>
+      <TrendChart {...shared} title="This month" points={responseTime} />
+      <TrendChart
+        {...shared}
+        title="Four weeks earlier"
+        points={fourWeeksBefore}
+      />
+      <Button onClick={() => setRange([at(0), at(27)])}>Show all days</Button>
+    </>
+  );
+}
+```
+
+Set `dashed` on a series in `TrendComparison` to distinguish a reference
+line. Align the timestamps of an earlier period to the current window
+before passing the points.
+
 ## Inside a card
 
 `hideTitle` hides the title and description from view while they still
@@ -631,6 +680,8 @@ readers, such as its scale, window and marks; pass `summary` to say what
 matters instead. "View as table" under the chart lists every reading.
 
 ## Inspecting events
+
+Give an annotation an `onPress` handler to open it from the plot or the Events list. The list lets the reader choose between overlapping marks.
 
 Open Events and focus a label to locate it on the plot. Escape clears the marker. An event between samples has its own time in the table and shows “No reading” for the primary series. The table and readout use the nearest previous reading within half the gap and the exact spread at each time.
 

@@ -8,6 +8,7 @@ import {
 import type { Tone } from "@dxnter/ui";
 import { color, radius, text } from "@dxnter/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
+import type { ReactNode } from "react";
 
 import { numberFormat } from "./format.ts";
 import type { Formatter } from "./format.ts";
@@ -29,6 +30,8 @@ export interface LaneChartLane {
   id: string;
   /** Written beside the lane, or above it on a narrow chart. */
   label: string;
+  /** Short secondary content beside the lane name. */
+  detail?: ReactNode;
 }
 
 /** A span of time in one lane, or a single moment drawn as a milestone. */
@@ -76,6 +79,10 @@ export interface LaneChartLink {
 }
 
 export interface LaneChartProps extends ChartBaseProps {
+  /** Keep one item highlighted as inspection moves between lanes. */
+  selectedId?: string | null;
+  /** Reports the chosen item id, or null when toggled off. */
+  onSelectionChange?: (id: string | null) => void;
   /** The rows, top to bottom. A lane with no items is drawn empty. */
   lanes: ReadonlyArray<LaneChartLane>;
   items: ReadonlyArray<LaneChartItem>;
@@ -194,6 +201,8 @@ const plural = (count: number, one: string, many: string) =>
 export function LaneChart({
   lanes,
   items,
+  selectedId,
+  onSelectionChange,
   links = [],
   now,
   format: formatProp,
@@ -402,7 +411,12 @@ export function LaneChart({
   const sources = new Set(links.map((link) => link.from));
   const layoutAt = (width: number): Layout => {
     const stacked = width < stackedBelow;
-    const longestLane = Math.max(0, ...lanes.map((lane) => lane.label.length));
+    const longestLane = Math.max(
+      0,
+      ...lanes.map(
+        (lane) => lane.label.length + (lane.detail == null ? 0 : 10),
+      ),
+    );
     const labelColumn = stacked
       ? 0
       : Math.round(
@@ -499,7 +513,8 @@ export function LaneChart({
     return result;
   };
 
-  const active = marks.active === null ? undefined : byId.get(marks.active);
+  const activeId = marks.active ?? selectedId;
+  const active = activeId == null ? undefined : byId.get(activeId);
   const linked = new Set(
     active
       ? links
@@ -708,6 +723,9 @@ export function LaneChart({
                       )}
                     >
                       {lane.label}
+                      {lane.detail != null && (
+                        <span {...stylex.props(s.detail)}>{lane.detail}</span>
+                      )}
                     </span>
                     {laid.placed.map((place) => {
                       const { item } = place;
@@ -717,15 +735,39 @@ export function LaneChart({
                       )
                         .slice(item.hasLabel ? 1 : 0)
                         .join(", ")}`;
+                      const mark = marks.mark(item.id);
+                      const chosen = item.id === selectedId;
+                      const toggle = () =>
+                        onSelectionChange?.(chosen ? null : item.id);
                       const markProps = {
-                        role: "img" as const,
+                        ...mark,
+                        ...(onSelectionChange
+                          ? {
+                              role: "button" as const,
+                              "aria-pressed": chosen,
+                              onClick: toggle,
+                              onKeyDown: (
+                                event: Parameters<typeof mark.onKeyDown>[0],
+                              ) => {
+                                if (
+                                  event.key === "Enter" ||
+                                  event.key === " "
+                                ) {
+                                  event.preventDefault();
+                                  toggle();
+                                } else {
+                                  mark.onKeyDown(event);
+                                }
+                              },
+                            }
+                          : { role: "img" as const }),
                         "aria-label": name,
                         "data-row": place.row,
                         "data-label": place.label,
-                        ...marks.mark(item.id),
                       };
                       const highlight = [
-                        marks.active === item.id && s.active,
+                        (marks.active === item.id || chosen) && s.active,
+                        onSelectionChange && s.selectable,
                         marks.ring === item.id && s.ring,
                       ];
                       const outside =
@@ -1299,6 +1341,12 @@ const s = stylex.create({
     borderBottomStyle: "solid",
     borderBottomColor: color.strokeSubtle,
   }),
+  detail: {
+    marginInlineStart: 6,
+    fontSize: text.captionSize,
+    color: color.textMuted,
+  },
+  selectable: { cursor: "pointer" },
   laneLabel: {
     position: "absolute",
     top: lanePad,

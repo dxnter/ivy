@@ -2220,3 +2220,29 @@ it("cancels waiting and active files while retrying only failures", async () => 
     "canceled",
   ]);
 });
+
+it("keeps a reserved metric note mounted through inspection", () => {
+  const card = (note?: string) => (
+    <MetricCard label="Rain" value="8" reserveNote note={note} />
+  );
+  const { rerender } = render(card("Yesterday"));
+  const slot = screen.getByText("Yesterday");
+  rerender(card());
+  expect(slot.isConnected).toBe(true);
+  expect(slot.textContent).toBe("");
+});
+it("keeps a trailing visual separate from row actions", () => {
+  render(
+    <List>
+      <ListRow
+        title="Rain"
+        visual={<span>Plot</span>}
+        onPress={() => {}}
+        actions={<button type="button">More</button>}
+      />
+    </List>,
+  );
+  expect(screen.getByText("Plot").closest('[aria-hidden="true"]')).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Rain" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "More" })).toBeTruthy();
+});

@@ -13,7 +13,7 @@ import type { ChartBaseProps } from "./frame.tsx";
 import { useInspection } from "./interaction.ts";
 import { Legend } from "./legend.tsx";
 import type { LegendItem } from "./legend.tsx";
-import { Readout } from "./readout.tsx";
+import { Readout, ReadoutSpace } from "./readout.tsx";
 import type { ReadoutEntry } from "./readout.tsx";
 import { logScale, position, roundScale } from "./scale.ts";
 import type { Scale } from "./scale.ts";
@@ -39,6 +39,8 @@ export interface TrendAnnotation {
    * An instant is named with its time.
    */
   label: string;
+  /** Open the event from its mark or the Events list. */
+  onPress?: () => void;
 }
 
 /** Where a line's readings turn into a forecast. */
@@ -71,6 +73,12 @@ export interface TrendSince {
 
 /** What TrendChart and TrendComparison share. */
 export interface TrendBaseProps extends ChartBaseProps {
+  /** Shared inspection time in epoch milliseconds. Pass null to clear it. */
+  cursorTime?: number | null;
+  /** Reports local inspection and clearing, in epoch milliseconds. */
+  onCursorChange?: (time: number | null) => void;
+  /** Drag to select a range. Pass the result back as window to zoom. */
+  onWindowChange?: (window: readonly [start: number, end: number]) => void;
   /** How readings are written. */
   format: Formatter;
   /** The window drawn, epoch milliseconds. Defaults to the readings' span. */
@@ -192,6 +200,8 @@ export interface TrendChartProps extends TrendBaseProps {
 
 /** A line of a TrendComparison. */
 export interface TrendSeries {
+  /** Draw this series with a dashed stroke. */
+  dashed?: boolean;
   /**
    * What the line is called: beside its value in the readout, in the
    * summary, and heading its column in the table.
@@ -304,11 +314,8 @@ export function TrendComparison({
   );
 }
 
-interface Line {
-  name: string;
-  points: ReadonlyArray<TrendPoint>;
+interface Line extends TrendSeries {
   color: ChartColor;
-  latest?: number | null;
 }
 
 function TrendFigure({
@@ -325,6 +332,9 @@ function TrendFigure({
   formatAxis = format,
   unit = 1,
   window: requested,
+  cursorTime,
+  onCursorChange,
+  onWindowChange,
   formatTime = formatMoment,
   formatTick,
   gap,
@@ -443,7 +453,6 @@ function TrendFigure({
           0,
           times.findIndex((time) => time >= at),
         );
-  const nearest = (at: number) => closest(times, at);
   const previousValues = new Map(earlier.filter(([, value]) => finite(value)));
   const previousTimes = [...previousValues.keys()].sort((a, b) => a - b);
   const previousAt = (at: number) => {
@@ -466,7 +475,43 @@ function TrendFigure({
     series.length * labelPitch <= plotHeight;
   const rightOf = (width: number) =>
     endLabels(width) ? labelRoom : margin.right;
-  const { selected, keyboard, ring, handlers } = useInspection<number>({
+  const sampleAt = (at: number) => {
+    const close = closest(times, at);
+    return close !== undefined && Math.abs(close - at) <= maximumGap / 2
+      ? close
+      : at;
+  };
+  const { selected, keyboard, ring, handlers, range } = useInspection<number>({
+    value:
+      cursorTime == null
+        ? cursorTime
+        : visible(cursorTime)
+          ? sampleAt(cursorTime)
+          : null,
+    onChange: onCursorChange,
+    onRangeChange:
+      onWindowChange &&
+      ((a, b) => onWindowChange([Math.min(a, b), Math.max(a, b)])),
+    onActivate: annotations.some((item) => item.onPress)
+      ? (time, event) => {
+          let at = time;
+          let tolerance = 0;
+          if (event) {
+            const bounds = event.currentTarget.getBoundingClientRect();
+            const scale =
+              duration /
+              Math.max(1, bounds.width - left - rightOf(bounds.width));
+            at = start + (event.clientX - bounds.left - left) * scale;
+            tolerance = 8 * scale;
+          }
+          const distance = (item: TrendAnnotation) =>
+            Math.max(item.start - at, at - item.end, 0);
+          events
+            .filter((item) => item.onPress && distance(item) <= tolerance)
+            .sort((a, b) => distance(a) - distance(b))[0]
+            ?.onPress?.();
+        }
+      : undefined,
     // The nearest reading to the pointer, or the time itself where none is
     // near: a gap is inspected as a gap.
     pick: (event) => {
@@ -474,11 +519,7 @@ function TrendFigure({
       const plot = Math.max(1, bounds.width - left - rightOf(bounds.width));
       const ratio = (event.clientX - bounds.left - left) / plot;
       const at = start + Math.max(0, Math.min(1, ratio)) * duration;
-      const close = nearest(at);
-      if (close === undefined) {
-        return null;
-      }
-      return Math.abs(close - at) > maximumGap / 2 ? at : close;
+      return times.length ? sampleAt(Math.round(at)) : null;
     },
     step: (current, key) => {
       const index = indexOf(current);
@@ -542,6 +583,8 @@ function TrendFigure({
     eventTime !== null && events.some((event) => event.start === eventTime)
       ? Math.max(start, eventTime)
       : selected;
+  const cursorAt =
+    eventTime === null && cursorTime != null ? cursorTime : inspected;
   const readingsAt = (at: number) => lines.map((line) => valueAt(line, at));
   const spans = events.filter((item) => item.start !== item.end);
   const instants = events.filter((item) => item.start === item.end);
@@ -574,12 +617,12 @@ function TrendFigure({
     return parts;
   };
 
-  const readout = (() => {
+  const readingAt = (time: number | null, announce = false) => {
     if (single) {
       // Stale, the resting reading is the last one kept, past any missing
       // since: the readings stopped, they did not read nothing.
       const at =
-        inspected ??
+        time ??
         (stale
           ? (observedTimes.findLast((time) => !isForecast(time)) ?? latestTime)
           : latestTime);
@@ -588,29 +631,23 @@ function TrendFigure({
       }
       const value = readingsAt(at)[0];
       const detail = [
-        inspected === null
-          ? `${latestLabel}, ${formatTime(at)}`
-          : formatTime(at),
-        ...(inspected === null
+        time === null ? `${latestLabel}, ${formatTime(at)}` : formatTime(at),
+        ...(time === null
           ? isForecast(at)
             ? [forecastLabel]
             : []
           : context(at)),
       ].join(" · ");
       return (
-        <Readout
-          value={write(value)}
-          detail={detail}
-          announce={inspected !== null && keyboard}
-        />
+        <Readout value={write(value)} detail={detail} announce={announce} />
       );
     }
-    const at = inspected ?? latestTime;
+    const at = time ?? latestTime;
     const entries: Array<ReadoutEntry> = lines.map((line, index) => ({
       key: line.name,
       label: line.name,
       value: write(
-        inspected === null
+        time === null
           ? line.latest !== undefined
             ? line.latest
             : line.points.findLast(([, value]) => finite(value))?.[1]
@@ -619,21 +656,38 @@ function TrendFigure({
             : readingsAt(at)[index],
       ),
       color: line.color,
-      mark: "line",
+      mark: line.dashed ? "dashed" : "line",
     }));
     return (
       <Readout
-        value={
-          inspected === null || at === undefined ? latestLabel : formatTime(at)
-        }
-        {...(inspected !== null && at !== undefined && context(at).length
+        value={time === null || at === undefined ? latestLabel : formatTime(at)}
+        {...(time !== null && at !== undefined && context(at).length
           ? { detail: context(at).join(" · ") }
           : {})}
         entries={entries}
-        announce={inspected !== null && keyboard}
+        announce={announce}
       />
     );
-  })();
+  };
+  const longestEvent = events.reduce<TrendAnnotation | undefined>(
+    (best, item) =>
+      !best || item.label.length > best.label.length ? item : best,
+    undefined,
+  );
+  const reserveAt = longestEvent
+    ? Math.max(start, longestEvent.start)
+    : latestTime;
+  const readout = (
+    <ReadoutSpace
+      sample={
+        (onCursorChange || onWindowChange) && reserveAt !== undefined
+          ? readingAt(reserveAt)
+          : null
+      }
+    >
+      {readingAt(inspected, inspected !== null && keyboard)}
+    </ReadoutSpace>
+  );
 
   const keyItems: Array<LegendItem> = [
     ...(forecasting
@@ -700,7 +754,7 @@ function TrendFigure({
             key: `line-${index}`,
             label: line.name,
             color: line.color,
-            mark: "line" as const,
+            mark: line.dashed ? ("dashed" as const) : ("line" as const),
           }))),
       ...keyItems,
     ];
@@ -954,6 +1008,7 @@ function TrendFigure({
                         fill="none"
                         stroke={stroke}
                         strokeWidth={2}
+                        strokeDasharray={line.dashed ? "5 4" : undefined}
                         strokeLinejoin="round"
                         strokeLinecap="round"
                         opacity={stale ? 0.45 : undefined}
@@ -1206,6 +1261,16 @@ function TrendFigure({
                     </g>
                   </>
                 )}
+                {range && (
+                  <rect
+                    x={xOf(Math.min(...range))}
+                    width={Math.abs(xOf(range[1]) - xOf(range[0]))}
+                    y={margin.top}
+                    height={plotHeight}
+                    fill={ink.strong}
+                    opacity={0.14}
+                  />
+                )}
                 {inspected === null &&
                   drawn.map((line, index) => {
                     const lastPoint = line.points.findLast(
@@ -1253,8 +1318,8 @@ function TrendFigure({
                 {inspected !== null && (
                   <g>
                     <line
-                      x1={xOf(inspected)}
-                      x2={xOf(inspected)}
+                      x1={xOf(cursorAt ?? inspected)}
+                      x2={xOf(cursorAt ?? inspected)}
                       y1={margin.top}
                       y2={bottom}
                       stroke={ink.strong}
@@ -1275,6 +1340,8 @@ function TrendFigure({
               </svg>
               <span id={instructions} {...stylex.props(s.hidden)}>
                 Use the arrow keys to read each point.
+                {onWindowChange &&
+                  " Hold Shift while moving, then press Enter to select a range. Escape cancels."}
               </span>
             </div>
           );
@@ -1286,7 +1353,10 @@ function TrendFigure({
             <Pressable
               key={eventLabel(item)}
               onFocus={() => setEventTime(item.start)}
-              onClick={() => setEventTime(item.start)}
+              onClick={() => {
+                setEventTime(item.start);
+                item.onPress?.();
+              }}
               onBlur={() => setEventTime(null)}
               onKeyDown={(e) => {
                 if (e.key === "Escape") {

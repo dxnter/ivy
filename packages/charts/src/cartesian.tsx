@@ -133,8 +133,12 @@ export function useCategoryInspection(
   {
     along = "columns",
     spacing = "band",
+    onActivate,
+    selection,
   }: {
     along?: "columns" | "rows";
+    onActivate?: ((index: number) => void) | undefined;
+    selection?: string | undefined;
     spacing?: "band" | "point" | "step";
   } = {},
 ): CategoryInspection {
@@ -142,6 +146,7 @@ export function useCategoryInspection(
   const instructions = useId();
   const clamp = (index: number) => Math.min(count - 1, Math.max(0, index));
   const { selected, keyboard, handlers } = useInspection<number>({
+    onActivate,
     vertical: along === "rows",
     pick: (event) => {
       const plot = area.current;
@@ -210,6 +215,8 @@ export function useCategoryInspection(
         {children}
         <span id={instructions} {...stylex.props(s.hidden)}>
           Use the arrow keys to read each {along === "rows" ? "row" : "column"}.
+          {onActivate && " Press Enter or Space to toggle selection."}
+          {selection !== undefined && " Selected: " + selection + "."}
         </span>
       </div>
     ),

@@ -76,6 +76,7 @@ export {
   type InspectionKey,
   type Marks,
   type MarksOptions,
+  useChartCursor,
   useInspection,
   useMarks,
 } from "./interaction.ts";

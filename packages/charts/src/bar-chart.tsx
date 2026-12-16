@@ -26,10 +26,14 @@ import type { Formatter } from "./format.ts";
 import { ChartFrame } from "./frame.tsx";
 import type { ChartBaseProps } from "./frame.tsx";
 import { Legend } from "./legend.tsx";
-import { Readout } from "./readout.tsx";
+import { Readout, ReadoutSpace } from "./readout.tsx";
 import { scaleFor } from "./scale.ts";
 
 export interface BarChartProps extends ChartBaseProps {
+  /** The selected category's raw x value, shared by every segment in a stack. */
+  selectedX?: string | number | null;
+  /** Called on activation with the category or null to clear it. */
+  onSelectionChange?: (x: string | number | null) => void;
   /** One datum per category, in the order to draw them. */
   data: ReadonlyArray<Datum>;
   /** The key of each datum's category. */
@@ -131,6 +135,8 @@ function comparison(now: number, before: number, format: Formatter): string {
 export function BarChart({
   data,
   x,
+  selectedX,
+  onSelectionChange,
   xLabel = "Category",
   series,
   orientation = "vertical",
@@ -160,9 +166,7 @@ export function BarChart({
     return finite(value) ? value : null;
   };
   const priors = data.map((_, index) => before(index)).filter(finite);
-  const inspection = useCategoryInspection(data.length, {
-    along: horizontal ? "rows" : "columns",
-  });
+
   const colors = series.map((item, i) => item.color ?? slotAt(i));
   const writeOf = (item: Series) => item.format ?? format;
   const present = data.filter((_, index) => !isFuture(index));
@@ -300,7 +304,23 @@ export function BarChart({
         }
       : { ...datum },
   );
-  const stubShape = (props: BarShapeProps) =>
+  const selectedIndex =
+    selectedX == null
+      ? -1
+      : present.findIndex((datum) => datum[x] === selectedX);
+  const inspection = useCategoryInspection(data.length, {
+    along: horizontal ? "rows" : "columns",
+    selection: selectedIndex < 0 ? undefined : nameOf(selectedIndex),
+    onActivate:
+      onSelectionChange &&
+      ((index) => {
+        const key = present[index]?.[x];
+        if (key != null) {
+          onSelectionChange(key === selectedX ? null : key);
+        }
+      }),
+  });
+  const barShape = (props: BarShapeProps) =>
     isFuture(props.index) ? (
       <rect
         data-future=""
@@ -312,7 +332,12 @@ export function BarChart({
         fill={ink.axis}
       />
     ) : (
-      <Rectangle {...props} />
+      <Rectangle
+        {...props}
+        {...(selectedIndex === props.index
+          ? { stroke: ink.strong, strokeWidth: 2 }
+          : {})}
+      />
     );
   const shown = comparing && priors.length > 0;
   const toCome = data.length - firstFuture;
@@ -355,11 +380,21 @@ export function BarChart({
         ) : undefined
       }
       readout={
-        inspection.index !== null ? (
-          readingAt(inspection.index, inspection.keyboard)
-        ) : (
-          <Readout idle={idle} />
-        )
+        <ReadoutSpace
+          sample={
+            onSelectionChange && present.length > 0 && series.length > 1
+              ? readingAt(0, false)
+              : null
+          }
+        >
+          {inspection.index !== null ? (
+            readingAt(inspection.index, inspection.keyboard)
+          ) : selectedIndex >= 0 ? (
+            readingAt(selectedIndex, false)
+          ) : (
+            <Readout idle={idle} />
+          )}
+        </ReadoutSpace>
       }
       table={{
         columns: [
@@ -475,11 +510,12 @@ export function BarChart({
                   fill={chartColor(colors[i] ?? slotAt(i))}
                   maxBarSize={horizontal ? 20 : 32}
                   isAnimationActive={false}
+                  {...(selectedIndex >= 0 ? { shape: barShape } : {})}
                   {...(toCome > 0 && (i === 0 || !stacked)
                     ? {
                         minPointSize: (_: unknown, index: number) =>
                           isFuture(index) ? stub : 0,
-                        shape: stubShape,
+                        shape: barShape,
                       }
                     : {})}
                   {...(stacked

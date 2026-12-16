@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { BarList } from "./bar-list.tsx";
 import { CountStrip } from "./count-strip.tsx";
@@ -373,4 +373,23 @@ describe("CountStrip", () => {
     expect(container.querySelectorAll("[data-column]")).toHaveLength(0);
     expect(container.textContent).toContain("No tasks yet.");
   });
+});
+
+it("opens a ranked row and preserves links", () => {
+  const open = vi.fn();
+  render(
+    <BarList
+      label="Cities"
+      items={[
+        { name: "Bay", value: 5, onPress: open },
+        { name: "Hill", value: 3, href: "#hill" },
+      ]}
+      format={String}
+    />,
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Bay" }));
+  expect(open).toHaveBeenCalledOnce();
+  expect(screen.getByRole("link", { name: "Hill" }).getAttribute("href")).toBe(
+    "#hill",
+  );
 });
