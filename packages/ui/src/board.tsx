@@ -809,6 +809,8 @@ function Item({
 
 const s = stylex.create({
   board: {
+    // A size container has no width of its own, so fill the parent.
+    width: "100%",
     containerType: "inline-size",
     containerName: "ivy-board",
     display: "flex",

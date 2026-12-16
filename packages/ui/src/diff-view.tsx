@@ -574,6 +574,9 @@ const narrow = "@container ivy-diff-view (max-width: 559px)";
 
 const s = stylex.create({
   frame: {
+    // A size container has no width of its own, so fill the parent, or a
+    // parent that sizes to its content collapses it.
+    width: "100%",
     containerType: "inline-size",
     containerName: "ivy-diff-view",
     minWidth: 0,
