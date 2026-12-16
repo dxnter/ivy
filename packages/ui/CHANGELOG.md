@@ -1,5 +1,11 @@
 # @dxnter/ui
 
+## 0.19.0
+
+### Minor Changes
+
+- 8528cd7: Sheet can fill the available height on phones. SplitView can show the list at full width until a detail opens.
+
 ## 0.18.0
 
 ### Minor Changes

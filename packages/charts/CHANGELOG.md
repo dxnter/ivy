@@ -1,5 +1,15 @@
 # @dxnter/charts
 
+## 0.19.0
+
+### Minor Changes
+
+- 8528cd7: FlameGraph shows weighted paths with zoom, self values and inclusive totals. LaneChart supports nested, collapsible lanes and LanePreview draws a compact timeline. Legend accepts counts and controlled selection. BarChart accepts a custom legend, CountStrip supports period selection, and linear charts can set a minimum tick step. Chart colors now include success and danger.
+
+### Patch Changes
+
+- Updated `@dxnter/ui` to 0.19.0.
+
 ## 0.18.0
 
 ### Minor Changes
