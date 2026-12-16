@@ -3,6 +3,7 @@
 
 export { BarChart, type BarChartProps } from "./bar-chart.tsx";
 export { BarList, type BarListItem, type BarListProps } from "./bar-list.tsx";
+export { BoxPlot, type BoxPlotGroup, type BoxPlotProps } from "./box-plot.tsx";
 export {
   type CalendarDatum,
   CalendarHeatmap,
@@ -44,6 +45,13 @@ export {
   type HeatmapCategory,
 } from "./heatmap.tsx";
 export { DotMatrix, type DotMatrixProps } from "./dot-matrix.tsx";
+export {
+  LaneChart,
+  type LaneChartItem,
+  type LaneChartLane,
+  type LaneChartLink,
+  type LaneChartProps,
+} from "./lane-chart.tsx";
 export {
   type DateFormatter,
   dateFormat,
@@ -92,6 +100,10 @@ export {
   RangeRows,
   type RangeRowsProps,
 } from "./range-rows.tsx";
+export {
+  RangeHistogram,
+  type RangeHistogramProps,
+} from "./range-histogram.tsx";
 export { Readout, type ReadoutEntry, type ReadoutProps } from "./readout.tsx";
 export {
   Sankey,
@@ -109,6 +121,11 @@ export {
 } from "./scale.ts";
 export { ScatterChart, type ScatterChartProps } from "./scatter-chart.tsx";
 export { SeriesChart, type SeriesChartProps } from "./series-chart.tsx";
+export {
+  SlopeChart,
+  type SlopeChartProps,
+  type SlopeDatum,
+} from "./slope-chart.tsx";
 export {
   type Sentiment,
   type SmallMultiple,
@@ -141,6 +158,7 @@ export {
   type TrendForecast,
   type TrendPoint,
   type TrendSeries,
+  type TrendSince,
 } from "./trend-chart.tsx";
 export { useWidth } from "./use-width.ts";
 export {

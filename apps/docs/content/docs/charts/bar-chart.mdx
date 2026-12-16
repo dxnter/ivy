@@ -59,6 +59,24 @@ export const balance = [
   { month: "Jun", net: 1530 },
 ];
 
+export const revenue = [
+  { month: "Jan", sales: 6420, before: 5980 },
+  { month: "Feb", sales: 6110, before: 6240 },
+  { month: "Mar", sales: 7230, before: 6650 },
+  { month: "Apr", sales: 7710, before: 7120 },
+  { month: "May", sales: 8640, before: 7710 },
+  { month: "Jun", sales: 8020, before: 8020 },
+];
+
+export const juneOrders = [
+  38, 41, 35, 44, 52, 61, 47, 39, 42, 45, 50, 58, 64, 49, 43, 40, 46, 51, 60,
+  66, 48, 41, 44, 47, 53, 62, 68, 50, 45, 42,
+].map((before, i) => ({
+  day: i + 1,
+  orders: i < 18 ? Math.round(before * 1.1) : null,
+  before,
+}));
+
 export const dollars = (value) =>
   `${value < 0 ? "−" : ""}$${formatNumber(Math.abs(value))}`;
 
@@ -154,6 +172,93 @@ total, and the readout adds the total.
     { key: "business", label: "Business" },
   ]}
   stacked
+/>
+```
+
+## Period before
+
+`previous` names the key of each datum's value for the period before, such
+as the same month last year. It draws as a dashed outline with a faint fill
+beside each bar, before it, so the two share a baseline and compare by
+height whichever is taller; the outline and the solid bar differ in shape,
+not only in color. `previousLabel` names it in the key and heads its column
+in the table. The readout reads the bar and compares it with the one
+before: May reads "$8,640" and "up 12% from $7,710".
+
+<Example layout="fill">
+  <BarChart
+    title="Revenue by month"
+    description="January to June 2026, against the same months of 2025"
+    data={revenue}
+    x="month"
+    xLabel="Month"
+    series={[{ key: "sales", label: "2026" }]}
+    previous="before"
+    previousLabel="2025"
+    format={dollars}
+  />
+</Example>
+
+```tsx
+const revenue = [
+  { month: "Jan", sales: 6420, before: 5980 },
+  { month: "Feb", sales: 6110, before: 6240 },
+  // …
+];
+
+<BarChart
+  title="Revenue by month"
+  description="January to June 2026, against the same months of 2025"
+  data={revenue}
+  x="month"
+  xLabel="Month"
+  series={[{ key: "sales", label: "2026" }]}
+  previous="before"
+  previousLabel="2025"
+  format={(value) => `$${formatNumber(value)}`}
+/>;
+```
+
+A stacked chart stands the outline beside each stack and compares it with
+the stack's total. Grouped series take no period before, since an outline
+beside several bars compares with none of them; `previous` is left out
+there.
+
+## Buckets still to come
+
+`future` is how many categories at the end are still to come, such as the
+rest of a month's days. Each draws as a short stub on the baseline in
+place of a bar, reads "Still to come" in the readout and the table, and
+leaves the scale alone. Any value it holds is ignored, while its value for
+the period before still draws, so last month's remaining days show what is
+ahead.
+
+<Example layout="fill">
+  <BarChart
+    title="Orders in June"
+    description="Daily, through June 18, against May"
+    data={juneOrders}
+    x="day"
+    xLabel="Day"
+    series={[{ key: "orders", label: "June" }]}
+    previous="before"
+    previousLabel="May"
+    future={12}
+  />
+</Example>
+
+```tsx
+<BarChart
+  title="Orders in June"
+  description="Daily, through June 18, against May"
+  // A datum for every day of the month, the last 12 still to come.
+  data={juneOrders}
+  x="day"
+  xLabel="Day"
+  series={[{ key: "orders", label: "June" }]}
+  previous="before"
+  previousLabel="May"
+  future={12}
 />
 ```
 

@@ -3,7 +3,7 @@ title: Calendar
 description: A month grid for choosing one date, or a range with RangeCalendar.
 ---
 
-import { Calendar, RangeCalendar } from "@dxnter/ui";
+import { Calendar, Kbd, RangeCalendar } from "@dxnter/ui";
 import { useState } from "react";
 
 export const entries = new Set([
@@ -17,6 +17,8 @@ export const entries = new Set([
 ]);
 
 export const booked = new Set(["2026-07-15", "2026-07-16", "2026-07-23"]);
+
+export const openings = new Set(["2026-05-11", "2026-05-13", "2026-05-14"]);
 
 export const isWeekend = (date) => {
   const weekday = new Date(`${date}T00:00`).getDay();
@@ -99,6 +101,53 @@ import { RangeCalendar } from "@dxnter/ui";
 
 A range never spans an unavailable date: once the first end is chosen, the
 dates past the nearest unavailable one on either side are disabled.
+
+## Week layout
+
+`layout="week"` draws one week as a row of day pills, each a weekday over
+its date, for a phone or a narrow panel where a month grid would crowd the
+screen. The heading names the week, the arrow buttons page by week, and a
+sideways swipe pages it on a touch screen. Marks, `min` and `max`,
+unavailable dates and the selected and today states work as they do in the
+month grid. Give it `fill` to spread the week across its container.
+
+<Example layout="fill">
+  <div style={{ width: "100%", maxWidth: 360, marginInline: "auto" }}>
+    <Calendar
+      aria-label="Visit"
+      layout="week"
+      fill
+      locale="en-US"
+      defaultValue="2026-05-12"
+      min="2026-05-04"
+      isDateMarked={(date) => openings.has(date)}
+      markLabel="Has openings"
+      isDateUnavailable={isWeekend}
+    />
+  </div>
+</Example>
+
+```tsx
+const openings = new Set(["2026-05-11", "2026-05-13", "2026-05-14"]);
+
+<Calendar
+  aria-label="Visit"
+  layout="week"
+  fill
+  defaultValue="2026-05-12"
+  min="2026-05-04"
+  isDateMarked={(date) => openings.has(date)}
+  markLabel="Has openings"
+  isDateUnavailable={isWeekend}
+/>;
+```
+
+The keys are the month grid's: Left Arrow and Right Arrow move by day and
+carry on into the week before or after, and Up Arrow and Down Arrow move a
+week at a time. A week can hold dates of two months, and `onMonthChange`
+reports the month of the focused date as it changes. `visibleMonths` does
+not apply to the week layout. A day view of events with its own week strip
+is an [EventCalendar](/components/event-calendar).
 
 ## Marked dates
 
@@ -214,6 +263,16 @@ sets it for its own calendar.
   <Calendar aria-label="Booked" defaultValue="2026-03-18" readOnly />
 </Example>
 
+<Example>
+  <Calendar aria-label="Week, empty" layout="week" defaultMonth="2026-03" />
+  <Calendar
+    aria-label="Week, closed"
+    layout="week"
+    defaultValue="2026-03-18"
+    disabled
+  />
+</Example>
+
 With no value, no date is chosen and the tab stop starts on today, or on the
 same day of the month shown when today is not in it. `disabled` lets
 nothing be focused or chosen and draws the calendar muted. `readOnly` lets
@@ -221,14 +280,25 @@ dates be focused and read, but not chosen.
 
 ## Accessibility
 
-- Name the calendar with `aria-label`; the month heading names each grid.
-- The grid is one tab stop. Arrow keys move by day and week, Page Up and
-  Page Down by month, with Shift by year, and Home and End go to the ends of
-  the week.
-- On a touch screen a sideways swipe pages the month.
+- Name the calendar with `aria-label`; the month heading names each grid,
+  and in the week layout the week's heading names its one row.
+- The grid is one tab stop, and the keys below move within it.
+- On a touch screen a sideways swipe pages the month, or the week.
 - Each date is named in full, with `markLabel` added when it is marked.
   Chosen dates are selected cells, today is the current date, and dates that
   cannot be chosen are disabled.
+
+### Keyboard
+
+| Key                                                           | Action                                                          |
+| ------------------------------------------------------------- | --------------------------------------------------------------- |
+| <Kbd>Left Arrow</Kbd> or <Kbd>Right Arrow</Kbd>               | Moves to the date before or after, into the next month or week. |
+| <Kbd>Up Arrow</Kbd> or <Kbd>Down Arrow</Kbd>                  | Moves to the same weekday a week before or after.               |
+| <Kbd>Page Up</Kbd> or <Kbd>Page Down</Kbd>                    | Moves to the same date a month before or after.                 |
+| <Kbd>Shift</Kbd> + <Kbd>Page Up</Kbd> or <Kbd>Page Down</Kbd> | Moves to the same date a year before or after.                  |
+| <Kbd>Home</Kbd> or <Kbd>End</Kbd>                             | Moves to the first or last date of the week.                    |
+| <Kbd>Enter</Kbd> or <Kbd>Space</Kbd>                          | Chooses the focused date, or an end of a range.                 |
+| <Kbd>Escape</Kbd>                                             | In a RangeCalendar, lets go of a range in progress.             |
 
 ## Props
 

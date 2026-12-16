@@ -3,7 +3,14 @@ title: DescriptionList
 description: Facts about one thing, each a label and a value.
 ---
 
-import { Badge, DescriptionItem, DescriptionList, Skeleton } from "@dxnter/ui";
+import {
+  Badge,
+  DescriptionItem,
+  DescriptionList,
+  Kbd,
+  PrivacyProvider,
+  Skeleton,
+} from "@dxnter/ui";
 
 <Example layout="fill">
   <DescriptionList>
@@ -139,6 +146,65 @@ steps both down, for a side panel or a card's footer.
 <DescriptionList size="sm">…</DescriptionList>
 ```
 
+## Copyable and masked values
+
+`copyable` puts a [CopyButton](/components/copy-button) beside the value.
+It copies the value when the value is text, or `copyValue` when it is
+given, for a value that is not plain text or reads shorter than what is
+copied. Without either, it copies the value's text as shown.
+
+`masked` hides the value behind six dots, with a button beside it that
+shows it and hides it again. The hidden value is not in the page at all, so
+it cannot be read from the DOM or found with the browser's search. A masked
+item that is also copyable copies the real value without showing it, as for
+an API key.
+
+<Example layout="fill">
+  <DescriptionList divided labelWidth={140}>
+    <DescriptionItem label="Project">Northwind docs</DescriptionItem>
+    <DescriptionItem label="Workspace ID" copyable>
+      ws_7f3k2q
+    </DescriptionItem>
+    <DescriptionItem label="Public key" copyable>
+      pk_test_4242northwind
+    </DescriptionItem>
+    <DescriptionItem label="Secret key" masked copyable>
+      sk_test_4242northwind
+    </DescriptionItem>
+    <DescriptionItem
+      label="Webhook URL"
+      copyable
+      copyValue="https://hooks.example.com/northwind/1042"
+    >
+      hooks.example.com/northwind/1042
+    </DescriptionItem>
+    <DescriptionItem label="Region">North harbor</DescriptionItem>
+  </DescriptionList>
+</Example>
+
+```tsx
+<DescriptionList divided labelWidth={140}>
+  <DescriptionItem label="Workspace ID" copyable>
+    ws_7f3k2q
+  </DescriptionItem>
+  <DescriptionItem label="Secret key" masked copyable>
+    sk_test_4242northwind
+  </DescriptionItem>
+  <DescriptionItem
+    label="Webhook URL"
+    copyable
+    copyValue="https://hooks.example.com/northwind/1042"
+  >
+    hooks.example.com/northwind/1042
+  </DescriptionItem>
+</DescriptionList>
+```
+
+The copy button needs a [ToastProvider](/components/toast), which says when
+the browser refuses a copy. Inside a [PrivacyProvider](/components/privacy)
+that hides values, a masked item stays hidden and both its buttons are
+disabled, so nothing hidden on screen can be copied.
+
 ## States
 
 A description list has no states of its own. While the record loads, put a
@@ -158,6 +224,19 @@ a word, such as "None" or "Not set", rather than an empty cell.
   </DescriptionList>
 </Example>
 
+A masked item inside a PrivacyProvider that hides values keeps its value
+hidden, with its show and copy buttons disabled.
+
+<Example layout="fill">
+  <PrivacyProvider defaultHidden>
+    <DescriptionList labelWidth={140}>
+      <DescriptionItem label="Signing key" masked copyable>
+        sk_test_4242harbor
+      </DescriptionItem>
+    </DescriptionList>
+  </PrivacyProvider>
+</Example>
+
 ```tsx
 <DescriptionItem label="Customer">
   {order ? order.customer : <Skeleton width={120} />}
@@ -168,6 +247,20 @@ a word, such as "None" or "Not set", rather than an empty cell.
 
 The list is a real `<dl>`, each item a `<dt>` and `<dd>` pair in a `<div>`,
 so a screen reader announces it as a list of terms and their descriptions.
+
+The buttons of a copyable or masked item are named for its label when the
+label is text: "Copy Secret key" and "Show Secret key", or "Copy value" and
+"Show value" otherwise. The show button is a toggle, pressed while the
+value shows, and its icon is an eye that is struck through while the value
+is hidden. A hidden value is announced as "Hidden". After a copy, the copy
+button reads "Copied" for two seconds.
+
+### Keyboard
+
+| Key                                  | Action                                                           |
+| ------------------------------------ | ---------------------------------------------------------------- |
+| <Kbd>Tab</Kbd>                       | Moves to the show and copy buttons, in that order, in each item. |
+| <Kbd>Enter</Kbd> or <Kbd>Space</Kbd> | Shows or hides the value, or copies it.                          |
 
 ## Props
 

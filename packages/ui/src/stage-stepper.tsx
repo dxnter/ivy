@@ -1,8 +1,10 @@
 "use client";
 
 import * as stylex from "@stylexjs/stylex";
+import { useId } from "react";
 import type { ReactNode } from "react";
 
+import { Button } from "./button.tsx";
 import { focus } from "./focus.ts";
 import { iconCheck, iconMinus, iconX } from "./icon-set.ts";
 import { Icon } from "./icon.tsx";
@@ -36,10 +38,17 @@ export interface Stage {
   /** Holds the stage back from being chosen, whatever its status. */
   disabled?: boolean;
   /**
-   * Shown under the current stage in a vertical stepper, such as the form
-   * for that stage.
+   * Shown while the stage is current, such as the form for that stage:
+   * under the stage in a vertical stepper, and below the whole stepper in
+   * a horizontal one.
    */
   content?: ReactNode;
+  /**
+   * What was chosen at the stage, in one line, such as "Team, 12 seats".
+   * Shown in place of `description` once the stage is done: complete,
+   * finished with a warning, or skipped.
+   */
+  summary?: ReactNode;
 }
 
 export interface StageStepperProps {
@@ -66,6 +75,17 @@ export interface StageStepperProps {
    * off, upcoming ones too.
    */
   onStageSelect?: (id: string) => void;
+  /**
+   * Puts an Edit button on each stage that is done, to return to it and
+   * change what was chosen. A `disabled` stage gets none.
+   */
+  onStageEdit?: (id: string) => void;
+  /**
+   * The Edit button's text. Its accessible name adds the stage's label,
+   * "Edit Choose a plan".
+   * @default "Edit"
+   */
+  editLabel?: string;
   /**
    * Upcoming stages cannot be chosen.
    * @default true
@@ -126,6 +146,8 @@ export function StageStepper({
   collapse = "auto",
   size = "md",
   onStageSelect,
+  onStageEdit,
+  editLabel = "Edit",
   linear = true,
   renderLink: ownRenderLink,
   label = "Progress",
@@ -134,15 +156,14 @@ export function StageStepper({
   xstyle,
 }: StageStepperProps) {
   const renderLink = useRenderLink(ownRenderLink);
+  const id = useId();
   const statuses = stageStatuses(stages, current);
   const words = { ...defaultStatusLabels, ...statusLabels };
   const vertical = orientation === "vertical";
   const currentIndex = Math.max(0, statuses.indexOf("current"));
   const currentStage = stages[currentIndex];
-  const done = statuses.filter(
-    (status) =>
-      status === "complete" || status === "warning" || status === "skipped",
-  ).length;
+  const done = statuses.filter(isDone).length;
+  const currentContent = stages[statuses.indexOf("current")]?.content;
 
   const marker = (status: StageStatus, index: number, pressable: boolean) => (
     <span
@@ -188,6 +209,7 @@ export function StageStepper({
           vertical ? s.vertical : s.horizontal,
           !vertical && collapse === "auto" && s.wideOnly,
           !vertical && collapse === "always" && s.gone,
+          !vertical && onStageEdit !== undefined && s.horizontalEditable,
         )}
       >
         {stages.map((stage, index) => {
@@ -195,6 +217,13 @@ export function StageStepper({
           const last = index === stages.length - 1;
           const next = statuses[index + 1];
           const pressable = selectable(stage, status);
+          const finished = isDone(status);
+          const note =
+            finished && stage.summary != null
+              ? stage.summary
+              : stage.description;
+          const editable =
+            finished && onStageEdit !== undefined && !stage.disabled;
           const content = (
             <>
               {marker(status, index, pressable)}
@@ -214,15 +243,17 @@ export function StageStepper({
                     pressable && s.labelPressable,
                   )}
                 >
-                  {stage.label}
+                  {editable ? (
+                    <span id={`${id}-${index}-label`}>{stage.label}</span>
+                  ) : (
+                    stage.label
+                  )}
                   <span {...stylex.props(visuallyHidden.text)}>
                     , {words[status]}
                   </span>
                 </span>
-                {stage.description != null && (
-                  <span {...stylex.props(s.description)}>
-                    {stage.description}
-                  </span>
+                {note != null && (
+                  <span {...stylex.props(s.description)}>{note}</span>
                 )}
               </span>
             </>
@@ -267,6 +298,19 @@ export function StageStepper({
           } else {
             body = <span {...look}>{content}</span>;
           }
+          // The Edit button sits beside the stage, never inside it: the stage
+          // can be a button or link of its own.
+          const edit = editable && (
+            <Button
+              size="sm"
+              variant="ghost"
+              id={`${id}-${index}-edit`}
+              aria-labelledby={`${id}-${index}-edit ${id}-${index}-label`}
+              onClick={() => onStageEdit?.(stage.id)}
+            >
+              {editLabel}
+            </Button>
+          );
           return (
             <li
               key={stage.id}
@@ -276,6 +320,7 @@ export function StageStepper({
               {...stylex.props(
                 s.item,
                 vertical ? s.itemVertical : s.itemHorizontal,
+                !vertical && onStageEdit !== undefined && s.itemEditable,
                 vertical && !last && s.itemGap,
               )}
             >
@@ -287,15 +332,23 @@ export function StageStepper({
                     vertical
                       ? s.connectorVertical(size)
                       : s.connectorHorizontal(size),
-                    (status === "complete" ||
-                      status === "warning" ||
-                      status === "skipped") &&
-                      next !== undefined &&
-                      s.connectorDone,
+                    finished && next !== undefined && s.connectorDone,
                   )}
                 />
               )}
-              {body}
+              {edit && vertical ? (
+                <div {...stylex.props(s.row)}>
+                  {body}
+                  <span {...stylex.props(s.editVertical, editBoxes[size])}>
+                    {edit}
+                  </span>
+                </div>
+              ) : (
+                body
+              )}
+              {edit && !vertical && (
+                <div {...stylex.props(s.editHorizontal)}>{edit}</div>
+              )}
               {vertical && status === "current" && stage.content != null && (
                 <div {...stylex.props(s.content(size))}>{stage.content}</div>
               )}
@@ -329,8 +382,16 @@ export function StageStepper({
           </span>
         </div>
       )}
+      {!vertical && currentContent != null && (
+        <div {...stylex.props(s.contentHorizontal)}>{currentContent}</div>
+      )}
     </nav>
   );
+}
+
+/** Complete, finished with a warning, or skipped: past and counted as done. */
+function isDone(status: StageStatus): boolean {
+  return status === "complete" || status === "warning" || status === "skipped";
 }
 
 const narrow = "@container ivy-stepper (max-width: 479px)";
@@ -462,6 +523,25 @@ const s = stylex.create({
     paddingInlineStart: size === "sm" ? 28 : 36,
     paddingTop: 8,
   }),
+  contentHorizontal: { paddingTop: 24 },
+  // A stage and its Edit button, the button at the far end.
+  row: {
+    display: "flex",
+    alignItems: "flex-start",
+    justifyContent: "space-between",
+    gap: 8,
+  },
+  // As tall as the marker, so the button centers on it whatever its height.
+  editVertical: { display: "flex", alignItems: "center", flexShrink: 0 },
+  // Edit buttons in a row, however many lines each stage's text takes.
+  horizontalEditable: { alignItems: "stretch" },
+  itemEditable: { display: "flex", flexDirection: "column" },
+  editHorizontal: {
+    display: "flex",
+    justifyContent: "center",
+    marginTop: "auto",
+    paddingTop: 4,
+  },
   compact: { flexDirection: "column", gap: 8 },
   compactText: {
     display: "flex",
@@ -483,6 +563,11 @@ const s = stylex.create({
 const markerSizes = stylex.create({
   sm: { width: 20, height: 20, fontSize: text.captionSize },
   md: { width: 28, height: 28, fontSize: text.smallSize },
+});
+
+const editBoxes = stylex.create({
+  sm: { height: 20 },
+  md: { height: 28 },
 });
 
 const labelSizes = stylex.create({

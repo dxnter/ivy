@@ -10,6 +10,7 @@ import {
   FilterBar,
   List,
   ListRow,
+  Section,
   filtersFromSearchParams,
   filtersToSearchParams,
   matchesFilters,
@@ -23,6 +24,7 @@ import {
   iconSearchX,
   iconUser,
 } from "@dxnter/ui/icons";
+import { useState } from "react";
 
 export const tasks = [
   {
@@ -197,6 +199,102 @@ export function Tasks() {
   );
 }
 
+export const displayOptions = {
+  grouping: [
+    { value: "status", label: "Status" },
+    { value: "priority", label: "Priority" },
+    { value: "none", label: "No grouping" },
+  ],
+  ordering: [
+    { value: "id", label: "ID" },
+    { value: "title", label: "Title" },
+  ],
+  properties: [
+    { value: "id", label: "ID" },
+    { value: "assignee", label: "Assignee" },
+    { value: "priority", label: "Priority" },
+  ],
+  initial: {
+    grouping: "status",
+    ordering: { field: "id", direction: "asc" },
+    properties: ["id", "assignee", "priority"],
+  },
+};
+
+export function Displayed() {
+  const [display, setDisplay] = useState(displayOptions.initial);
+  const shows = (property) => display.properties.includes(property);
+  const labelOf = (field, value) =>
+    fields.find((f) => f.id === field)?.options.find((o) => o.value === value)
+      ?.label ?? value;
+  const sorted = [...tasks].sort((a, b) => {
+    const by = display.ordering.field;
+    const order = a[by].localeCompare(b[by]);
+    return display.ordering.direction === "asc" ? order : -order;
+  });
+  const groups =
+    display.grouping === "none"
+      ? [{ key: "all", rows: sorted }]
+      : fields
+          .find((f) => f.id === display.grouping)
+          .options.map((option) => ({
+            key: option.value,
+            label: option.label,
+            rows: sorted.filter(
+              (task) => task[display.grouping] === option.value,
+            ),
+          }))
+          .filter((group) => group.rows.length > 0);
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+      <FilterBar
+        fields={fields}
+        searchLabel="Search the task board"
+        displayOptions={displayOptions}
+        display={display}
+        onDisplayChange={setDisplay}
+      />
+      {groups.map((group) => {
+        const list = (
+          <List
+            aria-label={
+              group.label === undefined
+                ? "Every task on the board"
+                : `${group.label} on the board`
+            }
+          >
+            {group.rows.map((task) => (
+              <ListRow
+                key={task.id}
+                title={task.title}
+                description={
+                  [shows("id") && task.id, shows("assignee") && task.assignee]
+                    .filter(Boolean)
+                    .join(" · ") || undefined
+                }
+                meta={
+                  shows("priority") ? (
+                    <Badge size="sm">
+                      {labelOf("priority", task.priority)}
+                    </Badge>
+                  ) : undefined
+                }
+              />
+            ))}
+          </List>
+        );
+        return group.label === undefined ? (
+          <div key={group.key}>{list}</div>
+        ) : (
+          <Section key={group.key} title={group.label} level={3} size="sm">
+            {list}
+          </Section>
+        );
+      })}
+    </div>
+  );
+}
+
 <Example layout="fill">
   <Tasks />
 </Example>
@@ -332,6 +430,63 @@ screen readers hear as it changes. `resultLabel` writes other words, such as
 "3 tasks". `actions` puts more controls at the end of the bar, such as a New
 button or a view switcher.
 
+## Display options
+
+`displayOptions` adds a Display button to the bar, for how the records are
+shown rather than which ones: what they are grouped by, what they are
+ordered by and in which direction, and which properties each record shows.
+It opens a popover, or a sheet from the bottom on a phone, as the Filters
+button does. Each list left out of `displayOptions` leaves its control out.
+Include an option such as "No grouping" in `grouping` for a flat list.
+
+The display is plain data, `{ grouping, ordering, properties }`, held by the
+page through `display` and `onDisplayChange`, so it can be kept in storage
+or the URL beside the filters. `initial` is the display Reset returns to;
+while the display differs from it, the Display button shows a dot.
+
+<Example layout="fill">
+  <Displayed />
+</Example>
+
+```tsx
+import { FilterBar } from "@dxnter/ui";
+import type { DisplayOptions, DisplayState } from "@dxnter/ui";
+
+const displayOptions: DisplayOptions = {
+  grouping: [
+    { value: "status", label: "Status" },
+    { value: "priority", label: "Priority" },
+    { value: "none", label: "No grouping" },
+  ],
+  ordering: [
+    { value: "id", label: "ID" },
+    { value: "title", label: "Title" },
+  ],
+  properties: [
+    { value: "id", label: "ID" },
+    { value: "assignee", label: "Assignee" },
+    { value: "priority", label: "Priority" },
+  ],
+  initial: {
+    grouping: "status",
+    ordering: { field: "id", direction: "asc" },
+    properties: ["id", "assignee", "priority"],
+  },
+};
+
+const [display, setDisplay] = useState<DisplayState>(displayOptions.initial);
+
+<FilterBar
+  fields={fields}
+  displayOptions={displayOptions}
+  display={display}
+  onDisplayChange={setDisplay}
+/>;
+```
+
+Ordering in Display and `sortOptions` both order the records; offer one or
+the other, not both.
+
 ## States
 
 <Example layout="fill">
@@ -378,6 +533,11 @@ clear the filters, as the first example does.
   filter".
 - The status line is a live region, so a change in the count is heard, and
   it describes the search field.
+- The Display button opens a dialog titled "Display". Its grouping and
+  ordering are selects named "Grouping" and "Ordering", the direction is a
+  radio group of "Ascending" and "Descending", and each property is a toggle
+  button whose pressed state says whether it shows. While the display
+  differs from its initial one, the button is named "Display (changed)".
 
 ## Props
 
@@ -394,3 +554,11 @@ clear the filters, as the first example does.
 ### Filter
 
 <Props name="Filter" />
+
+### DisplayOptions
+
+<Props name="DisplayOptions" />
+
+### DisplayState
+
+<Props name="DisplayState" />

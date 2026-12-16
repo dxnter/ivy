@@ -87,6 +87,29 @@ export const requestsSpread = [
 ];
 export const thousands = (value) => `${tenths(value / 1000)}K`;
 
+export const lastVisit = Date.UTC(2026, 2, 21, 9);
+
+export const channels = [
+  {
+    name: "Self-serve",
+    points: [31, 34, 33, 36, 38, 35, 37, 40, 42, 41, 44, 46, 45, 48].map(
+      (value, i) => [at(i), value],
+    ),
+  },
+  {
+    name: "Sales-assisted",
+    points: [18, 19, 21, 20, 22, 24, 23, 25, 27, 29, 30, 33, 35, 46].map(
+      (value, i) => [at(i), value],
+    ),
+  },
+  {
+    name: "Partner",
+    points: [9, 10, 10, 12, 11, 13, 14, 13, 15, 16, 15, 17, 18, 19].map(
+      (value, i) => [at(i), value],
+    ),
+  },
+];
+
 export const waits = [
   14, 18, 22, 16, 12, 35, 140, 920, 2400, 610, 85, 30, 19, 15,
 ].map((value, i) => [at(i), value]);
@@ -264,6 +287,45 @@ A threshold, the period before, annotations and `annotationsSince` work
 across the forecast as they do across the readings. With `stale`, the
 resting reading is the last real one kept, and the forecast fades with the
 line.
+
+## Since a time
+
+`since` raises what is new since a time, such as the reader's last visit.
+Up to `since.at` the line, the spread and the period before are muted;
+after it they draw at full strength. The time axis marks the time with
+"You were here" and its date, or with `since.label` in place of "You were
+here", and the ticks the mark would touch give way to it. The readout and
+the table read every time as before, and the summary for screen readers
+names the time.
+
+<Example layout="fill">
+  <TrendChart
+    title="Response time"
+    description="95th percentile, daily"
+    points={responseTime}
+    since={{ at: lastVisit }}
+    format={ms}
+    formatTime={formatDay}
+  />
+</Example>
+
+```tsx
+<TrendChart
+  title="Response time"
+  description="95th percentile, daily"
+  points={responseTime}
+  since={{ at: Date.UTC(2026, 2, 21, 9) }}
+  format={ms}
+  formatTime={formatDay}
+/>
+```
+
+`since` and `annotationsSince` take separate times. `annotationsSince` is
+where a record of marks starts, a fact about the data, and shades the plot
+from there; `since` is where the reader stopped looking, and mutes the
+lines up to it. A chart can take both, and each draws on its own. With a
+`forecast`, the forecast stays dashed on whichever side of `since` it
+falls, and the resting reading stays on the latest real one.
 
 ## Threshold and annotations
 
@@ -444,6 +506,40 @@ import { TrendComparison, formatDay, formatNumber } from "@dxnter/charts";
 />;
 ```
 
+`labels="end"` writes each series' name at the right end of its line, so
+the lines are named where they are read. Names that would touch are
+nudged apart, a line of text between their middles, and a name that moved,
+or whose line ends short of the plot's edge, has a leader back to where the
+line ends. Where the names would take more than a quarter of the width, or
+more names than fit down the plot, they go in the key above it instead:
+switch this example to Phone to see it.
+
+<Example layout="fill">
+  <TrendComparison
+    title="New accounts by channel"
+    description="Daily, first two weeks of March"
+    series={channels}
+    labels="end"
+    format={formatNumber}
+    formatTime={formatDay}
+  />
+</Example>
+
+```tsx
+<TrendComparison
+  title="New accounts by channel"
+  description="Daily, first two weeks of March"
+  series={[
+    { name: "Self-serve", points: selfServe },
+    { name: "Sales-assisted", points: salesAssisted },
+    { name: "Partner", points: partner },
+  ]}
+  labels="end"
+  format={formatNumber}
+  formatTime={formatDay}
+/>
+```
+
 `stacked` draws parts of one whole: each series sits on the ones before it,
 so the top line is the total. The readout still reads each series' own
 value.
@@ -466,7 +562,7 @@ value.
 A series' `latest` overrides the reading shown while nothing is inspected;
 pass null when its last reading is not current. TrendComparison takes every
 option on this page except `points`, `color`, `band`, `previous`,
-`previousLabel` and `forecast`, which belong to a single line.
+`previousLabel`, `forecast` and `since`, which belong to a single line.
 
 ## States
 
@@ -557,3 +653,7 @@ Open Events and focus a label to locate it on the plot. Escape clears the marker
 ### TrendForecast
 
 <Props name="TrendForecast" package="charts" />
+
+### TrendSince
+
+<Props name="TrendSince" package="charts" />

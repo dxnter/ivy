@@ -1,0 +1,1422 @@
+import {
+  layoutLanes,
+  parseMoment,
+  timeScale,
+  utcOfMoment,
+  weekStartOf,
+} from "@dxnter/ui";
+import type { Tone } from "@dxnter/ui";
+import { color, radius, text } from "@dxnter/ui/tokens.stylex";
+import * as stylex from "@stylexjs/stylex";
+
+import { numberFormat } from "./format.ts";
+import type { Formatter } from "./format.ts";
+import { ChartFrame } from "./frame.tsx";
+import type { ChartBaseProps } from "./frame.tsx";
+import { useMarks } from "./interaction.ts";
+import { Readout } from "./readout.tsx";
+import { roundScale } from "./scale.ts";
+
+// Times are wall-clock local times with no zone, read into minutes by
+// @dxnter/ui's time scale, the one EventCalendar's grid uses; overlapping
+// items share a lane in rows packed by its lane layout. Numbers are
+// milliseconds from the start of something, such as a request, and take a
+// round linear scale from scale.ts instead of calendar ticks.
+
+/** A row of the chart: a task, a person, a room or a service. */
+export interface LaneChartLane {
+  /** What items name as their `lane`. */
+  id: string;
+  /** Written beside the lane, or above it on a narrow chart. */
+  label: string;
+}
+
+/** A span of time in one lane, or a single moment drawn as a milestone. */
+export interface LaneChartItem {
+  id: string;
+  /** The `id` of the lane it sits in. */
+  lane: string;
+  /**
+   * Where it starts: an ISO local date-time, `"2026-12-14T09:30"`, or a
+   * date, `"2026-12-14"`, for the start of that day; or a number of
+   * milliseconds, such as from the start of a request. Every start, end
+   * and `now` in a chart is a string, or every one is a number.
+   */
+  start: string | number;
+  /**
+   * Where a bar ends. A date with no time includes that whole day, so a
+   * bar from `"2026-12-01"` to `"2026-12-05"` covers five days. A milestone
+   * leaves it out.
+   */
+  end?: string | number;
+  /** Its name. Defaults to its lane's label. */
+  label?: string;
+  /** @default "neutral" */
+  tone?: Tone;
+  /**
+   * How much of it is done, 0 to 1. The done part is drawn solid over a
+   * tinted planned bar. Leave it out for a span that is not work, such as a
+   * booking: it is drawn solid.
+   */
+  progress?: number;
+  /**
+   * A bar covers its start to its end; a milestone is a diamond at its
+   * start.
+   * @default "bar"
+   */
+  kind?: "bar" | "milestone";
+}
+
+/** One item waiting on another: drawn from the end of `from` to `to`. */
+export interface LaneChartLink {
+  /** The `id` of the item that comes first. */
+  from: string;
+  /** The `id` of the item that waits on it. */
+  to: string;
+}
+
+export interface LaneChartProps extends ChartBaseProps {
+  /** The rows, top to bottom. A lane with no items is drawn empty. */
+  lanes: ReadonlyArray<LaneChartLane>;
+  items: ReadonlyArray<LaneChartItem>;
+  /** Items that wait on others, drawn as elbow connectors. */
+  links?: ReadonlyArray<LaneChartLink>;
+  /**
+   * The current time, drawn as a line across the lanes: a string or a
+   * number like the items' times. Pass it rather than reading the clock,
+   * so a page rendered on a server draws the same line when it hydrates.
+   */
+  now?: string | number;
+  /**
+   * How a number is written on a chart of numbers. Defaults to
+   * milliseconds, and seconds from 1,000: "840 ms", "1.25 s".
+   */
+  format?: Formatter;
+  /** A BCP 47 tag for dates, times and numbers. Defaults to the runtime's. */
+  locale?: string;
+}
+
+const minutesPerDay = 1440;
+// A micro-text character's width, near enough to fit labels.
+const labelCharacter = 6.4;
+// Below this width, each lane's label sits above its items.
+const stackedBelow = 480;
+const axisHeight = 22;
+const barHeight = 20;
+const rowGap = 4;
+const lanePad = 6;
+const headHeight = 20;
+// The space at each end of the plot, so a diamond on an end stays whole.
+const edge = 8;
+// Half a milestone's diamond, across its points.
+const diamond = 7;
+// Between the label column and the plot.
+const columnGap = 12;
+const labelPad = 6;
+
+interface Resolved {
+  id: string;
+  laneIndex: number;
+  start: number;
+  end: number;
+  milestone: boolean;
+  name: string;
+  hasLabel: boolean;
+  tone: Tone;
+  progress: number | undefined;
+}
+
+interface Tick {
+  value: number;
+  label: string;
+}
+
+type LabelPlace = "inside" | "right" | "left" | "none";
+
+interface Placed {
+  item: Resolved;
+  row: number;
+  x0: number;
+  x1: number;
+  label: LabelPlace;
+  /** Between the item's end and a name after it, clear of a link's turn. */
+  gap: number;
+  /** Between the item's start and a name before it. */
+  leftGap: number;
+}
+
+interface Layout {
+  stacked: boolean;
+  plotLeft: number;
+  plotRight: number;
+  labelColumn: number;
+  ticks: ReadonlyArray<Tick>;
+  centered: boolean;
+  x: (value: number) => number;
+  lanes: Array<{ top: number; height: number; placed: Array<Placed> }>;
+  height: number;
+}
+
+const tones: ReadonlySet<Tone> = new Set([
+  "neutral",
+  "accent",
+  "success",
+  "warning",
+  "danger",
+  "info",
+]);
+
+/** A moment as a Date whose UTC fields hold its wall-clock time. */
+const date = (moment: number) => utcOfMoment(moment);
+const yearOf = (moment: number) => date(moment).getUTCFullYear();
+
+/** Where an axis starts and ends, and its labeled ticks. */
+interface Axis {
+  start: number;
+  end: number;
+  ticks: Array<Tick>;
+}
+
+/** How many characters a label is wide, as near as fitting needs. */
+const widthOf = (label: string) => label.length * labelCharacter;
+
+const plural = (count: number, one: string, many: string) =>
+  `${count} ${count === 1 ? one : many}`;
+
+/**
+ * Bars on a time axis, one lane per row: a project's tasks over weeks,
+ * bookings per room over a day, or spans of a request in milliseconds.
+ * Items that overlap in a lane stack in rows. Work shows its progress, a
+ * milestone is a diamond, links draw what waits on what, and `now` draws
+ * the current time. A mouse, a finger or the arrow keys read one item at a
+ * time.
+ */
+export function LaneChart({
+  lanes,
+  items,
+  links = [],
+  now,
+  format: formatProp,
+  locale: localeProp,
+  state = "ready",
+  summary,
+  ...frame
+}: LaneChartProps) {
+  const locale =
+    localeProp ?? new Intl.DateTimeFormat().resolvedOptions().locale;
+  const format = formatProp ?? millisecondsIn(locale);
+  const laneIndex = new Map(lanes.map((lane, i) => [lane.id, i]));
+
+  // Read every time on one kind of scale: strings on a calendar, numbers
+  // on a linear one.
+  const times = [
+    ...items.flatMap((item) =>
+      item.end === undefined ? [item.start] : [item.start, item.end],
+    ),
+    ...(now === undefined ? [] : [now]),
+  ];
+  const numeric = times.length > 0 && times.every((t) => typeof t === "number");
+  const mixed = !numeric && times.some((t) => typeof t === "number");
+  const read = (value: string | number | undefined, end: boolean) => {
+    if (value === undefined) {
+      return null;
+    }
+    if (typeof value === "number") {
+      return Number.isFinite(value) ? value : null;
+    }
+    const moment = parseMoment(value);
+    // A date with no time ends with its day.
+    return moment !== null && end && !value.includes("T")
+      ? moment + minutesPerDay
+      : moment;
+  };
+
+  let error: string | null = mixed
+    ? "Supply every start, end and now as ISO local times, or every one as a number."
+    : null;
+  const resolved: Array<Resolved> = [];
+  const ids = new Set<string>();
+  for (const item of items) {
+    const lane = laneIndex.get(item.lane);
+    const milestone = item.kind === "milestone";
+    const start = read(item.start, false);
+    const end = milestone ? start : read(item.end, true);
+    if (error) {
+      break;
+    }
+    if (lane === undefined) {
+      error = `Supply a lane from lanes for ${item.id}.`;
+    } else if (ids.has(item.id)) {
+      error = `Supply a unique id for every item: ${item.id} repeats.`;
+    } else if (start === null || end === null) {
+      error = `Supply a valid start and end for ${item.id}.`;
+    } else if (end < start) {
+      error = `Supply an end after the start for ${item.id}.`;
+    } else {
+      ids.add(item.id);
+      const progress =
+        item.progress === undefined || !Number.isFinite(item.progress)
+          ? undefined
+          : Math.min(1, Math.max(0, item.progress));
+      resolved.push({
+        id: item.id,
+        laneIndex: lane,
+        start,
+        end,
+        milestone,
+        name: item.label ?? lanes[lane]?.label ?? item.id,
+        hasLabel: item.label !== undefined,
+        tone: item.tone && tones.has(item.tone) ? item.tone : "neutral",
+        progress: milestone ? undefined : progress,
+      });
+    }
+  }
+  if (
+    !error &&
+    links.some((link) => !ids.has(link.from) || !ids.has(link.to))
+  ) {
+    error = "Supply links between items that exist.";
+  }
+  const nowValue = read(now, false);
+
+  const frameState =
+    state !== "ready"
+      ? state
+      : error
+        ? "error"
+        : !resolved.length
+          ? "empty"
+          : "ready";
+
+  // Reading order: lane by lane, then by start.
+  const order = resolved.toSorted(
+    (a, b) => a.laneIndex - b.laneIndex || a.start - b.start || b.end - a.end,
+  );
+  const byId = new Map(order.map((item) => [item.id, item]));
+  // With nothing to place, the axis still has a span, so every state keeps
+  // the lanes' height.
+  const low = order.length ? Math.min(...order.map((item) => item.start)) : 0;
+  // A chart whose every time falls on midnight is a chart of days.
+  const daily =
+    !numeric &&
+    order.every(
+      (item) =>
+        item.start % minutesPerDay === 0 && item.end % minutesPerDay === 0,
+    ) &&
+    (nowValue === null || nowValue % minutesPerDay === 0);
+  // On a chart of days, a milestone's day is part of the span.
+  const high = order.length
+    ? Math.max(
+        ...order.map((item) =>
+          item.milestone && daily ? item.start + minutesPerDay : item.end,
+        ),
+      )
+    : minutesPerDay;
+  const yearly =
+    !numeric && order.length > 0 && yearOf(low) !== yearOf(high - 1);
+  const multiDay =
+    !numeric &&
+    order.length > 0 &&
+    Math.floor(low / minutesPerDay) !== Math.floor((high - 1) / minutesPerDay);
+
+  const dates = dateTexts(locale, { daily, yearly, multiDay });
+  const durationText = durationsIn(locale);
+  const rangeText = (item: Resolved) =>
+    numeric
+      ? item.milestone
+        ? format(item.start)
+        : `${format(item.start)} – ${format(item.end)}`
+      : item.milestone
+        ? dates.moment(item.start)
+        : dates.range(item.start, item.end);
+  const lengthText = (item: Resolved) =>
+    numeric
+      ? format(item.end - item.start)
+      : durationText(item.end - item.start, daily);
+  const waitsOn = new Map<string, Array<string>>();
+  for (const link of links) {
+    const from = byId.get(link.from);
+    if (from) {
+      waitsOn.set(link.to, [...(waitsOn.get(link.to) ?? []), from.name]);
+    }
+  }
+  const facts = (item: Resolved) => [
+    ...(item.hasLabel ? [lanes[item.laneIndex]?.label ?? ""] : []),
+    rangeText(item),
+    item.milestone ? "Milestone" : lengthText(item),
+    ...(item.progress === undefined
+      ? []
+      : [`${formatShare(locale)(item.progress)} done`]),
+    ...(waitsOn.has(item.id)
+      ? [`After ${waitsOn.get(item.id)?.join(", ")}`]
+      : []),
+  ];
+
+  const marks = useMarks({
+    keys: order.map((item) => item.id),
+    move: (current, key) => {
+      const at = order.findIndex((item) => item.id === current);
+      const item = order[at];
+      if (!item) {
+        return undefined;
+      }
+      const inLane = order.filter(
+        (other) => other.laneIndex === item.laneIndex,
+      );
+      switch (key) {
+        case "ArrowRight":
+          return order[Math.min(order.length - 1, at + 1)]?.id;
+        case "ArrowLeft":
+          return order[Math.max(0, at - 1)]?.id;
+        case "Home":
+          return inLane[0]?.id;
+        case "End":
+          return inLane.at(-1)?.id;
+        case "ArrowDown":
+        case "ArrowUp": {
+          const down = key === "ArrowDown";
+          const lane = (down ? order : order.toReversed()).find((other) =>
+            down
+              ? other.laneIndex > item.laneIndex
+              : other.laneIndex < item.laneIndex,
+          )?.laneIndex;
+          if (lane === undefined) {
+            return current;
+          }
+          // The item nearest in time in the next lane that has any.
+          return order
+            .filter((other) => other.laneIndex === lane)
+            .reduce((best, other) =>
+              Math.abs(other.start - item.start) <
+              Math.abs(best.start - item.start)
+                ? other
+                : best,
+            ).id;
+        }
+        default:
+          return undefined;
+      }
+    },
+  });
+
+  const sources = new Set(links.map((link) => link.from));
+  const layoutAt = (width: number): Layout => {
+    const stacked = width < stackedBelow;
+    const longestLane = Math.max(0, ...lanes.map((lane) => lane.label.length));
+    const labelColumn = stacked
+      ? 0
+      : Math.round(
+          Math.min(Math.max(72, longestLane * 7 + 4), 180, width * 0.32),
+        );
+    const plotLeft = stacked ? edge : labelColumn + columnGap;
+    const plotRight = Math.max(plotLeft + 1, width - edge);
+    const plotWidth = plotRight - plotLeft;
+    const axis = numeric
+      ? numberAxis(Math.min(0, low), high, plotWidth, format)
+      : timeAxis(low, high, plotWidth, {
+          daily,
+          multiDay,
+          yearly,
+          week: weekStartOf(locale),
+          texts: dates,
+        });
+    const span = Math.max(1e-9, axis.end - axis.start);
+    const scale = timeScale(axis.start, axis.end, (60 * plotWidth) / span);
+    const x = (value: number) => Math.round(plotLeft + scale.toPixels(value));
+    const startOf = (item: Resolved) =>
+      x(item.start) - (item.milestone ? diamond : 0);
+    const endOf = (item: Resolved) =>
+      item.milestone
+        ? x(item.start) + diamond
+        : Math.max(x(item.end), x(item.start) + 3);
+    // A name before an item stays clear of the links into its start: past
+    // the turn of a link that routes around, and not at all across one that
+    // runs straight in.
+    const leftGaps = new Map<string, number>();
+    for (const link of links) {
+      const from = byId.get(link.from);
+      const to = byId.get(link.to);
+      if (from && to) {
+        const around = startOf(to) - endOf(from) < 12;
+        leftGaps.set(
+          to.id,
+          around ? Math.max(10, leftGaps.get(to.id) ?? 0) : Infinity,
+        );
+      }
+    }
+    let top = axisHeight + 1;
+    const laid = lanes.map((_, lane) => {
+      const own = order.filter((item) => item.laneIndex === lane);
+      const spans = own.map((item) => {
+        const x0 = x(item.start);
+        const x1 = item.milestone ? x0 : Math.max(x(item.end), x0 + 3);
+        return item.milestone
+          ? { start: x0 - diamond, end: x0 + diamond + 1 }
+          : { start: x0, end: x1 };
+      });
+      const rows = layoutLanes(spans);
+      const placed: Array<Placed> = own.map((item, i) => {
+        const span = spans[i] ?? { start: 0, end: 0 };
+        return {
+          item,
+          row: rows[i]?.lane ?? 0,
+          x0: item.milestone ? span.start + diamond : span.start,
+          x1: item.milestone ? span.start + diamond : span.end,
+          label: "none",
+          gap: sources.has(item.id) ? 10 : 4,
+          leftGap: leftGaps.get(item.id) ?? 4,
+        };
+      });
+      const count = Math.max(1, ...placed.map((place) => place.row + 1));
+      for (let row = 0; row < count; row++) {
+        placeLabels(
+          placed.filter((place) => place.row === row),
+          plotLeft,
+          plotRight,
+        );
+      }
+      const height =
+        (stacked ? headHeight : 0) +
+        lanePad * 2 +
+        count * barHeight +
+        (count - 1) * rowGap +
+        1;
+      const entry = { top, height, placed };
+      top += height;
+      return entry;
+    });
+    const result: Layout = {
+      stacked,
+      plotLeft,
+      plotRight,
+      labelColumn,
+      ticks: axis.ticks,
+      centered: numeric,
+      x,
+      lanes: laid,
+      height: top,
+    };
+    return result;
+  };
+
+  const active = marks.active === null ? undefined : byId.get(marks.active);
+  const linked = new Set(
+    active
+      ? links
+          .filter((link) => link.from === active.id || link.to === active.id)
+          .map((link) => `${link.from}>${link.to}`)
+      : [],
+  );
+  const milestones = order.filter((item) => item.milestone).length;
+  const extent = order.length
+    ? numeric
+      ? `${format(low)} – ${format(high)}`
+      : dates.span(low, high)
+    : "";
+  const counted = `${plural(order.length, "item", "items")} in ${plural(lanes.length, "lane", "lanes")}`;
+  const nowShown =
+    nowValue !== null &&
+    order.length > 0 &&
+    nowValue >= low &&
+    nowValue <= high;
+  const nowText =
+    nowValue === null
+      ? ""
+      : numeric
+        ? format(nowValue)
+        : dates.moment(nowValue);
+  const described = `${counted}, ${extent}.${milestones ? ` ${plural(milestones, "milestone", "milestones")}.` : ""}${links.length ? ` ${plural(links.length, "link", "links")} between items.` : ""}${nowShown ? ` Now is ${nowText}.` : ""}`;
+  const anyProgress = order.some((item) => item.progress !== undefined);
+
+  return (
+    <ChartFrame
+      {...frame}
+      state={frameState}
+      height={(width) => layoutAt(width).height}
+      {...(error && state === "ready" ? { errorMessage: error } : {})}
+      {...(frameState === "ready" ? { summary: summary ?? described } : {})}
+      readout={
+        active ? (
+          <Readout value={active.name} detail={facts(active).join(" · ")} />
+        ) : (
+          <Readout idle={`${counted} · ${extent}`} />
+        )
+      }
+      table={{
+        columns: [
+          { label: "Lane" },
+          { label: "Item" },
+          { label: "Start", numeric },
+          { label: "End", numeric },
+          { label: "Length", numeric: true },
+          ...(anyProgress ? [{ label: "Done", numeric: true }] : []),
+          ...(waitsOn.size ? [{ label: "After" }] : []),
+        ],
+        rows: order.map((item) => ({
+          key: item.id,
+          cells: [
+            lanes[item.laneIndex]?.label ?? "",
+            item.name,
+            numeric ? format(item.start) : dates.moment(item.start),
+            item.milestone
+              ? "–"
+              : numeric
+                ? format(item.end)
+                : dates.moment(item.end, true),
+            item.milestone ? "Milestone" : lengthText(item),
+            ...(anyProgress
+              ? [
+                  item.progress === undefined
+                    ? "–"
+                    : formatShare(locale)(item.progress),
+                ]
+              : []),
+            ...(waitsOn.size ? [waitsOn.get(item.id)?.join(", ") ?? "–"] : []),
+          ],
+        })),
+      }}
+    >
+      {(width) => {
+        const layout = layoutAt(width);
+        const centers = new Map<
+          string,
+          { y: number; x0: number; x1: number; milestone: boolean }
+        >();
+        for (const lane of layout.lanes) {
+          for (const place of lane.placed) {
+            centers.set(place.item.id, {
+              y:
+                lane.top +
+                (layout.stacked ? headHeight : 0) +
+                lanePad +
+                place.row * (barHeight + rowGap) +
+                barHeight / 2,
+              x0: place.item.milestone ? place.x0 - diamond : place.x0,
+              x1: place.item.milestone ? place.x1 + diamond : place.x1,
+              milestone: place.item.milestone,
+            });
+          }
+        }
+        const nowX = nowShown && nowValue !== null ? layout.x(nowValue) : null;
+        return (
+          <div {...stylex.props(s.plot)}>
+            <div aria-hidden="true" {...stylex.props(s.axis)}>
+              {layout.ticks.map((tick) => {
+                const at = layout.x(tick.value);
+                const wide = widthOf(tick.label);
+                // A number's label centers on its tick, and an end's stays
+                // inside the plot; a period's label starts after its tick.
+                const centered = at - wide / 2;
+                const anchor = !layout.centered
+                  ? "after"
+                  : centered < layout.plotLeft - edge
+                    ? "after"
+                    : centered + wide > width
+                      ? "before"
+                      : "center";
+                const left =
+                  anchor === "after"
+                    ? at + (layout.centered ? 0 : 4)
+                    : anchor === "before"
+                      ? at - wide
+                      : centered;
+                // A label that would still run past the plot's ends is left out.
+                if (left < layout.plotLeft - edge || left + wide > width) {
+                  return null;
+                }
+                return (
+                  <span
+                    key={tick.value}
+                    {...stylex.props(
+                      s.tickLabel(at),
+                      layout.centered && s.tickFlush,
+                      anchor === "center" && s.tickCentered,
+                      anchor === "before" && s.tickBefore,
+                    )}
+                  >
+                    {tick.label}
+                  </span>
+                );
+              })}
+            </div>
+            <div
+              aria-hidden="true"
+              {...stylex.props(
+                s.baseline(layout.stacked ? 0 : layout.plotLeft - edge),
+              )}
+            />
+            {layout.ticks.map((tick) => (
+              <span
+                key={tick.value}
+                aria-hidden="true"
+                {...stylex.props(s.grid(layout.x(tick.value)))}
+              />
+            ))}
+            <svg
+              aria-hidden="true"
+              width={width}
+              height={layout.height}
+              {...stylex.props(s.links)}
+            >
+              {links.map((link) => {
+                const from = centers.get(link.from);
+                const to = centers.get(link.to);
+                if (!from || !to) {
+                  return null;
+                }
+                const strong = linked.has(`${link.from}>${link.to}`);
+                return (
+                  <g
+                    key={`${link.from}>${link.to}`}
+                    {...stylex.props(strong ? s.linkStrong : s.link)}
+                  >
+                    <path d={elbow(from, to)} fill="none" strokeWidth={1} />
+                    <path
+                      d={`M${to.x0 - 5} ${to.y - 3.5}L${to.x0} ${to.y}L${to.x0 - 5} ${to.y + 3.5}Z`}
+                      stroke="none"
+                    />
+                  </g>
+                );
+              })}
+            </svg>
+            <div
+              role="group"
+              aria-label="Lanes"
+              {...marks.container}
+              {...stylex.props(s.lanes)}
+            >
+              {lanes.map((lane, index) => {
+                const laid = layout.lanes[index];
+                if (!laid) {
+                  return null;
+                }
+                const rowsTop = (layout.stacked ? headHeight : 0) + lanePad;
+                return (
+                  <div
+                    key={lane.id}
+                    role="group"
+                    aria-label={lane.label}
+                    {...stylex.props(s.lane(laid.top, laid.height))}
+                  >
+                    <span
+                      aria-hidden="true"
+                      {...stylex.props(
+                        s.laneLabel,
+                        layout.stacked
+                          ? s.laneLabelAbove(width - edge * 2)
+                          : s.laneLabelBeside(layout.labelColumn),
+                      )}
+                    >
+                      {lane.label}
+                    </span>
+                    {laid.placed.map((place) => {
+                      const { item } = place;
+                      const top = rowsTop + place.row * (barHeight + rowGap);
+                      const name = `${item.name}${item.hasLabel ? `, ${lane.label}` : ""}: ${facts(
+                        item,
+                      )
+                        .slice(item.hasLabel ? 1 : 0)
+                        .join(", ")}`;
+                      const markProps = {
+                        role: "img" as const,
+                        "aria-label": name,
+                        "data-row": place.row,
+                        "data-label": place.label,
+                        ...marks.mark(item.id),
+                      };
+                      const highlight = [
+                        marks.active === item.id && s.active,
+                        marks.ring === item.id && s.ring,
+                      ];
+                      const outside =
+                        place.label === "right" || place.label === "left" ? (
+                          <span
+                            aria-hidden="true"
+                            {...stylex.props(
+                              s.outside(top),
+                              place.label === "right"
+                                ? s.outsideRight(
+                                    place.x1 +
+                                      (item.milestone ? diamond : 0) +
+                                      place.gap,
+                                  )
+                                : s.outsideLeft(
+                                    width -
+                                      place.x0 +
+                                      (item.milestone ? diamond : 0) +
+                                      place.leftGap,
+                                  ),
+                            )}
+                          >
+                            {item.name}
+                          </span>
+                        ) : null;
+                      if (item.milestone) {
+                        return (
+                          <div key={item.id}>
+                            <span
+                              {...markProps}
+                              {...stylex.props(
+                                s.milestone(place.x0, top),
+                                ...highlight,
+                              )}
+                            >
+                              <span
+                                {...stylex.props(s.diamond, solids[item.tone])}
+                              />
+                            </span>
+                            {outside}
+                          </div>
+                        );
+                      }
+                      const tracked = item.progress !== undefined;
+                      const done = item.progress ?? 1;
+                      const inside = place.label === "inside";
+                      return (
+                        <div key={item.id}>
+                          <span
+                            {...markProps}
+                            {...stylex.props(
+                              s.bar(place.x0, top, place.x1 - place.x0),
+                              tracked ? tints[item.tone] : solids[item.tone],
+                              ...highlight,
+                            )}
+                          >
+                            {tracked && done > 0 && (
+                              <span
+                                {...stylex.props(
+                                  s.fill(`${done * 100}%`),
+                                  solids[item.tone],
+                                )}
+                              />
+                            )}
+                            {inside && (
+                              <span
+                                aria-hidden="true"
+                                {...stylex.props(s.inside)}
+                              >
+                                {item.name}
+                              </span>
+                            )}
+                            {inside && tracked && done > 0 && (
+                              <span
+                                aria-hidden="true"
+                                {...stylex.props(
+                                  s.inside,
+                                  s.insideDone(`${100 - done * 100}%`),
+                                  onSolids[item.tone],
+                                )}
+                              >
+                                {item.name}
+                              </span>
+                            )}
+                          </span>
+                          {outside}
+                        </div>
+                      );
+                    })}
+                  </div>
+                );
+              })}
+            </div>
+            {nowX !== null && (
+              <span aria-hidden="true" {...stylex.props(s.now(nowX))} />
+            )}
+          </div>
+        );
+      }}
+    </ChartFrame>
+  );
+}
+
+/**
+ * Where each item's name goes in one row of a lane: inside its bar where it
+ * fits, then after it or before it where the row is free, then inside cut
+ * short where the bar has room for a few letters, and otherwise nowhere:
+ * the readout, the table and the item's own name still carry it.
+ */
+function placeLabels(
+  row: ReadonlyArray<Placed>,
+  plotLeft: number,
+  plotRight: number,
+) {
+  const sorted = row.toSorted((a, b) => a.x0 - b.x0);
+  // The right edge of whatever is already drawn in the row, labels included.
+  let taken = plotLeft - edge;
+  for (const [i, place] of sorted.entries()) {
+    const wide = widthOf(place.item.name);
+    const reach = place.item.milestone ? diamond : 0;
+    const start = place.x0 - reach;
+    const end = place.x1 + reach;
+    const next = sorted[i + 1];
+    const nextStart = next
+      ? next.x0 - (next.item.milestone ? diamond : 0)
+      : plotRight + edge;
+    const barWidth = place.x1 - place.x0;
+    if (!place.item.milestone && wide + labelPad * 2 <= barWidth) {
+      place.label = "inside";
+      taken = end;
+    } else if (end + place.gap + wide <= nextStart - 4) {
+      place.label = "right";
+      taken = end + place.gap + wide;
+    } else if (
+      start - place.leftGap - wide >=
+      Math.max(taken + 4, plotLeft - edge)
+    ) {
+      place.label = "left";
+      taken = end;
+    } else {
+      place.label = !place.item.milestone && barWidth >= 32 ? "inside" : "none";
+      taken = end;
+    }
+  }
+}
+
+/**
+ * An elbow from the end of one item to the start of another: across,
+ * down and across, or around the gap between rows when the second starts
+ * before the first ends.
+ */
+function elbow(
+  from: { x1: number; y: number },
+  to: { x0: number; y: number },
+): string {
+  // Half a pixel puts a one-pixel line on the pixel grid.
+  const fx = from.x1 + 0.5;
+  const fy = from.y + 0.5;
+  const tx = to.x0 - 0.5;
+  const ty = to.y + 0.5;
+  if (fy === ty && tx >= fx) {
+    return `M${fx} ${fy}H${tx}`;
+  }
+  if (tx - fx >= 12) {
+    const turn = fx + 6;
+    return `M${fx} ${fy}H${turn}V${ty}H${tx}`;
+  }
+  const between = fy + (ty > fy ? 1 : -1) * (barHeight / 2 + rowGap / 2);
+  return `M${fx} ${fy}H${fx + 6}V${between}H${tx - 6}V${ty}H${tx}`;
+}
+
+// Axes ----------------------------------------------------------------------
+
+/** Milliseconds, and seconds from 1,000: "840 ms", "1.25 s". */
+function millisecondsIn(locale: string): Formatter {
+  const whole = numberFormat({ maximumFractionDigits: 0 }, locale);
+  const seconds = numberFormat({ maximumFractionDigits: 2 }, locale);
+  return (value) =>
+    Math.abs(value) >= 1000
+      ? `${seconds(value / 1000)} s`
+      : `${whole(value)} ms`;
+}
+
+const formatShare = (locale: string) =>
+  numberFormat({ style: "percent", maximumFractionDigits: 0 }, locale);
+
+/** A length of time: "5 days", or "1 hr 30 min". */
+function durationsIn(locale: string) {
+  const days = numberFormat(
+    { style: "unit", unit: "day", unitDisplay: "long" },
+    locale,
+  );
+  const hours = numberFormat(
+    { style: "unit", unit: "hour", unitDisplay: "short" },
+    locale,
+  );
+  const minutes = numberFormat(
+    { style: "unit", unit: "minute", unitDisplay: "short" },
+    locale,
+  );
+  return (length: number, daily: boolean) => {
+    if (daily) {
+      return days(length / minutesPerDay);
+    }
+    const h = Math.floor(length / 60);
+    const m = length % 60;
+    return h && m ? `${hours(h)} ${minutes(m)}` : h ? hours(h) : minutes(m);
+  };
+}
+
+interface DateTexts {
+  /** A tick's label for a unit of the axis. */
+  tick: (moment: number, unit: Unit, first: boolean) => string;
+  /** A moment, or a day on a chart of days; `end` reads the day before. */
+  moment: (moment: number, end?: boolean) => string;
+  /** An item's start to its end. */
+  range: (start: number, end: number) => string;
+  /** The chart's whole span, with its year. */
+  span: (start: number, end: number) => string;
+}
+
+// ICU builds differ in their spaces: Node writes thin spaces around a
+// range's dash and a narrow one before AM, where browsers may write plain
+// ones. Plain spaces everywhere keep a prerendered chart the same once it
+// hydrates.
+const plain = (value: string) => value.replaceAll(/[\u2009\u202F]/g, " ");
+
+function dateTexts(
+  locale: string,
+  {
+    daily,
+    yearly,
+    multiDay,
+  }: { daily: boolean; yearly: boolean; multiDay: boolean },
+): DateTexts {
+  const made = new Map<string, Intl.DateTimeFormat>();
+  const using = (options: Intl.DateTimeFormatOptions) => {
+    const key = JSON.stringify(options);
+    let format = made.get(key);
+    if (!format) {
+      format = new Intl.DateTimeFormat(locale, { ...options, timeZone: "UTC" });
+      made.set(key, format);
+    }
+    const formatter = format;
+    return {
+      format: (value: Date) => plain(formatter.format(value)),
+      formatRange: (start: Date, end: Date) =>
+        plain(formatter.formatRange(start, end)),
+    };
+  };
+  const day: Intl.DateTimeFormatOptions = {
+    month: "short",
+    day: "numeric",
+    ...(yearly ? { year: "numeric" } : {}),
+  };
+  const time: Intl.DateTimeFormatOptions = {
+    hour: "numeric",
+    minute: "2-digit",
+  };
+  const at: Intl.DateTimeFormatOptions = daily
+    ? day
+    : multiDay
+      ? { ...day, ...time }
+      : time;
+  return {
+    tick: (moment, unit, first) => {
+      const value = date(moment);
+      if (unit.kind === "minute") {
+        if (moment % minutesPerDay === 0 && multiDay) {
+          return using({ month: "short", day: "numeric" }).format(value);
+        }
+        return using(moment % 60 === 0 ? { hour: "numeric" } : time).format(
+          value,
+        );
+      }
+      if (unit.kind === "month") {
+        if (unit.step === 12) {
+          return using({ year: "numeric" }).format(value);
+        }
+        return using(
+          first || value.getUTCMonth() === 0
+            ? { month: "short", year: "numeric" }
+            : { month: "short" },
+        ).format(value);
+      }
+      return using({ month: "short", day: "numeric" }).format(value);
+    },
+    moment: (moment, end = false) =>
+      using(at).format(date(daily && end ? moment - minutesPerDay : moment)),
+    range: (start, end) => {
+      const last = daily ? end - minutesPerDay : end;
+      if (last <= start) {
+        return using(at).format(date(start));
+      }
+      return using(at).formatRange(date(start), date(last));
+    },
+    span: (start, end) => {
+      const options: Intl.DateTimeFormatOptions = daily
+        ? { month: "short", day: "numeric", year: "numeric" }
+        : { month: "short", day: "numeric", year: "numeric", ...time };
+      const last = daily ? end - minutesPerDay : end;
+      return last <= start
+        ? using(options).format(date(start))
+        : using(options).formatRange(date(start), date(last));
+    },
+  };
+}
+
+type Unit =
+  | { kind: "minute"; step: number }
+  | { kind: "day" }
+  | { kind: "week" }
+  | { kind: "month"; step: 1 | 3 | 12 };
+
+// From finest to coarsest. Minute steps divide a day, so they fall on the
+// hour and on midnight.
+const units: ReadonlyArray<Unit> = [
+  ...[1, 5, 10, 15, 30, 60, 120, 180, 360, 720].map((step): Unit => ({
+    kind: "minute",
+    step,
+  })),
+  { kind: "day" },
+  { kind: "week" },
+  { kind: "month", step: 1 },
+  { kind: "month", step: 3 },
+  { kind: "month", step: 12 },
+];
+
+/** The shortest a unit runs, in minutes, for spacing its ticks. */
+const unitLength = (unit: Unit) =>
+  unit.kind === "minute"
+    ? unit.step
+    : unit.kind === "day"
+      ? minutesPerDay
+      : unit.kind === "week"
+        ? 7 * minutesPerDay
+        : unit.step * 28 * minutesPerDay;
+
+/** The ticks of a unit from `start` to `end`, on its round boundaries. */
+function ticksOf(
+  unit: Unit,
+  start: number,
+  end: number,
+  week: number,
+): Array<number> {
+  const ticks: Array<number> = [];
+  if (!Number.isFinite(start) || !Number.isFinite(end)) {
+    return ticks;
+  }
+  if (unit.kind === "minute" || unit.kind === "day") {
+    const step = unit.kind === "day" ? minutesPerDay : unit.step;
+    for (let t = Math.ceil(start / step) * step; t <= end; t += step) {
+      ticks.push(t);
+    }
+    return ticks;
+  }
+  if (unit.kind === "week") {
+    let day = Math.ceil(start / minutesPerDay);
+    // 1970-01-01 was a Thursday, weekday 4.
+    while ((((day + 4) % 7) + 7) % 7 !== week) {
+      day++;
+    }
+    for (let t = day * minutesPerDay; t <= end; t += 7 * minutesPerDay) {
+      ticks.push(t);
+    }
+    return ticks;
+  }
+  const first = utcOfMoment(start);
+  let year = first.getUTCFullYear();
+  let month = first.getUTCMonth();
+  for (;;) {
+    if (month % unit.step === 0) {
+      const t = Date.UTC(year, month, 1) / 60_000;
+      if (t > end) {
+        break;
+      }
+      if (t >= start) {
+        ticks.push(t);
+      }
+    }
+    month++;
+    if (month === 12) {
+      month = 0;
+      year++;
+    }
+  }
+  return ticks;
+}
+
+/**
+ * A calendar axis: the finest unit whose labels fit apart at this width,
+ * and the span widened to that unit's boundaries, or to whole days for a
+ * unit of a day or longer.
+ */
+function timeAxis(
+  low: number,
+  high: number,
+  width: number,
+  options: {
+    daily: boolean;
+    multiDay: boolean;
+    yearly: boolean;
+    week: number;
+    texts: DateTexts;
+  },
+): Axis {
+  const raw = Math.max(1, high - low);
+  const perMinute = width / raw;
+  const fits = (unit: Unit) => {
+    if (options.daily && unit.kind === "minute") {
+      return false;
+    }
+    const spacing = unitLength(unit) * perMinute;
+    if (spacing < 24) {
+      return false;
+    }
+    const ticks = ticksOf(unit, low, high, options.week);
+    const longest = Math.max(
+      0,
+      ...ticks.map((tick, i) => options.texts.tick(tick, unit, i === 0).length),
+    );
+    return spacing >= longest * labelCharacter + 12;
+  };
+  const unit = units.find(fits) ?? units.at(-1) ?? { kind: "day" };
+  const snap = unit.kind === "minute" ? unit.step : minutesPerDay;
+  const start = Math.floor(low / snap) * snap;
+  const end = Math.max(start + snap, Math.ceil(high / snap) * snap);
+  const ticks = ticksOf(unit, start, end, options.week).map((value, i) => ({
+    value,
+    label: options.texts.tick(value, unit, i === 0),
+  }));
+  return { start, end, ticks };
+}
+
+/** A round linear axis, with as many intervals as fit at this width. */
+function numberAxis(
+  low: number,
+  high: number,
+  width: number,
+  format: Formatter,
+): Axis {
+  const intervals = Math.min(10, Math.max(2, Math.floor(width / 72)));
+  const scale = roundScale(low, high === low ? low + 1 : high, intervals);
+  return {
+    start: scale.minimum,
+    end: scale.maximum,
+    ticks: scale.ticks.map((value) => ({ value, label: format(value) })),
+  };
+}
+
+// Styles --------------------------------------------------------------------
+
+const solids = stylex.create({
+  neutral: { backgroundColor: color.textSecondary, color: color.surfaceCanvas },
+  accent: { backgroundColor: color.accentSolid, color: color.accentOnSolid },
+  success: { backgroundColor: color.successSolid, color: color.successOnSolid },
+  warning: { backgroundColor: color.warningSolid, color: color.warningOnSolid },
+  danger: { backgroundColor: color.dangerSolid, color: color.dangerOnSolid },
+  info: { backgroundColor: color.infoSolid, color: color.infoOnSolid },
+});
+
+const onSolids = stylex.create({
+  neutral: { color: color.surfaceCanvas },
+  accent: { color: color.accentOnSolid },
+  success: { color: color.successOnSolid },
+  warning: { color: color.warningOnSolid },
+  danger: { color: color.dangerOnSolid },
+  info: { color: color.infoOnSolid },
+});
+
+// A planned bar: the tone's tint inside its stroke, text in the tone.
+const tints = stylex.create({
+  neutral: {
+    backgroundColor: color.surfaceSelected,
+    boxShadow: `inset 0 0 0 1px ${color.strokeDefault}`,
+    color: color.textSecondary,
+  },
+  accent: {
+    backgroundColor: color.accentSubtle,
+    boxShadow: `inset 0 0 0 1px ${color.accentStroke}`,
+    color: color.accentText,
+  },
+  success: {
+    backgroundColor: color.successSubtle,
+    boxShadow: `inset 0 0 0 1px ${color.successStroke}`,
+    color: color.successText,
+  },
+  warning: {
+    backgroundColor: color.warningSubtle,
+    boxShadow: `inset 0 0 0 1px ${color.warningStroke}`,
+    color: color.warningText,
+  },
+  danger: {
+    backgroundColor: color.dangerSubtle,
+    boxShadow: `inset 0 0 0 1px ${color.dangerStroke}`,
+    color: color.dangerText,
+  },
+  info: {
+    backgroundColor: color.infoSubtle,
+    boxShadow: `inset 0 0 0 1px ${color.infoStroke}`,
+    color: color.infoText,
+  },
+});
+
+const s = stylex.create({
+  plot: {
+    position: "relative",
+    height: "100%",
+    direction: "ltr",
+  },
+  axis: {
+    position: "absolute",
+    top: 0,
+    insetInline: 0,
+    height: axisHeight,
+  },
+  tickLabel: (left: number) => ({
+    position: "absolute",
+    top: 0,
+    left,
+    paddingInlineStart: 4,
+    whiteSpace: "nowrap",
+    fontSize: text.microSize,
+    lineHeight: text.microLeading,
+    color: color.textMuted,
+  }),
+  tickFlush: { paddingInlineStart: 0 },
+  tickCentered: { transform: "translateX(-50%)" },
+  tickBefore: { transform: "translateX(-100%)" },
+  baseline: (left: number) => ({
+    position: "absolute",
+    top: axisHeight,
+    left,
+    right: 0,
+    height: 1,
+    backgroundColor: color.strokeDefault,
+  }),
+  grid: (left: number) => ({
+    position: "absolute",
+    top: axisHeight - 4,
+    bottom: 0,
+    left,
+    width: 1,
+    backgroundColor: color.strokeSubtle,
+  }),
+  links: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    overflow: "visible",
+    pointerEvents: "none",
+  },
+  link: { stroke: color.strokeStrong, fill: color.strokeStrong },
+  linkStrong: { stroke: color.textSecondary, fill: color.textSecondary },
+  lanes: {
+    position: "absolute",
+    inset: 0,
+    touchAction: "pan-y",
+    userSelect: "none",
+    WebkitUserSelect: "none",
+    WebkitTouchCallout: "none",
+    WebkitTapHighlightColor: "transparent",
+  },
+  lane: (top: number, height: number) => ({
+    position: "absolute",
+    top,
+    insetInline: 0,
+    boxSizing: "border-box",
+    height,
+    borderBottomWidth: 1,
+    borderBottomStyle: "solid",
+    borderBottomColor: color.strokeSubtle,
+  }),
+  laneLabel: {
+    position: "absolute",
+    top: lanePad,
+    left: 0,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    fontSize: text.smallSize,
+    color: color.textPrimary,
+  },
+  laneLabelBeside: (width: number) => ({
+    width,
+    height: barHeight,
+    lineHeight: `${barHeight}px`,
+  }),
+  laneLabelAbove: (width: number) => ({
+    left: edge,
+    width,
+    height: headHeight - 2,
+    lineHeight: `${headHeight - 2}px`,
+  }),
+  bar: (left: number, top: number, width: number) => ({
+    position: "absolute",
+    top,
+    left,
+    boxSizing: "border-box",
+    // One pixel apart from a bar that starts where it ends.
+    width: Math.max(2, width - 1),
+    height: barHeight,
+    overflow: "hidden",
+    borderRadius: 4,
+    cursor: "crosshair",
+    outline: "none",
+  }),
+  fill: (width: string) => ({
+    position: "absolute",
+    top: 0,
+    bottom: 0,
+    left: 0,
+    width,
+    pointerEvents: "none",
+  }),
+  inside: {
+    position: "absolute",
+    inset: 0,
+    paddingInline: labelPad,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    fontSize: text.microSize,
+    lineHeight: `${barHeight}px`,
+    fontWeight: 500,
+    pointerEvents: "none",
+  },
+  // The name again over the done part, in the color that reads on it.
+  insideDone: (hidden: string) => ({
+    clipPath: `inset(0 ${hidden} 0 0)`,
+  }),
+  outside: (top: number) => ({
+    position: "absolute",
+    top,
+    whiteSpace: "nowrap",
+    fontSize: text.microSize,
+    lineHeight: `${barHeight}px`,
+    color: color.textSecondary,
+    pointerEvents: "none",
+  }),
+  outsideRight: (left: number) => ({ left }),
+  outsideLeft: (right: number) => ({ right }),
+  milestone: (x: number, top: number) => ({
+    position: "absolute",
+    top,
+    left: x - barHeight / 2,
+    display: "grid",
+    placeItems: "center",
+    width: barHeight,
+    height: barHeight,
+    borderRadius: radius.control,
+    cursor: "crosshair",
+    outline: "none",
+  }),
+  diamond: {
+    width: 10,
+    height: 10,
+    borderRadius: 2,
+    transform: "rotate(45deg)",
+    pointerEvents: "none",
+  },
+  active: {
+    outlineWidth: 1,
+    outlineStyle: "solid",
+    outlineColor: color.textPrimary,
+    outlineOffset: 1,
+  },
+  ring: {
+    outlineWidth: 2,
+    outlineStyle: "solid",
+    outlineColor: color.focus,
+    outlineOffset: 1,
+    zIndex: 1,
+  },
+  now: (left: number) => ({
+    position: "absolute",
+    top: axisHeight - 3,
+    bottom: 0,
+    left: left - 1,
+    width: 2,
+    backgroundColor: color.accentSolid,
+    pointerEvents: "none",
+    "::before": {
+      content: "''",
+      position: "absolute",
+      top: -3,
+      left: -3,
+      width: 8,
+      height: 8,
+      borderRadius: radius.pill,
+      backgroundColor: color.accentSolid,
+    },
+  }),
+});

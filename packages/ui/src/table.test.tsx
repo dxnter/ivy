@@ -6,6 +6,7 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
+import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { DataTable } from "./data-table.tsx";
@@ -16,7 +17,12 @@ import {
   filtersToSearchParams,
   matchesFilters,
 } from "./filters.ts";
-import type { FilterField, FilterState } from "./filters.ts";
+import type {
+  DisplayOptions,
+  DisplayState,
+  FilterField,
+  FilterState,
+} from "./filters.ts";
 import { LinkProvider } from "./link.tsx";
 import { Pagination, pageRange } from "./pagination.tsx";
 import {
@@ -786,6 +792,98 @@ describe("FilterBar", () => {
         .getByRole("searchbox", { name: "Search" })
         .getAttribute("aria-describedby"),
     ).toBe(status.id);
+  });
+
+  const displayOptions: DisplayOptions = {
+    grouping: [
+      { value: "status", label: "Status" },
+      { value: "none", label: "No grouping" },
+    ],
+    ordering: [
+      { value: "updated", label: "Updated" },
+      { value: "name", label: "Name" },
+    ],
+    properties: [
+      { value: "owner", label: "Owner" },
+      { value: "due", label: "Due date" },
+      { value: "size", label: "Size" },
+    ],
+    initial: {
+      grouping: "status",
+      ordering: { field: "updated", direction: "desc" },
+      properties: ["owner", "due"],
+    },
+  };
+
+  function Displayed({
+    onDisplayChange,
+  }: {
+    onDisplayChange: (display: DisplayState) => void;
+  }) {
+    const [display, setDisplay] = useState(displayOptions.initial);
+    return (
+      <FilterBar
+        fields={filterFields}
+        displayOptions={displayOptions}
+        display={display}
+        onDisplayChange={(next) => {
+          setDisplay(next);
+          onDisplayChange(next);
+        }}
+      />
+    );
+  }
+
+  it("changes properties and order from Display, apart from the filters", async () => {
+    const onDisplayChange = vi.fn();
+    const onValueChange = vi.fn();
+    render(
+      <>
+        <Displayed onDisplayChange={onDisplayChange} />
+        <FilterBar fields={filterFields} onValueChange={onValueChange} />
+      </>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Display" }));
+    const dialog = await screen.findByRole("dialog", { name: "Display" });
+    expect(
+      within(dialog).getByRole("combobox", { name: "Grouping" }).textContent,
+    ).toContain("Status");
+    const size = within(dialog).getByRole("button", { name: "Size" });
+    expect(size.getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(size);
+    expect(onDisplayChange).toHaveBeenLastCalledWith({
+      ...displayOptions.initial,
+      properties: ["owner", "due", "size"],
+    });
+    fireEvent.click(within(dialog).getByRole("radio", { name: "Ascending" }));
+    expect(onDisplayChange).toHaveBeenLastCalledWith({
+      grouping: "status",
+      ordering: { field: "updated", direction: "asc" },
+      properties: ["owner", "due", "size"],
+    });
+    expect(onValueChange).not.toHaveBeenCalled();
+  });
+
+  it("marks Display while it differs from the initial display, until Reset", async () => {
+    const onDisplayChange = vi.fn();
+    render(<Displayed onDisplayChange={onDisplayChange} />);
+    expect(screen.getByRole("button", { name: "Display" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Display" }));
+    const dialog = await screen.findByRole("dialog", { name: "Display" });
+    const reset = within(dialog).getByRole("button", { name: "Reset" });
+    expect(reset.hasAttribute("disabled")).toBe(true);
+    fireEvent.click(within(dialog).getByRole("button", { name: "Owner" }));
+    expect(
+      screen.getByRole("button", { name: "Display (changed)" }),
+    ).toBeTruthy();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Reset" }));
+    expect(onDisplayChange).toHaveBeenLastCalledWith(displayOptions.initial);
+    expect(screen.getByRole("button", { name: "Display" })).toBeTruthy();
+  });
+
+  it("has no Display button without display options", () => {
+    render(<FilterBar fields={filterFields} />);
+    expect(screen.queryByRole("button", { name: /Display/ })).toBeNull();
   });
 });
 

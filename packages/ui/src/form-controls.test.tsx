@@ -333,6 +333,124 @@ describe("NumberField", () => {
     expect(input.value).toBe("9");
   });
 
+  it("draws its unit after the number and outside the typed text", () => {
+    const onValueChange = vi.fn();
+    render(
+      <Field label="Weight">
+        <NumberField
+          defaultValue={12.5}
+          step={0.5}
+          unit="kg"
+          locale="en-US"
+          onValueChange={onValueChange}
+        />
+      </Field>,
+    );
+    const input = screen.getByLabelText<HTMLInputElement>("Weight");
+    expect(input.value).toBe("12.5");
+    expect(describedBy(input)).toEqual(["kg"]);
+    fireEvent.keyDown(input, { key: "ArrowUp" });
+    expect(onValueChange).toHaveBeenLastCalledWith(13);
+  });
+
+  it("draws a currency's symbol beside the number, on the locale's side", () => {
+    const onValueChange = vi.fn();
+    const { unmount } = render(
+      <NumberField
+        aria-label="Budget"
+        defaultValue={86.4}
+        locale="en-US"
+        format={{ style: "currency", currency: "USD" }}
+        onValueChange={onValueChange}
+      />,
+    );
+    const input = screen.getByRole<HTMLInputElement>("textbox", {
+      name: "Budget",
+    });
+    expect(input.value).toBe("86.40");
+    expect(describedBy(input)).toEqual(["$"]);
+    const symbol = document.getElementById(
+      input.getAttribute("aria-describedby") ?? "",
+    );
+    // Before the number in en-US.
+    expect(
+      symbol?.compareDocumentPosition(input) ===
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBe(true);
+    fireEvent.change(input, { target: { value: "120.5" } });
+    expect(onValueChange).toHaveBeenLastCalledWith(120.5);
+    unmount();
+    render(
+      <NumberField
+        aria-label="Budget"
+        defaultValue={86.4}
+        locale="de-DE"
+        format={{ style: "currency", currency: "EUR" }}
+      />,
+    );
+    const german = screen.getByRole<HTMLInputElement>("textbox", {
+      name: "Budget",
+    });
+    expect(german.value).toBe("86,40");
+    const euro = document.getElementById(
+      german.getAttribute("aria-describedby") ?? "",
+    );
+    expect(euro?.textContent).toBe("€");
+    expect(
+      euro?.compareDocumentPosition(german) ===
+        Node.DOCUMENT_POSITION_PRECEDING,
+    ).toBe(true);
+  });
+
+  it("converts the number shown when another unit is chosen", async () => {
+    const onValueChange = vi.fn();
+    const onUnitChange = vi.fn();
+    render(
+      <NumberField
+        aria-label="Weight"
+        defaultValue={10}
+        max={50}
+        locale="en-US"
+        format={{ maximumFractionDigits: 1 }}
+        units={[
+          { value: "kg", factor: 1 },
+          { value: "lb", factor: 0.45359237 },
+        ]}
+        onValueChange={onValueChange}
+        onUnitChange={onUnitChange}
+      />,
+    );
+    const input = screen.getByRole<HTMLInputElement>("textbox", {
+      name: "Weight",
+    });
+    expect(input.value).toBe("10");
+    expect(describedBy(input)).toEqual(["kg"]);
+    fireEvent.click(screen.getByRole("button", { name: "Unit: kg" }));
+    fireEvent.click(await screen.findByRole("menuitemradio", { name: "lb" }));
+    expect(onUnitChange).toHaveBeenCalledWith("lb");
+    // The value stays in kilograms; the field shows it in pounds.
+    expect(onValueChange).not.toHaveBeenCalled();
+    expect(input.value).toBe("22");
+    expect(describedBy(input)).toEqual(["lb"]);
+    fireEvent.change(input, { target: { value: "100" } });
+    expect(onValueChange).toHaveBeenLastCalledWith(45.359237);
+    // The maximum, 50 kg, is 110.2 lb.
+    fireEvent.keyDown(input, { key: "End" });
+    expect(onValueChange).toHaveBeenLastCalledWith(50);
+  });
+
+  it("draws nothing around the number without a unit or a currency", () => {
+    render(
+      <NumberField
+        aria-label="Speed"
+        defaultValue={1}
+        formatValue={(speed) => `${speed}×`}
+      />,
+    );
+    const input = screen.getByRole("spinbutton", { name: "Speed" });
+    expect(input.getAttribute("aria-describedby")).toBeNull();
+  });
+
   it("does not step when disabled", () => {
     render(
       <Field label="Guests" disabled>
@@ -517,6 +635,156 @@ describe("Slider", () => {
     fireEvent.pointerDown(track, { ...touch, clientX: 40, clientY: 20 });
     fireEvent.pointerUp(track, { ...touch, clientX: 40, clientY: 20 });
     expect(onValueChange).toHaveBeenLastCalledWith(20);
+  });
+
+  const storage = [
+    { value: 10, label: "10 GB" },
+    { value: 25, label: "25 GB" },
+    { value: 50, label: "50 GB" },
+    { value: 100, label: "100 GB" },
+  ];
+
+  it("steps from mark to mark with step marks, naming each stop", () => {
+    const onValueChange = vi.fn();
+    const onValueCommitted = vi.fn();
+    render(
+      <Slider
+        aria-label="Storage"
+        step="marks"
+        defaultValue={25}
+        marks={storage}
+        onValueChange={onValueChange}
+        onValueCommitted={onValueCommitted}
+      />,
+    );
+    const input = thumb("Storage");
+    expect(input.getAttribute("aria-valuetext")).toBe("25 GB");
+    fireEvent.keyDown(input, { key: "ArrowRight" });
+    expect(onValueChange).toHaveBeenLastCalledWith(50);
+    expect(onValueCommitted).toHaveBeenLastCalledWith(50);
+    expect(input.getAttribute("aria-valuetext")).toBe("50 GB");
+    fireEvent.keyDown(input, { key: "PageUp" });
+    expect(onValueChange).toHaveBeenLastCalledWith(100);
+    fireEvent.keyDown(input, { key: "ArrowRight" });
+    expect(onValueChange).toHaveBeenCalledTimes(2);
+    fireEvent.keyDown(input, { key: "Home" });
+    expect(onValueChange).toHaveBeenLastCalledWith(10);
+    fireEvent.keyDown(input, { key: "ArrowLeft" });
+    expect(onValueChange).toHaveBeenCalledTimes(3);
+    fireEvent.keyDown(input, { key: "End" });
+    expect(onValueChange).toHaveBeenLastCalledWith(100);
+  });
+
+  it("lands a touch on the nearest mark with step marks", () => {
+    const onValueChange = vi.fn();
+    render(
+      <Slider
+        aria-label="Storage"
+        step="marks"
+        defaultValue={10}
+        marks={storage}
+        onValueChange={onValueChange}
+      />,
+    );
+    const track = document.querySelector("[data-slider-thumb]")
+      ?.parentElement as HTMLElement;
+    const control = track.parentElement as HTMLElement;
+    vi.spyOn(control, "getBoundingClientRect").mockReturnValue(
+      DOMRect.fromRect({ x: 0, y: 0, width: 200, height: 44 }),
+    );
+    const touch = { pointerType: "touch", pointerId: 3, button: 0 };
+    // 70 is nearer 50 than 100.
+    fireEvent.pointerDown(track, { ...touch, clientX: 140, clientY: 20 });
+    fireEvent.pointerUp(track, { ...touch, clientX: 140, clientY: 20 });
+    expect(onValueChange).toHaveBeenLastCalledWith(50);
+    // 80 is nearer 100.
+    fireEvent.pointerDown(track, { ...touch, clientX: 160, clientY: 20 });
+    fireEvent.pointerUp(track, { ...touch, clientX: 160, clientY: 20 });
+    expect(onValueChange).toHaveBeenLastCalledWith(100);
+  });
+
+  it("moves to the next mark when assistive technology nudges the input", () => {
+    const onValueChange = vi.fn();
+    render(
+      <Slider
+        aria-label="Storage"
+        step="marks"
+        defaultValue={25}
+        marks={storage}
+        onValueChange={onValueChange}
+      />,
+    );
+    const input = thumb("Storage");
+    fireEvent.change(input, { target: { value: "26.5" } });
+    expect(onValueChange).toHaveBeenLastCalledWith(50);
+    fireEvent.change(input, { target: { value: "48.5" } });
+    expect(onValueChange).toHaveBeenLastCalledWith(25);
+  });
+
+  it("keeps the thumbs of a range on marks and apart", () => {
+    const onValueChange = vi.fn();
+    render(
+      <Slider
+        aria-label="Plan"
+        step="marks"
+        defaultValue={[25, 50]}
+        minStepsBetweenValues={1}
+        marks={storage}
+        onValueChange={onValueChange}
+      />,
+    );
+    const low = thumb("Plan, minimum");
+    fireEvent.keyDown(low, { key: "ArrowRight" });
+    expect(onValueChange).not.toHaveBeenCalled();
+    fireEvent.keyDown(low, { key: "End" });
+    expect(onValueChange).not.toHaveBeenCalled();
+    fireEvent.keyDown(low, { key: "ArrowLeft" });
+    expect(onValueChange).toHaveBeenLastCalledWith([10, 50]);
+  });
+
+  it("hides labels that would collide with step marks, keeping the chosen one", () => {
+    // Every label is 40px wide, and they sit 30px apart.
+    const spy = vi
+      .spyOn(HTMLElement.prototype, "getBoundingClientRect")
+      .mockImplementation(function (this: HTMLElement) {
+        const at = this.dataset.sliderLabel;
+        const left = at === undefined ? 0 : Number(at) * 3;
+        return DOMRect.fromRect({ x: left, y: 0, width: 40, height: 16 });
+      });
+    render(
+      <Slider
+        aria-label="Speed"
+        step="marks"
+        max={40}
+        defaultValue={20}
+        marks={[0, 10, 20, 30, 40].map((v) => ({ value: v, label: `${v}x` }))}
+      />,
+    );
+    const shown = (at: number) =>
+      document.querySelector<HTMLElement>(`[data-slider-label="${at}"]`)?.style
+        .visibility !== "hidden";
+    expect(shown(0)).toBe(true);
+    expect(shown(20)).toBe(true);
+    expect(shown(40)).toBe(true);
+    expect(shown(10)).toBe(false);
+    expect(shown(30)).toBe(false);
+    spy.mockRestore();
+  });
+
+  it("keeps its numeric step by default", () => {
+    const onValueChange = vi.fn();
+    render(
+      <Slider
+        aria-label="Storage"
+        defaultValue={25}
+        marks={storage}
+        onValueChange={onValueChange}
+      />,
+    );
+    const input = thumb("Storage");
+    expect(input.getAttribute("aria-valuetext")).toBe("25");
+    fireEvent.keyDown(input, { key: "ArrowRight" });
+    expect(onValueChange).toHaveBeenLastCalledWith(26);
   });
 
   it("does not move when disabled", () => {

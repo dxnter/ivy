@@ -77,6 +77,159 @@ describe("Button", () => {
   });
 });
 
+describe("Button with hold", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  const hints = () =>
+    screen
+      .queryAllByText("Hold to delete")
+      .filter((node) => !node.hasAttribute("hidden"));
+
+  it("runs onClick once it has been held for its duration", () => {
+    vi.useFakeTimers();
+    const onClick = vi.fn();
+    render(
+      <Button variant="danger" hold onClick={onClick}>
+        Delete
+      </Button>,
+    );
+    const button = screen.getByRole("button", { name: "Delete" });
+    fireEvent.pointerDown(button, {
+      pointerType: "touch",
+      button: 0,
+      isPrimary: true,
+    });
+    act(() => {
+      vi.advanceTimersByTime(1100);
+    });
+    expect(onClick).not.toHaveBeenCalled();
+    act(() => {
+      vi.advanceTimersByTime(100);
+    });
+    expect(onClick).toHaveBeenCalledOnce();
+    // The click its release leaves behind runs nothing more.
+    fireEvent.pointerUp(button, {
+      pointerType: "touch",
+      button: 0,
+      isPrimary: true,
+    });
+    fireEvent.click(button);
+    expect(onClick).toHaveBeenCalledOnce();
+    expect(hints()).toHaveLength(0);
+  });
+
+  it("cancels when let go early, and a tap shows the hint", () => {
+    vi.useFakeTimers();
+    const onClick = vi.fn();
+    render(
+      <Button hold={2000} onClick={onClick}>
+        Delete
+      </Button>,
+    );
+    const button = screen.getByRole("button", { name: "Delete" });
+    fireEvent.pointerDown(button, {
+      pointerType: "mouse",
+      button: 0,
+      isPrimary: true,
+    });
+    act(() => {
+      vi.advanceTimersByTime(1500);
+    });
+    fireEvent.pointerUp(button, {
+      pointerType: "mouse",
+      button: 0,
+      isPrimary: true,
+    });
+    fireEvent.click(button);
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+    expect(onClick).not.toHaveBeenCalled();
+    expect(hints()).toHaveLength(1);
+    act(() => {
+      vi.advanceTimersByTime(2000);
+    });
+    // A click with no hold behind it, as a screen reader's, hints too.
+    fireEvent.click(button);
+    expect(onClick).not.toHaveBeenCalled();
+  });
+
+  it("holds with Space or Enter, and is described by its hint", () => {
+    vi.useFakeTimers();
+    const onClick = vi.fn();
+    render(
+      <IconButton label="Delete" icon={iconCheck} hold onClick={onClick} />,
+    );
+    const button = screen.getByRole("button", { name: "Delete" });
+    const description = document.getElementById(
+      button.getAttribute("aria-describedby") ?? "",
+    );
+    expect(description?.textContent).toBe("Hold to delete");
+    fireEvent.keyDown(button, { key: "Enter" });
+    // Enter's own click, and its repeats, wait for the hold.
+    fireEvent.click(button);
+    fireEvent.keyDown(button, { key: "Enter", repeat: true });
+    act(() => {
+      vi.advanceTimersByTime(1200);
+    });
+    expect(onClick).toHaveBeenCalledOnce();
+    fireEvent.keyUp(button, { key: "Enter" });
+    fireEvent.keyDown(button, { key: " " });
+    fireEvent.keyUp(button, { key: " " });
+    fireEvent.click(button);
+    expect(onClick).toHaveBeenCalledOnce();
+  });
+
+  it("does not hold while disabled or loading", () => {
+    vi.useFakeTimers();
+    const onClick = vi.fn();
+    const { rerender } = render(
+      <Button hold disabled onClick={onClick}>
+        Delete
+      </Button>,
+    );
+    const button = screen.getByRole("button", { name: "Delete" });
+    fireEvent.pointerDown(button, {
+      pointerType: "touch",
+      button: 0,
+      isPrimary: true,
+    });
+    act(() => {
+      vi.advanceTimersByTime(1500);
+    });
+    expect(onClick).not.toHaveBeenCalled();
+    rerender(
+      <Button hold loading onClick={onClick}>
+        Delete
+      </Button>,
+    );
+    fireEvent.pointerDown(button, {
+      pointerType: "touch",
+      button: 0,
+      isPrimary: true,
+    });
+    act(() => {
+      vi.advanceTimersByTime(1500);
+    });
+    expect(onClick).not.toHaveBeenCalled();
+  });
+
+  it("writes a hint for a label that is not text", () => {
+    render(
+      <Button hold>
+        <span>Delete</span>
+      </Button>,
+    );
+    const button = screen.getByRole("button");
+    expect(
+      document.getElementById(button.getAttribute("aria-describedby") ?? "")
+        ?.textContent,
+    ).toBe("Hold to confirm");
+  });
+});
+
 describe("Button as a link", () => {
   it("is a link with its address and the button's look", () => {
     render(<Button href="/reports">Open reports</Button>);

@@ -3,15 +3,77 @@ title: Button
 description: An action, or with href a link drawn as a button.
 ---
 
-import { Button, IconButton, Kbd, Tooltip } from "@dxnter/ui";
+import { Button, IconButton, Kbd, List, ListRow, Tooltip } from "@dxnter/ui";
 import {
   iconDownload,
+  iconKeyRound,
   iconLogOut,
   iconPencil,
   iconPlay,
   iconPlus,
   iconTrash2,
 } from "@dxnter/ui/icons";
+import { useState } from "react";
+
+export const keys = [
+  { id: "k1", name: "Deploy key", detail: "Created Jan 14, 2026" },
+  { id: "k2", name: "Read-only key", detail: "Created Feb 9, 2026" },
+];
+
+export function HeldKeys() {
+  const [shown, setShown] = useState(keys);
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+      <List aria-label="Keys you can revoke">
+        {shown.map((key) => (
+          <ListRow
+            key={key.id}
+            icon={iconKeyRound}
+            title={key.name}
+            description={key.detail}
+            actions={
+              <IconButton
+                label={`Revoke ${key.name}`}
+                icon={iconTrash2}
+                variant="danger-subtle"
+                hold
+                onClick={() =>
+                  setShown((rows) => rows.filter((row) => row.id !== key.id))
+                }
+              />
+            }
+          />
+        ))}
+      </List>
+      {shown.length < keys.length && (
+        <Button size="sm" onClick={() => setShown(keys)}>
+          Restore keys
+        </Button>
+      )}
+    </div>
+  );
+}
+
+export function HeldButton() {
+  const [count, setCount] = useState(0);
+  return (
+    <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+      <Button
+        variant="danger"
+        icon={iconTrash2}
+        hold
+        onClick={() => setCount((n) => n + 1)}
+      >
+        Delete
+      </Button>
+      <span>
+        {count === 0
+          ? "Nothing deleted yet"
+          : `Deleted ${count} ${count === 1 ? "time" : "times"}`}
+      </span>
+    </div>
+  );
+}
 
 <Example>
   <Button>Cancel</Button>
@@ -176,6 +238,60 @@ import { Link as RouterLink } from "react-router";
 A disabled link loses its `href`, so it cannot be followed or focused, and
 is announced as a disabled link.
 
+## Hold to confirm
+
+`hold` asks for a press and hold before the button acts, in place of a
+confirmation dialog. It suits a destructive action repeated down a list,
+such as revoking each of several keys, where a dialog after every press
+would slow the work. A fill crosses the button while it is held, by a
+pointer or with Space or Enter, and `onClick` runs once it is full.
+Letting go early cancels and the fill drains back. `true` holds for 1.2
+seconds; a number sets the milliseconds.
+
+<Example>
+  <HeldButton />
+</Example>
+
+```tsx
+<Button variant="danger" icon={iconTrash2} hold onClick={remove}>
+  Delete
+</Button>
+```
+
+A tap, or a click with no hold behind it, does not act: it shows a hint
+above the button, "Hold to delete" for a button labeled Delete, or "Hold to
+confirm" when the label is not text. The same words describe the button to
+assistive technology. An `IconButton` takes `hold` too, and its `label`
+names the hint.
+
+<Example layout="fill">
+  <HeldKeys />
+</Example>
+
+```tsx
+<ListRow
+  icon={iconKeyRound}
+  title="Deploy key"
+  description="Created Jan 14, 2026"
+  actions={
+    <IconButton
+      label="Revoke Deploy key"
+      icon={iconTrash2}
+      variant="danger-subtle"
+      hold
+      onClick={() => revoke("k1")}
+    />
+  }
+/>
+```
+
+A disabled or loading button does not hold, and one that becomes either
+lets go. Set `loading` in `onClick` while the action runs, and the fill
+gives way to the spinner. Under reduced motion the fill still grows at an
+even pace, and empties at once when let go. Keep a dialog for an action
+that cannot be undone and is taken once, such as deleting a project; a hold
+is a lighter check than a dialog that names what will be lost.
+
 ## Guidelines
 
 <DoDont>
@@ -228,7 +344,8 @@ is announced as a disabled link.
 button keeps its width and stays focused, so a person who pressed it with
 the keyboard does not lose their place. `disabled` blocks activation and
 takes the button out of the tab order. Hover and press tints apply only
-while the button can be activated.
+while the button can be activated. A button with `hold` shows its fill while
+held, and its hint after a tap.
 
 ## Accessibility
 
@@ -237,6 +354,9 @@ while the button can be activated.
   not the icon, "Trash can".
 - A disabled link keeps `role="link"` with `aria-disabled`, so it is still
   announced as a link.
+- A button with `hold` is described by its hint, so a screen reader reads
+  "Delete, button, Hold to delete". Its hint also shows after a click with
+  no hold behind it, such as a screen reader's double tap.
 
 ### Keyboard
 
@@ -245,7 +365,9 @@ while the button can be activated.
 | <Kbd>Enter</Kbd> | Presses the button, or follows a button with `href`.               |
 | <Kbd>Space</Kbd> | Presses the button. A button with `href` is a link and ignores it. |
 
-A loading button keeps focus and ignores both keys.
+A loading button keeps focus and ignores both keys. A button with `hold`
+acts only once <Kbd>Space</Kbd> or <Kbd>Enter</Kbd> has been held down for
+its duration; releasing the key earlier cancels and shows the hint.
 
 ## Props
 

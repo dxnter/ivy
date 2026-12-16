@@ -46,6 +46,15 @@ export interface SeriesChartProps extends ChartBaseProps {
   /** Stacks areas so the top edge is the total. Areas only. */
   stacked?: boolean;
   /**
+   * How a line runs from one point to the next. `linear` draws a straight
+   * slope between them. `step` holds each value flat until the next point
+   * and jumps there, for a value that changes all at once, such as a price
+   * or a plan tier: each point is where its value starts, and anywhere
+   * along its flat run reads that value.
+   * @default "linear"
+   */
+  curve?: "linear" | "step";
+  /**
    * How x values are written on the axis, and in the readout unless
    * `describe` is given.
    */
@@ -102,6 +111,7 @@ export function SeriesChart({
   series,
   kind = "line",
   stacked = false,
+  curve = "linear",
   formatX = String,
   describe,
   format = formatNumber,
@@ -112,7 +122,11 @@ export function SeriesChart({
   summary,
   ...frame
 }: SeriesChartProps) {
-  const inspection = useCategoryInspection(data.length, { spacing: "point" });
+  const inspection = useCategoryInspection(data.length, {
+    spacing: curve === "step" ? "step" : "point",
+  });
+  // Step after: a value holds from its point until the next one.
+  const shape = curve === "step" ? "stepAfter" : "linear";
   const colors = series.map((item, i) => item.color ?? slotAt(i));
   const writeOf = (item: Series) => item.format ?? format;
   const stackedArea = kind === "area" && stacked;
@@ -216,7 +230,7 @@ export function SeriesChart({
       height={height}
       summary={
         summary ??
-        `${kind === "line" ? "Line" : stacked ? "Stacked area" : "Area"} chart of ${series.length === 1 ? "one series" : `${series.length} series`} over ${data.length} points, from ${xText(0)} to ${xText(last)}. ${series.map(valueRange).join(". ")}.`
+        `${kind === "line" ? "Line" : stacked ? "Stacked area" : "Area"} chart of ${series.length === 1 ? "one series" : `${series.length} series`} over ${data.length} points${curve === "step" ? ", each held until the next" : ""}, from ${xText(0)} to ${xText(last)}. ${series.map(valueRange).join(". ")}.`
       }
       legend={
         series.length > 1 ? (
@@ -271,7 +285,7 @@ export function SeriesChart({
                     <Area
                       key={item.key}
                       {...marks(item, fill)}
-                      type="linear"
+                      type={shape}
                       fill={fill}
                       fillOpacity={stacked ? 0.28 : 0.14}
                       {...(stacked ? { stackId: "stack" } : {})}
@@ -292,7 +306,7 @@ export function SeriesChart({
                   <Line
                     key={item.key}
                     {...marks(item, chartColor(colors[i] ?? slotAt(i)))}
-                    type="linear"
+                    type={shape}
                   />
                 ))}
               </LineChart>

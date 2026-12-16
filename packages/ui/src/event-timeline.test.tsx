@@ -1,7 +1,7 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { EventTimeline } from "./event-timeline.tsx";
+import { EventTimeline, TimelineObject } from "./event-timeline.tsx";
 import { iconPackage } from "./icon-set.ts";
 
 afterEach(cleanup);
@@ -74,5 +74,88 @@ describe("EventTimeline", () => {
     );
     expect(screen.getByText("Nothing happened")).toBeTruthy();
     expect(screen.queryByRole("list")).toBeNull();
+  });
+
+  it("starts a row with its actor, their avatar in the mark's place", () => {
+    render(
+      <EventTimeline
+        groups={[
+          {
+            label: "Today",
+            events: [
+              {
+                key: "moved",
+                actor: { name: "Rosa Diaz" },
+                title: (
+                  <>
+                    moved <TimelineObject>ATL-12</TimelineObject> to{" "}
+                    <TimelineObject>Done</TimelineObject>
+                  </>
+                ),
+                time: "3h ago",
+              },
+              {
+                key: "comment",
+                actor: { name: "Theo Park" },
+                title: (
+                  <>
+                    commented on <TimelineObject>ATL-12</TimelineObject>
+                  </>
+                ),
+                quote: "The new copy reads well on a phone.",
+              },
+            ],
+          },
+        ]}
+      />,
+    );
+    const [moved, comment] = within(
+      screen.getByRole("list", { name: "Today" }),
+    ).getAllByRole("listitem");
+    expect(moved?.textContent).toBe("RDRosa Diaz moved ATL-12 to Done3h ago");
+    // The avatar is decorative: the name in the row says who.
+    expect(within(moved as HTMLElement).queryByRole("img")).toBeNull();
+    expect(within(moved as HTMLElement).getByText("ATL-12").tagName).toBe(
+      "STRONG",
+    );
+    expect(comment?.querySelector("blockquote")?.textContent).toBe(
+      "The new copy reads well on a phone.",
+    );
+  });
+
+  it("marks a saved version, with its restore control", () => {
+    render(
+      <EventTimeline
+        groups={[
+          {
+            label: "Versions",
+            events: [
+              {
+                key: "v4",
+                version: "Version 4",
+                actor: { name: "Ana Lima" },
+                title: "saved the pricing table",
+                time: "Mar 4",
+              },
+              {
+                key: "v3",
+                version: "Version 3",
+                title: "Saved by Theo Park",
+                action: (
+                  <button type="button" aria-label="Restore Version 3">
+                    Restore
+                  </button>
+                ),
+              },
+            ],
+          },
+        ]}
+      />,
+    );
+    const versions = screen.getByRole("list", { name: "Versions" });
+    expect(within(versions).getByText("Version 4")).toBeTruthy();
+    expect(
+      within(versions).getByRole("button", { name: "Restore Version 3" }),
+    ).toBeTruthy();
   });
 });

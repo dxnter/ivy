@@ -1,13 +1,16 @@
+import { DataTable } from "@dxnter/ui";
 import {
   act,
   cleanup,
   fireEvent,
   render,
   screen,
+  within,
 } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { BarChart } from "./bar-chart.tsx";
+import { BoxPlot, quartiles } from "./box-plot.tsx";
 import { CalendarHeatmap } from "./calendar-heatmap.tsx";
 import { DivergingBarChart } from "./diverging-bar-chart.tsx";
 import { DonutChart } from "./donut-chart.tsx";
@@ -16,10 +19,13 @@ import { numberFormat } from "./format.ts";
 import { FunnelChart } from "./funnel-chart.tsx";
 import { Heatmap } from "./heatmap.tsx";
 import { Histogram } from "./histogram.tsx";
+import { LaneChart } from "./lane-chart.tsx";
+import { RangeHistogram } from "./range-histogram.tsx";
 import { RangeRows } from "./range-rows.tsx";
 import { Sankey } from "./sankey.tsx";
 import { leastSquares, ScatterChart } from "./scatter-chart.tsx";
 import { SeriesChart } from "./series-chart.tsx";
+import { SlopeChart, spread } from "./slope-chart.tsx";
 import { SmallMultiples } from "./small-multiples.tsx";
 import { Sparkline } from "./sparkline.tsx";
 import { StatusHistory } from "./status-history.tsx";
@@ -162,6 +168,73 @@ describe("SeriesChart", () => {
       />,
     );
     expect(screen.getByRole("columnheader", { name: "Month" })).toBeTruthy();
+  });
+
+  it("holds each value flat until the next point with curve step", () => {
+    const north = [{ key: "north", label: "North" }];
+    const path = (curve: "linear" | "step") => {
+      const { container, unmount } = render(
+        <SeriesChart
+          title="Price"
+          data={months}
+          x="month"
+          series={north}
+          curve={curve}
+        />,
+      );
+      const d =
+        container.querySelector(".recharts-line-curve")?.getAttribute("d") ??
+        "";
+      unmount();
+      return d.match(/[\d.]+,[\d.]+/g) ?? [];
+    };
+    // Four points: three slopes, or three flat runs each ending in a jump.
+    expect(path("linear")).toHaveLength(4);
+    const step = path("step").map((pair) => pair.split(",").map(Number));
+    expect(step).toHaveLength(7);
+    // Each run leaves its point at that point's height.
+    expect(step[1]?.[1]).toBe(step[0]?.[1]);
+    expect(step[2]?.[0]).toBe(step[1]?.[0]);
+  });
+
+  it("reads the value whose run the pointer is over, not the nearest point", async () => {
+    const north = [{ key: "north", label: "North" }];
+    const { container, rerender } = render(
+      <SeriesChart
+        title="Price"
+        data={months}
+        x="month"
+        series={north}
+        format={format}
+      />,
+    );
+    await act(async () => {});
+    const plot = screen.getByRole("group", { name: "Price" });
+    // Past the middle of the run from Feb to Mar, nearer Mar.
+    const over = { pointerType: "mouse", clientX: 290, clientY: 100 };
+    fireEvent.pointerMove(plot, over);
+    expect(readout(container)).toBe("90Mar");
+    rerender(
+      <SeriesChart
+        title="Price"
+        data={months}
+        x="month"
+        series={north}
+        format={format}
+        curve="step"
+      />,
+    );
+    await act(async () => {});
+    fireEvent.pointerMove(plot, over);
+    expect(readout(container)).toBe("140Feb");
+    // The last point holds the last few pixels before the edge.
+    fireEvent.pointerMove(plot, { ...over, clientX: testWidth - 10 });
+    expect(readout(container)).toBe("160Apr");
+    fireEvent.pointerMove(plot, { ...over, clientX: testWidth - 40 });
+    expect(readout(container)).toBe("90Mar");
+    expect(
+      screen.getByText(/ points, each held until the next, /),
+    ).toBeTruthy();
   });
 });
 
@@ -354,6 +427,135 @@ describe("BarChart", () => {
     expect(rightEdge(last as { label: string; x: number })).toBeLessThanOrEqual(
       testWidth,
     );
+  });
+
+  it("draws the period before as a dashed outline before each bar and compares them", () => {
+    const sales = [
+      { month: "May", now: 7200, before: 7500 },
+      { month: "Jun", now: 8640, before: 7710 },
+      { month: "Jul", now: 6000, before: 6000 },
+    ];
+    const { container } = render(
+      <BarChart
+        title="Sales"
+        data={sales}
+        x="month"
+        series={[{ key: "now", label: "This year" }]}
+        previous="before"
+        previousLabel="Last year"
+        format={format}
+      />,
+    );
+    const bars = [
+      ...container.querySelectorAll(".recharts-bar-rectangle path"),
+    ];
+    expect(bars).toHaveLength(6);
+    const outlines = bars.filter(
+      (bar) => bar.getAttribute("stroke-dasharray") === "3 2",
+    );
+    expect(outlines).toHaveLength(3);
+    // The outline stands first, to the left of its bar.
+    const left = (bar: Element | undefined) =>
+      Number(/M\s?([\d.]+)/.exec(bar?.getAttribute("d") ?? "")?.[1]);
+    const solid = bars.filter((bar) => !outlines.includes(bar));
+    expect(left(outlines[0])).toBeLessThan(left(solid[0]));
+    expect(screen.getByRole("list", { name: "Legend" }).textContent).toBe(
+      "Last yearThis year",
+    );
+    const plot = screen.getByRole("group", { name: "Sales" });
+    fireEvent.keyDown(plot, { key: "ArrowRight" });
+    expect(readout(container)).toBe("7,200May · down 4% from 7,500");
+    fireEvent.keyDown(plot, { key: "ArrowRight" });
+    expect(readout(container)).toBe("8,640Jun · up 12% from 7,710");
+    fireEvent.keyDown(plot, { key: "End" });
+    expect(readout(container)).toBe("6,000Jul · level with 6,000");
+    expect(screen.getByText(/ Scale | chart of /).textContent).toContain(
+      " Last year is drawn as a dashed outline before each bar.",
+    );
+    const heads = [...chartTable().querySelectorAll("th")].map(
+      (th) => th.textContent,
+    );
+    expect(heads).toEqual(["Category", "This year", "Last year"]);
+  });
+
+  it("stands the period before beside a stack, against its total, and leaves it out of grouped bars", () => {
+    const stacks = [
+      { month: "Jan", north: 60, south: 50, before: 100 },
+      { month: "Feb", north: 70, south: 50, before: 100 },
+    ];
+    const { container, unmount } = render(
+      <BarChart
+        title="Visits"
+        data={stacks}
+        x="month"
+        series={series}
+        stacked
+        previous="before"
+        format={format}
+      />,
+    );
+    fireEvent.keyDown(screen.getByRole("group", { name: "Visits" }), {
+      key: "ArrowRight",
+    });
+    expect(readout(container)).toBe(
+      "Jan110 in all · up 10% from 10060North50South",
+    );
+    expect(
+      container.querySelectorAll('path[stroke-dasharray="3 2"]'),
+    ).toHaveLength(2);
+    unmount();
+    const grouped = render(
+      <BarChart
+        title="Visits"
+        data={stacks}
+        x="month"
+        series={series}
+        previous="before"
+        format={format}
+      />,
+    );
+    expect(
+      grouped.container.querySelectorAll('path[stroke-dasharray="3 2"]'),
+    ).toHaveLength(0);
+    expect(screen.getByRole("list", { name: "Legend" }).textContent).toBe(
+      "NorthSouth",
+    );
+  });
+
+  it("draws the buckets still to come as stubs on the baseline", () => {
+    const month = [
+      { day: "1", orders: 12, before: 10 },
+      { day: "2", orders: 18, before: 14 },
+      { day: "3", orders: 999, before: 16 },
+      { day: "4", orders: null, before: 11 },
+    ];
+    const { container } = render(
+      <BarChart
+        title="Orders"
+        data={month}
+        x="day"
+        series={[{ key: "orders", label: "Orders" }]}
+        previous="before"
+        previousLabel="Last month"
+        future={2}
+        format={format}
+      />,
+    );
+    const stubs = container.querySelectorAll("rect[data-future]");
+    expect(stubs).toHaveLength(2);
+    expect(stubs[0]?.getAttribute("height")).toBe("3");
+    // A value given for a bucket to come does not stretch the scale.
+    const labels = ticks(container).map((tick) => tick.label);
+    expect(labels).not.toContain("1,000");
+    const plot = screen.getByRole("group", { name: "Orders" });
+    fireEvent.keyDown(plot, { key: "End" });
+    expect(readout(container)).toBe("Still to come4 · Last month: 11");
+    expect(screen.getByText(/ chart of /).textContent).toContain(
+      " The last 2 categories are still to come.",
+    );
+    const table = chartTable();
+    expect(table.textContent).toContain("Still to come");
+    expect(table.textContent).not.toContain("999");
   });
 
   it("shows a loading placeholder without the plot", () => {
@@ -801,6 +1003,37 @@ describe("Sparkline", () => {
     expect(onInspect).toHaveBeenLastCalledWith(0, true);
   });
 
+  it("sits in a table cell as an image named by its label, outside the tab order", () => {
+    render(
+      <DataTable
+        aria-label="Requests by service"
+        columns={[
+          { key: "name", header: "Service", rowHeader: true },
+          {
+            key: "trend",
+            header: "Last 7 days",
+            cell: (row) => (
+              <div style={{ width: 96 }}>
+                <Sparkline
+                  label={`${row.name} requests, last 7 days, from 3 to 6`}
+                  values={row.values}
+                  height={24}
+                />
+              </div>
+            ),
+          },
+        ]}
+        rows={[{ id: "a", name: "Search", values: [3, 5, 4, 6] }]}
+        getRowId={(row) => row.id}
+      />,
+    );
+    const line = screen.getByRole("img", {
+      name: "Search requests, last 7 days, from 3 to 6",
+    });
+    expect(line.closest("td")).toBeTruthy();
+    expect(line.getAttribute("tabindex")).toBeNull();
+  });
+
   it("says when there is nothing to draw", () => {
     render(<Sparkline label="Requests" values={[null, null]} />);
     expect(screen.getByText("No readings")).toBeTruthy();
@@ -1054,6 +1287,92 @@ describe("TrendChart", () => {
     expect(heads).toContain("Forecast");
   });
 
+  it("mutes the stretch up to since and marks it on the time axis", () => {
+    const seen = start + 2.5 * 3_600_000;
+    const { container } = render(
+      <TrendChart
+        title="Queue depth"
+        points={points}
+        since={{ at: seen }}
+        format={format}
+        formatTime={formatTime}
+        formatTick={formatTime}
+      />,
+    );
+    const before = container.querySelector('g[data-seen="before"]');
+    const after = container.querySelector('g[data-seen="after"]');
+    expect(before?.getAttribute("opacity")).toBe("0.4");
+    expect(after?.getAttribute("opacity")).toBeNull();
+    // The two sides meet at the time.
+    const clipOf = (group: Element | null) =>
+      container.querySelector(
+        `${(group?.getAttribute("clip-path") ?? "").slice(4, -1)} rect`,
+      );
+    const edge = Number(clipOf(before)?.getAttribute("width"));
+    expect(Number(clipOf(after)?.getAttribute("x"))).toBe(edge);
+    const mark = container.querySelector("g[data-since]");
+    expect(mark?.querySelector("line")?.getAttribute("x1")).toBe(String(edge));
+    expect(mark?.textContent).toBe("You were here · 11:30");
+    // Ticks give way to the mark's label.
+    const labels = [...container.querySelectorAll("svg text")].map(
+      (text) => text.textContent,
+    );
+    expect(labels).toEqual(expect.arrayContaining(["09:00", "13:00"]));
+    expect(labels).not.toContain("11:00");
+    expect(labels).not.toContain("12:00");
+    // The latest reading's marker is drawn once, at full strength.
+    expect(before?.querySelector("circle")).toBeNull();
+    expect(after?.querySelector("circle")).toBeNull();
+    expect(container.querySelectorAll("svg circle")).toHaveLength(1);
+    expect(readout(container)).toBe("21Latest, 13:00");
+    expect(screen.getByText(/ Scale /).textContent).toContain(
+      " You were here marks 11:30; the readings up to it are muted.",
+    );
+  });
+
+  it("keeps since apart from annotationsSince, and works across a forecast", () => {
+    const later = [27, 31].map(
+      (value, i) => [start + (5 + i) * 3_600_000, value] as const,
+    );
+    const { container } = render(
+      <TrendChart
+        title="Queue depth"
+        points={[...points, ...later]}
+        forecast={{ from: start + 4 * 3_600_000 }}
+        since={{ at: start + 3 * 3_600_000, label: "Last opened" }}
+        annotationsSince={start + 1 * 3_600_000}
+        format={format}
+        formatTime={formatTime}
+        formatTick={formatTime}
+      />,
+    );
+    // The record's shade starts at its own time.
+    expect(container.querySelector('rect[opacity="0.04"]')).toBeTruthy();
+    expect(container.querySelector("g[data-since]")?.textContent).toBe(
+      "Last opened · 12:00",
+    );
+    // The dashed forecast is drawn on both sides; the after side shows it.
+    expect(
+      container.querySelectorAll(
+        'g[data-seen="after"] polyline[data-forecast]',
+      ),
+    ).toHaveLength(1);
+    expect(readout(container)).toBe("21Latest, 13:00");
+  });
+
+  it("draws no mark for a since outside the window", () => {
+    const { container } = render(
+      <TrendChart
+        title="Queue depth"
+        points={points}
+        since={{ at: start - 3_600_000 }}
+        format={format}
+        formatTime={formatTime}
+      />,
+    );
+    expect(container.querySelector("g[data-since]")).toBeNull();
+  });
+
   it("describes one line and the period before in whole sentences", () => {
     render(
       <TrendChart
@@ -1120,6 +1439,62 @@ describe("TrendChart", () => {
       key: "Home",
     });
     expect(readout(container)).toBe("09:0012Mail24Jobs");
+  });
+
+  it("names each line at its end, nudged apart with a leader, in place of the key", () => {
+    const { container } = render(
+      <TrendComparison
+        title="Queues"
+        series={[
+          { name: "Mail", points },
+          // Ends one apart from Mail: their names would overlap.
+          { name: "Jobs", points: points.map(([at, v]) => [at, v && v + 1]) },
+          { name: "Sync", points: points.map(([at, v]) => [at, v && v * 3]) },
+        ]}
+        labels="end"
+        format={format}
+        formatTime={formatTime}
+      />,
+    );
+    const labels = [...container.querySelectorAll("g[data-label]")];
+    expect(labels.map((label) => label.textContent)).toEqual([
+      "Mail",
+      "Jobs",
+      "Sync",
+    ]);
+    const y = (label: Element | undefined) =>
+      Number(label?.querySelector("text")?.getAttribute("y"));
+    expect(Math.abs(y(labels[0]) - y(labels[1]))).toBeGreaterThanOrEqual(16);
+    // The two that moved have leaders; the one alone does not.
+    expect(labels[0]?.querySelector("line")).toBeTruthy();
+    expect(labels[1]?.querySelector("line")).toBeTruthy();
+    expect(labels[2]?.querySelector("line")).toBeNull();
+    // The names sit past the plot, beside the last reading.
+    const x = Number(labels[0]?.querySelector("text")?.getAttribute("x"));
+    const lastMarker = [...container.querySelectorAll("circle")].map((c) =>
+      Number(c.getAttribute("cx")),
+    );
+    expect(x).toBeGreaterThan(Math.max(...lastMarker));
+    expect(screen.queryByRole("list", { name: "Legend" })).toBeNull();
+  });
+
+  it("puts the names in the key when they would crowd the plot", () => {
+    const { container } = render(
+      <TrendComparison
+        title="Queues"
+        series={[
+          { name: "Mail delivery to customers", points },
+          { name: "Jobs", points: points.map(([at, v]) => [at, v && v * 2]) },
+        ]}
+        labels="end"
+        format={format}
+        formatTime={formatTime}
+      />,
+    );
+    expect(container.querySelectorAll("g[data-label]")).toHaveLength(0);
+    expect(screen.getByRole("list", { name: "Legend" }).textContent).toBe(
+      "Mail delivery to customersJobs",
+    );
   });
 });
 
@@ -1785,6 +2160,459 @@ describe("StatusHistory", () => {
 
   it("is empty with no days", () => {
     render(<StatusHistory title="Services" rows={[]} />);
+    expect(screen.getByText("Nothing to show yet.")).toBeTruthy();
+  });
+});
+
+describe("BoxPlot", () => {
+  it("interpolates quartiles and leaves samples past the whiskers as outliers", () => {
+    const stats = quartiles([1, 2, 3, 4, 5, 6, 7, 8, 100]);
+    expect(stats).toMatchObject({
+      count: 9,
+      min: 1,
+      q1: 3,
+      median: 5,
+      q3: 7,
+      max: 100,
+      low: 1,
+      high: 8,
+      outliers: [100],
+    });
+    expect(quartiles([1, 2, 3, 4])?.median).toBe(2.5);
+    expect(quartiles([1, 2, 3, 4, 5, 6, 7, 8, 100], Infinity)).toMatchObject({
+      high: 100,
+      outliers: [],
+    });
+    expect(quartiles([5, 5, 5], Infinity)).toMatchObject({
+      low: 5,
+      high: 5,
+      outliers: [],
+    });
+    expect(quartiles([])).toBeNull();
+  });
+
+  const services = [
+    { label: "Checkout", samples: [1, 2, 3, 4, 5, 6, 7, 8, 100, null] },
+    { label: "Search", samples: [10, 12, 14] },
+    { label: "Archive", samples: [] },
+  ];
+
+  it("reads each group's quartiles and outliers from the keyboard", () => {
+    const { container } = render(
+      <BoxPlot title="Response time" data={services} format={format} />,
+    );
+    expect(readout(container)).toBe("3 groups · 12 samples · 1 missing");
+    expect(container.querySelectorAll("circle[data-outlier]")).toHaveLength(1);
+    const first = screen.getByRole("img", { name: /^Checkout, 9 samples/ });
+    fireEvent.focus(first);
+    expect(readout(container)).toBe(
+      "Checkout9 samples · Min 1 · Q1 3 · Median 5 · Q3 7 · Max 100 · 1 outlier",
+    );
+    fireEvent.keyDown(first, { key: "ArrowDown" });
+    expect(readout(container)).toContain("Search3 samples · Min 10");
+    fireEvent.keyDown(document.activeElement ?? first, { key: "End" });
+    expect(readout(container)).toBe("ArchiveNo samples");
+    expect(chartTable().textContent).toContain("Checkout9135710");
+  });
+
+  it("is empty without samples and rejects a negative whisker reach", () => {
+    const { container, rerender } = render(
+      <BoxPlot title="Response time" data={[{ label: "Idle", samples: [] }]} />,
+    );
+    expect(container.querySelector('[data-state="empty"]')).toBeTruthy();
+    rerender(<BoxPlot title="Response time" data={services} whiskers={-1} />);
+    expect(screen.getByRole("alert").textContent).toContain("zero or more");
+  });
+});
+
+describe("SlopeChart", () => {
+  it("moves labels apart within their bounds", () => {
+    expect(spread([10, 12, 13], 14, 0, 100)).toEqual([10, 24, 38]);
+    expect(spread([96, 95], 14, 0, 100)).toEqual([100, 86]);
+    expect(spread([40, 80], 14, 0, 100)).toEqual([40, 80]);
+  });
+
+  const sales = [
+    { label: "Coats", before: 42, after: 58 },
+    { label: "Boots", before: 36, after: 39 },
+    { label: "Scarves", before: 28, after: 22 },
+    { label: "Unlisted", before: Number.NaN, after: 4 },
+  ];
+  const axes = ["Q1 2026", "Q2 2026"] as const;
+
+  it("emphasizes the largest change and reads items from the top of the right axis", () => {
+    const { container } = render(
+      <SlopeChart title="Sales" data={sales} axes={axes} format={format} />,
+    );
+    expect(readout(container)).toBe("Largest change: Coats +16 (+38%)");
+    expect(container.textContent).toContain(
+      "1 without both values is left out.",
+    );
+    const plot = screen.getByRole("group", { name: "Sales" });
+    fireEvent.keyDown(plot, { key: "ArrowDown" });
+    expect(readout(container)).toBe(
+      "CoatsQ1 2026 42 · Q2 2026 58 · +16 (+38%) · Rank 1 to 1",
+    );
+    fireEvent.keyDown(plot, { key: "End" });
+    expect(readout(container)).toBe(
+      "ScarvesQ1 2026 28 · Q2 2026 22 · −6 (−21%) · Rank 3 to 3",
+    );
+    expect(
+      container.querySelector("[aria-live]")?.getAttribute("aria-live"),
+    ).toBe("polite");
+    expect(chartTable().textContent).toContain("Boots3639+3 (+8%)2 to 2");
+  });
+
+  it("names an emphasized item, or none, and marks falls without color alone", () => {
+    const { container, rerender } = render(
+      <SlopeChart
+        title="Sales"
+        data={sales}
+        axes={axes}
+        format={format}
+        emphasis="Boots"
+      />,
+    );
+    expect(readout(container)).toBe("Boots +3 (+8%)");
+    rerender(
+      <SlopeChart
+        title="Sales"
+        data={sales}
+        axes={axes}
+        format={format}
+        emphasis={null}
+        tone
+      />,
+    );
+    expect(readout(container)).toBe("2 rose · 1 fell");
+    expect(screen.getByRole("list", { name: "Legend" }).textContent).toBe(
+      "RoseFell",
+    );
+    const dashed = [
+      ...container.querySelectorAll("[data-line] line[stroke-dasharray]"),
+    ].map((line) => line.closest("[data-line]")?.getAttribute("data-line"));
+    expect(dashed).toEqual(["Scarves"]);
+  });
+
+  it("is empty without an item that has both values", () => {
+    const { container } = render(
+      <SlopeChart title="Sales" data={sales.slice(3)} axes={axes} />,
+    );
+    expect(container.querySelector('[data-state="empty"]')).toBeTruthy();
+  });
+});
+
+describe("RangeHistogram", () => {
+  const orders = Array.from({ length: 100 }, (_, i) => i);
+  // The readout line; a separate polite region announces finished changes.
+  const line = (container: HTMLElement) =>
+    container.querySelector('[aria-live="off"]')?.textContent ?? "";
+  const settled = (container: HTMLElement) =>
+    container.querySelector('[aria-live="polite"]')?.textContent ?? "";
+
+  it("derives its scale from the samples and counts what the range keeps", () => {
+    const { container } = render(
+      <RangeHistogram
+        title="Order total"
+        samples={[...orders, null]}
+        format={format}
+        countLabel={(kept, total) => `${kept} of ${total} orders`}
+      />,
+    );
+    expect(line(container)).toBe("0 to 100100 of 100 orders");
+    const thumbs = screen.getAllByRole("slider");
+    expect(thumbs).toHaveLength(2);
+    expect(thumbs[0]?.getAttribute("aria-label")).toBe("Order total, minimum");
+    expect(chartTable().querySelectorAll("tbody tr")).toHaveLength(20);
+  });
+
+  it("follows a controlled range and reports each change", () => {
+    const onValueChange = vi.fn();
+    const { container, rerender } = render(
+      <RangeHistogram
+        title="Order total"
+        samples={orders}
+        value={[20, 39]}
+        onValueChange={onValueChange}
+        format={format}
+      />,
+    );
+    expect(line(container)).toBe("20 to 3920 of 100");
+    const [low] = screen.getAllByRole("slider");
+    if (low) {
+      fireEvent.keyDown(low, { key: "ArrowRight" });
+    }
+    expect(onValueChange).toHaveBeenLastCalledWith([21, 39]);
+    expect(settled(container)).toBe("19 of 100");
+    expect(line(container)).toBe("20 to 3920 of 100");
+    rerender(
+      <RangeHistogram
+        title="Order total"
+        samples={orders}
+        value={[0, 9]}
+        min={10}
+        max={50}
+        format={format}
+      />,
+    );
+    // A thumb at an end keeps every sample past it.
+    expect(line(container)).toBe("10 to 1011 of 100");
+  });
+
+  it("is empty without samples and rejects an empty scale", () => {
+    const { container, rerender } = render(
+      <RangeHistogram title="Order total" samples={[null]} />,
+    );
+    expect(container.querySelector('[data-state="empty"]')).toBeTruthy();
+    rerender(
+      <RangeHistogram title="Order total" samples={orders} min={5} max={5} />,
+    );
+    expect(screen.getByRole("alert").textContent).toContain("min below max");
+  });
+});
+
+describe("LaneChart", () => {
+  const lanes = [
+    { id: "research", label: "Research" },
+    { id: "design", label: "Design" },
+    { id: "build", label: "Build" },
+    { id: "launch", label: "Launch" },
+  ];
+  const plan = [
+    {
+      id: "interviews",
+      lane: "research",
+      start: "2026-12-01",
+      end: "2026-12-05",
+    },
+    {
+      id: "flows",
+      lane: "design",
+      start: "2026-12-07",
+      end: "2026-12-11",
+      progress: 0.6,
+    },
+    { id: "api", lane: "build", start: "2026-12-14", end: "2026-12-23" },
+    {
+      id: "ship",
+      lane: "launch",
+      start: "2026-12-28",
+      kind: "milestone" as const,
+      label: "Ship",
+    },
+  ];
+  const links = [
+    { from: "interviews", to: "flows" },
+    { from: "flows", to: "api" },
+    { from: "api", to: "ship" },
+  ];
+  const text = (value: string | null | undefined) =>
+    (value ?? "").replaceAll(/[  ]/g, " ");
+
+  it("names each item with its days, length, progress and what it waits on", () => {
+    render(
+      <LaneChart
+        title="Plan"
+        lanes={lanes}
+        items={plan}
+        links={links}
+        locale="en-US"
+      />,
+    );
+    const marks = screen.getAllByRole("img");
+    expect(marks.map((mark) => text(mark.getAttribute("aria-label")))).toEqual([
+      "Research: Dec 1 – 5, 5 days",
+      "Design: Dec 7 – 11, 5 days, 60% done, After Research",
+      "Build: Dec 14 – 23, 10 days, After Design",
+      "Ship, Launch: Dec 28, Milestone, After Build",
+    ]);
+    expect(screen.getByRole("group", { name: "Design" })).toBeTruthy();
+    expect(marks.filter((mark) => mark.tabIndex === 0)).toHaveLength(1);
+  });
+
+  it("stacks overlapping items of a lane in rows", () => {
+    const { container } = render(
+      <LaneChart
+        title="Rooms"
+        lanes={[{ id: "harbor", label: "Harbor" }]}
+        items={[
+          {
+            id: "a",
+            lane: "harbor",
+            start: "2026-12-14T09:00",
+            end: "2026-12-14T10:00",
+          },
+          {
+            id: "b",
+            lane: "harbor",
+            start: "2026-12-14T09:30",
+            end: "2026-12-14T11:00",
+          },
+          {
+            id: "c",
+            lane: "harbor",
+            start: "2026-12-14T10:00",
+            end: "2026-12-14T10:30",
+          },
+        ]}
+        locale="en-US"
+      />,
+    );
+    const rows = screen.getAllByRole("img").map((mark) => mark.dataset.row);
+    // The third starts as the first ends and takes its row.
+    expect(rows).toEqual(["0", "1", "0"]);
+    // Two hours fit hourly ticks, labeled where each hour starts.
+    expect(container.textContent).toContain("10 AM");
+  });
+
+  it("puts a name inside a bar that fits it, and beside one that does not", () => {
+    render(
+      <LaneChart
+        title="Rooms"
+        lanes={[{ id: "harbor", label: "Harbor" }]}
+        items={[
+          {
+            id: "long",
+            lane: "harbor",
+            start: "2026-12-14T08:00",
+            end: "2026-12-14T16:00",
+            label: "Workshop",
+          },
+          {
+            id: "short",
+            lane: "harbor",
+            start: "2026-12-14T16:00",
+            end: "2026-12-14T16:15",
+            label: "Quarterly planning check-in",
+          },
+        ]}
+        locale="en-US"
+      />,
+    );
+    const [long, short] = screen.getAllByRole("img");
+    expect(long?.dataset.label).toBe("inside");
+    expect(short?.dataset.label).not.toBe("inside");
+  });
+
+  it("reads items on a scale of milliseconds when the times are numbers", () => {
+    const { container } = render(
+      <LaneChart
+        title="Request"
+        lanes={[
+          { id: "edge", label: "Edge" },
+          { id: "db", label: "Database" },
+        ]}
+        items={[
+          { id: "request", lane: "edge", start: 0, end: 1240 },
+          {
+            id: "query",
+            lane: "db",
+            start: 180,
+            end: 420,
+            label: "Orders query",
+          },
+        ]}
+        locale="en-US"
+      />,
+    );
+    expect(
+      screen.getAllByRole("img").map((mark) => mark.getAttribute("aria-label")),
+    ).toEqual([
+      "Edge: 0 ms – 1.24 s, 1.24 s",
+      "Orders query, Database: 180 ms – 420 ms, 240 ms",
+    ]);
+    expect(container.textContent).toContain("0 ms");
+    expect(container.textContent).toContain("500 ms");
+    expect(container.textContent).toContain("1.5 s");
+  });
+
+  it("moves through items with the arrow keys, Home and End", () => {
+    const { container } = render(
+      <LaneChart
+        title="Plan"
+        lanes={lanes}
+        items={[
+          ...plan,
+          { id: "docs", lane: "build", start: "2026-12-07", end: "2026-12-09" },
+        ]}
+        links={links}
+        locale="en-US"
+      />,
+    );
+    const mark = (name: string) =>
+      screen
+        .getAllByRole("img")
+        .find((node) => text(node.getAttribute("aria-label")).startsWith(name));
+    const first = mark("Research");
+    act(() => first?.focus());
+    expect(text(readout(container))).toBe("ResearchDec 1 – 5 · 5 days");
+    fireEvent.keyDown(first as Element, { key: "ArrowRight" });
+    expect(document.activeElement).toBe(mark("Design"));
+    // Down goes to the item nearest in time in the lane below.
+    fireEvent.keyDown(document.activeElement as Element, { key: "ArrowDown" });
+    expect(text(document.activeElement?.getAttribute("aria-label"))).toBe(
+      "Build: Dec 7 – 9, 3 days",
+    );
+    fireEvent.keyDown(document.activeElement as Element, { key: "End" });
+    expect(text(document.activeElement?.getAttribute("aria-label"))).toContain(
+      "Dec 14 – 23",
+    );
+    fireEvent.keyDown(document.activeElement as Element, { key: "ArrowUp" });
+    expect(document.activeElement).toBe(mark("Design"));
+  });
+
+  it("lists every item in its table and says what it holds", () => {
+    render(
+      <LaneChart
+        title="Plan"
+        lanes={lanes}
+        items={plan}
+        links={links}
+        now="2026-12-15"
+        locale="en-US"
+      />,
+    );
+    const figure = screen.getByRole("figure");
+    expect(
+      text(
+        document.getElementById(figure.getAttribute("aria-describedby") ?? "")
+          ?.textContent,
+      ),
+    ).toBe(
+      "4 items in 4 lanes, Dec 1 – 28, 2026. 1 milestone. 3 links between items. Now is Dec 15.",
+    );
+    const rows = within(chartTable()).getAllByRole("row");
+    expect(rows.map((row) => text(row.textContent))).toEqual([
+      "LaneItemStartEndLengthDoneAfter",
+      "ResearchResearchDec 1Dec 55 days––",
+      "DesignDesignDec 7Dec 115 days60%Research",
+      "BuildBuildDec 14Dec 2310 days–Design",
+      "LaunchShipDec 28–Milestone–Build",
+    ]);
+  });
+
+  it("reads mixed kinds of time, unknown lanes and no items as states", () => {
+    const { rerender } = render(
+      <LaneChart
+        title="Plan"
+        lanes={lanes}
+        items={[{ id: "x", lane: "research", start: 0, end: "2026-12-02" }]}
+      />,
+    );
+    expect(screen.getByRole("alert").textContent).toContain(
+      "every one as a number",
+    );
+    rerender(
+      <LaneChart
+        title="Plan"
+        lanes={lanes}
+        items={[{ id: "x", lane: "nowhere", start: 0, end: 10 }]}
+      />,
+    );
+    expect(screen.getByRole("alert").textContent).toContain(
+      "Supply a lane from lanes for x.",
+    );
+    rerender(<LaneChart title="Plan" lanes={lanes} items={[]} />);
     expect(screen.getByText("Nothing to show yet.")).toBeTruthy();
   });
 });

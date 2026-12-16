@@ -52,6 +52,7 @@ import { Skeleton } from "./skeleton.tsx";
 import { SortableList } from "./sortable-list.tsx";
 import type { SortableMove } from "./sortable-list.tsx";
 import { StageStepper } from "./stage-stepper.tsx";
+import { ToastProvider } from "./toast.tsx";
 
 afterEach(() => {
   cleanup();
@@ -787,6 +788,122 @@ describe("DescriptionList", () => {
       "120px",
     );
   });
+  const stubClipboard = () => {
+    const writeText = vi.fn(() => Promise.resolve());
+    Object.defineProperty(navigator, "clipboard", {
+      value: { writeText },
+      configurable: true,
+    });
+    return writeText;
+  };
+
+  it("copies a copyable value, or the copyValue it is given", async () => {
+    const writeText = stubClipboard();
+    render(
+      <ToastProvider>
+        <DescriptionList>
+          <DescriptionItem label="Workspace ID" copyable>
+            ws_4k9d2m
+          </DescriptionItem>
+          <DescriptionItem
+            label="Webhook"
+            copyable
+            copyValue="https://example.test/hooks/1042"
+          >
+            example.test/hooks/1042
+          </DescriptionItem>
+          <DescriptionItem label="Region">North</DescriptionItem>
+        </DescriptionList>
+      </ToastProvider>,
+    );
+    expect(screen.getAllByRole("button")).toHaveLength(2);
+    expect(screen.getAllByRole("definition")[0]?.textContent).toBe("ws_4k9d2m");
+    fireEvent.click(screen.getByRole("button", { name: "Copy Workspace ID" }));
+    await waitFor(() => expect(writeText).toHaveBeenCalledWith("ws_4k9d2m"));
+    fireEvent.click(screen.getByRole("button", { name: "Copy Webhook" }));
+    await waitFor(() =>
+      expect(writeText).toHaveBeenCalledWith("https://example.test/hooks/1042"),
+    );
+  });
+
+  it("reads the value as shown when it is not text and has no copyValue", async () => {
+    const writeText = stubClipboard();
+    render(
+      <ToastProvider>
+        <DescriptionList>
+          <DescriptionItem label={<span>Order</span>} copyable>
+            <code>#1042</code>
+          </DescriptionItem>
+        </DescriptionList>
+      </ToastProvider>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Copy value" }));
+    await waitFor(() => expect(writeText).toHaveBeenCalledWith("#1042"));
+  });
+
+  it("hides a masked value until its button shows it", () => {
+    const { container } = render(
+      <ToastProvider>
+        <DescriptionList>
+          <DescriptionItem label="Secret key" masked>
+            sk_test_4242example
+          </DescriptionItem>
+        </DescriptionList>
+      </ToastProvider>,
+    );
+    expect(container.textContent).not.toContain("sk_test_4242example");
+    expect(screen.getByRole("img", { name: "Hidden" }).textContent).toBe(
+      maskText,
+    );
+    const show = screen.getByRole("button", { name: "Show Secret key" });
+    expect(show.getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(show);
+    expect(container.textContent).toContain("sk_test_4242example");
+    expect(show.getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(show);
+    expect(container.textContent).not.toContain("sk_test_4242example");
+  });
+
+  it("copies a masked value without showing it", async () => {
+    const writeText = stubClipboard();
+    const { container } = render(
+      <ToastProvider>
+        <DescriptionList>
+          <DescriptionItem label="Secret key" masked copyable>
+            sk_test_4242example
+          </DescriptionItem>
+        </DescriptionList>
+      </ToastProvider>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Copy Secret key" }));
+    await waitFor(() =>
+      expect(writeText).toHaveBeenCalledWith("sk_test_4242example"),
+    );
+    expect(container.textContent).not.toContain("sk_test_4242example");
+  });
+
+  it("stays hidden while a privacy provider hides values", () => {
+    const { container } = render(
+      <ToastProvider>
+        <PrivacyProvider defaultHidden>
+          <DescriptionList>
+            <DescriptionItem label="Secret key" masked copyable>
+              sk_test_4242example
+            </DescriptionItem>
+          </DescriptionList>
+        </PrivacyProvider>
+      </ToastProvider>,
+    );
+    const show = screen.getByRole("button", { name: "Show Secret key" });
+    expect(show.hasAttribute("disabled")).toBe(true);
+    expect(
+      screen
+        .getByRole("button", { name: "Copy Secret key" })
+        .hasAttribute("disabled"),
+    ).toBe(true);
+    fireEvent.click(show);
+    expect(container.textContent).not.toContain("sk_test_4242example");
+  });
 });
 
 const classesOf = (style: stylex.StyleXStyles) =>
@@ -882,6 +999,160 @@ describe("ListRow", () => {
     expect(screen.getByRole("button").textContent).toBe(
       "Studio laptop This device",
     );
+  });
+});
+
+describe("ListRow with swipe actions", () => {
+  const touch = { pointerType: "touch", pointerId: 4, isPrimary: true };
+
+  function Inbox({
+    onArchive = () => {},
+    onDelete = () => {},
+    onFlag = () => {},
+    onPress,
+  }: {
+    onArchive?: () => void;
+    onDelete?: () => void;
+    onFlag?: () => void;
+    onPress?: () => void;
+  }) {
+    return (
+      <List aria-label="Messages">
+        <ListRow
+          title="Quarterly plan"
+          description="From Ana Lima"
+          {...(onPress === undefined ? {} : { onPress })}
+          swipeActions={{
+            leading: [{ label: "Flag", onAction: onFlag }],
+            trailing: [
+              { label: "Delete", tone: "danger", onAction: onDelete },
+              { label: "Archive", onAction: onArchive },
+            ],
+          }}
+        />
+      </List>
+    );
+  }
+
+  const row = () =>
+    screen.getByRole("list", { name: "Messages" }).querySelector("li")!;
+  const sized = () => {
+    vi.spyOn(row(), "getBoundingClientRect").mockReturnValue(
+      DOMRect.fromRect({ x: 0, y: 0, width: 360, height: 64 }),
+    );
+  };
+  const strip = (side: "leading" | "trailing") =>
+    row().querySelector<HTMLElement>(`[data-swipe-actions="${side}"]`)!;
+  const swipe = (from: number, to: number, y = 30) => {
+    fireEvent.pointerDown(row(), { ...touch, clientX: from, clientY: y });
+    fireEvent.pointerMove(row(), {
+      ...touch,
+      clientX: from + (to - from) / 2,
+      clientY: y,
+    });
+    fireEvent.pointerMove(row(), { ...touch, clientX: to, clientY: y });
+    fireEvent.pointerUp(row(), { ...touch, clientX: to, clientY: y });
+  };
+
+  it("lists the same actions in a menu, destructive ones last", async () => {
+    const onDelete = vi.fn();
+    render(<Inbox onDelete={onDelete} />);
+    fireEvent.click(
+      screen.getByRole("button", { name: "Quarterly plan actions" }),
+    );
+    const items = await screen.findAllByRole("menuitem");
+    expect(items.map((item) => item.textContent)).toEqual([
+      "Flag",
+      "Archive",
+      "Delete",
+    ]);
+    fireEvent.click(screen.getByRole("menuitem", { name: "Delete" }));
+    expect(onDelete).toHaveBeenCalledOnce();
+  });
+
+  it("opens to its actions after a short swipe, and runs the one tapped", () => {
+    const onArchive = vi.fn();
+    render(<Inbox onArchive={onArchive} />);
+    sized();
+    swipe(300, 200);
+    // Two trailing actions, 72px each, stay open.
+    expect(strip("trailing").style.width).toBe("144px");
+    const buttons = strip("trailing").querySelectorAll("button");
+    // The primary sits at the edge, last in the strip.
+    expect([...buttons].map((button) => button.textContent)).toEqual([
+      "Archive",
+      "Delete",
+    ]);
+    fireEvent.pointerDown(buttons[0]!, { ...touch, clientX: 250, clientY: 30 });
+    fireEvent.click(buttons[0]!);
+    expect(onArchive).toHaveBeenCalledOnce();
+    expect(strip("trailing").style.width).toBe("0px");
+  });
+
+  it("runs the primary action after a full swipe", () => {
+    const onDelete = vi.fn();
+    const onFlag = vi.fn();
+    render(<Inbox onDelete={onDelete} onFlag={onFlag} />);
+    sized();
+    swipe(340, 60);
+    expect(onDelete).toHaveBeenCalledOnce();
+    expect(strip("trailing").style.width).toBe("0px");
+    swipe(60, 320);
+    expect(onFlag).toHaveBeenCalledOnce();
+  });
+
+  it("springs back from a swipe too short to open", () => {
+    render(<Inbox />);
+    sized();
+    swipe(300, 260);
+    expect(strip("trailing").style.width).toBe("0px");
+  });
+
+  it("leaves a vertical swipe, the screen's edge and a mouse alone", () => {
+    const onPress = vi.fn();
+    render(<Inbox onPress={onPress} />);
+    sized();
+    // Up and down first: a scroll.
+    fireEvent.pointerDown(row(), { ...touch, clientX: 300, clientY: 30 });
+    fireEvent.pointerMove(row(), { ...touch, clientX: 296, clientY: 60 });
+    fireEvent.pointerMove(row(), { ...touch, clientX: 200, clientY: 70 });
+    expect(strip("trailing").style.width).toBe("0px");
+    fireEvent.pointerUp(row(), { ...touch, clientX: 200, clientY: 70 });
+    // From the screen's edge: the browser's swipe back.
+    swipe(8, 300);
+    expect(strip("leading").style.width).toBe("0px");
+    // A mouse drag.
+    fireEvent.pointerDown(row(), {
+      pointerType: "mouse",
+      pointerId: 1,
+      isPrimary: true,
+      clientX: 300,
+      clientY: 30,
+    });
+    fireEvent.pointerMove(row(), {
+      pointerType: "mouse",
+      pointerId: 1,
+      isPrimary: true,
+      clientX: 100,
+      clientY: 30,
+    });
+    expect(strip("trailing").style.width).toBe("0px");
+  });
+
+  it("does not press the row when a swipe ends on it", () => {
+    const onPress = vi.fn();
+    render(<Inbox onPress={onPress} />);
+    sized();
+    swipe(300, 200);
+    fireEvent.click(screen.getByRole("button", { name: "Quarterly plan" }));
+    expect(onPress).not.toHaveBeenCalled();
+    // A tap on the open row closes it, and only then is the row pressed.
+    fireEvent.pointerDown(row(), { ...touch, clientX: 40, clientY: 30 });
+    fireEvent.click(screen.getByRole("button", { name: "Quarterly plan" }));
+    expect(onPress).not.toHaveBeenCalled();
+    expect(strip("trailing").style.width).toBe("0px");
+    fireEvent.click(screen.getByRole("button", { name: "Quarterly plan" }));
+    expect(onPress).toHaveBeenCalledOnce();
   });
 });
 
@@ -1690,6 +1961,87 @@ describe("StageStepper", () => {
     );
     expect(screen.getByText("Stage 3 of 4")).toBeTruthy();
     expect(screen.getByText("2 of 4 done")).toBeTruthy();
+  });
+
+  const setup = [
+    {
+      id: "plan",
+      label: "Choose a plan",
+      description: "Pick the plan that fits",
+      summary: "Team, 12 seats",
+    },
+    {
+      id: "bank",
+      label: "Connect a bank",
+      description: "Read-only access",
+      summary: "Checking ending 4242",
+      content: <p>Bank form</p>,
+    },
+    { id: "launch", label: "Launch", summary: "Not shown yet" },
+  ];
+
+  it("shows a done stage's summary in place of its description", () => {
+    render(
+      <StageStepper orientation="vertical" stages={setup} current="bank" />,
+    );
+    expect(screen.getByText("Team, 12 seats")).toBeTruthy();
+    expect(screen.queryByText("Pick the plan that fits")).toBeNull();
+    expect(screen.getByText("Read-only access")).toBeTruthy();
+    expect(screen.queryByText("Checking ending 4242")).toBeNull();
+    expect(screen.queryByText("Not shown yet")).toBeNull();
+  });
+
+  it("puts an Edit button named for its stage on each done stage", () => {
+    const onStageEdit = vi.fn();
+    render(
+      <StageStepper
+        orientation="vertical"
+        stages={[
+          ...setup.slice(0, 2),
+          { id: "tax", label: "Add tax details", disabled: true },
+          { id: "launch", label: "Launch" },
+        ]}
+        current="launch"
+        onStageSelect={() => {}}
+        onStageEdit={onStageEdit}
+      />,
+    );
+    const edits = screen.getAllByRole("button", { name: /^Edit/ });
+    expect(edits.map((button) => button.textContent)).toEqual(["Edit", "Edit"]);
+    fireEvent.click(
+      screen.getByRole("button", { name: "Edit Connect a bank" }),
+    );
+    expect(onStageEdit).toHaveBeenCalledWith("bank");
+    expect(
+      screen.queryByRole("button", { name: "Edit Add tax details" }),
+    ).toBeNull();
+    expect(screen.queryByRole("button", { name: "Edit Launch" })).toBeNull();
+  });
+
+  it("shows the current stage's content below a horizontal stepper", () => {
+    const { container } = render(
+      <StageStepper stages={setup} current="bank" collapse="never" />,
+    );
+    const form = screen.getByText("Bank form");
+    expect(container.querySelector("ol")?.contains(form)).toBe(false);
+    expect(
+      screen.getByRole("navigation", { name: "Progress" }).contains(form),
+    ).toBe(true);
+  });
+
+  it("takes its own Edit text, in a horizontal stepper too", () => {
+    render(
+      <StageStepper
+        stages={setup}
+        current="bank"
+        collapse="never"
+        editLabel="Change"
+        onStageEdit={() => {}}
+      />,
+    );
+    expect(
+      screen.getByRole("button", { name: "Change Choose a plan" }),
+    ).toBeTruthy();
   });
 });
 

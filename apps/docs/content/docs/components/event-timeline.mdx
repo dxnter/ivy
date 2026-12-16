@@ -3,7 +3,14 @@ title: EventTimeline
 description: What happened, newest first, grouped by day or by kind.
 ---
 
-import { Avatar, Button, EmptyState, EventTimeline } from "@dxnter/ui";
+import {
+  Avatar,
+  Button,
+  EmptyState,
+  EventTimeline,
+  TimelineObject,
+} from "@dxnter/ui";
+import { useState } from "react";
 import {
   iconCircleCheck,
   iconCreditCard,
@@ -110,6 +117,106 @@ export const waiting = [
   },
 ];
 
+export const activity = [
+  {
+    label: "Today",
+    events: [
+      {
+        key: "moved",
+        actor: { name: "Rosa Diaz" },
+        title: (
+          <>
+            moved <TimelineObject>ATL-12</TimelineObject> to{" "}
+            <TimelineObject>Done</TimelineObject>
+          </>
+        ),
+        time: "3h ago",
+      },
+      {
+        key: "comment",
+        actor: { name: "Theo Park" },
+        title: (
+          <>
+            commented on <TimelineObject>ATL-12</TimelineObject>
+          </>
+        ),
+        quote: "The new checkout copy reads well on a phone too. Ship it.",
+        time: "2h ago",
+      },
+      {
+        key: "assigned",
+        actor: { name: "Ana Lima" },
+        title: (
+          <>
+            assigned <TimelineObject>ATL-14</TimelineObject> to{" "}
+            <TimelineObject>Rosa Diaz</TimelineObject>
+          </>
+        ),
+        time: "1h ago",
+      },
+    ],
+  },
+];
+
+export function Activity() {
+  return <EventTimeline label="Issue activity" groups={activity} />;
+}
+
+export function Versions() {
+  const [current, setCurrent] = useState(4);
+  const saved = [
+    {
+      number: 4,
+      name: "Ana Lima",
+      what: "edited the pricing table",
+      time: "Mar 4",
+    },
+    {
+      number: 3,
+      name: "Theo Park",
+      what: "added the refund policy",
+      time: "Mar 2",
+    },
+    {
+      number: 2,
+      name: "Rosa Diaz",
+      what: "rewrote the introduction",
+      time: "Feb 26",
+    },
+  ];
+  return (
+    <EventTimeline
+      label="Page versions"
+      groups={[
+        {
+          label: "Versions",
+          events: saved.map((version) => ({
+            key: `v${version.number}`,
+            version: `Version ${version.number}`,
+            actor: { name: version.name },
+            title: version.what,
+            description:
+              version.number === current
+                ? `${version.time}, current`
+                : version.time,
+            action:
+              version.number === current ? undefined : (
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  aria-label={`Restore version ${version.number}`}
+                  onClick={() => setCurrent(version.number)}
+                >
+                  Restore
+                </Button>
+              ),
+          })),
+        },
+      ]}
+    />
+  );
+}
+
 export function Order() {
   return <EventTimeline label="Order history" groups={history} />;
 }
@@ -196,6 +303,110 @@ of the [Badge](/components/badge) tones, to say how it went.
 }
 ```
 
+## Actors
+
+An event a person did takes an `actor`, `{ name, src }`. Their avatar takes
+the mark's place and their name starts the row, so `title` is only what they
+did, "moved ATL-12 to Done". Wrap what the action was done to in
+`TimelineObject`, which sets it in the same weight as the name and the rest
+of the sentence quieter. The sentence wraps rather than losing its end.
+`quote` sets a comment or a note under the row, in a box clear of the
+avatars.
+
+<Example layout="fill">
+  <Activity />
+</Example>
+
+```tsx
+import { EventTimeline, TimelineObject } from "@dxnter/ui";
+
+<EventTimeline
+  label="Issue activity"
+  groups={[
+    {
+      label: "Today",
+      events: [
+        {
+          key: "moved",
+          actor: { name: "Rosa Diaz" },
+          title: (
+            <>
+              moved <TimelineObject>ATL-12</TimelineObject> to{" "}
+              <TimelineObject>Done</TimelineObject>
+            </>
+          ),
+          time: "3h ago",
+        },
+        {
+          key: "comment",
+          actor: { name: "Theo Park" },
+          title: (
+            <>
+              commented on <TimelineObject>ATL-12</TimelineObject>
+            </>
+          ),
+          quote: "The new checkout copy reads well on a phone too. Ship it.",
+          time: "2h ago",
+        },
+      ],
+    },
+  ]}
+/>;
+```
+
+Keep a whole discussion, with replies and a reply field, in a
+[CommentThread](/components/comment-thread); the timeline quotes one comment
+among other changes.
+
+## Versions
+
+`version` marks an event as a saved version of the record, such as
+"Version 4", in a tag before its title, for a history a person can go back
+through. Put a Restore button in `action`, named for its version, and leave
+it off the current one. As `action` takes the time's place, give the time in
+`description`.
+
+<Example layout="fill">
+  <Versions />
+</Example>
+
+```tsx
+<EventTimeline
+  label="Page versions"
+  groups={[
+    {
+      label: "Versions",
+      events: [
+        {
+          key: "v4",
+          version: "Version 4",
+          actor: { name: "Ana Lima" },
+          title: "edited the pricing table",
+          description: "Mar 4, current",
+        },
+        {
+          key: "v3",
+          version: "Version 3",
+          actor: { name: "Theo Park" },
+          title: "added the refund policy",
+          description: "Mar 2",
+          action: (
+            <Button
+              size="sm"
+              variant="ghost"
+              aria-label="Restore version 3"
+              onClick={() => restore(3)}
+            >
+              Restore
+            </Button>
+          ),
+        },
+      ],
+    },
+  ]}
+/>
+```
+
 ## States
 
 ### Loading
@@ -251,7 +462,11 @@ it.
 The timeline is an ordered list named by `label`, with each group an ordered
 list named by its heading, so a screen reader announces how many events a
 day holds. Marks are decorative: say how an event went in its title or
-description, not by its tone alone. While loading, the list is marked
+description, not by its tone alone. An actor's avatar is decorative too, as
+their name starts the row, which reads as one sentence, "Rosa Diaz moved
+ATL-12 to Done"; `TimelineObject` is a `<strong>`. A quote is a
+`<blockquote>`. Name each Restore button for its version, "Restore version
+3", so a list of them can be told apart. While loading, the list is marked
 `aria-busy` and named "Loading order history".
 
 ## Props
@@ -265,3 +480,11 @@ description, not by its tone alone. While loading, the list is marked
 ### TimelineEvent
 
 <Props name="TimelineEvent" />
+
+### TimelineActor
+
+<Props name="TimelineActor" />
+
+### TimelineObject
+
+<Props name="TimelineObjectProps" />

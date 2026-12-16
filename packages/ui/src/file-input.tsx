@@ -11,6 +11,7 @@ import type {
   Ref,
 } from "react";
 
+import { assignRef } from "./assign-ref.ts";
 import { control, controlButton, controlSize } from "./control.ts";
 import type { ControlSize } from "./control.ts";
 import {
@@ -357,14 +358,6 @@ export function FileInput({
       }}
     />
   );
-}
-
-function assignRef<T>(target: Ref<T> | undefined, node: T | null) {
-  if (typeof target === "function") {
-    target(node);
-  } else if (target != null) {
-    target.current = node;
-  }
 }
 
 const s = stylex.create({
