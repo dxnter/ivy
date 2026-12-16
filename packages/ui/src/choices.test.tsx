@@ -6,6 +6,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { useRef, useState } from "react";
 import type { ComponentProps } from "react";
@@ -21,6 +22,7 @@ import {
   RemovableChip,
 } from "./chips.tsx";
 import { control } from "./control.ts";
+import { Field } from "./field.tsx";
 import { Form } from "./form.tsx";
 import {
   iconBold,
@@ -34,6 +36,7 @@ import {
 import { Menu, MenuRadioGroup, MenuRadioItem } from "./menu.tsx";
 import { Radio, RadioGroup } from "./radio.tsx";
 import { Segment, SegmentedControl } from "./segmented-control.tsx";
+import { SwatchPicker } from "./swatch-picker.tsx";
 import { Switch } from "./switch.tsx";
 import { Toggle, ToggleGroup } from "./toggle-group.tsx";
 
@@ -407,6 +410,99 @@ describe("SegmentedControl", () => {
     for (const radio of screen.getAllByRole("radio")) {
       expect(radio.getAttribute("aria-disabled")).toBe("true");
     }
+  });
+});
+
+describe("SwatchPicker", () => {
+  it("is a named radio group of swatches named by their colors", () => {
+    render(<SwatchPicker label="Label color" defaultValue="data3" />);
+    const group = screen.getByRole("radiogroup", { name: "Label color" });
+    expect(
+      within(group)
+        .getAllByRole("radio")
+        .map((radio) => radio.getAttribute("aria-label")),
+    ).toEqual(["Blue", "Green", "Purple", "Teal", "Gold", "Pink", "Gray"]);
+    expect(
+      screen
+        .getByRole("radio", { name: "Purple" })
+        .getAttribute("aria-checked"),
+    ).toBe("true");
+  });
+
+  it("is one tab stop, on the chosen swatch", () => {
+    render(<SwatchPicker label="Label color" defaultValue="data2" />);
+    expect(
+      screen.getByRole("radio", { name: "Green" }).getAttribute("tabindex"),
+    ).toBe("0");
+    expect(
+      screen.getByRole("radio", { name: "Blue" }).getAttribute("tabindex"),
+    ).toBe("-1");
+  });
+
+  it("chooses a slot on click and with the arrow keys", async () => {
+    const onValueChange = vi.fn<(value: string) => void>();
+    render(<SwatchPicker label="Label color" onValueChange={onValueChange} />);
+    const teal = screen.getByRole("radio", { name: "Teal" });
+    fireEvent.click(teal);
+    expect(onValueChange).toHaveBeenLastCalledWith("data4");
+    act(() => teal.focus());
+    fireEvent.keyDown(teal, { key: "ArrowRight" });
+    await waitFor(() =>
+      expect(onValueChange).toHaveBeenLastCalledWith("data5"),
+    );
+    expect(document.activeElement).toBe(
+      screen.getByRole("radio", { name: "Gold" }),
+    );
+  });
+
+  it("offers only the slots given, in their order", () => {
+    render(<SwatchPicker label="Tag color" slots={["data6", "data1"]} />);
+    expect(
+      screen
+        .getAllByRole("radio")
+        .map((radio) => radio.getAttribute("aria-label")),
+    ).toEqual(["Pink", "Blue"]);
+  });
+
+  it("follows a controlled value", () => {
+    const { rerender } = render(
+      <SwatchPicker label="Label color" value="data1" />,
+    );
+    rerender(<SwatchPicker label="Label color" value="dataOther" />);
+    expect(
+      screen.getByRole("radio", { name: "Gray" }).getAttribute("aria-checked"),
+    ).toBe("true");
+  });
+
+  it("refuses a choice when disabled", () => {
+    const onValueChange = vi.fn<(value: string) => void>();
+    render(
+      <SwatchPicker
+        label="Label color"
+        disabled
+        defaultValue="data1"
+        onValueChange={onValueChange}
+      />,
+    );
+    for (const radio of screen.getAllByRole("radio")) {
+      expect(radio.getAttribute("aria-disabled")).toBe("true");
+    }
+    fireEvent.click(screen.getByRole("radio", { name: "Pink" }));
+    expect(onValueChange).not.toHaveBeenCalled();
+  });
+
+  it("takes its field's label and submits the slot under its name", () => {
+    render(
+      <Field label="Color" name="color">
+        <SwatchPicker defaultValue="data2" />
+      </Field>,
+    );
+    const group = screen.getByRole("radiogroup", { name: "Color" });
+    expect(group).toBeTruthy();
+    const input = document.querySelector<HTMLInputElement>(
+      'input[name="color"]:checked',
+    );
+    expect(input?.value).toBe("data2");
   });
 });
 

@@ -51,6 +51,7 @@ import { PullStretch } from "./pull-stretch.tsx";
 import { Rail } from "./rail.tsx";
 import { SplitView } from "./split-view.tsx";
 import { StackPage } from "./stack-page.tsx";
+import { TableOfContents } from "./table-of-contents.tsx";
 import { ThemeScope } from "./theme-scope.tsx";
 
 afterEach(cleanup);
@@ -739,6 +740,243 @@ describe("Breadcrumbs", () => {
         .getByRole("link", { name: "Home" })
         .hasAttribute("data-router"),
     ).toBe(true);
+  });
+});
+
+describe("TableOfContents", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  const sections = [
+    { id: "install", label: "Install", level: 2 },
+    { id: "with-pnpm", label: "With pnpm", level: 3 },
+    { id: "deep", label: "A deep heading", level: 4 },
+    { id: "usage", label: "Usage", level: 2 },
+  ];
+
+  /** The page: a heading for each section, at the top of the document. */
+  function Article({ children }: { children?: ReactNode }) {
+    return (
+      <>
+        {children}
+        <h2 id="install">Install</h2>
+        <h3 id="with-pnpm">With pnpm</h3>
+        <h4 id="deep">A deep heading</h4>
+        <h2 id="usage">Usage</h2>
+      </>
+    );
+  }
+
+  /** Each heading's top edge on screen, for the reading line to compare. */
+  function placeHeadings(tops: Record<string, number>) {
+    for (const [id, top] of Object.entries(tops)) {
+      const heading = document.getElementById(id);
+      if (heading) {
+        vi.spyOn(heading, "getBoundingClientRect").mockReturnValue(
+          DOMRect.fromRect({ x: 0, y: top, width: 600, height: 24 }),
+        );
+      }
+    }
+  }
+
+  /** Stands in for IntersectionObserver; `fire()` runs its callbacks. */
+  function observeIntersections() {
+    const callbacks: Array<() => void> = [];
+    class Observer {
+      constructor(callback: () => void) {
+        callbacks.push(callback);
+      }
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+      takeRecords() {
+        return [];
+      }
+    }
+    vi.stubGlobal("IntersectionObserver", Observer);
+    onTestFinished(() => {
+      vi.unstubAllGlobals();
+    });
+    return {
+      fire: () => {
+        act(() => {
+          for (const callback of callbacks) {
+            callback();
+          }
+        });
+      },
+    };
+  }
+
+  const firstList = () =>
+    screen.getAllByRole("list")[0] ?? document.createElement("ul");
+
+  it("links the headings at its levels, the second one step in", () => {
+    render(<TableOfContents items={sections} />);
+    expect(
+      screen.getByRole("navigation", { name: "On this page" }),
+    ).toBeTruthy();
+    const links = within(firstList()).getAllByRole("link");
+    expect(
+      links.map((link) => [link.textContent, link.getAttribute("href")]),
+    ).toEqual([
+      ["Install", "#install"],
+      ["With pnpm", "#with-pnpm"],
+      ["Usage", "#usage"],
+    ]);
+    const [install, pnpm] = links;
+    expect(pnpm?.className).not.toBe(install?.className);
+  });
+
+  it("folds into a disclosure of the same links for a phone", () => {
+    render(<TableOfContents items={sections} label="Contents" />);
+    const summary = document.querySelector("details > summary");
+    expect(summary?.textContent).toBe("Contents");
+    const folded = summary?.parentElement?.querySelectorAll("a") ?? [];
+    expect([...folded].map((link) => link.getAttribute("href"))).toEqual([
+      "#install",
+      "#with-pnpm",
+      "#usage",
+    ]);
+  });
+
+  it("renders nothing without headings", () => {
+    const { container } = render(<TableOfContents items={[]} />);
+    expect(container.innerHTML).toBe("");
+  });
+
+  it("reads the headings from a container", async () => {
+    function Page() {
+      const ref = useRef<HTMLElement>(null);
+      return (
+        <>
+          <TableOfContents container={ref} />
+          <article ref={ref}>
+            <Article />
+          </article>
+        </>
+      );
+    }
+    render(<Page />);
+    await waitFor(() =>
+      expect(
+        within(firstList())
+          .getAllByRole("link")
+          .map((link) => link.textContent),
+      ).toEqual(["Install", "With pnpm", "Usage"]),
+    );
+  });
+
+  it("marks the last heading above the reading line as the page scrolls", () => {
+    const observer = observeIntersections();
+    render(
+      <Article>
+        <TableOfContents items={sections} />
+      </Article>,
+    );
+    const current = () =>
+      within(firstList())
+        .getAllByRole("link")
+        .filter((link) => link.getAttribute("aria-current") === "location")
+        .map((link) => link.textContent);
+    placeHeadings({ install: 40, "with-pnpm": 120, usage: 900 });
+    observer.fire();
+    expect(current()).toEqual(["With pnpm"]);
+    placeHeadings({ install: -800, "with-pnpm": -600, usage: 60 });
+    observer.fire();
+    expect(current()).toEqual(["Usage"]);
+  });
+
+  it("marks the first heading before any reaches the line, while it shows", () => {
+    const observer = observeIntersections();
+    render(
+      <Article>
+        <TableOfContents items={sections} />
+      </Article>,
+    );
+    placeHeadings({ install: 500, "with-pnpm": 700, usage: 1400 });
+    observer.fire();
+    expect(
+      within(firstList())
+        .getByRole("link", { name: "Install" })
+        .getAttribute("aria-current"),
+    ).toBe("location");
+  });
+
+  it("scrolls to a heading, smoothly or at once, and replaces the address", () => {
+    const scrollIntoView = vi
+      .spyOn(Element.prototype, "scrollIntoView")
+      .mockImplementation(() => {});
+    const reduce = vi.fn(() => ({ matches: false }) as MediaQueryList);
+    vi.spyOn(window, "matchMedia").mockImplementation(reduce);
+    const replaceState = vi.spyOn(window.history, "replaceState");
+    const pushState = vi.spyOn(window.history, "pushState");
+    render(
+      <Article>
+        <TableOfContents items={sections} />
+      </Article>,
+    );
+    const usage = within(firstList()).getByRole("link", { name: "Usage" });
+    fireEvent.click(usage);
+    expect(scrollIntoView).toHaveBeenLastCalledWith({
+      behavior: "smooth",
+      block: "start",
+    });
+    expect(replaceState).toHaveBeenLastCalledWith(
+      window.history.state,
+      "",
+      "#usage",
+    );
+    expect(pushState).not.toHaveBeenCalled();
+    expect(usage.getAttribute("aria-current")).toBe("location");
+    expect(document.activeElement).toBe(document.getElementById("usage"));
+
+    reduce.mockImplementation(() => ({ matches: true }) as MediaQueryList);
+    fireEvent.click(within(firstList()).getByRole("link", { name: "Install" }));
+    expect(scrollIntoView).toHaveBeenLastCalledWith({
+      behavior: "auto",
+      block: "start",
+    });
+  });
+
+  it("scrolls only the element the headings scroll in", () => {
+    const scrollIntoView = vi
+      .spyOn(Element.prototype, "scrollIntoView")
+      .mockImplementation(() => {});
+    const scrollTo = vi
+      .spyOn(Element.prototype, "scrollTo")
+      .mockImplementation(() => {});
+    render(
+      <div data-testid="scroller" style={{ overflowY: "auto" }}>
+        <Article>
+          <TableOfContents items={sections} />
+        </Article>
+      </div>,
+    );
+    placeHeadings({ usage: 340 });
+    fireEvent.click(within(firstList()).getByRole("link", { name: "Usage" }));
+    expect(scrollIntoView).not.toHaveBeenCalled();
+    expect(scrollTo).toHaveBeenCalledTimes(1);
+    expect(scrollTo.mock.contexts[0]).toBe(screen.getByTestId("scroller"));
+    expect(scrollTo).toHaveBeenLastCalledWith(
+      expect.objectContaining({ top: 340 }),
+    );
+  });
+
+  it("leaves a click with a modifier key to the browser", () => {
+    const scrollIntoView = vi
+      .spyOn(Element.prototype, "scrollIntoView")
+      .mockImplementation(() => {});
+    render(
+      <Article>
+        <TableOfContents items={sections} />
+      </Article>,
+    );
+    fireEvent.click(within(firstList()).getByRole("link", { name: "Usage" }), {
+      metaKey: true,
+    });
+    expect(scrollIntoView).not.toHaveBeenCalled();
   });
 });
 

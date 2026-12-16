@@ -5,7 +5,7 @@ import * as stylex from "@stylexjs/stylex";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { ComponentProps, ReactNode } from "react";
 
-import { control, controlButton, controlSize } from "./control.ts";
+import { control, controlButton, controlChip, controlSize } from "./control.ts";
 import type { ControlSize } from "./control.ts";
 import { focus } from "./focus.ts";
 import {
@@ -23,7 +23,7 @@ import type { Option, OptionGroup, Options, OptionValue } from "./options.ts";
 import { offstage, popup } from "./popup.ts";
 import { Spinner } from "./spinner.tsx";
 import { usePortalContainer } from "./theme-scope.tsx";
-import { color, radius, text } from "./tokens.stylex.ts";
+import { color } from "./tokens.stylex.ts";
 import { useControlled } from "./use-controlled.ts";
 
 type RootProps = ComponentProps<typeof BaseCombobox.Root>;
@@ -404,7 +404,7 @@ export function Combobox<V extends OptionValue = string>(
       control.box,
       controlSize[size],
       s.group,
-      multiple && s.groupMultiple,
+      multiple && controlChip.box,
       state.readOnly && control.readOnly,
       state.valid === false && control.invalid,
       state.disabled && control.disabled,
@@ -485,7 +485,7 @@ export function Combobox<V extends OptionValue = string>(
             "aria-description": `${selected.length} selected. From the start of the field, press Left Arrow to move through them.`,
           }
         : {})}
-      {...stylex.props(control.bareInput, multiple && s.chipInput)}
+      {...stylex.props(control.bareInput, multiple && controlChip.input)}
     />
   );
 
@@ -558,25 +558,27 @@ export function Combobox<V extends OptionValue = string>(
           )}
           {multiple ? (
             <BaseCombobox.Chips
-              {...stylex.props(s.chips)}
+              {...stylex.props(controlChip.list)}
               {...(selected.length > 0 ? { "aria-label": "Selected" } : {})}
             >
               {selected.map((option) => (
                 <BaseCombobox.Chip
                   key={String(option.value)}
                   aria-label={option.label}
-                  {...stylex.props(s.chip)}
+                  {...stylex.props(controlChip.chip)}
                 >
                   {option.icon != null && (
-                    <span {...stylex.props(s.chipIcon)}>
+                    <span {...stylex.props(controlChip.icon)}>
                       {optionIcon(option.icon, "sm")}
                     </span>
                   )}
-                  <span {...stylex.props(s.chipLabel)}>{option.label}</span>
+                  <span {...stylex.props(controlChip.label)}>
+                    {option.label}
+                  </span>
                   {!readOnly && (
                     <BaseCombobox.ChipRemove
                       aria-label={`Remove ${option.label}`}
-                      {...stylex.props(s.chipRemove)}
+                      {...stylex.props(controlChip.remove)}
                     >
                       <Icon icon={iconX} size="xs" />
                     </BaseCombobox.ChipRemove>
@@ -702,7 +704,6 @@ const s = stylex.create({
     paddingInlineEnd: 4,
     cursor: "text",
   },
-  groupMultiple: { paddingBlock: 3, paddingInlineStart: 4 },
   leading: {
     display: "grid",
     placeItems: "center",
@@ -710,65 +711,6 @@ const s = stylex.create({
     color: color.textMuted,
   },
   end: { display: "flex", alignItems: "center", gap: 2, flexShrink: 0 },
-  chips: {
-    display: "flex",
-    flexWrap: "wrap",
-    alignItems: "center",
-    gap: 4,
-    flexGrow: 1,
-    minWidth: 0,
-  },
-  chipInput: {
-    minWidth: 64,
-    height: { default: 24, [media.coarse]: 44 },
-    paddingInlineStart: 4,
-  },
-  chip: {
-    display: "inline-flex",
-    alignItems: "center",
-    gap: 4,
-    maxWidth: "100%",
-    height: { default: 24, [media.coarse]: 44 },
-    paddingInlineStart: 8,
-    paddingInlineEnd: 2,
-    borderRadius: `calc(${radius.control} - 2px)`,
-    backgroundColor: {
-      default: color.surfaceSelected,
-      ":focus-within": color.accentSubtle,
-    },
-    color: color.textPrimary,
-    fontSize: text.smallSize,
-    lineHeight: text.smallLeading,
-    outline: "none",
-    cursor: "default",
-  },
-  chipIcon: { display: "grid", flexShrink: 0 },
-  chipLabel: {
-    overflow: "hidden",
-    textOverflow: "ellipsis",
-    whiteSpace: "nowrap",
-  },
-  chipRemove: {
-    flexShrink: 0,
-    display: "grid",
-    placeItems: "center",
-    width: { default: 20, [media.coarse]: 44 },
-    height: { default: 20, [media.coarse]: 44 },
-    padding: 0,
-    borderWidth: 0,
-    borderRadius: `calc(${radius.control} - 4px)`,
-    backgroundColor: {
-      default: "transparent",
-      ":hover": { default: null, [media.hover]: color.surfaceHover },
-      ":active": color.surfaceHover,
-    },
-    color: {
-      default: color.textMuted,
-      ":hover": { default: null, [media.hover]: color.textPrimary },
-      ":active": color.textPrimary,
-    },
-    cursor: "pointer",
-  },
   trigger: {
     display: "flex",
     alignItems: "center",

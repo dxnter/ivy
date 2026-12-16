@@ -1,8 +1,8 @@
 "use client";
 
 import * as stylex from "@stylexjs/stylex";
-import { useState } from "react";
-import type { ComponentProps, ReactNode } from "react";
+import { createContext, useContext, useState } from "react";
+import type { ComponentProps, ReactNode, Ref } from "react";
 
 import { iconChevronRight } from "./icon-set.ts";
 import { Icon, IconTile } from "./icon.tsx";
@@ -33,6 +33,17 @@ export function List({ xstyle, children, ...props }: ListProps) {
     </ul>
   );
 }
+
+/**
+ * What a row takes from the SortableList it sits in: the node the list
+ * measures and moves, and how the row is drawn while it moves.
+ */
+export interface RowDrag {
+  ref: Ref<HTMLLIElement>;
+  xstyle: stylex.StyleXStyles;
+}
+
+export const RowDragContext = createContext<RowDrag | null>(null);
 
 export interface ListRowProps {
   /** An icon, drawn on a tile: what kind of thing the row is. */
@@ -93,6 +104,7 @@ export function ListRow({
   // The row draws the ring for its button, which is only as big as the
   // title but answers across the row.
   const [ring, setRing] = useState(false);
+  const drag = useContext(RowDragContext);
   const pressable = onPress !== undefined;
   const heading = (
     <span {...stylex.props(s.titleLine)}>
@@ -115,6 +127,7 @@ export function ListRow({
   const start = icon ?? leading;
   return (
     <li
+      ref={drag?.ref}
       {...stylex.props(
         s.row,
         start == null && s.noLead,
@@ -122,6 +135,7 @@ export function ListRow({
         current && s.current,
         ring && s.ring,
         xstyle,
+        drag?.xstyle,
       )}
     >
       {start != null && (

@@ -2,8 +2,15 @@
 
 import { Field as BaseField } from "@base-ui/react";
 import * as stylex from "@stylexjs/stylex";
-import { useEffect, useState } from "react";
-import type { ReactNode } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
+import type { ReactNode, RefObject } from "react";
 
 import { color, text } from "./tokens.stylex.ts";
 import { visuallyHidden } from "./visually-hidden.ts";
@@ -87,6 +94,19 @@ export function CharacterCount({
   );
 }
 
+const FieldActions =
+  createContext<RefObject<BaseField.Root.Actions | null> | null>(null);
+
+/**
+ * Validates the surrounding Field again, for a control whose validity
+ * changes without its text changing, as TagInput's does when an entry is
+ * removed. Does nothing outside a Field.
+ */
+export function useValidateField() {
+  const actions = useContext(FieldActions);
+  return useCallback(() => actions?.current?.validate(), [actions]);
+}
+
 export interface FieldProps {
   label: ReactNode;
   /** Help that stays visible: format, limits, what the value is used for. */
@@ -127,8 +147,10 @@ export function Field({
   xstyle,
 }: FieldProps) {
   const invalid = error != null && error !== false;
+  const actions = useRef<BaseField.Root.Actions>(null);
   return (
     <BaseField.Root
+      actionsRef={actions}
       {...(name === undefined ? {} : { name })}
       disabled={disabled}
       {...(invalid ? { invalid: true } : {})}
@@ -137,7 +159,7 @@ export function Field({
       <BaseField.Label {...stylex.props(s.label, disabled && s.muted)}>
         {label}
       </BaseField.Label>
-      {children}
+      <FieldActions value={actions}>{children}</FieldActions>
       {(description != null || counter != null) && (
         <BaseField.Description
           {...stylex.props(s.description, counter != null && s.help)}

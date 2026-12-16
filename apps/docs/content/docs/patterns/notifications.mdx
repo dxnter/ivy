@@ -1,0 +1,217 @@
+---
+title: Notifications
+description: A bell that opens what is new, grouped by day, with unread marks, Mark all as read and requests answered in place.
+---
+
+import {
+  NotificationCenter,
+  PanelPreview,
+} from "../../../app/components/examples/notifications.tsx";
+
+<Example layout="fill">
+  <NotificationCenter />
+</Example>
+
+```tsx
+import {
+  IconButton,
+  List,
+  ListRow,
+  Popover,
+  RelativeDate,
+  Sheet,
+  Tab,
+  TabList,
+  TabPanel,
+  Tabs,
+  useNarrow,
+} from "@dxnter/ui";
+import { iconBell } from "@dxnter/ui/icons";
+
+function NotificationBell() {
+  const narrow = useNarrow();
+  const trigger = (
+    <IconButton icon={iconBell} label={`Notifications, ${unread} unread`} />
+  );
+  return narrow ? (
+    <Sheet side="bottom" title="Notifications" trigger={trigger}>
+      <NotificationPanel />
+    </Sheet>
+  ) : (
+    <Popover
+      title="Notifications"
+      align="end"
+      trigger={trigger}
+      xstyle={s.popover}
+    >
+      <NotificationPanel />
+    </Popover>
+  );
+}
+
+function NotificationPanel() {
+  return (
+    <Tabs defaultValue="all">
+      <div {...stylex.props(s.bar)}>
+        <TabList aria-label="Show">
+          <Tab value="all">All</Tab>
+          <Tab value="unread" count={unread}>
+            Unread
+          </Tab>
+        </TabList>
+        <Button
+          size="sm"
+          variant="ghost"
+          disabled={unread === 0}
+          onClick={markAllRead}
+        >
+          Mark all as read
+        </Button>
+      </div>
+      <TabPanel value="all">
+        {byDay(notices).map(([day, list]) => (
+          <section key={day}>
+            <h3 id={`day-${day}`}>
+              <RelativeDate date={day} threshold={1} />
+            </h3>
+            <List aria-labelledby={`day-${day}`}>
+              {list.map((notice) => (
+                <ListRow
+                  key={notice.id}
+                  leading={<Avatar name={notice.from} size="md" />}
+                  title={notice.from}
+                  description={notice.what}
+                  meta={notice.time}
+                  actions={notice.unread ? <UnreadDot /> : undefined}
+                />
+              ))}
+            </List>
+          </section>
+        ))}
+      </TabPanel>
+      <TabPanel value="unread">…</TabPanel>
+    </Tabs>
+  );
+}
+```
+
+Notifications tell a person what happened while they were away: a mention,
+a request waiting on them, a change to something they own. A bell in the
+app's bar opens them over the page, so reading them does not lose the
+person's place. Each one says who did what, and when; a request, such as
+an approval, is answered from the notification itself. Reach for this when
+events arrive for one person over hours and days. A message about what the
+person just did belongs in a [toast](/components/toast); a problem with the
+page in view belongs in a [Callout](/components/callout) on it.
+
+## Components
+
+- [IconButton](/components/button) is the bell in AppShell's `actions`.
+  Its `label` carries the unread count, "Notifications, 3 unread", and a
+  dot over it shows that there is something new.
+- [Popover](/components/popover) opens the panel beside the bell on a wide
+  screen, with `title` naming it and `align="end"` keeping it under the
+  bar's end. Its width is set with `xstyle`, since a notification needs
+  more than the 320px a popover is by default.
+- [Sheet](/components/sheet) holds the same panel on a phone, coming up from
+  the bottom. [useNarrow](/components/sheet) chooses between the two, so
+  the switch agrees with the rest of Ivy's phone layouts.
+- [Tabs](/components/tabs) switch between All and Unread, two views of the
+  same notifications. The Unread tab's `count` says how many are unread and
+  goes away at none.
+- [Button](/components/button) with `variant="ghost"` is Mark all as read,
+  beside the tabs. It is disabled when nothing is unread.
+- [RelativeDate](/components/relative-date) heads each day: "Today",
+  "Yesterday", then the date. `threshold={1}` keeps "4 days ago" from
+  standing in for a date a person would rather read.
+- [List](/components/list) and [ListRow](/components/list) draw a day's
+  notifications, newest first. The sender is the title and the `leading`
+  [Avatar](/components/avatar), square for the app's own; what happened is the `description`, and the time is `meta`.
+- A dot in the row's `actions` marks it unread, with "Unread" hidden for
+  screen readers beside it.
+- [EmptyState](/components/empty-state) stands in for a list with nothing
+  in it.
+
+## Requests
+
+A notification that asks for something holds its answers under what it
+says: Approve and Decline for a refund, Join and Not now for an invitation.
+A pressed answer shows `loading` while the server answers, and the other is
+disabled meanwhile. Once answered, the buttons give way to a line that says
+what was done, "You approved the refund.", announced as a status, and the
+notification is marked read. Nothing else in the list moves. Answer Theo
+Park's request in the panel to see it.
+
+<Example>
+  <PanelPreview />
+</Example>
+
+If the answer fails, keep the buttons, and say "Could not approve the
+refund" in a [toast](/components/toast) with `tone: "danger"`, so the person
+can try again.
+
+## Unread and read
+
+A notification is unread until it is answered or Mark all as read is
+pressed. An app that opens the thing a notification is about, such as the
+comment it quotes, marks it read when it opens. Mark all as read clears
+every dot and the count on the Unread tab, and the dot over the bell goes
+with them; the notifications stay in All.
+
+## States
+
+### Nothing unread
+
+The Unread tab, open here, shows an EmptyState that says nothing is unread,
+and Mark all as read is disabled. All still lists every notification.
+
+<Example>
+  <PanelPreview state="read" />
+</Example>
+
+### Empty
+
+A person with no notifications at all sees an EmptyState that says what
+will show there, in both tabs.
+
+<Example>
+  <PanelPreview state="empty" />
+</Example>
+
+### Loading
+
+Until the notifications arrive, draw [Skeletons](/components/skeleton) in
+the shape of a day's heading and its rows, an avatar and two lines, so the
+panel does not jump when they come in.
+
+<Example>
+  <PanelPreview state="loading" />
+</Example>
+
+### Error
+
+Notifications that could not load are an EmptyState with `tone="danger"`,
+"Could not load notifications" and a Try again button, in the panel. The
+bell stays where it is, with its last count.
+
+## On a phone
+
+On a screen under 640px wide the bell opens a [Sheet](/components/sheet)
+from the bottom, which a person drags down to close. The panel inside is
+the same: the list is narrower than 480px, so each row's time moves under
+its description and the description wraps.
+
+<Example layout="fill">
+  <NotificationCenter phone />
+</Example>
+
+## Accessibility
+
+The bell's name says how many are unread, so the dot over it needs no name
+of its own. Each day's list is named by its heading. An unread row carries
+"Unread" as text hidden from view, so a screen reader hears it with the
+row. An answered request announces what was done, and focus moves from
+the button that was pressed, which is gone, to the line that says so. An
+answered request stays in the Unread tab with its answer until the panel
+opens again, so answering it there does not pull it out from under the
+person.

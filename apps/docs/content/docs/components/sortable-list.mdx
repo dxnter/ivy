@@ -1,0 +1,319 @@
+---
+title: SortableList
+description: A List a person puts in their own order, such as the stages of a project.
+---
+
+import {
+  Button,
+  EmptyState,
+  IconButton,
+  Kbd,
+  ListRow,
+  Menu,
+  MenuItem,
+  SortableList,
+} from "@dxnter/ui";
+import {
+  iconEllipsis,
+  iconFileText,
+  iconLayers,
+  iconPencil,
+  iconRocket,
+  iconSearch,
+  iconTrash2,
+  iconWrench,
+} from "@dxnter/ui/icons";
+import { useState } from "react";
+
+export const stages = [
+  {
+    id: "brief",
+    name: "Brief",
+    icon: iconFileText,
+    detail: "Goals and scope for Northwind",
+    tasks: "3 tasks",
+  },
+  {
+    id: "research",
+    name: "Research",
+    icon: iconSearch,
+    detail: "Interviews with five customers",
+    tasks: "6 tasks",
+  },
+  {
+    id: "design",
+    name: "Design",
+    icon: iconPencil,
+    detail: "Screens for the order flow",
+    tasks: "8 tasks",
+  },
+  {
+    id: "build",
+    name: "Build",
+    icon: iconWrench,
+    detail: "Checkout and order history",
+    tasks: "12 tasks",
+  },
+  {
+    id: "launch",
+    name: "Launch",
+    icon: iconRocket,
+    detail: "Release on March 30, 2026",
+    tasks: "4 tasks",
+  },
+];
+
+export function StageActions({ name }) {
+  return (
+    <Menu
+      align="end"
+      trigger={<IconButton label={`${name} actions`} icon={iconEllipsis} />}
+    >
+      <MenuItem icon={iconPencil}>Rename</MenuItem>
+      <MenuItem icon={iconTrash2} tone="danger">
+        Remove
+      </MenuItem>
+    </Menu>
+  );
+}
+
+export function Stages({ initial = stages, disabled = false }) {
+  const [order, setOrder] = useState(initial);
+  return (
+    <SortableList
+      label="Northwind stages"
+      items={order}
+      getKey={(stage) => stage.id}
+      getLabel={(stage) => stage.name}
+      onReorder={setOrder}
+      disabled={disabled}
+      renderItem={(stage, { handle }) => (
+        <ListRow
+          icon={stage.icon}
+          title={stage.name}
+          description={stage.detail}
+          meta={stage.tasks}
+          actions={
+            <>
+              <StageActions name={stage.name} />
+              {handle}
+            </>
+          }
+        />
+      )}
+    />
+  );
+}
+
+export function Plain({ titles }) {
+  const [order, setOrder] = useState(
+    titles.map((title, index) => ({ id: stages[index].id, title })),
+  );
+  return (
+    <SortableList
+      label="Stages"
+      items={order}
+      getKey={(stage) => stage.id}
+      getLabel={(stage) => stage.title}
+      onReorder={setOrder}
+      renderItem={(stage, { handle }) => (
+        <ListRow title={stage.title} actions={handle} />
+      )}
+    />
+  );
+}
+
+export function Empty() {
+  return (
+    <EmptyState
+      size="sm"
+      icon={iconLayers}
+      title="No stages"
+      description="Stages split a project into steps you finish in order."
+      actions={<Button size="sm">Add stage</Button>}
+    />
+  );
+}
+
+<Example layout="fill">
+  <Stages />
+</Example>
+
+```tsx
+import { ListRow, SortableList } from "@dxnter/ui";
+import { useState } from "react";
+
+const [stages, setStages] = useState(initialStages);
+
+<SortableList
+  label="Northwind stages"
+  items={stages}
+  getKey={(stage) => stage.id}
+  getLabel={(stage) => stage.name}
+  onReorder={setStages}
+  renderItem={(stage, { handle }) => (
+    <ListRow
+      icon={stage.icon}
+      title={stage.name}
+      description={stage.detail}
+      meta={stage.tasks}
+      actions={
+        <>
+          <StageActions name={stage.name} />
+          {handle}
+        </>
+      }
+    />
+  )}
+/>;
+```
+
+A SortableList is a [List](/components/list) whose order belongs to the
+person using it: the stages of a project, the steps of a checklist, the
+fields of a form they build. Each row has a grip that moves it. When the
+order comes from the records themselves, such as newest first, use a List
+and sort the records before showing them, and a table a person sorts by a
+column is a [DataTable](/components/data-table). To show how far a record
+has come through fixed stages, use a
+[StageStepper](/components/stage-stepper).
+
+## Rows
+
+`renderItem` draws each item as a `ListRow` and gets the row's grip as
+`handle`. Put the grip in `actions`, after the row's other controls, so it
+sits at the end of every row in the same place. The row keeps its icon,
+title, description, meta and `onPress`; its actions stay buttons of their
+own. On a list narrower than 480px the meta moves under the description and
+the grip stays at the end, centered on the row.
+
+`getLabel` gives each item's name as a person reads it in the row. The grip
+is named "Reorder" and that name, as "Reorder Design", and every
+announcement speaks it.
+
+## Saving the order
+
+The list shows the order it is given in `items` and keeps none of its own.
+When a row is dropped in a new place, `onReorder` is called with every item
+in the new order, and with the move that made it: the item, the place it
+left and the place it took, counted from 0. Set `items` to the new order at
+once, so the row stays where it was dropped, and send the move to be saved.
+
+```tsx
+<SortableList
+  onReorder={(next, { item, from, to }) => {
+    setStages(next);
+    saveStageOrder(item.id, to);
+  }}
+/>
+```
+
+## Moving a row
+
+A mouse drags the grip. On a touch screen a press on the grip lifts the row
+after a quarter of a second, with a short vibration where the phone has
+one; a finger that moves first scrolls the page instead. From the keyboard,
+
+<Kbd>Space</Kbd> on the grip lifts the row, the arrow keys move it one place at
+a time and <Kbd>Space</Kbd> drops it.
+
+The held row is drawn raised off the list, and the rows it passes slide
+aside to leave a gap of its height where it will land. It settles into that
+gap when dropped, so nothing on the page jumps. A held row near the top or
+bottom edge of the page or the panel scrolling it scrolls that edge into
+view. With reduced motion the rows move into place at once, without
+sliding.
+
+## Guidelines
+
+<DoDont>
+  <Do caption="Name each row by what it is, so the order can change around it.">
+    <Plain titles={["Brief", "Design", "Launch"]} />
+  </Do>
+  <Dont caption="Don’t number rows in their titles; a move leaves the numbers out of order.">
+    <Plain titles={["Stage 1", "Stage 2", "Stage 3"]} />
+  </Dont>
+</DoDont>
+
+## States
+
+A grip tints under a mouse pointer and when pressed, as a ghost
+[IconButton](/components/button) does, and shows the focus ring from the
+keyboard. The held row is raised, and the others stay as they were.
+
+`disabled` turns every grip off, such as while an order is being saved or
+when the person may not change it. The grips stay in place, so the rows do
+not move when the list is turned back on.
+
+<Example layout="fill">
+  <Stages disabled />
+</Example>
+
+```tsx
+<SortableList disabled … />
+```
+
+A list of one item has nowhere to move it, so its grip is off until a
+second item arrives.
+
+<Example layout="fill">
+  <Stages initial={stages.slice(0, 1)} />
+</Example>
+
+With no items the list is empty. Show an
+[EmptyState](/components/empty-state) in its place that says what goes here
+and how to add one:
+
+<Example>
+  <Empty />
+</Example>
+
+```tsx
+{
+  stages.length === 0 ? (
+    <EmptyState
+      size="sm"
+      icon={iconLayers}
+      title="No stages"
+      description="Stages split a project into steps you finish in order."
+      actions={<Button size="sm">Add stage</Button>}
+    />
+  ) : (
+    <SortableList … />
+  );
+}
+```
+
+## Accessibility
+
+The list is a `<ul>` named by `label`. Each grip is a button named
+"Reorder" and the item's label, and described by the keys that move it. A
+polite live region reports each step in Ivy's words:
+
+- "Picked up Design at position 3 of 5."
+- "Moved Design to position 2 of 5."
+- "Dropped Design at position 2 of 5."
+- "Returned Design to position 3 of 5." when the move is canceled.
+
+Focus stays on the grip of the moved row after a drop. On a touch screen
+the grip is a 44px target.
+
+### Keyboard
+
+| Key                                          | Action                                                |
+| -------------------------------------------- | ----------------------------------------------------- |
+| <Kbd>Space</Kbd> or <Kbd>Enter</Kbd>         | On a grip, picks up its row. On a held row, drops it. |
+| <Kbd>Down Arrow</Kbd> or <Kbd>Up Arrow</Kbd> | Moves the held row one place down or up.              |
+| <Kbd>Escape</Kbd>                            | Puts the held row back where it was picked up.        |
+| <Kbd>Tab</Kbd>                               | Drops the held row where it is.                       |
+
+## Props
+
+<Props name="SortableListProps" />
+
+### SortableRow
+
+<Props name="SortableRow" />
+
+### SortableMove
+
+<Props name="SortableMove" />

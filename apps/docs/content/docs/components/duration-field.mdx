@@ -1,0 +1,260 @@
+---
+title: DurationField
+description: A length of time typed into segments of hours, minutes and seconds, each followed by its unit.
+---
+
+import { DurationField, Field, Kbd, parseDuration } from "@dxnter/ui";
+import { useState } from "react";
+
+export function Controlled() {
+  const [length, setLength] = useState("PT1H30M");
+  return (
+    <Field
+      label="Meeting length"
+      description={`Stored as ${length ?? "null"}.`}
+    >
+      <DurationField value={length} onValueChange={setLength} locale="en-US" />
+    </Field>
+  );
+}
+
+export function Limited() {
+  const [length, setLength] = useState("PT4H15M");
+  const seconds = parseDuration(length);
+  const tooLong = seconds !== null && seconds > 4 * 3600;
+  return (
+    <Field
+      label="Focus block"
+      description="Up to 4 hours."
+      error={tooLong ? "Choose 4 hours or less." : null}
+    >
+      <DurationField value={length} onValueChange={setLength} locale="en-US" />
+    </Field>
+  );
+}
+
+<Example layout="stack">
+  <Field label="Meeting length">
+    <DurationField defaultValue="PT1H30M" locale="en-US" />
+  </Field>
+</Example>
+
+```tsx
+import { DurationField, Field } from "@dxnter/ui";
+
+<Field label="Meeting length">
+  <DurationField defaultValue="PT1H30M" locale="en-US" />
+</Field>;
+```
+
+A duration field is a control box, the height of an
+[Input](/components/input), holding a segment for each unit, each followed by
+the unit's name in the locale. Typing fills a segment and moves to the next
+once no further digit could fit; a unit's letter, a colon or a space moves
+on early, so 1, H, 3, 0 is 1 hr 30 min. The arrow keys step a segment and
+carry into the next unit up: 59 minutes and one more is an hour.
+
+Use a duration field for a length of time, such as a meeting, a timer or an
+estimate. A time of day is a [TimeField](/components/time-field). A single
+count in one unit, such as days of notice, is a
+[NumberField](/components/number-field) with a unit format.
+
+## Durations are strings
+
+The value is an ISO 8601 duration such as `"PT1H30M"`, the format
+`Temporal.Duration` writes, which serializes into JSON, URLs and storage
+unchanged. The field writes it with the largest units first, so 90 minutes
+is `"PT1H30M"`, and leaves out the units that are zero. Zero is `"PT0S"`, a
+duration of nothing. `null` means no duration was entered: every segment is
+empty. An empty segment beside a filled one counts as zero, so 45 minutes
+with the hours left empty is `"PT45M"`.
+
+<Example layout="stack">
+  <Controlled />
+</Example>
+
+`parseDuration` reads such a string as a number of seconds, and
+`formatDuration` writes seconds back as one, for an app that stores or adds
+durations as numbers. `parseDuration` reads days, hours, minutes and
+seconds, counting a day as 24 hours, and returns `null` for anything else,
+including years, months and weeks, whose length depends on the calendar.
+
+```tsx
+import { formatDuration, parseDuration } from "@dxnter/ui";
+
+parseDuration("PT1H30M"); // 5400
+parseDuration("P1DT2H"); // 93600
+formatDuration(5400); // "PT1H30M"
+formatDuration(0); // "PT0S"
+```
+
+## Units
+
+`units` picks the segments from `"h"`, `"m"` and `"s"`, hours and minutes by
+default. They show from largest to smallest whatever order they are given
+in. The first holds up to 99 and takes whatever the others cannot, so 90
+minutes in a field of minutes and seconds shows as 90 min 0 sec. A value
+with a part smaller than the smallest unit shows without it, and the part is
+dropped once the field is changed.
+
+<Example layout="stack">
+  <Field label="Cooking time">
+    <DurationField defaultValue="PT1H15M" locale="en-US" />
+  </Field>
+  <Field label="Lap time">
+    <DurationField units={["m", "s"]} defaultValue="PT4M38S" locale="en-US" />
+  </Field>
+  <Field label="Recording length">
+    <DurationField
+      units={["h", "m", "s"]}
+      defaultValue="PT2H5M30S"
+      locale="en-US"
+    />
+  </Field>
+</Example>
+
+```tsx
+<DurationField defaultValue="PT1H15M" locale="en-US" />
+<DurationField units={["m", "s"]} defaultValue="PT4M38S" locale="en-US" />
+<DurationField units={["h", "m", "s"]} defaultValue="PT2H5M30S" locale="en-US" />
+```
+
+## Stepping
+
+Up Arrow and Down Arrow step the whole duration by one of the segment's
+unit, so a step past 59 minutes or seconds rolls into the next unit up, and
+a step below zero rolls back out of it. The duration stops at zero, never
+going negative, and at the most the segments can show. Typing does not roll
+over: each segment takes the numbers it can show, 0 to 59 under another
+unit.
+
+## Limits
+
+The field has no `min` or `max` of its own beyond zero and 99 of its first
+unit. Check a limit with `parseDuration` and say why in the `Field`'s error.
+
+<Example layout="stack">
+  <Limited />
+</Example>
+
+```tsx
+const seconds = parseDuration(length);
+const tooLong = seconds !== null && seconds > 4 * 3600;
+
+<Field
+  label="Focus block"
+  description="Up to 4 hours."
+  error={tooLong ? "Choose 4 hours or less." : null}
+>
+  <DurationField value={length} onValueChange={setLength} />
+</Field>;
+```
+
+## Sizes
+
+`size` matches [Button](/components/button)'s `sm`, `md` and `lg`, so a
+duration field lines up with the controls beside it. On a touch screen every
+size reaches 44px.
+
+<Example layout="stack">
+  <DurationField
+    aria-label="Length, small"
+    size="sm"
+    defaultValue="PT45M"
+    locale="en-US"
+  />
+  <DurationField
+    aria-label="Length, medium"
+    defaultValue="PT45M"
+    locale="en-US"
+  />
+  <DurationField
+    aria-label="Length, large"
+    size="lg"
+    defaultValue="PT45M"
+    locale="en-US"
+  />
+</Example>
+
+```tsx
+<DurationField aria-label="Length" size="sm" defaultValue="PT45M" />
+```
+
+## Guidelines
+
+<DoDont>
+  <Do caption="Say in the error how long the duration may be.">
+    <Field label="Focus block" error="Choose 4 hours or less.">
+      <DurationField defaultValue="PT5H" locale="en-US" />
+    </Field>
+  </Do>
+  <Dont caption="Don’t only say that the duration is invalid.">
+    <Field label="Focus block" error="Invalid duration.">
+      <DurationField defaultValue="PT5H" locale="en-US" />
+    </Field>
+  </Dont>
+</DoDont>
+
+## States
+
+<Example layout="stack">
+  <Field label="Empty">
+    <DurationField locale="en-US" />
+  </Field>
+  <Field label="Invalid" error="Choose 4 hours or less.">
+    <DurationField defaultValue="PT5H" locale="en-US" />
+  </Field>
+  <Field label="Disabled" description="Set by the plan." disabled>
+    <DurationField defaultValue="PT30M" locale="en-US" />
+  </Field>
+  <Field label="Read-only">
+    <DurationField defaultValue="PT2H45M" readOnly locale="en-US" />
+  </Field>
+</Example>
+
+An empty segment shows two dashes. Inside a `Field` the duration field takes
+the field's label, description, disabled state and error. `disabled` dims the
+box and takes every segment out of the tab order. `readOnly` shows the
+duration on a sunken background and keeps the segments focusable, so a
+screen reader can still reach it, but typing and the arrow keys do not
+change it.
+
+## In a form
+
+With `name`, the field submits its duration as `PT1H30M` in a hidden input,
+or an empty string while every segment is empty. Inside a `Field` with a
+`name`, the field's name is used.
+
+```tsx
+<Field label="Meeting length">
+  <DurationField name="length" />
+</Field>
+```
+
+## Accessibility
+
+The field is a group named by the `Field`'s label, or by `aria-label` when it
+stands alone, and described by the field's description and error. Each
+segment is a spin button named "Hours", "Minutes" or "Seconds". A screen
+reader reads its value with the unit in full, such as "30 minutes", and an
+empty segment as "Empty". The short unit names shown after the segments are
+hidden from it, so they are not read twice. As focus enters the field, a
+screen reader announces the group's name, then the focused segment's name
+and value.
+
+Each segment is a text input, so a phone opens its numeric keyboard.
+
+### Keyboard
+
+| Key                                                          | Action                                                                                                        |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------- |
+| <Kbd>0</Kbd> to <Kbd>9</Kbd>                                 | Types into the segment. It moves focus to the next once it is full or no further digit could fit.             |
+| <Kbd>H</Kbd>, <Kbd>M</Kbd>, <Kbd>:</Kbd> or <Kbd>Space</Kbd> | Moves to the next segment once this one has a value.                                                          |
+| <Kbd>Up Arrow</Kbd> or <Kbd>Down Arrow</Kbd>                 | Steps the duration by one of the segment's unit, rolling into the next unit up or back, and stopping at zero. |
+| <Kbd>Left Arrow</Kbd> or <Kbd>Right Arrow</Kbd>              | Moves to the segment before or after.                                                                         |
+| <Kbd>Backspace</Kbd> or <Kbd>Delete</Kbd>                    | Clears the segment. <Kbd>Backspace</Kbd> in an empty segment moves to the one before.                         |
+| <Kbd>Tab</Kbd> or <Kbd>Shift</Kbd> + <Kbd>Tab</Kbd>          | Moves to the next or previous segment, and out of the field after the last.                                   |
+
+## Props
+
+<Props name="DurationFieldProps" />

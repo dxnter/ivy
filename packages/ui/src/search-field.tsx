@@ -3,7 +3,7 @@
 import * as stylex from "@stylexjs/stylex";
 import { useRef } from "react";
 
-import { controlButton } from "./control.ts";
+import { controlButton, controlButtonInset } from "./control.ts";
 import { iconSearch, iconX } from "./icon-set.ts";
 import { Icon } from "./icon.tsx";
 import { Input } from "./input.tsx";
@@ -137,7 +137,7 @@ export function SearchField({
           return null;
         }
         return (
-          <span {...stylex.props(s.end, pull[size])}>
+          <span {...stylex.props(s.end, controlButtonInset[size])}>
             {loading && (
               <span {...stylex.props(s.spinner, size === "sm" && s.spinnerSm)}>
                 <Spinner size={size === "sm" ? "sm" : "md"} />
@@ -184,12 +184,4 @@ const s = stylex.create({
     width: { default: 20, [media.coarse]: 44 },
     height: { default: 20, [media.coarse]: 44 },
   },
-});
-
-// The clear button sits 4px from the box's end, as in Combobox and
-// Autocomplete, so the end slot reaches into the box's padding.
-const pull = stylex.create({
-  sm: { marginInlineEnd: -4 },
-  md: { marginInlineEnd: -6 },
-  lg: { marginInlineEnd: -8 },
 });
