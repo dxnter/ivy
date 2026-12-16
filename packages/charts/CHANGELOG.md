@@ -1,5 +1,31 @@
 # @dxnter/charts
 
+## 0.17.0
+
+### Minor Changes
+
+- 6e26815: Add a per-item `limit` to `BarList`. A row with a limit measures against it and writes its value as "value of limit". From `nearLimit` of the limit, 80% by default, the bar and value take the warning tone; past it they take the danger tone, and the overage runs on past a tick at the limit so it shows by length and not by color alone.
+- f7dcd05: Add three charts. `BoxPlot` compares how raw samples spread across many groups: each group's row has a box from the first quartile to the third, a median line, whiskers reaching `whiskers` box lengths (1.5 by default) and the samples past them as dots, and the readout gives each group's count, min, quartiles, max and outliers. `SlopeChart` draws each item's value at two moments as a line between two named axes, with labels at both ends moved apart where they would touch; `emphasis` draws the largest change, a named item or none strong, and `tone` colors lines by direction and dashes the falls. `RangeHistogram` puts a two-thumb `Slider` under the samples' own histogram, draws the bars inside the range in full and the rest muted, and counts what the range keeps, such as "451 of 1,032 orders", with `min`, `max` and `step` derived from the samples unless given.
+- f7dcd05: Add four chart options for reading what changed:
+  
+  - `TrendChart` takes `since`, such as `{ at: lastVisit }`, to raise what is new since a time. The line, spread and period before are muted up to it and drawn at full strength after it, and the time axis marks it with "You were here" and its date, or `since.label` in place of "You were here". It is separate from `annotationsSince` and works with `forecast`.
+  - `BarChart` takes `previous`, the key of each datum's value for the period before, drawn as a dashed outline beside each bar, and `previousLabel` to name it. The readout compares the two, such as "up 12% from $7,710". A stacked chart compares with each stack's total; grouped series leave it out. `future` draws the last categories, such as the rest of a month, as stubs on the baseline that read "Still to come".
+  - `TrendComparison` takes `labels="end"` to write each series' name at the right end of its line, nudged apart with leaders where names would touch. Where the names do not fit, as on a phone, they go in the key instead.
+  - `SeriesChart` takes `curve="step"` for a value that holds and then jumps, such as a price. Each value holds from its point until the next, and the pointer reads the value whose flat run it is over.
+  
+  `Legend` keys take a new `outline` mark, and `ChartFrame`'s `legend` may be a function of the plot's width.
+- f7dcd05: Add `LaneChart` to `@dxnter/charts`: bars on a time axis, one lane per row, for a project plan, bookings by room or person, a day of events, or the spans of a request. Times are ISO local dates and date-times, where a date as an end includes its whole day, or numbers of milliseconds on a round linear axis. The axis picks hours, days, weeks or months to fit its width. Overlapping items in a lane stack in rows. Work with `progress` is drawn planned and done, `kind: "milestone"` draws a diamond, `links` draw elbow connectors from one item to the item that waits on it, and `now` draws the current time. Each item's name sits inside its bar, beside it, or in the readout when neither fits. Below 480px each lane's label moves above its items. The arrow keys, Home and End move between items, the readout and each item's accessible name give its times, length, progress and dependencies, and "View as table" lists every item.
+  
+  `@dxnter/ui` now exports the time scale `EventCalendar` uses: `parseMoment` and the `Moment` type for wall-clock local times as minutes, `utcOfMoment` to format one, `timeScale` and `TimeScale` to map a span to pixels, `layoutLanes` with `Interval` and `LanePlacement` to stack overlapping intervals, and `weekStartOf` for a locale's first day of the week.
+- 6e26815: Add `parts` and `bands` to `Meter`. `parts` splits the fill into consecutive runs by category, each in a data slot, with a key under the track that names each part and its value; their total is the reading, and pointing at a run brings its part forward in the key. The warning and critical levels tone the written reading and leave the parts in their slots. `bands` shades qualitative ranges such as poor, fair and good behind the track, and the range the reading falls in is named after the reading and in its `aria-valuetext`.
+- 6e26815: Add `ScatterChart`, which places each thing at two values as a point, with an optional third value as a bubble's area, a least-squares line named with its r, groups in the data slots and text beside the points a caller names. Add `StatusHistory`, a row of daily marks per tracked thing, each day up, degraded, down or hatched for no reading, with each row's uptime at its end.
+- 6e26815: Add `forecast` to `TrendChart`. Points after `forecast.from` draw as a dashed run of the line from the last reading, inside `band` where one is given, which then reads as the forecast's uncertainty. The key and the readout name forecast values "Forecast", or `forecast.label`, the table gives them a column of their own, and the resting reading stays on the latest real one.
+- 6e26815: Add `WaterfallChart`, an opening total, the changes that move it and a closing total as floating bars joined at the running total, with optional subtotals; and `FunnelChart`, ordered stages as bars on one scale, each with the share it kept of the stage before and the part that dropped off drawn behind it.
+
+### Patch Changes
+
+- Updated `@dxnter/ui` to 0.17.0.
+
 ## 0.16.1
 
 ### Patch Changes
