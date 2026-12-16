@@ -1,5 +1,11 @@
 # @dxnter/ui
 
+## 0.20.0
+
+### Patch Changes
+
+- 5ca5e99: Text no longer moves when IBM Plex Sans finishes loading. `@dxnter/ui/fonts` declares an `IBM Plex Sans Fallback` face, Arial resized to Plex's width, ascent and descent, and `--ivy-font-sans` lists it after Plex, so labels, buttons and lines keep their place when the face swaps in.
+
 ## 0.19.0
 
 ### Minor Changes

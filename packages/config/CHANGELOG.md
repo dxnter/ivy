@@ -1,5 +1,11 @@
 # @dxnter/config
 
+## 0.20.0
+
+### Minor Changes
+
+- 5ca5e99: Add `ivy/no-direct-font` to `recommended`. It flags a side-effect import of a `@fontsource` package, which adds a face without the fallback `@dxnter/ui/fonts` pairs with it. Import `@dxnter/ui/fonts` instead.
+
 ## 0.19.0
 
 No changes in this release.
