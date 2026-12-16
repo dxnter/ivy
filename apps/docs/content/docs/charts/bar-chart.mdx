@@ -331,6 +331,20 @@ the zero line.
 />
 ```
 
+## Counts and legends
+
+For counts, set `minTickStep={1}` to keep ticks on whole numbers when
+there are only a few observations. The chart can still use larger steps as
+values grow. SeriesChart and TrendChart accept the same lower bound on
+linear axes.
+
+Pass a custom `legend` to replace the built-in key. To place it elsewhere,
+set `legend={false}` and render a separate `Legend`. Give each item a
+stable `key`, a `label`, a `color` and an optional `value` such as a count.
+Set `disabled` on unavailable choices. With `selectedKey` and
+`onSelectionChange`, choosing an item reports its key and choosing it
+again reports `null`. Use that key to filter the series you pass to the chart.
+
 ## Selecting categories
 
 Pass `selectedX` and `onSelectionChange` to select a whole category,

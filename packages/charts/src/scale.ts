@@ -22,19 +22,24 @@ const tidy = (value: number) => Number(value.toPrecision(12));
  * `unit` is the size the ticks are round in, where readings are written in
  * a unit other than the one they are stored in: bytes written as GiB take
  * `1024 ** 3`, so the ticks fall on 1, 2, 3 GiB rather than on round
- * numbers of bytes. Defaults to 1.
+ * numbers of bytes. Defaults to 1. The optional minimum tick step is in
+ * the original units. Set it to 1 for integer counts.
  */
 export function roundScale(
   low: number,
   high: number,
   intervals = 5,
   unit = 1,
+  minTickStep = 0,
 ): Scale {
+  if (!(minTickStep >= 0 && Number.isFinite(minTickStep))) {
+    return roundScale(low, high, intervals, unit);
+  }
   if (!Number.isFinite(low) || !Number.isFinite(high)) {
-    return roundScale(0, 1);
+    return roundScale(0, 1, 5, unit, minTickStep);
   }
   if (!Number.isSafeInteger(intervals) || intervals < 1 || intervals > 1000) {
-    return roundScale(low, high, 5, unit);
+    return roundScale(low, high, 5, unit, minTickStep);
   }
   if (
     unit !== 1 &&
@@ -43,7 +48,13 @@ export function roundScale(
     Number.isFinite(low / unit) &&
     Number.isFinite(high / unit)
   ) {
-    const inUnits = roundScale(low / unit, high / unit, intervals);
+    const inUnits = roundScale(
+      low / unit,
+      high / unit,
+      intervals,
+      1,
+      minTickStep / unit,
+    );
     const ticks = inUnits.ticks.map((tick) => tidy(tick * unit));
     const minimum = ticks[0] ?? 0;
     const maximum = ticks.at(-1) ?? 0;
@@ -60,10 +71,15 @@ export function roundScale(
   const pad = Math.max(1e-9, Math.abs(low) * 1e-9);
   const from = low === high && low > 0 ? low - pad : Math.min(low, high);
   const to = low === high && low <= 0 ? high + pad : Math.max(low, high);
-  let decade = Math.floor(Math.log10((to - from) / intervals));
+  let decade = Math.floor(
+    Math.log10(Math.max(minTickStep, (to - from) / intervals)),
+  );
   for (let attempt = 0; attempt < 6 && Number.isFinite(decade); attempt++) {
     for (const multiple of [1, 2, 5]) {
       const step = tidy(multiple * 10 ** decade);
+      if (step < minTickStep) {
+        continue;
+      }
       const first = Math.floor(tidy(from / step));
       const last = Math.ceil(tidy(to / step));
       if (last > first && last - first <= intervals) {
@@ -93,14 +109,22 @@ export function roundScale(
  */
 export function scaleFor(
   values: ReadonlyArray<number | null | undefined>,
-  { zero = true, intervals = 5 }: { zero?: boolean; intervals?: number } = {},
+  {
+    zero = true,
+    intervals = 5,
+    minTickStep,
+  }: {
+    zero?: boolean;
+    intervals?: number;
+    minTickStep?: number | undefined;
+  } = {},
 ): Scale {
   const finite = values.filter(
     (value): value is number =>
       typeof value === "number" && Number.isFinite(value),
   );
   if (!finite.length) {
-    return roundScale(0, 1, intervals);
+    return roundScale(0, 1, intervals, 1, minTickStep);
   }
   let low = Math.min(...finite);
   let high = Math.max(...finite);
@@ -111,7 +135,7 @@ export function scaleFor(
   if (low === high) {
     high = low + 1;
   }
-  return roundScale(low, high, intervals);
+  return roundScale(low, high, intervals, 1, minTickStep);
 }
 
 /**

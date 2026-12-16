@@ -13,9 +13,16 @@ export type DataSlot = 1 | 2 | 3 | 4 | 5 | 6 | "other";
 /**
  * Any color a chart may draw a mark in: a data slot, the diverging pair for
  * a change that is neither good nor bad, `"muted"` for context such as a
- * previous period, or `"warning"` for a level readings should stay under.
+ * previous period, or a semantic status color.
  */
-export type ChartColor = DataSlot | "rise" | "fall" | "muted" | "warning";
+export type ChartColor =
+  | DataSlot
+  | "rise"
+  | "fall"
+  | "muted"
+  | "warning"
+  | "danger"
+  | "success";
 
 const numberedSlots = [
   1, 2, 3, 4, 5, 6,
@@ -38,7 +45,9 @@ export function chartColor(value: ChartColor): string {
     case "muted":
       return custom("text-muted");
     case "warning":
-      return custom("warning-text");
+    case "danger":
+    case "success":
+      return custom(`${value}-text`);
     default:
       return custom(`data-${value}`);
   }

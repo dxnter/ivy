@@ -29,6 +29,7 @@
     "---Parts of a whole---",
     "donut-chart",
     "treemap",
+    "flame-graph",
     "sankey",
     "waterfall-chart",
     "meter"

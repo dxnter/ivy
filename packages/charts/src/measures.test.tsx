@@ -393,3 +393,28 @@ it("opens a ranked row and preserves links", () => {
     "#hill",
   );
 });
+
+it("toggles a strip period by its raw key independently of inspection", () => {
+  const choose = vi.fn();
+  render(
+    <CountStrip
+      title="Daily"
+      data={[
+        { period: 3, n: 1 },
+        { period: 7, n: 0 },
+      ]}
+      x="period"
+      parts={[{ key: "n", label: "Count", color: 1 }]}
+      describe={String}
+      selectedX={7}
+      onSelectionChange={choose}
+    />,
+  );
+  const strip = screen.getByRole("group", { name: "Daily" });
+  fireEvent.keyDown(strip, { key: "End" });
+  fireEvent.keyDown(strip, { key: "Enter" });
+  expect(choose).toHaveBeenCalledWith(null);
+  fireEvent.keyDown(strip, { key: "Home" });
+  fireEvent.keyDown(strip, { key: " " });
+  expect(choose).toHaveBeenLastCalledWith(3);
+});

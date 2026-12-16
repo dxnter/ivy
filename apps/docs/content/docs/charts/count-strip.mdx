@@ -158,6 +158,13 @@ An omitted category counts as zero. Pass `null` for a missing reading. Hatching 
   />
 </Example>
 
+## Selecting a period
+
+Pass `selectedX` to highlight a period. With `onSelectionChange`, clicking
+a period or pressing Enter or Space reports its x value. Selecting it
+again reports `null`. A strip and a larger chart can share the same
+selection while each keeps its own readout.
+
 ## States
 
 <Example layout="fill">

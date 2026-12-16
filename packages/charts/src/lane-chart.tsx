@@ -1,4 +1,6 @@
 import {
+  Pressable,
+  Icon,
   layoutLanes,
   parseMoment,
   timeScale,
@@ -6,10 +8,13 @@ import {
   weekStartOf,
 } from "@dxnter/ui";
 import type { Tone } from "@dxnter/ui";
+import { iconChevronDown, iconChevronRight } from "@dxnter/ui/icons";
 import { color, radius, text } from "@dxnter/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
+import { useState } from "react";
 import type { ReactNode } from "react";
 
+import { chartColor } from "./color.ts";
 import { numberFormat } from "./format.ts";
 import type { Formatter } from "./format.ts";
 import { ChartFrame } from "./frame.tsx";
@@ -28,6 +33,8 @@ import { roundScale } from "./scale.ts";
 export interface LaneChartLane {
   /** What items name as their `lane`. */
   id: string;
+  /** Nest the lane under this parent. Siblings keep their input order. */
+  parentId?: string;
   /** Written beside the lane, or above it on a narrow chart. */
   label: string;
   /** Short secondary content beside the lane name. */
@@ -83,6 +90,11 @@ export interface LaneChartProps extends ChartBaseProps {
   selectedId?: string | null;
   /** Reports the chosen item id, or null when toggled off. */
   onSelectionChange?: (id: string | null) => void;
+  /** Let readers expand and collapse lanes with children. */
+  collapsible?: boolean;
+  /** Controlled set of folded parent IDs. */
+  collapsedIds?: ReadonlyArray<string>;
+  onCollapsedChange?: (ids: Array<string>) => void;
   /** The rows, top to bottom. A lane with no items is drawn empty. */
   lanes: ReadonlyArray<LaneChartLane>;
   items: ReadonlyArray<LaneChartItem>;
@@ -199,11 +211,14 @@ const plural = (count: number, one: string, many: string) =>
  * time.
  */
 export function LaneChart({
-  lanes,
+  lanes: allLanes,
+  collapsible = false,
+  collapsedIds,
+  onCollapsedChange,
   items,
   selectedId,
   onSelectionChange,
-  links = [],
+  links: allLinks = [],
   now,
   format: formatProp,
   locale: localeProp,
@@ -214,7 +229,52 @@ export function LaneChart({
   const locale =
     localeProp ?? new Intl.DateTimeFormat().resolvedOptions().locale;
   const format = formatProp ?? millisecondsIn(locale);
-  const laneIndex = new Map(lanes.map((lane, i) => [lane.id, i]));
+  const [folds, setFolds] = useState<Array<string>>([]);
+  const collapsed = new Set(collapsedIds ?? folds);
+  const toggle = (id: string) => {
+    const next = collapsed.has(id)
+      ? [...collapsed].filter((value) => value !== id)
+      : [...collapsed, id];
+    if (collapsedIds === undefined) {
+      setFolds(next);
+    }
+    onCollapsedChange?.(next);
+  };
+  const children = new Map<string | undefined, Array<LaneChartLane>>();
+  const known = new Set<string>();
+  for (const lane of allLanes) {
+    known.add(lane.id);
+    const siblings = children.get(lane.parentId) ?? [];
+    siblings.push(lane);
+    children.set(lane.parentId, siblings);
+  }
+  // Walk the entire forest, including folded branches. Unreachable rows
+  // have a missing parent or form a cycle. Hidden times still set the axis.
+  const lanes: Array<LaneChartLane> = [];
+  const laneIndex = new Map<string, number>();
+  const depths = new Map<string, number>();
+  const pending = (children.get(undefined) ?? [])
+    .map((lane) => ({ lane, depth: 0, hidden: false }))
+    .reverse();
+  while (pending.length) {
+    const node = pending.pop();
+    if (!node || depths.has(node.lane.id)) {
+      continue;
+    }
+    const { lane, depth, hidden } = node;
+    depths.set(lane.id, depth);
+    if (!hidden) {
+      laneIndex.set(lane.id, lanes.length);
+      lanes.push(lane);
+    }
+    const folded = hidden || (collapsible && collapsed.has(lane.id));
+    for (const child of (children.get(lane.id) ?? []).toReversed()) {
+      pending.push({ lane: child, depth: depth + 1, hidden: folded });
+    }
+  }
+  const indent = (lane: LaneChartLane) =>
+    Math.min(6, depths.get(lane.id) ?? 0) * 12;
+  const canFold = (lane: LaneChartLane) => collapsible && children.has(lane.id);
 
   // Read every time on one kind of scale: strings on a calendar, numbers
   // on a linear one.
@@ -243,17 +303,20 @@ export function LaneChart({
   let error: string | null = mixed
     ? "Supply every start, end and now as ISO local times, or every one as a number."
     : null;
+  if (depths.size !== allLanes.length) {
+    error = "Supply unique lane IDs and parents that form a tree.";
+  }
   const resolved: Array<Resolved> = [];
   const ids = new Set<string>();
   for (const item of items) {
-    const lane = laneIndex.get(item.lane);
+    const lane = laneIndex.get(item.lane) ?? -1;
     const milestone = item.kind === "milestone";
     const start = read(item.start, false);
     const end = milestone ? start : read(item.end, true);
     if (error) {
       break;
     }
-    if (lane === undefined) {
+    if (!known.has(item.lane)) {
       error = `Supply a lane from lanes for ${item.id}.`;
     } else if (ids.has(item.id)) {
       error = `Supply a unique id for every item: ${item.id} repeats.`;
@@ -282,7 +345,7 @@ export function LaneChart({
   }
   if (
     !error &&
-    links.some((link) => !ids.has(link.from) || !ids.has(link.to))
+    allLinks.some((link) => !ids.has(link.from) || !ids.has(link.to))
   ) {
     error = "Supply links between items that exist.";
   }
@@ -298,34 +361,41 @@ export function LaneChart({
           : "ready";
 
   // Reading order: lane by lane, then by start.
-  const order = resolved.toSorted(
-    (a, b) => a.laneIndex - b.laneIndex || a.start - b.start || b.end - a.end,
-  );
+  const order = resolved
+    .filter((item) => item.laneIndex >= 0)
+    .toSorted(
+      (a, b) => a.laneIndex - b.laneIndex || a.start - b.start || b.end - a.end,
+    );
   const byId = new Map(order.map((item) => [item.id, item]));
+  const links = allLinks.filter(
+    (link) => byId.has(link.from) && byId.has(link.to),
+  );
   // With nothing to place, the axis still has a span, so every state keeps
   // the lanes' height.
-  const low = order.length ? Math.min(...order.map((item) => item.start)) : 0;
+  const low = resolved.length
+    ? Math.min(...resolved.map((item) => item.start))
+    : 0;
   // A chart whose every time falls on midnight is a chart of days.
   const daily =
     !numeric &&
-    order.every(
+    resolved.every(
       (item) =>
         item.start % minutesPerDay === 0 && item.end % minutesPerDay === 0,
     ) &&
     (nowValue === null || nowValue % minutesPerDay === 0);
   // On a chart of days, a milestone's day is part of the span.
-  const high = order.length
+  const high = resolved.length
     ? Math.max(
-        ...order.map((item) =>
+        ...resolved.map((item) =>
           item.milestone && daily ? item.start + minutesPerDay : item.end,
         ),
       )
     : minutesPerDay;
   const yearly =
-    !numeric && order.length > 0 && yearOf(low) !== yearOf(high - 1);
+    !numeric && resolved.length > 0 && yearOf(low) !== yearOf(high - 1);
   const multiDay =
     !numeric &&
-    order.length > 0 &&
+    resolved.length > 0 &&
     Math.floor(low / minutesPerDay) !== Math.floor((high - 1) / minutesPerDay);
 
   const dates = dateTexts(locale, { daily, yearly, multiDay });
@@ -414,7 +484,10 @@ export function LaneChart({
     const longestLane = Math.max(
       0,
       ...lanes.map(
-        (lane) => lane.label.length + (lane.detail == null ? 0 : 10),
+        (lane) =>
+          lane.label.length +
+          (indent(lane) + (canFold(lane) ? 20 : 0)) / 7 +
+          (lane.detail == null ? 0 : 10),
       ),
     );
     const labelColumn = stacked
@@ -523,7 +596,7 @@ export function LaneChart({
       : [],
   );
   const milestones = order.filter((item) => item.milestone).length;
-  const extent = order.length
+  const extent = resolved.length
     ? numeric
       ? `${format(low)} – ${format(high)}`
       : dates.span(low, high)
@@ -531,7 +604,7 @@ export function LaneChart({
   const counted = `${plural(order.length, "item", "items")} in ${plural(lanes.length, "lane", "lanes")}`;
   const nowShown =
     nowValue !== null &&
-    order.length > 0 &&
+    resolved.length > 0 &&
     nowValue >= low &&
     nowValue <= high;
   const nowText =
@@ -714,15 +787,35 @@ export function LaneChart({
                     {...stylex.props(s.lane(laid.top, laid.height))}
                   >
                     <span
-                      aria-hidden="true"
+                      aria-hidden={!canFold(lane)}
                       {...stylex.props(
                         s.laneLabel,
+                        s.indent(indent(lane)),
                         layout.stacked
                           ? s.laneLabelAbove(width - edge * 2)
                           : s.laneLabelBeside(layout.labelColumn),
                       )}
                     >
-                      {lane.label}
+                      {canFold(lane) ? (
+                        <Pressable
+                          aria-label={lane.label}
+                          aria-expanded={!collapsed.has(lane.id)}
+                          onClick={() => toggle(lane.id)}
+                          xstyle={s.branch}
+                        >
+                          <Icon
+                            icon={
+                              collapsed.has(lane.id)
+                                ? iconChevronRight
+                                : iconChevronDown
+                            }
+                            size={14}
+                          />
+                          {lane.label}
+                        </Pressable>
+                      ) : (
+                        lane.label
+                      )}
                       {lane.detail != null && (
                         <span {...stylex.props(s.detail)}>{lane.detail}</span>
                       )}
@@ -1273,6 +1366,7 @@ const tints = stylex.create({
 });
 
 const s = stylex.create({
+  preview: { display: "block", minWidth: 0 },
   plot: {
     position: "relative",
     height: "100%",
@@ -1347,7 +1441,23 @@ const s = stylex.create({
     color: color.textMuted,
   },
   selectable: { cursor: "pointer" },
+  indent: (amount: number) => ({ paddingInlineStart: amount }),
+  branch: {
+    display: "inline-flex",
+    alignItems: "center",
+    gap: 4,
+    font: "inherit",
+    color: color.textPrimary,
+    verticalAlign: "top",
+    padding: 0,
+    borderWidth: 0,
+    backgroundColor: "transparent",
+    cursor: "pointer",
+    maxWidth: "100%",
+    height: "100%",
+  },
   laneLabel: {
+    boxSizing: "border-box",
     position: "absolute",
     top: lanePad,
     left: 0,
@@ -1468,3 +1578,98 @@ const s = stylex.create({
     },
   }),
 });
+
+export interface LanePreviewProps {
+  /** A short accessible summary. The preview has no interactive controls. */
+  label: string;
+  /** Finite numeric intervals, one row per item in input order. */
+  items: ReadonlyArray<
+    Pick<LaneChartItem, "id" | "tone"> & { start: number; end: number }
+  >;
+  /** Maximum rows. A highlighted item takes priority within its band. */
+  maxRows?: number;
+  highlightedId?: string;
+  height?: number;
+}
+
+/** A timeline for a list row. Keep the full time extent even when sampling. */
+export function LanePreview({
+  label,
+  items,
+  maxRows = 6,
+  highlightedId,
+  height = 32,
+}: LanePreviewProps) {
+  const valid = items.filter(
+    (item) =>
+      Number.isFinite(item.start) &&
+      Number.isFinite(item.end) &&
+      item.end >= item.start,
+  );
+  const limit = Number.isSafeInteger(maxRows) && maxRows > 0 ? maxRows : 6;
+  const count = Math.min(valid.length, limit);
+  const low = valid.reduce((v, item) => Math.min(v, item.start), Infinity);
+  const high = valid.reduce((v, item) => Math.max(v, item.end), -Infinity);
+  const bands = new Map<number, (typeof valid)[number]>();
+  const priority = (item: (typeof valid)[number]) =>
+    item.id === highlightedId
+      ? 3
+      : item.tone === "danger"
+        ? 2
+        : item.tone === "warning"
+          ? 1
+          : 0;
+  valid.forEach((item, index) => {
+    const band = Math.floor((index * count) / valid.length);
+    const kept = bands.get(band);
+    if (
+      !kept ||
+      priority(item) > priority(kept) ||
+      (priority(item) === priority(kept) &&
+        item.end - item.start > kept.end - kept.start)
+    ) {
+      bands.set(band, item);
+    }
+  });
+  return (
+    <svg
+      role="img"
+      aria-label={label}
+      width="100%"
+      height={height}
+      viewBox={"0 0 100 " + Math.max(1, count) * 4}
+      preserveAspectRatio="none"
+      {...stylex.props(s.preview)}
+    >
+      {[...bands].map(([band, item]) => {
+        const left = Math.min(
+          99,
+          ((item.start - low) * 100) / (high - low || 1),
+        );
+        const width = Math.min(
+          100 - left,
+          Math.max(1, ((item.end - item.start) * 100) / (high - low || 1)),
+        );
+        const tone = item.tone;
+        const fill =
+          tone === "danger" || tone === "warning" || tone === "success"
+            ? chartColor(tone)
+            : chartColor(item.id === highlightedId ? 3 : 1);
+        return (
+          <rect
+            key={item.id}
+            x={left}
+            y={band * 4}
+            width={width}
+            height={3}
+            fill={fill}
+            rx={1}
+            data-highlighted={item.id === highlightedId ? "" : undefined}
+            stroke={item.id === highlightedId ? color.textPrimary : undefined}
+            strokeWidth={0.5}
+          />
+        );
+      })}
+    </svg>
+  );
+}

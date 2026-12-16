@@ -1,3 +1,4 @@
+import { Toggle } from "@dxnter/ui";
 import { color, text } from "@dxnter/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import type { ReactNode } from "react";
@@ -60,6 +61,10 @@ export interface LegendItem {
   key?: string;
   label: ReactNode;
   color: ChartColor;
+  /** A count or other reading, including zero. */
+  value?: ReactNode;
+  /** Keep this item visible but unavailable for selection. */
+  disabled?: boolean;
   /** The key's shape. Defaults to the legend's `mark`. */
   mark?: KeyMark;
 }
@@ -76,6 +81,10 @@ export interface LegendProps {
    * @default "Legend"
    */
   label?: string;
+  /** The chosen item key. Selection never changes the plotted data by itself. */
+  selectedKey?: string | null;
+  /** Makes keyed entries toggles. Press the chosen entry again to clear it. */
+  onSelectionChange?: (key: string | null) => void;
 }
 
 /**
@@ -86,20 +95,42 @@ export function Legend({
   items,
   mark = "fill",
   label = "Legend",
+  selectedKey,
+  onSelectionChange,
 }: LegendProps) {
   return (
     <ul aria-label={label} {...stylex.props(s.legend)}>
-      {items.map((item, index) => (
-        <li
-          key={
-            item.key ?? (typeof item.label === "string" ? item.label : index)
-          }
-          {...stylex.props(s.item)}
-        >
-          <Key fill={chartColor(item.color)} mark={item.mark ?? mark} />
-          {item.label}
-        </li>
-      ))}
+      {items.map((item, index) => {
+        const key =
+          item.key ?? (typeof item.label === "string" ? item.label : undefined);
+        const content = (
+          <>
+            <Key fill={chartColor(item.color)} mark={item.mark ?? mark} />
+            {item.label}
+            {item.value != null && (
+              <span {...stylex.props(s.value)}>{item.value}</span>
+            )}
+          </>
+        );
+        return (
+          <li key={key ?? index} {...stylex.props(s.item)}>
+            {onSelectionChange && key !== undefined ? (
+              <Toggle
+                size="sm"
+                pressed={key === selectedKey}
+                disabled={!!item.disabled}
+                onPressedChange={(pressed) =>
+                  onSelectionChange(pressed ? key : null)
+                }
+              >
+                {content}
+              </Toggle>
+            ) : (
+              content
+            )}
+          </li>
+        );
+      })}
     </ul>
   );
 }
@@ -114,6 +145,7 @@ const s = stylex.create({
     padding: 0,
     listStyle: "none",
   },
+  value: { fontVariantNumeric: "tabular-nums", fontWeight: 550 },
   item: {
     display: "inline-flex",
     alignItems: "center",

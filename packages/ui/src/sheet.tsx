@@ -42,6 +42,8 @@ export interface SheetProps extends Pick<
    * @default "md"
    */
   size?: "sm" | "md" | "lg";
+  /** Fill the available height when opening from the bottom, including on phones. */
+  fullHeight?: boolean;
   /**
    * An image or video across the top, above the title, such as a cover over
    * a record's details. An `<img>` or `<video>` is cropped to fill it; give
@@ -148,6 +150,7 @@ export function Sheet({
   trigger,
   side = "right",
   size = "md",
+  fullHeight = false,
   media,
   mediaRatio = 16 / 9,
   title,
@@ -169,6 +172,7 @@ export function Sheet({
   const container = contained ? own : inherited;
   const narrow = useNarrow();
   const edge = side === "right" && narrow ? "bottom" : side;
+  const full = edge === "bottom" && fullHeight;
   // On a phone a bottom sheet keeps toasts off its body as well as its
   // footer: they sit above it, or at the top of the screen.
   const { popupRef, footerRef } = useKeepClear(
@@ -182,6 +186,7 @@ export function Sheet({
     return stylex.props(
       s.popup,
       edge === "bottom" ? s.bottom : [s.side, widths[size]],
+      full && s.full,
       edge === "right" && s.right,
       edge === "left" && s.left,
       off && offstage[edge],
@@ -228,12 +233,14 @@ export function Sheet({
               >
                 <BaseDrawer.Popup
                   ref={popupRef}
+                  data-full-height={full ? "" : undefined}
                   {...(initialFocus === undefined ? {} : { initialFocus })}
                   {...(finalFocus === undefined ? {} : { finalFocus })}
                   className={(state) => look(state).className}
                   style={(state) => look(state).style}
                 >
                   {edge === "bottom" &&
+                    !full &&
                     (media == null ? (
                       <span aria-hidden="true" {...stylex.props(s.handle)} />
                     ) : (
@@ -248,13 +255,15 @@ export function Sheet({
                       <OverlayMedia
                         media={media}
                         ratio={mediaRatio}
-                        roundTop={edge === "bottom"}
+                        roundTop={edge === "bottom" && !full}
                       />
                     )}
                     <div
                       {...stylex.props(
                         overlay.header,
-                        edge !== "bottom" && media == null && s.headerSafe,
+                        (edge !== "bottom" || full) &&
+                          media == null &&
+                          s.headerSafe,
                         hideTitle && s.headerQuiet,
                       )}
                     >
@@ -304,7 +313,7 @@ export function Sheet({
                             size="sm"
                             xstyle={[
                               overlay.close,
-                              edge !== "bottom" && s.closeSafe,
+                              (edge !== "bottom" || full) && s.closeSafe,
                               edge === "right" && s.closeSafeEnd,
                             ]}
                             icon={iconX}
@@ -314,7 +323,7 @@ export function Sheet({
                     ) : (
                       <CloseOverMedia
                         xstyle={[
-                          edge !== "bottom" && s.mediaCloseSafe,
+                          (edge !== "bottom" || full) && s.mediaCloseSafe,
                           edge === "right" && s.closeSafeEnd,
                         ]}
                       >
@@ -441,6 +450,15 @@ const s = stylex.create({
     borderStyle: "solid",
     borderColor: color.strokeDefault,
     transform: "translateY(var(--drawer-swipe-movement-y, 0))",
+  },
+  full: {
+    height: "100%",
+    maxHeight: "100%",
+    borderTopLeftRadius: 0,
+    borderTopRightRadius: 0,
+    borderTopWidth: 0,
+    paddingLeft: "env(safe-area-inset-left, 0px)",
+    paddingRight: "env(safe-area-inset-right, 0px)",
   },
   // A fast flick leaves faster than a slow drag.
   release: {

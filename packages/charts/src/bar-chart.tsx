@@ -68,6 +68,8 @@ export interface BarChartProps extends ChartBaseProps {
   format?: Formatter;
   /** Fixes the value scale's ends. */
   domain?: readonly [number, number];
+  /** Smallest interval between linear value ticks. Use 1 for counts. */
+  minTickStep?: number;
   /**
    * The plot's height in pixels. Defaults to 200 standing up, and to 32 a
    * row lying down.
@@ -90,6 +92,8 @@ export interface BarChartProps extends ChartBaseProps {
    * @default "Period before"
    */
   previousLabel?: string;
+  /** Replace the series key, or pass false to place your own Legend outside. */
+  legend?: ReactNode;
   /**
    * How many categories at the end are still to come, such as the rest of
    * a month's days. Each draws as a short stub on the baseline in place of
@@ -145,10 +149,12 @@ export function BarChart({
   describe,
   format = formatNumber,
   domain,
+  minTickStep,
   height,
   idle,
   previous,
   previousLabel = "Period before",
+  legend,
   future = 0,
   state = "ready",
   summary,
@@ -198,8 +204,8 @@ export function BarChart({
         series.map((item) => datum[item.key]).filter(finite),
       );
   const scale = domain
-    ? scaleFor(domain, { zero: false })
-    : scaleFor([...values, ...priors]);
+    ? scaleFor(domain, { zero: false, minTickStep })
+    : scaleFor([...values, ...priors], { minTickStep });
   const plotHeight =
     height ?? (horizontal ? Math.max(1, data.length) * barRow + 24 : 200);
   const categories = data.map((datum) => {
@@ -357,7 +363,9 @@ export function BarChart({
         `${stacked ? "Stacked bar" : "Bar"} chart of ${data.length} categories${series.length > 1 ? ` and ${series.length} series` : ""}. ${largest}.${shown ? ` ${previousLabel} is drawn as a dashed outline before each ${stacked ? "stack" : "bar"}.` : ""}${toCome ? ` The last ${toCome === 1 ? "category is" : `${toCome} categories are`} still to come.` : ""}`
       }
       legend={
-        series.length > 1 || shown ? (
+        legend !== undefined ? (
+          legend
+        ) : series.length > 1 || shown ? (
           <Legend
             items={[
               ...(shown

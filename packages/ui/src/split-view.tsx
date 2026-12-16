@@ -76,6 +76,8 @@ export interface SplitViewProps {
    * @default true
    */
   detailOpen?: boolean;
+  /** Give the list the entire width when detailOpen is false, even side by side. */
+  hideDetailWhenClosed?: boolean;
   /**
    * Called by the back button, when stacked. Clear the choice here. Pass it
    * with `detailOpen` wherever the view can stack: without it a stacked
@@ -197,6 +199,7 @@ export function SplitView({
   listLabel = "List",
   detailLabel = "Details",
   detailOpen = true,
+  hideDetailWhenClosed = false,
   onBack,
   backLabel = "Back",
   hideBackButton = false,
@@ -252,6 +255,7 @@ export function SplitView({
   }, []);
 
   const stacked = width !== null && width < stackBelow;
+  const listOnly = hideDetailWhenClosed && !detailOpen;
   const upper = Math.max(
     minSize,
     Math.min(maxSize, (width ?? Number.POSITIVE_INFINITY) - minDetailSize),
@@ -300,9 +304,10 @@ export function SplitView({
     wasOpen.current = detailOpen;
     const narrowed = stacked && !wasStacked.current;
     wasStacked.current = stacked;
+    // A closed detail may have held focus even when it opened directly.
+    const restoreList = listOnly || opener.current?.isConnected === false;
     if (
-      (!stacked &&
-        (detailOpen || !opener.current || opener.current.isConnected)) ||
+      (!stacked && (detailOpen || !restoreList)) ||
       (was === detailOpen && !(narrowed && detailOpen))
     ) {
       return;
@@ -338,7 +343,7 @@ export function SplitView({
         (next ?? heading ?? pane)?.focus({ preventScroll: true });
       }
     }
-  }, [detailOpen, stacked]);
+  }, [detailOpen, stacked, listOnly]);
   // The opener is whatever in the list had focus as the detail opened.
   const rememberOpener = () => {
     const active = document.activeElement;
@@ -429,13 +434,13 @@ export function SplitView({
     setDragging(false);
   };
 
-  const listHidden = stacked ? detailOpen : collapsed;
-  const detailHidden = stacked && !detailOpen;
+  const listHidden = stacked ? detailOpen : !listOnly && collapsed;
+  const detailHidden = listOnly || (stacked && !detailOpen);
   const percent = (value: number) =>
     width ? Math.round((value / width) * 100) : 0;
   const context: SplitViewState = {
     stacked,
-    collapsed,
+    collapsed: !listOnly && collapsed,
     setCollapsed,
     size: shown,
     setSize,
@@ -464,13 +469,17 @@ export function SplitView({
           rememberOpener();
         }
       }}
-      {...stylex.props(s.pane, s.list, stacked ? s.fill : s.listWidth(shown))}
+      {...stylex.props(
+        s.pane,
+        s.list,
+        stacked || listOnly ? s.fill : s.listWidth(shown),
+      )}
     >
       {list}
     </section>
   );
 
-  const splitter = !stacked && resizable && (
+  const splitter = !stacked && !listOnly && resizable && (
     // A window splitter is a focusable separator, per the ARIA pattern.
     <div
       key="splitter"
@@ -502,7 +511,7 @@ export function SplitView({
     </div>
   );
   // Folded, with no splitter to bring it back, the list still needs an edge.
-  const edge = !stacked && !resizable && !collapsed && (
+  const edge = !stacked && !listOnly && !resizable && !collapsed && (
     <span key="edge" aria-hidden="true" {...stylex.props(s.edge)} />
   );
 

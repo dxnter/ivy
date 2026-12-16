@@ -232,6 +232,13 @@ function ShowList() {
 Hold the folded state with `collapsed` and `onCollapsedChange`, or start
 folded with `defaultCollapsed`.
 
+## Opening a detail on demand
+
+Set `hideDetailWhenClosed` to give the list the full width while
+`detailOpen` is false. Opening a detail brings back the divider and
+the two panes at their previous sizes. This leaves the narrow layout's
+navigation unchanged.
+
 ## Stacked
 
 Below `stackBelow`, 640px of the view's own width rather than the window's,

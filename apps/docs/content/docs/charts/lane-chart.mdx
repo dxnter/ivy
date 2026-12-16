@@ -4,7 +4,7 @@ description: Bars on a time axis, one lane per row, for a project plan, bookings
 ---
 
 import { Kbd } from "@dxnter/ui";
-import { LaneChart } from "@dxnter/charts";
+import { LaneChart, LanePreview } from "@dxnter/charts";
 
 export const streams = [
   { id: "research", label: "Research" },
@@ -486,6 +486,34 @@ own.
 />
 ```
 
+## Nested lanes
+
+Use `parentId` to place a lane under another. Parents appear before their
+children and siblings keep their input order. Give each lane a unique id
+and include all parents. Set `collapsible` to let readers fold a branch.
+The axis keeps the full time range. To control the folded branches from
+outside the chart, pass `collapsedIds` and `onCollapsedChange`.
+
+## Compact preview
+
+<Example layout="fill">
+  <LanePreview
+    label="Assembly and inspection overlap for two minutes"
+    highlightedId="inspect"
+    items={[
+      { id: "prepare", start: 0, end: 4 },
+      { id: "assemble", start: 4, end: 12 },
+      { id: "inspect", start: 10, end: 14, tone: "warning" },
+    ]}
+  />
+</Example>
+
+Use `LanePreview` in a list row with a short accessible summary. Supply
+numeric intervals in the same unit. Above `maxRows` (six by default), each
+group of adjacent rows contributes one interval. A highlighted interval
+takes priority, followed by danger, warning and then the longest interval.
+The full chart provides the labels and interaction.
+
 ## Selecting items
 
 Set `selectedId` to keep an item highlighted as the reader inspects other
@@ -579,3 +607,7 @@ every item with its lane, start, end, length, progress and what it waits on.
 ### LaneChartLink
 
 <Props name="LaneChartLink" package="charts" />
+
+### LanePreview
+
+<Props name="LanePreviewProps" package="charts" />

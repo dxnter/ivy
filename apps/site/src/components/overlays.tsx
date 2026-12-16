@@ -252,6 +252,7 @@ export function OverlaySections() {
                 </p>
               </Sheet>
               <LongSheet />
+              <LongSheet fullHeight />
               <Sheet
                 side="bottom"
                 trigger={<Button>Bottom sheet</Button>}
@@ -620,10 +621,16 @@ function ToastOverSheet({ tall }: { tall: boolean }) {
 }
 
 /** A sheet long enough to scroll, to show a drag scrolls it before closing it. */
-function LongSheet() {
+function LongSheet({ fullHeight = false }: { fullHeight?: boolean }) {
   return (
     <Sheet
-      trigger={<Button>Long list</Button>}
+      fullHeight={fullHeight}
+      trigger={
+        <Button>{fullHeight ? "Full height on phones" : "Long list"}</Button>
+      }
+      footer={
+        fullHeight ? <span>Choose one or more workspaces.</span> : undefined
+      }
       title="Choose a workspace"
       description="Drag down on the list once it is scrolled to its top to close."
     >

@@ -1,0 +1,58 @@
+---
+title: FlameGraph
+description: Inspect weighted paths, zoom into a branch and compare each frame's own work with the work beneath it.
+---
+
+import { FlameGraph } from "@dxnter/charts";
+
+export const stages = [
+  { frames: ["Print", "Setup"], value: 10 },
+  { frames: ["Finish", "Fold"], value: 12 },
+  { frames: ["Print", "Run"], value: 36 },
+  { frames: ["Finish", "Bind", "Trim"], value: 18 },
+  { frames: ["Finish", "Bind"], value: 8 },
+  { frames: ["Finish", "Bind"], value: 3, truncated: true },
+  { frames: ["Pack"], value: 13 },
+];
+
+<Example layout="fill">
+  <FlameGraph title="Minutes by stage" data={stages} />
+</Example>
+
+Supply one path per observation, root first. Width represents weight.
+Frames with the same path combine even when the observations arrive in a
+different order. Parents include the weight of their descendants. Self
+counts only observations that end at that frame. When a path ends early,
+set `truncated` to include its weight without assigning it to self.
+
+Select a frame to fill the plot with its branch. Select an ancestor above
+the chart to go back. Percentages use the original total throughout.
+Set `relativeTo="focus"` to use the selected branch as the denominator.
+To control zoom, pass `path` and update it in `onPathChange`. An empty
+array shows the whole graph.
+
+## States
+
+<Example layout="fill">
+  <FlameGraph title="Loading stages" state="loading" data={stages} />
+  <FlameGraph title="No stages" data={[]} />
+  <FlameGraph title="Unavailable stages" state="error" data={stages} />
+</Example>
+
+Empty paths and weights that are zero, negative or nonfinite contribute
+nothing. A graph without positive weight shows its empty state.
+
+## Accessibility
+
+Tab to the plot. Arrow keys move through frames, Home and End reach the
+first and last, and Enter or Space zooms in. View as table lists every
+visible path and its inclusive, self and truncated weights, even for frames
+too small to label.
+
+## Props
+
+<Props name="FlameGraphProps" package="charts" />
+
+### FlameSample
+
+<Props name="FlameSample" package="charts" />

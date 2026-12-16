@@ -671,6 +671,32 @@ function placeRegion(place: ReadonlyMap<string, string>) {
 }
 
 describe("Sheet", () => {
+  it("fills the bottom viewport on request and keeps the footer and close action", async () => {
+    const spy = screenWidth(true);
+    try {
+      render(
+        <Sheet
+          defaultOpen
+          fullHeight
+          title="Details"
+          footer={<Button>Apply</Button>}
+        >
+          Content
+        </Sheet>,
+      );
+      const dialog = await screen.findByRole("dialog", { name: "Details" });
+      expect(dialog.hasAttribute("data-full-height")).toBe(true);
+      expect(dialog.getAttribute("data-swipe-direction")).toBe("down");
+      expect(
+        within(dialog).getByRole("button", { name: "Apply" }),
+      ).toBeTruthy();
+      fireEvent.click(within(dialog).getByRole("button", { name: "Close" }));
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
   it("comes up from the bottom on a phone when it would sit at the right", async () => {
     const spy = screenWidth(true);
     render(<Sheet defaultOpen title="Filters" />);

@@ -151,3 +151,12 @@ it("bounds tick generation for collapsed, reversed and invalid domains", () => {
     ).toBe(true);
   }
 });
+
+it("keeps discrete scales integral without rounding fractional charts", () => {
+  expect(scaleFor([0, 1], { minTickStep: 1 }).ticks).toEqual([0, 1]);
+  expect(scaleFor([-1, 2], { minTickStep: 1 }).ticks).toEqual([-1, 0, 1, 2]);
+  expect(scaleFor([], { minTickStep: 1 }).ticks).toEqual([0, 1]);
+  expect(scaleFor([1]).ticks).toContain(0.2);
+  expect(roundScale(0, 1024, 5, 1024, 1024).ticks).toEqual([0, 1024]);
+  expect(roundScale(0, 1, 5, 1, Number.NaN)).toEqual(roundScale(0, 1));
+});

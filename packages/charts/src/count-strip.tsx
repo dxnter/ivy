@@ -59,6 +59,10 @@ export interface CountStripProps extends ChartBaseProps {
    * @default "None"
    */
   none?: string;
+  /** The raw x value of the selected period. */
+  selectedX?: string | number | null;
+  /** Called on activation with a period, or null to clear it. */
+  onSelectionChange?: (x: string | number | null) => void;
 }
 
 const finite = (value: unknown): value is number =>
@@ -86,6 +90,8 @@ export function CountStrip({
   idle,
   height = 64,
   none = "None",
+  selectedX,
+  onSelectionChange,
   state = "ready",
   summary,
   ...frame
@@ -111,7 +117,22 @@ export function CountStrip({
       : chartColor(part.color ?? 1),
   );
   const last = data.length - 1;
-  const { selected, keyboard, ring, handlers } = useInspection<number>({
+  const chosen =
+    selectedX == null ? -1 : data.findIndex((d) => d[x] === selectedX);
+  const {
+    selected: inspected,
+    keyboard,
+    ring,
+    handlers,
+  } = useInspection<number>({
+    onActivate:
+      onSelectionChange &&
+      ((i) => {
+        const key = data[i]?.[x];
+        if (key != null) {
+          onSelectionChange(key === selectedX ? null : key);
+        }
+      }),
     pick: (event) => {
       const bounds = event.currentTarget.getBoundingClientRect();
       if (!data.length) {
@@ -129,6 +150,7 @@ export function CountStrip({
             ? Math.max(0, (current ?? last + 1) - 1)
             : Math.min(last, (current ?? -1) + 1),
   });
+  const selected = inspected ?? (chosen < 0 ? null : chosen);
   const nameOf = (index: number) => {
     const value = data[index]?.[x];
     return value == null ? "" : describe(value, index);
@@ -210,8 +232,7 @@ export function CountStrip({
       {() => (
         <div {...stylex.props(s.wrap)}>
           <div
-            role="img"
-            // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- one tab stop for the whole strip, read a period at a time with the arrow keys, as Sparkline is.
+            role={onSelectionChange ? "group" : "img"}
             tabIndex={0}
             aria-label={
               typeof frame.title === "string" ? frame.title : "Counts over time"
@@ -227,6 +248,7 @@ export function CountStrip({
                 data-column={index}
                 {...stylex.props(
                   s.column,
+                  chosen === index && s.chosen,
                   partial[index] && s.missing,
                   selected !== null && selected !== index && s.dimmed,
                 )}
@@ -253,6 +275,7 @@ export function CountStrip({
           </div>
           <span id={instructions} {...stylex.props(s.hidden)}>
             Use the arrow keys to read each period.
+            {onSelectionChange && " Press Enter or Space to toggle selection."}
           </span>
           {ends && (
             <div aria-hidden="true" {...stylex.props(s.ends)}>
@@ -291,6 +314,12 @@ const s = stylex.create({
     outlineWidth: 2,
     outlineColor: color.focus,
     outlineOffset: 2,
+  },
+  chosen: {
+    outlineWidth: 1,
+    outlineStyle: "solid",
+    outlineColor: color.textPrimary,
+    outlineOffset: 1,
   },
   column: {
     flex: "1 1 0",

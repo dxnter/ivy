@@ -16,12 +16,14 @@ import { CalendarHeatmap } from "./calendar-heatmap.tsx";
 import { DivergingBarChart } from "./diverging-bar-chart.tsx";
 import { DonutChart } from "./donut-chart.tsx";
 import { DotMatrix } from "./dot-matrix.tsx";
+import { FlameGraph } from "./flame-graph.tsx";
 import { numberFormat } from "./format.ts";
 import { FunnelChart } from "./funnel-chart.tsx";
 import { Heatmap } from "./heatmap.tsx";
 import { Histogram } from "./histogram.tsx";
 import { useChartCursor } from "./interaction.ts";
-import { LaneChart } from "./lane-chart.tsx";
+import { LanePreview, LaneChart } from "./lane-chart.tsx";
+import { Legend } from "./legend.tsx";
 import { RangeHistogram } from "./range-histogram.tsx";
 import { RangeRows } from "./range-rows.tsx";
 import { Sankey } from "./sankey.tsx";
@@ -2842,4 +2844,169 @@ it("reads the nearest sample across cadences and preserves long gaps", () => {
   expect(readout(container)).toBe("710");
   rerender(chart(50));
   expect(readout(container)).toBe("No reading50");
+});
+
+it("replaces the built-in legend and keeps selection separate from series visibility", () => {
+  const select = vi.fn();
+  const series = [
+    { key: "done", label: "Done", color: "success" as const },
+    { key: "left", label: "Left", color: "danger" as const },
+  ];
+  const props = {
+    title: "Work",
+    data: [{ day: "Mon", done: 1, left: 0 }],
+    series,
+    x: "day",
+  };
+  const { rerender } = render(
+    <BarChart
+      {...props}
+      stacked
+      minTickStep={1}
+      legend={
+        <Legend
+          selectedKey="done"
+          onSelectionChange={select}
+          items={[
+            { ...series[0]!, value: 1 },
+            { ...series[1]!, value: 0, disabled: true },
+          ]}
+        />
+      }
+    />,
+  );
+  expect(screen.getAllByRole("list", { name: "Legend" })).toHaveLength(1);
+  const done = screen.getByRole("button", { name: /Done/ });
+  expect(done.getAttribute("aria-pressed")).toBe("true");
+  fireEvent.click(done);
+  expect(select).toHaveBeenCalledWith(null);
+  const left = screen.getByRole("button", { name: /Left/ });
+  expect(left.textContent).toContain("0");
+  fireEvent.click(left);
+  expect(select).toHaveBeenCalledTimes(1);
+  rerender(<BarChart {...props} legend={false} />);
+  expect(screen.queryByRole("list", { name: "Legend" })).toBeNull();
+});
+
+it("collapses nested lanes in parent order and preserves the time extent", () => {
+  const lanes = [
+    { id: "b", parentId: "a", label: "Tuning" },
+    { id: "a", label: "Assembly" },
+    { id: "c", parentId: "b", label: "Check" },
+  ];
+  const items = lanes.map(({ id }, i) => ({
+    id,
+    lane: id,
+    start: 0,
+    end: (i + 1) * 10,
+  }));
+  const { container } = render(
+    <LaneChart
+      title="Work"
+      collapsible
+      lanes={lanes}
+      items={items}
+      links={[{ from: "b", to: "c" }]}
+    />,
+  );
+  const parent = screen.getByRole("button", { name: "Assembly" });
+  expect(parent.getAttribute("aria-expanded")).toBe("true");
+  fireEvent.click(parent);
+  expect(screen.queryByRole("group", { name: "Check" })).toBeNull();
+  expect(readout(container)).toContain("30 ms");
+  expect(screen.queryByRole("alert")).toBeNull();
+  fireEvent.click(parent);
+  expect(screen.getByRole("group", { name: "Check" })).toBeTruthy();
+});
+it("retains the time range when a folded parent has no items of its own", () => {
+  const { container } = render(
+    <LaneChart
+      title="Work"
+      collapsible
+      collapsedIds={["build"]}
+      lanes={[
+        { id: "build", label: "Build" },
+        { id: "test", label: "Test", parentId: "build" },
+      ]}
+      items={[{ id: "run", lane: "test", start: 0, end: 48 }]}
+    />,
+  );
+  expect(readout(container)).toContain("48 ms");
+  expect(
+    screen.getByRole("button", { name: "Build" }).getAttribute("aria-expanded"),
+  ).toBe("false");
+});
+it("rejects a cycle rather than hiding lanes silently", () => {
+  render(
+    <LaneChart
+      title="Work"
+      lanes={[{ id: "a", label: "A", parentId: "a" }]}
+      items={[]}
+    />,
+  );
+  expect(screen.getByRole("alert").textContent).toContain("tree");
+});
+it("keeps a short highlighted interval and bounds the number of preview rows", () => {
+  const { container } = render(
+    <LanePreview
+      label="Steps"
+      maxRows={2}
+      highlightedId="c"
+      items={[
+        { id: "a", start: 0, end: 10 },
+        { id: "b", start: 2, end: 9 },
+        { id: "c", start: 5, end: 6 },
+        { id: "d", start: 6, end: 10 },
+      ]}
+    />,
+  );
+  expect(container.querySelectorAll("rect")).toHaveLength(2);
+  expect(container.querySelector("[data-highlighted]")?.getAttribute("x")).toBe(
+    "50",
+  );
+});
+it("merges interleaved paths, distinguishes repeated names and preserves self and truncated weight", () => {
+  const data = [
+    { frames: ["A", "B"], value: 4 },
+    { frames: ["C", "B"], value: 2 },
+    { frames: ["A"], value: 1 },
+    { frames: ["A", "B"], value: 2 },
+    { frames: ["A"], value: 1, truncated: true },
+  ];
+  const change = vi.fn();
+  render(<FlameGraph title="Time" data={data} onPathChange={change} />);
+  const root = screen.getByRole("button", {
+    name: /A, 8 inclusive.*1 self.*1 truncated.*80%/,
+  });
+  expect(screen.getAllByRole("button", { name: /^B,/ })).toHaveLength(2);
+  fireEvent.click(root);
+  expect(change).toHaveBeenCalledWith(["A"]);
+  expect(screen.getAllByRole("button", { name: /^B,/ })).toHaveLength(1);
+  expect(
+    screen.getByRole("button", { name: /B, 6 inclusive.*60%/ }),
+  ).toBeTruthy();
+  expect(chartTable().textContent).toContain("A › B");
+  fireEvent.click(screen.getByRole("button", { name: "All frames" }));
+  expect(change).toHaveBeenLastCalledWith([]);
+});
+it("normalizes a controlled flame graph to its focus and skips invalid weights", () => {
+  const { rerender } = render(
+    <FlameGraph
+      title="Time"
+      relativeTo="focus"
+      path={["A"]}
+      data={[
+        { frames: ["A", "B"], value: 1 },
+        { frames: ["A"], value: 3 },
+        { frames: ["C"], value: 6 },
+      ]}
+    />,
+  );
+  expect(
+    screen.getByRole("button", { name: /B, 1 inclusive.*25% of focus/ }),
+  ).toBeTruthy();
+  rerender(
+    <FlameGraph title="Time" data={[{ frames: ["A"], value: Number.NaN }]} />,
+  );
+  expect(screen.getByText("Nothing to show yet.")).toBeTruthy();
 });

@@ -84,6 +84,7 @@ dependencies, and the package releases with `@dxnter/ui`.
 | How does a value vary across two categories, such as weekday by hour? | [DotMatrix](/charts/dot-matrix)                        |
 | How do two values of each thing relate, such as spend and revenue?    | [ScatterChart](/charts/scatter-chart)                  |
 | What are a few parts of one whole?                                    | [DonutChart](/charts/donut-chart)                      |
+| Which paths account for the most work?                                | [FlameGraph](/charts/flame-graph)                      |
 | What are many parts of one whole?                                     | [Treemap](/charts/treemap)                             |
 | Where does a quantity go through stages?                              | [Sankey](/charts/sankey)                               |
 | How did one total become another, change by change?                   | [WaterfallChart](/charts/waterfall-chart)              |
@@ -144,8 +145,8 @@ Chart colors come only from Ivy's tokens. A `ChartColor` is one of:
   quieter than every series;
 - `"rise"` and `"fall"`: the diverging pair, blue and gold, for a change
   that is neither good nor bad;
-- `"muted"` for context, such as a previous period, and `"warning"` for a
-  level readings should stay under.
+- `"muted"` for context, such as a previous period, and `"success"`, `"warning"`
+  and `"danger"` for outcomes with a known meaning.
 
 Series take slots by position. Past the sixth they share `"other"`, so two
 series never share a color by accident. A heatmap shades on the sequential

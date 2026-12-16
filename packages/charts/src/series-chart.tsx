@@ -69,6 +69,8 @@ export interface SeriesChartProps extends ChartBaseProps {
   format?: Formatter;
   /** Fixes the value scale's ends, such as 0 to 1 for shares. */
   domain?: readonly [number, number];
+  /** Smallest interval between linear value ticks. Use 1 for counts. */
+  minTickStep?: number;
   /**
    * The plot's height in pixels.
    * @default 200
@@ -116,6 +118,7 @@ export function SeriesChart({
   describe,
   format = formatNumber,
   domain,
+  minTickStep,
   height = 200,
   idle,
   state = "ready",
@@ -137,13 +140,14 @@ export function SeriesChart({
     }, 0),
   );
   const scale = domain
-    ? scaleFor(domain, { zero: false })
+    ? scaleFor(domain, { zero: false, minTickStep })
     : scaleFor(
         stackedArea
           ? totals
           : data.flatMap((datum) =>
               series.map((item) => datum[item.key]).filter(finite),
             ),
+        { minTickStep },
       );
   const hasValues = data.some((datum) =>
     series.some((item) => finite(datum[item.key])),

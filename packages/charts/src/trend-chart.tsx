@@ -106,6 +106,8 @@ export interface TrendBaseProps extends ChartBaseProps {
    * @default 1
    */
   unit?: number;
+  /** Smallest interval between linear value ticks. Use 1 for counts. */
+  minTickStep?: number;
   /**
    * The least the scale starts at.
    * @default 0
@@ -331,6 +333,7 @@ function TrendFigure({
   format,
   formatAxis = format,
   unit = 1,
+  minTickStep,
   window: requested,
   cursorTime,
   onCursorChange,
@@ -435,6 +438,7 @@ function TrendFigure({
           Math.max(floorMaximum, minimum + 1e-6, highest),
           5,
           unit,
+          minTickStep,
         );
   const tick = formatTick ?? (duration > day ? formatDay : formatClock);
   const hasReadings = lines.some((line) =>

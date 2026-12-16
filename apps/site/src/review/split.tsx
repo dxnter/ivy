@@ -236,6 +236,7 @@ function FilesOnTheEnd() {
   return (
     <div {...stylex.props(s.frame, s.shortFrame)}>
       <SplitView
+        hideDetailWhenClosed
         side="end"
         resizable={false}
         defaultSize={260}
@@ -262,6 +263,9 @@ function FilesOnTheEnd() {
           <div {...stylex.props(s.reading)}>
             <h3 {...stylex.props(s.subject)}>{file?.name}</h3>
             <p {...stylex.props(s.small)}>{file?.kind}</p>
+            <Button size="sm" onClick={() => setOpen(null)}>
+              Close preview
+            </Button>
           </div>
         }
       />
@@ -275,7 +279,7 @@ function SplitDemo() {
       <Demo title="Resizable and collapsible, remembered" wide>
         <Inbox name="Team" start="m1" storageKey="ivy-review-split" />
       </Demo>
-      <Demo title="List on the end, fixed width" wide>
+      <Demo title="Close the preview for a full-width list" wide>
         <FilesOnTheEnd />
       </Demo>
       <Demo title="Stacked in a narrow container">

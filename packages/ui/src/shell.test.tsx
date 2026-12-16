@@ -30,7 +30,7 @@ import {
 
 import { AppShell } from "./app-shell.tsx";
 import { Breadcrumbs } from "./breadcrumbs.tsx";
-import { IconButton } from "./button.tsx";
+import { Button, IconButton } from "./button.tsx";
 import { ContextMenu } from "./context-menu.tsx";
 import { iconEllipsis } from "./icon-set.ts";
 import { isInstalledApp, useThemeColor } from "./installed.ts";
@@ -1959,6 +1959,70 @@ function Inbox({ stacked = false }: { stacked?: boolean }) {
 }
 
 describe("SplitView", () => {
+  it("lets the list occupy a closed detail without losing focus or the chosen width", () => {
+    containerWidth(1000);
+    const view = (open: boolean) => (
+      <SplitView
+        hideDetailWhenClosed
+        detailOpen={open}
+        list={<Button>Inspect</Button>}
+        detail={<Button>Dismiss</Button>}
+      />
+    );
+    const { rerender } = render(view(false));
+    expect(screen.queryByRole("separator")).toBeNull();
+    expect(screen.queryByRole("region", { name: "Details" })).toBeNull();
+    const opener = screen.getByRole("button", { name: "Inspect" });
+    opener.focus();
+    fireEvent.click(opener);
+    rerender(view(true));
+    const splitter = screen.getByRole("separator");
+    fireEvent.keyDown(splitter, { key: "ArrowRight" });
+    const size = splitter.getAttribute("aria-valuenow");
+    screen.getByRole("button", { name: "Dismiss" }).focus();
+    rerender(view(false));
+    expect(document.activeElement).toBe(opener);
+    expect(screen.queryByRole("separator")).toBeNull();
+    rerender(view(true));
+    expect(screen.getByRole("separator").getAttribute("aria-valuenow")).toBe(
+      size,
+    );
+  });
+  it("returns focus to the list when a detail opened without a row", () => {
+    containerWidth(1000);
+    const view = (open: boolean) => (
+      <SplitView
+        hideDetailWhenClosed
+        detailOpen={open}
+        list="Files"
+        detail={<Button>Dismiss</Button>}
+      />
+    );
+    const { rerender } = render(view(true));
+    screen.getByRole("button", { name: "Dismiss" }).focus();
+    rerender(view(false));
+    expect(document.activeElement).toBe(
+      screen.getByRole("region", { name: "List" }),
+    );
+  });
+
+  it("keeps the list reachable when both a collapsed list and a closed detail were requested", () => {
+    containerWidth(1000);
+    render(
+      <SplitView
+        list="Rows"
+        detail="Details"
+        detailOpen={false}
+        hideDetailWhenClosed
+        collapsible
+        defaultCollapsed
+      />,
+    );
+    expect(screen.getByRole("region", { name: "List" }).textContent).toBe(
+      "Rows",
+    );
+  });
+
   afterEach(() => vi.restoreAllMocks());
 
   it("puts a focusable splitter between the panes, sized in percent", () => {

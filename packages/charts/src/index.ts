@@ -38,6 +38,11 @@ export {
   type FunnelChartProps,
   type FunnelStage,
 } from "./funnel-chart.tsx";
+export {
+  FlameGraph,
+  type FlameGraphProps,
+  type FlameSample,
+} from "./flame-graph.tsx";
 export { Histogram, type HistogramProps } from "./histogram.tsx";
 export {
   Heatmap,
@@ -47,6 +52,8 @@ export {
 export { DotMatrix, type DotMatrixProps } from "./dot-matrix.tsx";
 export {
   LaneChart,
+  LanePreview,
+  type LanePreviewProps,
   type LaneChartItem,
   type LaneChartLane,
   type LaneChartLink,

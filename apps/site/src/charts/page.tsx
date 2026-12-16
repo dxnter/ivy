@@ -1,5 +1,9 @@
 import {
   BarChart,
+  FlameGraph,
+  LanePreview,
+  Legend,
+  CountStrip,
   BarList,
   LaneChart,
   useChartCursor,
@@ -364,6 +368,14 @@ export function ChartsPage() {
         </Themes>
       </Section>
       <Section
+        title="Print production"
+        note="Choose an outcome, inspect the same period on both charts and fold the finishing steps. In the flame graph, select a frame to zoom in or an ancestor to return."
+      >
+        <Themes>
+          <PrintReview />
+        </Themes>
+      </Section>
+      <Section
         title="Selecting a category"
         note="Choose a month, then choose a bread to see its time in the oven."
       >
@@ -663,6 +675,12 @@ function everyChart(state: ChartState): Array<ReactNode> {
       state={state}
       data={plot}
       size={96}
+    />,
+    <FlameGraph
+      key={"flame-" + state}
+      state={state}
+      title={label("Time spent by stage")}
+      data={printWeights}
     />,
     <Treemap
       key={`treemap-${state}`}
@@ -974,6 +992,110 @@ function LinkedReadings() {
   );
 }
 
+const printSteps = [
+  { id: "press", label: "Press" },
+  { id: "finish", label: "Finishing" },
+  { id: "fold", label: "Fold", parentId: "finish" },
+  { id: "bind", label: "Bind", parentId: "finish" },
+  { id: "pack", label: "Pack" },
+];
+const printTimes = printSteps.map(({ id }, i) => ({
+  id,
+  lane: id,
+  start: [0, 36, 36, 53, 81][i] ?? 0,
+  end: [36, 81, 52, 81, 92][i] ?? 0,
+  tone: i === 3 ? ("warning" as const) : ("info" as const),
+}));
+const printWeights = [
+  { frames: ["Press", "Setup"], value: 14 },
+  { frames: ["Finishing", "Fold"], value: 18 },
+  { frames: ["Press", "Run"], value: 40 },
+  { frames: ["Finishing", "Bind", "Stitch"], value: 15 },
+  { frames: ["Finishing", "Bind", "Trim"], value: 10 },
+  { frames: ["Pack"], value: 12 },
+  { frames: ["Finishing", "Bind"], value: 4, truncated: true },
+  { frames: ["Press", "Run"], value: 6 },
+];
+function PrintReview() {
+  const [period, choose] = useState<string | number | null>(null);
+  const [key, select] = useState<string | null>(null);
+  const [step, setStep] = useState<string | null>("bind");
+  const outcomes = [
+    { key: "sent", label: "Sent", color: "success" },
+    { key: "held", label: "Held", color: "warning" },
+    { key: "reprint", label: "Reprint", color: "danger" },
+  ] as const;
+  const batches = Array.from({ length: 12 }, (_, index) => ({
+    batch: index + 1,
+    sent: index % 3,
+    held: index % 4 === 1 ? 1 : 0,
+    reprint: index === 8 ? 1 : 0,
+  }));
+  const shown = outcomes.filter((part) => !key || key === part.key);
+  return (
+    <div {...stylex.props(s.stack)}>
+      <Legend
+        label="Outcomes"
+        selectedKey={key}
+        onSelectionChange={select}
+        items={[
+          ...outcomes.map((item) => ({
+            ...item,
+            value: batches.reduce((sum, row) => sum + row[item.key], 0),
+          })),
+          {
+            key: "void",
+            label: "Void",
+            value: 0,
+            disabled: true,
+            color: "muted",
+          },
+        ]}
+      />
+      <BarChart
+        title="Copies by batch"
+        stacked
+        minTickStep={1}
+        data={batches}
+        x="batch"
+        series={shown}
+        legend={false}
+        selectedX={period}
+        onSelectionChange={choose}
+      />
+      <CountStrip
+        title="Batch summary"
+        data={batches}
+        x="batch"
+        parts={shown}
+        describe={(v) => "Batch " + v}
+        selectedX={period}
+        onSelectionChange={choose}
+      />
+      <Demo title="Finishing preview">
+        <LanePreview
+          label="Print run with finishing detail"
+          items={printTimes}
+          maxRows={3}
+          highlightedId={step ?? "bind"}
+        />
+      </Demo>
+      <LaneChart
+        title="Print run"
+        lanes={printSteps}
+        items={printTimes}
+        collapsible
+        selectedId={step}
+        onSelectionChange={setStep}
+      />
+      <FlameGraph
+        title="Time spent by stage"
+        data={printWeights}
+        format={(v) => v + " min"}
+      />
+    </div>
+  );
+}
 function BreadOrders() {
   const [month, choose] = useState<string | number | null>(null);
   const [bread, select] = useState<string | null>(null);
