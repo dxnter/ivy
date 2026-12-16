@@ -191,6 +191,13 @@ A hex color or a color function (`rgb()`, `oklch()` and the rest) in a string
 or template. Colors come from the tokens in `@dxnter/ui/tokens.stylex`, so a
 theme changes every surface at once.
 
+### `ivy/no-direct-font`
+
+A side-effect import of a `@fontsource` package. Faces come from
+`@dxnter/ui/fonts`, which pairs the interface face with a fallback of the
+same size, so text does not move when the face arrives. Importing a font
+file for its URL or bytes, as an image renderer does, is fine.
+
 ### `ivy/ellipsis`
 
 Three periods where the ellipsis character `…` belongs, in visible text,

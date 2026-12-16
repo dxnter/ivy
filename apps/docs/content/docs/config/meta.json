@@ -12,6 +12,7 @@
     "could-not",
     "ampersand",
     "ellipsis",
+    "no-direct-font",
     "require-suppression-reason",
     "---Optional rules---",
     "no-test-sleep",

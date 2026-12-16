@@ -1,0 +1,29 @@
+/*
+ * A fallback for the interface face that takes the same room. The browser
+ * draws text in it until IBM Plex Sans has loaded, then swaps faces; Arial,
+ * resized and given Plex's ascent and descent, keeps every line and label
+ * where it was, so the swap moves nothing. The sizes were measured against
+ * Plex at 400 and 500 for the regular face and 600 to 700 for the bold one.
+ */
+
+@font-face {
+  font-family: "IBM Plex Sans Fallback";
+  font-style: normal;
+  font-weight: 100 549;
+  src: local("Arial"), local("ArialMT");
+  size-adjust: 100.8%;
+  ascent-override: 101.7%;
+  descent-override: 27.3%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "IBM Plex Sans Fallback";
+  font-style: normal;
+  font-weight: 550 900;
+  src: local("Arial Bold"), local("Arial-BoldMT");
+  size-adjust: 97.2%;
+  ascent-override: 105.5%;
+  descent-override: 28.3%;
+  line-gap-override: 0%;
+}
