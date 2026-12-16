@@ -6,7 +6,8 @@
 export const faces = {
   ibmPlexSans: {
     label: "IBM Plex Sans",
-    stack: '"IBM Plex Sans Variable", system-ui, sans-serif',
+    stack:
+      '"IBM Plex Sans Variable", "IBM Plex Sans Fallback", system-ui, sans-serif',
     tracking: "-0.015em",
   },
   geist: {

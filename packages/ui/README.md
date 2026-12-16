@@ -83,7 +83,10 @@ import "@dxnter/ui/tokens.css";
 import "@dxnter/ui/base.css";
 ```
 
-`fonts` self-hosts IBM Plex Sans and Geist Mono. `tokens.css` defines the tokens as
+`fonts` self-hosts IBM Plex Sans and Geist Mono, and declares a fallback for
+Plex that takes the same room, so text does not move when the face arrives.
+To have the face before the first frame, preload its Latin file
+(`ibm-plex-sans-latin-wght-normal`) from the page's head. `tokens.css` defines the tokens as
 CSS custom properties for light and dark, following the system theme.
 `base.css` sets the page's text and canvas and the behavior of touch screens
 and installed apps, in a cascade layer the app's own rules override.

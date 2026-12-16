@@ -227,7 +227,7 @@
   --ivy-motion-enter: 160ms;
   --ivy-motion-panel: 240ms;
   --ivy-motion-ease: cubic-bezier(0.2, 0, 0, 1);
-  --ivy-font-sans: "IBM Plex Sans Variable", system-ui, sans-serif;
+  --ivy-font-sans: "IBM Plex Sans Variable", "IBM Plex Sans Fallback", system-ui, sans-serif;
   --ivy-font-mono: "Geist Mono Variable", ui-monospace, monospace;
   --ivy-tracking-heading: -0.015em;
   --ivy-control-sm: 28px;
