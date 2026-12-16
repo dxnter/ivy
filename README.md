@@ -6,39 +6,43 @@
 </p>
 
 <p align="center">
-  A design system: tokens, components and charts for React,<br>
-  built on <a href="https://base-ui.com">Base UI</a> and <a href="https://stylexjs.com">StyleX</a>, with the same tokens for Compose.
+  A React design system and the lint rules that enforce it,<br>
+  from colors and components to interface copy.
 </p>
+
+Ivy is the design system I build all of my apps on: tokens for light and
+dark, components on [Base UI](https://base-ui.com) styled with
+[StyleX](https://stylexjs.com), and charts drawn with the same tokens. It
+also ships the Oxlint, Oxfmt and TypeScript presets that hold an app to all
+of that. A color written as a hex value, a `<button>` where Ivy has a
+component, or an error message worded the wrong way fails the check.
+
+I started Ivy because my apps kept drifting apart. Each one carried its own
+copy of a UI kit, a fix made in one never reached the others, and the coding
+agents I build with made different design decisions in each app. Rules I
+wrote down were followed some of the time, but a linter reports a broken
+rule every time. So Ivy turns my conventions into checks and publishes them
+with the components, and one release updates every app.
+
+The components work on their own, but most of the benefit comes from using
+the components and the presets together. To
+start an app on Ivy, follow [Start a new app](https://ivy.foster.sh/new-app),
+which has a prompt you can hand to an agent.
+
+The look is mine and suits my apps. Install Ivy as it is, fork it, or take
+the parts you want. I don't offer support, and issues are turned off.
 
 ## Packages
 
-| Package                             | Contents                                |
-| ----------------------------------- | --------------------------------------- |
-| [`@dxnter/ui`](packages/ui)         | Tokens, themes, components and patterns |
-| [`@dxnter/charts`](packages/charts) | Charts built on the same tokens         |
-| [`@dxnter/config`](packages/config) | Oxlint, Oxfmt and TypeScript presets    |
+| Package                             | Contents                                              |
+| ----------------------------------- | ----------------------------------------------------- |
+| [`@dxnter/ui`](packages/ui)         | Tokens, themes, components and patterns               |
+| [`@dxnter/charts`](packages/charts) | Charts built on the same tokens                       |
+| [`@dxnter/config`](packages/config) | Oxlint, Oxfmt and TypeScript presets, and Ivy's rules |
 
-## Quick start
-
-```sh
-pnpm add @dxnter/ui @stylexjs/stylex react react-dom
-pnpm add -D @stylexjs/unplugin
-```
-
-```tsx
-import "@dxnter/ui/fonts";
-import "@dxnter/ui/tokens.css";
-import "@dxnter/ui/base.css";
-import { Button } from "@dxnter/ui";
-
-export function App() {
-  return <Button variant="primary">Save</Button>;
-}
-```
-
-Ivy ships its StyleX uncompiled, so the app's StyleX compiler builds both into
-one stylesheet. The [`@dxnter/ui` README](packages/ui#readme) covers the Vite
-setup; each package's README covers its own.
+The [documentation](https://ivy.foster.sh) covers every component and rule,
+and serves each page as Markdown, listed in
+[`llms.txt`](https://ivy.foster.sh/llms.txt).
 
 ## Versioning
 

@@ -222,6 +222,32 @@ plugin's source, whose tests hold the patterns the rules look for.
 
 ## Adopting
 
-The package ships an agent skill, `skills/adopt-dxnter-config`, that moves a
-repository onto these presets from Biome, ESLint or Prettier, and carries it
-through a `@dxnter/config` upgrade that brings new findings.
+`@dxnter/config` ships an agent skill, `adopt-dxnter-config`, in the
+package's `skills` folder. It moves an existing repository onto these
+presets from Biome, ESLint or Prettier, or carries it through a
+`@dxnter/config` upgrade that brings new findings, in steps a reviewer can
+check: a baseline of what the repository runs today, swapping the tools,
+formatting in a commit of its own, converting suppressions, autofixes, then
+one commit per rule. It fixes code rather than weakening the preset, and
+excepts a line only with a reason. A new app starts from
+[Start a new app](/new-app) instead.
+
+pnpm 12 can link the skills a dependency ships into the folder an agent
+reads them from. Allow `@dxnter/config` to provide skills and name the
+folder in `pnpm-workspace.yaml`:
+
+```yaml title="pnpm-workspace.yaml"
+permissions:
+  "@dxnter/config":
+    skills: true
+
+skills:
+  dirs:
+    - .claude/skills
+```
+
+On install, pnpm links `adopt-dxnter-config` into `.claude/skills` and lists
+the link in that folder's `.gitignore`, so the skill moves with the version
+of `@dxnter/config` the repository pins. Without pnpm, link or copy
+`node_modules/@dxnter/config/skills/adopt-dxnter-config` into the agent's
+skills folder.

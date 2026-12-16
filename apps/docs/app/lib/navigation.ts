@@ -19,7 +19,7 @@ export interface SidebarSection {
 const areaByFolder = new Map([
   ["components", "Components"],
   ["charts", "Charts"],
-  ["config", "Config"],
+  ["config", "Rules"],
 ]);
 
 /** The area a page belongs to, from its address. */

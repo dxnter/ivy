@@ -4,10 +4,10 @@ Ivy's tokens, themes and components for React, built on
 [Base UI](https://base-ui.com) and [StyleX](https://stylexjs.com).
 
 > [!NOTE]
-> Ivy is the design system behind a handful of private applications I build
-> for myself. It is public so those apps can install it from npm, not because
-> it is a product. There is no support and no roadmap, issues are turned off,
-> and any release may change anything those apps need changed.
+> Ivy is the design system I build all of my apps on, and its look suits
+> them. Install it as it is, fork it, or take the parts you want. I don't
+> offer support or keep a roadmap, issues are turned off, and any release may
+> change whatever my apps need changed.
 
 ## Install
 

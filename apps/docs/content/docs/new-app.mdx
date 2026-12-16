@@ -1,0 +1,166 @@
+---
+title: Start a new app
+description: Set up a React app on Ivy's components and the presets that enforce them, by hand or with one prompt to an agent.
+---
+
+An app on Ivy takes both halves: the components and tokens of `@dxnter/ui`,
+and the presets of `@dxnter/config` that hold the app's own code to them.
+This page sets up both in a React app on Vite, from an empty folder to a
+passing check. [Installation](/installation) covers each step in more
+detail, with React Router and every provider.
+
+## With an agent
+
+Paste this prompt into a coding agent started in the app's folder:
+
+```text title="Prompt"
+Set up a React app in this folder on Ivy, the design system at
+https://ivy.foster.sh. Follow https://ivy.foster.sh/new-app.md from top to
+bottom; if the folder already holds a React app on Vite, skip creating one.
+For anything that page does not cover, start from
+https://ivy.foster.sh/llms.txt and open only the pages you need. You are
+done when the check script passes.
+```
+
+The rest of this page is what the agent reads.
+
+## Create the app
+
+```npm
+npm create vite@latest . -- --template react-ts
+```
+
+The `.` creates it in the current folder.
+
+`@dxnter/ui` needs React 19.3.1 or later. If the template installed an
+older React, update `react` and `react-dom`. Remove ESLint and its config if
+the template added them; Oxlint replaces it.
+
+## Install the packages
+
+```npm
+npm install @dxnter/ui @stylexjs/stylex
+npm install -D @stylexjs/unplugin @dxnter/config oxlint oxfmt tsrs
+```
+
+Add `@dxnter/charts` when the app draws charts; [Installation](/installation#charts)
+has the one line it adds to the Vite config.
+
+## Compile Ivy's styles
+
+`@dxnter/ui` ships its StyleX uncompiled, so the app's StyleX compiler builds
+Ivy's styles and the app's into one stylesheet. Put StyleX's plugin before
+React's:
+
+```ts title="vite.config.ts"
+import { unplugin as stylex } from "@stylexjs/unplugin";
+import react from "@vitejs/plugin-react";
+import { defineConfig } from "vite";
+
+export default defineConfig({
+  plugins: [
+    stylex.vite({
+      useCSSLayers: true,
+      runtimeInjection: false,
+      unstable_moduleResolution: { type: "commonJS" },
+    }),
+    react(),
+  ],
+  optimizeDeps: { include: ["@dxnter/ui > @base-ui/react"] },
+});
+```
+
+## Import the CSS and fonts
+
+Once, in the app's entry, in this order, in place of the template's own CSS:
+
+```ts title="src/main.tsx"
+import "@dxnter/ui/fonts";
+import "@dxnter/ui/tokens.css";
+import "@dxnter/ui/base.css";
+```
+
+Then wrap the app in the providers it uses, as
+[Installation](/installation#wrap-the-app) lists.
+
+## Turn on the rules
+
+The `recommended` preset is Oxlint's rules plus Ivy's: colors come from
+tokens, an element Ivy has a component for uses the component, and interface
+copy follows Ivy's [writing rules](/foundations/writing). Every rule is an
+error.
+
+```ts title="oxlint.config.ts"
+import { recommended } from "@dxnter/config/oxlint";
+import { defineConfig } from "oxlint";
+
+export default defineConfig({
+  extends: [recommended],
+  env: recommended.env,
+  ignorePatterns: recommended.ignorePatterns,
+});
+```
+
+```ts title="oxfmt.config.ts"
+import { format } from "@dxnter/config/oxfmt";
+import { defineConfig } from "oxfmt";
+
+export default defineConfig(format);
+```
+
+Replace the template's TypeScript configs with one that extends Ivy's base.
+The type-aware rules see a file's types only through a `tsconfig.json` that
+includes it, so list the config files too:
+
+```json title="tsconfig.json"
+{
+  "extends": "@dxnter/config/tsconfig",
+  "compilerOptions": {
+    "types": ["vite/client"]
+  },
+  "include": ["src", "*.config.ts"]
+}
+```
+
+## Add the scripts
+
+```json title="package.json"
+{
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "check": "oxfmt --check && oxlint && tsc --noEmit",
+    "format": "oxfmt && oxlint --fix && oxfmt"
+  }
+}
+```
+
+Add the app's tests to `check` once it has them.
+
+## Tell the next agent
+
+An agent that later works in the app reads its `AGENTS.md`. These lines send
+it to Ivy before it writes its own:
+
+```md title="AGENTS.md"
+## Interface
+
+This app is built on Ivy (https://ivy.foster.sh). Before using a component,
+find its page through https://ivy.foster.sh/llms.txt and read it.
+
+- Build the interface from `@dxnter/ui` and `@dxnter/charts`. Write an
+  element by hand only where Ivy has no component for it.
+- Take colors, space, type and radii from `@dxnter/ui/tokens.stylex`.
+- Work is done when `pnpm check` passes. A suppression names its rule and
+  gives a reason after `--`.
+```
+
+## Check it
+
+```sh
+pnpm format
+pnpm check
+```
+
+A finding names the rule that failed, and each rule's page under
+[Rules](/config) says what it wants instead.

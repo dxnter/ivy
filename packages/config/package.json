@@ -1,11 +1,13 @@
 {
   "name": "@dxnter/config",
   "version": "0.20.0",
-  "description": "Oxlint and Oxfmt presets and a TypeScript base, with Ivy's interface rules for apps built on @dxnter/ui.",
+  "description": "Oxlint, Oxfmt and TypeScript presets, and the rules that enforce Ivy's design system in apps built on @dxnter/ui.",
   "keywords": [
+    "design-system",
     "oxfmt",
     "oxlint",
-    "oxlint-config"
+    "oxlint-config",
+    "tsconfig"
   ],
   "license": "MIT",
   "repository": {

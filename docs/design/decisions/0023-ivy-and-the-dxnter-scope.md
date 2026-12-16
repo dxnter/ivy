@@ -10,6 +10,9 @@ lint preset as easily as a component library. Turning Ivy into the name of a
 platform would cost it the one meaning it has, and a scope of its own would
 mean republishing every package.
 
+[0028](0028-ivy-names-the-components-and-the-rules.md) widens Ivy to the
+components and the rules that enforce them; the scope stays as it is here.
+
 ## One scope for every package
 
 The private package that holds the candidates and the color engine is

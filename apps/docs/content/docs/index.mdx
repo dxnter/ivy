@@ -1,20 +1,26 @@
 ---
 title: Introduction
-description: A design system for React apps, built on StyleX and Base UI, with the lint rules that keep an app on it.
+description: A React design system and the lint rules that enforce it, from colors and components to interface copy.
 ---
 
-Ivy is a design system for React: tokens for light and dark, components
-built on [Base UI](https://base-ui.com) and styled with
-[StyleX](https://stylexjs.com), charts drawn with the same tokens, and lint
-rules that keep an app's own code on them. Every component is designed at
-phone width as well as desktop, in light and dark, and in each of its
-states.
+I build all of my apps on Ivy. I started it because they kept drifting
+apart: each carried its own copy of a UI kit, a fix made in one never
+reached the others, and the coding agents I build with made different design
+decisions in each. Rules I wrote down were followed some of the time, but a
+linter reports a broken rule every time. Ivy publishes the components and the
+checks together, so one release updates every app. The look suits my apps;
+install Ivy as it is, fork it, or take the parts you want.
 
 <Cards>
   <Card
+    title="Start a new app"
+    href="/new-app"
+    description="Set up the components and the presets in one pass, or with one prompt"
+  />
+  <Card
     title="Installation"
     href="/installation"
-    description="Install the packages, compile the styles and wrap the app"
+    description="Each step of setting up @dxnter/ui, with React Router and the providers"
   />
   <Card
     title="Foundations"
@@ -27,41 +33,65 @@ states.
     description="Controls, overlays, layout and data display, in light and dark"
   />
   <Card
-    title="Config"
+    title="Rules"
     href="/config"
-    description="Oxlint and Oxfmt presets, with the rules that keep an app on Ivy"
+    description="Oxlint, Oxfmt and TypeScript presets, and every rule they enforce"
   />
   <Card
     title="Theming"
     href="/theming"
     description="Light and dark from the system, or chosen, for a page or a region"
   />
-  <Card
-    title="For agents"
-    href="/agents"
-    description="Every page as Markdown, an agent skill and the lint guardrails"
-  />
 </Cards>
+
+## What an app takes on
 
 Ivy is three packages that release together under one version:
 
-| Package          | What it holds                                                    |
-| ---------------- | ---------------------------------------------------------------- |
-| `@dxnter/ui`     | Tokens, themes, icons, components and patterns                   |
-| `@dxnter/charts` | Charts drawn with the same tokens, installed only when needed    |
-| `@dxnter/config` | Oxlint, Oxfmt and TypeScript presets, with Ivy's interface rules |
+| Package          | What it holds                                                 |
+| ---------------- | ------------------------------------------------------------- |
+| `@dxnter/ui`     | Tokens, themes, icons, components and patterns                |
+| `@dxnter/charts` | Charts drawn with the same tokens, installed only when needed |
+| `@dxnter/config` | Oxlint, Oxfmt and TypeScript presets, and Ivy's rules         |
 
-Every page here is also Markdown for agents: [`/llms.txt`](/llms.txt) lists
-them, and [`/llms-full.txt`](/llms-full.txt) holds them all.
+`@dxnter/ui` builds its components on [Base UI](https://base-ui.com) and
+styles them with [StyleX](https://stylexjs.com). Every component is designed
+at phone width as well as desktop, in light and dark, and in each of its
+states.
 
-## Install
+The components work on their own, but most of the benefit comes from using
+them with the presets. The `recommended` preset checks what a reviewer would
+otherwise catch by eye: a color written as a hex value where a token belongs,
+a `<button>` where Ivy has a component, a hover style that would stick on a
+phone, or a failure worded "Unable to…" instead of "Could not…". Every rule is
+an error, so a run either passes or names what to fix, and an exception has
+to name its rule and say why:
 
-```npm
-npm install @dxnter/ui @stylexjs/stylex
-npm install -D @stylexjs/unplugin @dxnter/config oxlint oxfmt tsrs
+```ts
+// oxlint-disable-next-line ivy/color-literal -- mask layers take an opaque color, not a token
 ```
 
-Then add the StyleX plugin, import the CSS and fonts and wrap the app in its
-providers, as [Installation](/installation) walks through.
+[Rules](/config) lists every rule, with what it catches and what it wants
+instead.
+
+## The docs as Markdown
+
+Every page on this site is also served as plain Markdown, so a person and an
+agent read the same documentation:
+
+| Where                              | What                                                                       |
+| ---------------------------------- | -------------------------------------------------------------------------- |
+| [`/llms.txt`](/llms.txt)           | An index of every page: its title, its link and its description            |
+| [`/llms-full.txt`](/llms-full.txt) | Every page in one file                                                     |
+| `/<path>.md`                       | One page, such as `/components/button.md` for [Button](/components/button) |
+
+Each page's Markdown is the page itself: the prose, the tables and the code
+blocks, with each live example left as the JSX it renders. Props tables are
+generated from Ivy's source when the site builds, so the Markdown carries the
+same props, types and defaults as the page. On any page, **Copy Markdown**
+beside the title copies it, ready to paste into an agent's context.
+
+Start an agent at `/llms.txt`. Its descriptions say what each page is for,
+so the agent can open only the pages a task needs.
 
 Before 1.0, any minor version may break.

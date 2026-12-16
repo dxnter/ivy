@@ -1,9 +1,9 @@
 {
-  "title": "Config",
+  "title": "Rules",
   "pages": [
     "index",
     "typescript",
-    "---Rules---",
+    "---Default rules---",
     "color-literal",
     "hover-behind-media",
     "transition-all",
