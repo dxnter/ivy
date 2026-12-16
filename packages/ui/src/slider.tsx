@@ -5,12 +5,13 @@ import * as stylex from "@stylexjs/stylex";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type {
   FocusEvent,
+  KeyboardEvent,
   ReactNode,
   PointerEvent as ReactPointerEvent,
 } from "react";
 
 import { media } from "./media.stylex.ts";
-import { tip } from "./popover.tsx";
+import { tip } from "./popup.ts";
 import { color, radius, text } from "./tokens.stylex.ts";
 import type { Tone } from "./tone.ts";
 import { useControlled } from "./use-controlled.ts";
@@ -42,16 +43,23 @@ interface SliderCommonProps {
   /** @default 100 */
   max?: number;
   /**
-   * How far an arrow key moves the value; values snap to it.
+   * How far an arrow key moves the value; values snap to it. `"marks"`
+   * makes the marks the only values, for named stops: a drag or a tap lands
+   * on the nearest mark, and every arrow and Page key moves to the next
+   * one. A mark's text label is then the value's text, unless `formatValue`
+   * writes it.
    * @default 1
    */
-  step?: number;
+  step?: number | "marks";
   /**
    * How far Page Up, Page Down and Shift with an arrow move the value.
    * @default 10
    */
   largeStep?: number;
-  /** In range mode, the fewest steps the two thumbs may sit apart. */
+  /**
+   * In range mode, the fewest steps the two thumbs may sit apart: marks,
+   * with `step="marks"`.
+   */
   minStepsBetweenValues?: number;
   /**
    * A vertical slider fills its container's height, with `min` at the
@@ -170,9 +178,32 @@ export function Slider<V extends SliderValue = number>({
   xstyle,
 }: SliderProps<V>) {
   const vertical = orientation === "vertical";
+  const normalizedMarks: ReadonlyArray<SliderMark> = (marks ?? []).map((mark) =>
+    typeof mark === "number" ? { value: mark } : mark,
+  );
+  // With step="marks", the values a thumb may take: each mark on the track,
+  // in order. Without any, the slider steps by 1.
+  const stops =
+    step === "marks"
+      ? [
+          ...new Set(
+            normalizedMarks.flatMap((mark) =>
+              mark.value >= min && mark.value <= max ? [mark.value] : [],
+            ),
+          ),
+        ].sort((a, b) => a - b)
+      : [];
+  const snapping = stops.length > 0;
+  const gridStep =
+    typeof step === "number" ? step : snapping ? markGrid(stops, min) : 1;
+  // Base UI and the touch scrub place a pointer this finely; the value then
+  // goes to the nearest mark. A tenth of the marks' grid keeps every mark on
+  // the hidden input's steps, and keeps a point between two marks from
+  // rounding onto the middle of them.
+  const trackStep = snapping ? gridStep / 10 : gridStep;
   const [value, setValue] = useControlled<SliderValue>(
     valueProp,
-    defaultValue ?? min,
+    defaultValue ?? (snapping ? (stops[0] ?? min) : min),
   );
   const values: ReadonlyArray<number> =
     typeof value === "number" ? [value] : value;
@@ -182,7 +213,18 @@ export function Slider<V extends SliderValue = number>({
     () => new Intl.NumberFormat(locale, format),
     [locale, format],
   );
-  const write = (v: number) => formatValue?.(v) ?? numberFormat.format(v);
+  // A named stop's own label is its value's text.
+  const markText = (v: number): string | undefined => {
+    if (!snapping) {
+      return undefined;
+    }
+    const label = normalizedMarks.find((mark) => mark.value === v)?.label;
+    return typeof label === "string" || typeof label === "number"
+      ? String(label)
+      : undefined;
+  };
+  const write = (v: number) =>
+    formatValue?.(v) ?? markText(v) ?? numberFormat.format(v);
   const percent = (v: number) =>
     Math.min(100, Math.max(0, ((v - min) / (max - min)) * 100));
 
@@ -221,17 +263,135 @@ export function Slider<V extends SliderValue = number>({
   const [touchScrub, setTouchScrub] = useState<number | null>(null);
   const [touching, setTouching] = useState(false);
 
-  const change = (next: SliderValue) => {
-    if (disabled) {
-      return;
+  // The mark nearest a value, and the next mark from it either way.
+  const nearest = (v: number) =>
+    stops.reduce(
+      (best, stop) => (Math.abs(stop - v) < Math.abs(best - v) ? stop : best),
+      stops[0] ?? v,
+    );
+  const toward = (from: number, direction: number) => {
+    const at = stops.indexOf(nearest(from));
+    return (
+      stops[Math.min(stops.length - 1, Math.max(0, at + direction))] ?? from
+    );
+  };
+  // Lands each thumb on a mark: the nearest for a pointer, the next one in
+  // the direction moved for assistive technology, which nudges the hidden
+  // input by a fraction of a step. Null when two thumbs would pass, or come
+  // closer than minStepsBetweenValues marks.
+  const snap = (next: SliderValue, reason?: string): SliderValue | null => {
+    if (!snapping) {
+      return next;
     }
+    const raw = typeof next === "number" ? [next] : next;
+    const landed = raw.map((v, i) => {
+      const before = values[i] ?? v;
+      return reason === "input-change" && v !== before
+        ? toward(before, Math.sign(v - before))
+        : nearest(v);
+    });
+    const gap = minStepsBetweenValues ?? 0;
+    for (let i = 1; i < landed.length; i += 1) {
+      const apart =
+        stops.indexOf(landed[i] ?? 0) - stops.indexOf(landed[i - 1] ?? 0);
+      if (apart < gap) {
+        return null;
+      }
+    }
+    return typeof next === "number" ? (landed[0] ?? next) : landed;
+  };
+  // The value a snapped change last set, for the commit that follows it.
+  const settled = useRef<SliderValue | null>(null);
+
+  const apply = (next: SliderValue) => {
     setValue(next);
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Base UI hands back the shape it was given: one number or a range, as V says
     onValueChange?.(next as V);
   };
-  const commit = (next: SliderValue) =>
+  const change = (raw: SliderValue, reason?: string) => {
+    if (disabled) {
+      return;
+    }
+    const next = snap(raw, reason);
+    if (next === null) {
+      return;
+    }
+    if (snapping) {
+      settled.current = next;
+      const list = typeof next === "number" ? [next] : next;
+      if (list.every((v, i) => v === values[i])) {
+        return;
+      }
+    }
+    apply(next);
+  };
+  const commit = (raw: SliderValue) => {
+    const next = snapping ? (settled.current ?? snap(raw) ?? raw) : raw;
+    settled.current = null;
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- as above, the value keeps the shape V gave it
     onValueCommitted?.(next as V);
+  };
+
+  // With step="marks", every arrow and Page key moves a thumb to the next
+  // mark, and Home and End to the first and last it may take. Base UI's own
+  // keys step by the fine track step, so they are held off.
+  const stepToMark = (
+    event: KeyboardEvent<HTMLInputElement>,
+    index: number,
+  ) => {
+    if (!snapping || disabled) {
+      return;
+    }
+    const rtl =
+      !vertical && getComputedStyle(event.currentTarget).direction === "rtl";
+    const gap = minStepsBetweenValues ?? 0;
+    const at = stops.indexOf(nearest(values[index] ?? min));
+    const below = values[index - 1];
+    const above = values[index + 1];
+    const lowest =
+      below === undefined ? 0 : stops.indexOf(nearest(below)) + gap;
+    const highest =
+      above === undefined
+        ? stops.length - 1
+        : stops.indexOf(nearest(above)) - gap;
+    let target: number;
+    switch (event.key) {
+      case "ArrowUp":
+      case "PageUp":
+        target = at + 1;
+        break;
+      case "ArrowDown":
+      case "PageDown":
+        target = at - 1;
+        break;
+      case "ArrowRight":
+        target = at + (rtl ? -1 : 1);
+        break;
+      case "ArrowLeft":
+        target = at + (rtl ? 1 : -1);
+        break;
+      case "Home":
+        target = lowest;
+        break;
+      case "End":
+        target = highest;
+        break;
+      default:
+        return;
+    }
+    event.preventDefault();
+    event.stopPropagation();
+    const landed = stops[Math.min(highest, Math.max(lowest, target))];
+    if (landed === undefined || landed === values[index]) {
+      return;
+    }
+    const next = [...values];
+    next[index] = landed;
+    const shaped: SliderValue = range ? next : landed;
+    apply(shaped);
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- as above, the value keeps the shape V gave it
+    onValueCommitted?.(shaped as V);
+  };
 
   // The value under a point on the control, snapped to a step.
   const valueAt = (clientX: number, clientY: number) => {
@@ -250,7 +410,7 @@ export function Slider<V extends SliderValue = number>({
       }
     }
     const raw = min + Math.min(1, Math.max(0, fraction)) * (max - min);
-    const snapped = min + Math.round((raw - min) / step) * step;
+    const snapped = min + Math.round((raw - min) / trackStep) * trackStep;
     return Math.min(max, Math.max(min, Number(snapped.toFixed(10))));
   };
 
@@ -401,9 +561,6 @@ export function Slider<V extends SliderValue = number>({
       : `${ariaLabel}, ${end}`;
   };
 
-  const normalizedMarks: ReadonlyArray<SliderMark> = (marks ?? []).map((mark) =>
-    typeof mark === "number" ? { value: mark } : mark,
-  );
   const labeled = normalizedMarks.filter((mark) => mark.label != null);
   const low = range ? (values[0] ?? min) : min;
   const high = values.at(-1) ?? min;
@@ -462,18 +619,18 @@ export function Slider<V extends SliderValue = number>({
     <BaseSlider.Root
       ref={root}
       value={value}
-      onValueChange={(next) => change(next)}
+      onValueChange={(next, details) => change(next, details.reason)}
       onValueCommitted={(next) => {
         commit(next);
         setTouching(false);
       }}
       min={min}
       max={max}
-      step={step}
+      step={trackStep}
       largeStep={largeStep}
       orientation={orientation}
       disabled={disabled}
-      {...(minStepsBetweenValues === undefined
+      {...(minStepsBetweenValues === undefined || snapping
         ? {}
         : { minStepsBetweenValues })}
       {...(name === undefined ? {} : { name })}
@@ -489,7 +646,12 @@ export function Slider<V extends SliderValue = number>({
       )}
     >
       {vertical && labeled.length > 0 && (
-        <MarkLabels marks={labeled} percent={percent} vertical />
+        <MarkLabels
+          marks={labeled}
+          percent={percent}
+          vertical
+          chosen={snapping ? values : undefined}
+        />
       )}
       <BaseSlider.Control
         ref={control}
@@ -588,7 +750,10 @@ export function Slider<V extends SliderValue = number>({
                 data-slider-thumb=""
                 {...(label === undefined ? {} : { getAriaLabel: () => label })}
                 getAriaValueText={(formatted, v) =>
-                  formatValue ? formatValue(v) : formatted
+                  formatValue ? formatValue(v) : (markText(v) ?? formatted)
+                }
+                onKeyDown={(event: KeyboardEvent<HTMLInputElement>) =>
+                  stepToMark(event, index)
                 }
                 onFocus={(event: FocusEvent<HTMLInputElement>) => {
                   let visible = true;
@@ -660,25 +825,111 @@ export function Slider<V extends SliderValue = number>({
         </BaseSlider.Track>
       </BaseSlider.Control>
       {!vertical && labeled.length > 0 && (
-        <MarkLabels marks={labeled} percent={percent} vertical={false} />
+        <MarkLabels
+          marks={labeled}
+          percent={percent}
+          vertical={false}
+          chosen={snapping ? values : undefined}
+        />
       )}
     </BaseSlider.Root>
   );
 }
 
+// The finest step from `min` that every mark lands on, so the hidden range
+// input can hold each one. Marks are compared in millionths.
+function markGrid(stops: ReadonlyArray<number>, min: number): number {
+  const scale = 1e6;
+  const gcd = (a: number, b: number): number => (b === 0 ? a : gcd(b, a % b));
+  const grid = stops.reduce(
+    (found, stop) => gcd(found, Math.round(Math.abs(stop - min) * scale)),
+    0,
+  );
+  return grid === 0 ? 1 : grid / scale;
+}
+
+/** The room kept between two mark labels, in pixels. */
+const labelGap = 8;
+
 // Mark labels along the track: under it, or beside a vertical one. The end
-// labels align to the track's ends rather than hanging past them.
+// labels align to the track's ends rather than hanging past them. With
+// `chosen`, the marks are a slider's only stops: the chosen ones are drawn in
+// the text color, and where labels would collide, as on a phone, the ones
+// between are hidden, keeping the chosen marks and the ends.
 function MarkLabels({
   marks,
   percent,
   vertical,
+  chosen,
 }: {
   marks: ReadonlyArray<SliderMark>;
   percent: (value: number) => number;
   vertical: boolean;
+  chosen?: ReadonlyArray<number> | undefined;
 }) {
+  const own = useRef<HTMLDivElement>(null);
+  const [hidden, setHidden] = useState<ReadonlySet<number>>(() => new Set());
+  const thinning = chosen !== undefined;
+  const chosenKey = chosen?.join(" ") ?? "";
+  const marksKey = marks.map((mark) => mark.value).join(" ");
+  useLayoutEffect(() => {
+    const element = own.current;
+    if (!element || !thinning) {
+      return;
+    }
+    const fit = () => {
+      const spans = [
+        ...element.querySelectorAll<HTMLElement>("[data-slider-label]"),
+      ];
+      const placed = spans.map((span) => {
+        const box = span.getBoundingClientRect();
+        return {
+          value: Number(span.dataset.sliderLabel),
+          start: vertical ? box.top : box.left,
+          end: vertical ? box.bottom : box.right,
+          size: vertical ? box.height : box.width,
+        };
+      });
+      // Not laid out yet, as on the server or in a test: show them all.
+      if (placed.some((label) => label.size === 0)) {
+        return;
+      }
+      const picked = new Set(chosenKey.split(" ").map(Number));
+      const first = placed[0]?.value;
+      const last = placed.at(-1)?.value;
+      const rank = (v: number) =>
+        picked.has(v) ? 0 : v === first || v === last ? 1 : 2;
+      const order = [...placed].sort((a, b) => rank(a.value) - rank(b.value));
+      const kept: typeof placed = [];
+      for (const label of order) {
+        const clear = kept.every(
+          (other) =>
+            label.end + labelGap <= other.start ||
+            other.end + labelGap <= label.start,
+        );
+        if (clear) {
+          kept.push(label);
+        }
+      }
+      const next = new Set(
+        placed.flatMap((label) => (kept.includes(label) ? [] : [label.value])),
+      );
+      setHidden((current) =>
+        current.size === next.size && [...next].every((v) => current.has(v))
+          ? current
+          : next,
+      );
+    };
+    // A hidden label keeps its box, so each pass measures every label.
+    fit();
+    const observer =
+      typeof ResizeObserver === "undefined" ? null : new ResizeObserver(fit);
+    observer?.observe(element);
+    return () => observer?.disconnect();
+  }, [thinning, chosenKey, vertical, marksKey]);
   return (
     <div
+      ref={own}
       aria-hidden="true"
       {...stylex.props(
         s.labels,
@@ -699,13 +950,19 @@ function MarkLabels({
         return (
           <span
             key={mark.value}
+            data-slider-label={mark.value}
             {...stylex.props(
               s.label,
               vertical ? labelVertical[edge] : labelHorizontal[edge],
+              chosen?.includes(mark.value) === true && s.labelChosen,
             )}
-            style={
-              vertical ? { bottom: `${at}%` } : { insetInlineStart: `${at}%` }
-            }
+            style={{
+              ...(vertical
+                ? { bottom: `${at}%` }
+                : { insetInlineStart: `${at}%` }),
+              // Hidden, it keeps its box, so the next fit can measure it.
+              ...(hidden.has(mark.value) ? { visibility: "hidden" } : {}),
+            }}
           >
             {mark.label}
           </span>
@@ -952,6 +1209,7 @@ const s = stylex.create({
     whiteSpace: "nowrap",
   },
   label: { position: "absolute", whiteSpace: "nowrap" },
+  labelChosen: { color: color.textPrimary },
 });
 
 const labelHorizontal = stylex.create({

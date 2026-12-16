@@ -269,6 +269,17 @@ const docsAllowlist: Array<Allowed> = [
     why: "shows stale rows dimmed while new ones load",
   },
   {
+    // LaneChart draws a bar's name twice: once in the planned part's color,
+    // and again clipped (clip-path) to the done part, in the color that reads
+    // on that fill. axe ignores the clip and measures the second copy against
+    // the planned part behind it.
+    page: "/charts/lane-chart",
+    kind: "axe",
+    rule: "color-contrast",
+    element: "span[data-mark] > span[aria-hidden]",
+    why: "draws a bar's name over its done part, clipped to that part",
+  },
+  {
     page: "/foundations/color",
     kind: "axe",
     rule: "color-contrast",

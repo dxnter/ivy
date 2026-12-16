@@ -9,6 +9,7 @@ import {
   Button,
   EmptyState,
   IconButton,
+  Kbd,
   List,
   ListRow,
   Menu,
@@ -16,7 +17,10 @@ import {
   Skeleton,
 } from "@dxnter/ui";
 import {
+  iconArchive,
   iconEllipsis,
+  iconFlag,
+  iconInbox,
   iconKeyRound,
   iconLaptop,
   iconPencil,
@@ -154,6 +158,94 @@ export function Plain() {
   );
 }
 
+export const messages = [
+  {
+    id: "n1",
+    subject: "Quarterly plan for Northwind",
+    from: "Ana Lima",
+    sent: "9:41 AM",
+  },
+  {
+    id: "n2",
+    subject: "Venue options for the offsite",
+    from: "Theo Park",
+    sent: "Yesterday",
+  },
+  {
+    id: "n3",
+    subject: "Invoice #1042 is ready",
+    from: "Mara Quill",
+    sent: "Mar 2",
+  },
+];
+
+export function Inbox() {
+  const [shown, setShown] = useState(messages);
+  const [flagged, setFlagged] = useState(["n2"]);
+  const remove = (id) =>
+    setShown((rows) => rows.filter((row) => row.id !== id));
+  const toggleFlag = (id) =>
+    setFlagged((ids) =>
+      ids.includes(id) ? ids.filter((other) => other !== id) : [...ids, id],
+    );
+  if (shown.length === 0) {
+    return (
+      <EmptyState
+        size="sm"
+        icon={iconInbox}
+        title="No messages"
+        description="Archived and deleted messages are gone from this example."
+        actions={
+          <Button size="sm" onClick={() => setShown(messages)}>
+            Restore messages
+          </Button>
+        }
+      />
+    );
+  }
+  return (
+    <List aria-label="Inbox">
+      {shown.map((message) => (
+        <ListRow
+          key={message.id}
+          title={message.subject}
+          badges={
+            flagged.includes(message.id) ? (
+              <Badge size="sm" tone="warning">
+                Flagged
+              </Badge>
+            ) : null
+          }
+          description={message.from}
+          meta={message.sent}
+          swipeActions={{
+            leading: [
+              {
+                label: flagged.includes(message.id) ? "Unflag" : "Flag",
+                icon: iconFlag,
+                onAction: () => toggleFlag(message.id),
+              },
+            ],
+            trailing: [
+              {
+                label: "Delete",
+                icon: iconTrash2,
+                tone: "danger",
+                onAction: () => remove(message.id),
+              },
+              {
+                label: "Archive",
+                icon: iconArchive,
+                onAction: () => remove(message.id),
+              },
+            ],
+          }}
+        />
+      ))}
+    </List>
+  );
+}
+
 export function Loading() {
   return (
     <List aria-label="Signed-in devices" aria-busy="true">
@@ -267,6 +359,48 @@ buttons above it. `current` marks the row open beside the list, as in a
 />
 ```
 
+## Swipe actions
+
+`swipeActions` gives a row actions a finger reaches by swiping across it on
+a touch screen, as a phone's mail list does. `leading` actions sit under
+the start edge and a swipe toward the end uncovers them; `trailing` actions
+sit under the end edge. A short swipe leaves the actions open to tap, 72px
+each, and a tap anywhere else closes them. A full swipe, past most of the
+row's width, runs the first action of that side, its primary, which
+widens to fill the row as the swipe crosses that point. Anything less
+springs back. `tone: "danger"` draws an action in the danger color.
+
+<Example layout="fill">
+  <Inbox />
+</Example>
+
+```tsx
+<ListRow
+  title="Quarterly plan for Northwind"
+  description="Ana Lima"
+  meta="9:41 AM"
+  swipeActions={{
+    leading: [{ label: "Flag", icon: iconFlag, onAction: flag }],
+    trailing: [
+      { label: "Delete", icon: iconTrash2, tone: "danger", onAction: remove },
+      { label: "Archive", icon: iconArchive, onAction: archive },
+    ],
+  }}
+/>
+```
+
+A swipe is never the only way to an action. A row with `swipeActions` also
+draws a menu button at its end with the same actions, so a mouse, a
+keyboard and a screen reader reach every one; destructive actions come last
+in it, after a separator. Give the row no menu of its own in `actions`, or
+it shows two. The menu is named for the row, "Quarterly plan for Northwind
+actions", or by `actionsLabel` when the title is not text.
+
+A swipe that starts by moving up or down is a scroll and leaves the row in
+place, and a touch within 24px of the screen's sides is left to the
+browser, whose swipe from the edge goes back a page. A mouse never swipes a
+row. With reduced motion the row comes to rest at once.
+
 ## Narrow lists
 
 A list lays its rows out by its own width, not the screen's. Below 480px
@@ -277,7 +411,8 @@ side panel reads as it would on a phone. On a touch screen every target is
 ## States
 
 A row is highlighted under a mouse pointer only when it is pressable, and
-tinted while `current`. A list has no empty or loading state of its own.
+tinted while `current`. A row with `swipeActions` is moved aside while a
+finger swipes it, and stays open to its actions until a tap elsewhere. A list has no empty or loading state of its own.
 With no records, show an [EmptyState](/components/empty-state) in its place
 that says what goes here and how to add one:
 
@@ -333,6 +468,19 @@ read; `pressLabel` names it when they do not say enough, and should start
 with the words a person sees, so someone who speaks what they see reaches
 it.
 
+A row's `swipeActions` are hidden from assistive technology where a swipe
+uncovers them, since a screen reader's own gestures cannot swipe a row; its
+menu lists them instead.
+
+### Keyboard
+
+| Key                                        | Action                                                   |
+| ------------------------------------------ | -------------------------------------------------------- |
+| <Kbd>Tab</Kbd>                             | Moves to a pressable row's button, then to its actions.  |
+| <Kbd>Enter</Kbd>                           | Presses the row's button, or opens the actions menu.     |
+| <Kbd>Down Arrow</Kbd>, <Kbd>Up Arrow</Kbd> | In the open actions menu, moves between the actions.     |
+| <Kbd>Escape</Kbd>                          | Closes the actions menu and returns focus to its button. |
+
 ## Props
 
 <Props name="ListProps" />
@@ -340,3 +488,11 @@ it.
 ### ListRow
 
 <Props name="ListRowProps" />
+
+### ListRowSwipeActions
+
+<Props name="ListRowSwipeActions" />
+
+### ListRowAction
+
+<Props name="ListRowAction" />

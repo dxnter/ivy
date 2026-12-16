@@ -1,0 +1,222 @@
+---
+title: SlopeChart
+description: Each item's value at two moments as a line between two axes, with one change drawn strong.
+---
+
+import { Kbd } from "@dxnter/ui";
+import { SlopeChart, numberFormat } from "@dxnter/charts";
+
+export const dollars = numberFormat(
+  {
+    style: "currency",
+    currency: "USD",
+    notation: "compact",
+    maximumFractionDigits: 1,
+  },
+  "en-US",
+);
+
+export const categories = [
+  { label: "Tents", before: 38200, after: 52900 },
+  { label: "Backpacks", before: 41500, after: 44100 },
+  { label: "Sleeping bags", before: 29800, after: 24600 },
+  { label: "Stoves", before: 22400, after: 27300 },
+  { label: "Lanterns", before: 14900, after: 16200 },
+  { label: "Water filters", before: 9600, after: 13800 },
+];
+
+export const quarters = ["Q1 2026", "Q2 2026"];
+
+<Example layout="fill">
+  <SlopeChart
+    title="Sales by category"
+    description="Northwind Outfitters, first and second quarter"
+    data={categories}
+    axes={quarters}
+    format={dollars}
+  />
+</Example>
+
+```tsx
+import { SlopeChart, numberFormat } from "@dxnter/charts";
+
+const dollars = numberFormat(
+  { style: "currency", currency: "USD", notation: "compact" },
+  "en-US",
+);
+
+<SlopeChart
+  title="Sales by category"
+  description="Northwind Outfitters, first and second quarter"
+  data={[
+    { label: "Tents", before: 38200, after: 52900 },
+    { label: "Backpacks", before: 41500, after: 44100 },
+    { label: "Sleeping bags", before: 29800, after: 24600 },
+    // …
+  ]}
+  axes={["Q1 2026", "Q2 2026"]}
+  format={dollars}
+/>;
+```
+
+A slope chart draws each item's value at two moments as a line from the
+left axis to the right one. The steeper a line, the larger its change, and
+two lines that cross swapped places. Reach for it when the order of items
+matters as much as their change, such as which category sells most this
+quarter against last. For changes alone, without the values they started
+from, use a [DivergingBarChart](/charts/diverging-bar-chart); for more than
+two moments, use a [TrendComparison](/charts/trend-chart#trendcomparison).
+
+Each item needs a unique `label` and a `before` and `after` value; an item
+without both is left out, and the summary for screen readers says how many
+were. `axes` names the two moments above each axis. The values run between
+the least and greatest of them, so the scale does not start at zero. The
+value of each item is written beside the left axis, and its value and label
+beside the right one. Labels that would touch are moved apart, each as near
+its line's end as it can be. On a narrow plot a long label is cut with an
+ellipsis; the readout and the table always name it in full.
+
+## Emphasis
+
+`emphasis` chooses the one line drawn strong while the others are muted.
+The default, `"largest"`, draws the item with the largest change in either
+direction, and the readout names it while nothing is inspected: "Largest
+change: Tents +$14.7K (+38%)". An item's label draws that item instead,
+and `null` draws every line alike.
+
+<Example layout="fill">
+  <SlopeChart
+    title="Sales by category, water filters"
+    description="Northwind Outfitters, first and second quarter"
+    data={categories}
+    axes={quarters}
+    format={dollars}
+    emphasis="Water filters"
+  />
+</Example>
+
+```tsx
+<SlopeChart
+  title="Sales by category, water filters"
+  description="Northwind Outfitters, first and second quarter"
+  data={categories}
+  axes={["Q1 2026", "Q2 2026"]}
+  format={dollars}
+  emphasis="Water filters"
+/>
+```
+
+## Tone
+
+`tone` draws each line in the tone of its direction: a rise in the
+diverging pair's blue and a fall in its gold, dashed, so a fall reads
+without color too. A key names both. The pair carries no meaning of good or
+bad. With an emphasized line, the other lines keep their tone and fade.
+
+<Example layout="fill">
+  <SlopeChart
+    title="Sales by category, by direction"
+    description="Northwind Outfitters, first and second quarter"
+    data={categories}
+    axes={quarters}
+    format={dollars}
+    tone
+  />
+</Example>
+
+```tsx
+<SlopeChart
+  title="Sales by category, by direction"
+  description="Northwind Outfitters, first and second quarter"
+  data={categories}
+  axes={["Q1 2026", "Q2 2026"]}
+  format={dollars}
+  tone
+/>
+```
+
+## Guidelines
+
+<DoDont>
+  <Do caption="Draw the one change the chart is about strong and mute the rest.">
+    <div style={{ width: "100%" }}>
+      <SlopeChart
+        title="Sales, one change drawn strong"
+        data={categories}
+        axes={quarters}
+        format={dollars}
+      />
+    </div>
+  </Do>
+  <Dont caption="Don’t draw every line strong when one change is the point.">
+    <div style={{ width: "100%" }}>
+      <SlopeChart
+        title="Sales, every line alike"
+        data={categories}
+        axes={quarters}
+        format={dollars}
+        emphasis={null}
+      />
+    </div>
+  </Dont>
+</DoDont>
+
+## States
+
+<Example layout="fill">
+  <SlopeChart
+    title="Sales by category, loading"
+    data={categories}
+    axes={quarters}
+    state="loading"
+  />
+  <SlopeChart
+    title="Sales by category, none yet"
+    data={[]}
+    axes={quarters}
+    emptyMessage="No sales have been recorded yet."
+  />
+  <SlopeChart
+    title="Sales by category, failed"
+    data={categories}
+    axes={quarters}
+    state="error"
+    errorMessage="Could not load sales."
+  />
+</Example>
+
+A chart with no item that has both values is empty without being told. The
+plot keeps its height in every state: 200 pixels, or 16 a label where there
+are more than ten items, unless `height` sets it.
+
+## Accessibility
+
+The plot is one tab stop, a group named by the title. The arrow keys read
+the items from the top of the right axis down, and the readout names the
+item, then both values, the change and how its rank moved: "Q1 2026 $38.2K
+· Q2 2026 $52.9K · +$14.7K (+38%) · Rank 2 to 1". It is announced
+when the keyboard moved it. A mouse reads the line nearest the pointer; a
+finger reads the line nearest where it lands and scrubs as it drags
+sideways, while a vertical drag scrolls the page. The summary for screen
+readers counts the rises and falls and names the largest change, and "View
+as table" lists every item with its ranks.
+
+### Keyboard
+
+| Key                    | Action                                               |
+| ---------------------- | ---------------------------------------------------- |
+| <Kbd>Down Arrow</Kbd>  | Reads the next item down, or the top item at first.  |
+| <Kbd>Right Arrow</Kbd> | Reads the next item down, or the top item at first.  |
+| <Kbd>Up Arrow</Kbd>    | Reads the next item up, or the bottom item at first. |
+| <Kbd>Left Arrow</Kbd>  | Reads the next item up, or the bottom item at first. |
+| <Kbd>Home</Kbd>        | Reads the top item.                                  |
+| <Kbd>End</Kbd>         | Reads the bottom item.                               |
+| <Kbd>Escape</Kbd>      | Lets go of the reading.                              |
+
+## Props
+
+<Props name="SlopeChartProps" package="charts" />
+
+### SlopeDatum
+
+<Props name="SlopeDatum" package="charts" />

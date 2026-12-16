@@ -1,0 +1,216 @@
+---
+title: RangeHistogram
+description: A two-thumb range drawn under the samples' own histogram, with a count of the samples it keeps.
+---
+
+import { Button, Kbd } from "@dxnter/ui";
+import { RangeHistogram, numberFormat } from "@dxnter/charts";
+import { useState } from "react";
+
+export const price = numberFormat(
+  { style: "currency", currency: "USD", maximumFractionDigits: 0 },
+  "en-US",
+);
+export const whole = numberFormat({ maximumFractionDigits: 0 }, "en-US");
+export const ordersOf = (kept, total) =>
+  `${whole(kept)} of ${whole(total)} orders`;
+
+export function totals(seed, count) {
+  let state = seed;
+  const next = () => {
+    state = (state * 16807) % 2147483647;
+    return state / 2147483647;
+  };
+  return Array.from({ length: count }, () =>
+    Math.round(12 + 380 * next() ** 2.4 + 40 * next()),
+  );
+}
+
+export const orders = totals(7, 1032);
+
+export function PriceFilter() {
+  const [range, setRange] = useState([60, 240]);
+  return (
+    <>
+      <RangeHistogram
+        title="Order total, before tax"
+        description="Orders at Northwind in November 2026"
+        samples={orders}
+        value={range}
+        onValueChange={setRange}
+        format={price}
+        countLabel={ordersOf}
+      />
+      <Button onClick={() => setRange([0, 440])}>Reset</Button>
+    </>
+  );
+}
+
+<Example layout="stack">
+  <RangeHistogram
+    title="Order total"
+    description="Orders at Northwind in November 2026"
+    samples={orders}
+    defaultValue={[60, 240]}
+    format={price}
+    countLabel={ordersOf}
+  />
+</Example>
+
+```tsx
+import { RangeHistogram, numberFormat } from "@dxnter/charts";
+
+const price = numberFormat(
+  { style: "currency", currency: "USD", maximumFractionDigits: 0 },
+  "en-US",
+);
+const whole = numberFormat({ maximumFractionDigits: 0 }, "en-US");
+
+<RangeHistogram
+  title="Order total"
+  description="Orders at Northwind in November 2026"
+  samples={orderTotals}
+  defaultValue={[60, 240]}
+  format={price}
+  countLabel={(kept, total) => `${whole(kept)} of ${whole(total)} orders`}
+/>;
+```
+
+A range histogram is a filter that shows what it filters: the two thumbs of
+a [Slider](/components/slider) choose a range, and the histogram above the
+track shows how the samples spread across it. Bars inside the range are
+drawn in full and bars outside it muted, and the readout under the plot
+writes the range and how many samples it keeps. Reach for it for a price or
+size filter, where the shape of the data tells a person where a useful
+range lies. For a range with no data behind it, use a Slider with two
+values; to read a distribution without choosing from it, use a
+[Histogram](/charts/histogram).
+
+`countLabel` writes the count after the range: "451 of 1,032 orders". It
+takes how many samples the range keeps and how many there are, and writes
+"451 of 1,032" by default. `format` writes the range, the ends of the scale
+and each thumb's value for assistive technology. Missing and nonfinite
+samples are left out.
+
+## Scale
+
+Without `min`, `max` and `step`, the scale comes from the samples. The step
+is a round value that divides their span into about a hundred, and the bars
+are a whole number of steps wide, about 24 across. The ends fall on whole
+bars around the least and greatest samples, so order totals from $12 to
+$432 run from $0 to $440 in steps of $5, on bars $20 wide.
+
+Give `min` and `max` to fix the ends, such as a top end below the largest
+sample. A sample past an end counts in the bar at that end, and a thumb at
+an end keeps every sample past it, so a range up to $400 on a scale that
+ends at $400 keeps the orders above it too.
+
+<Example layout="stack">
+  <RangeHistogram
+    title="Order total, up to $400"
+    description="The top bar holds every order from $380 up"
+    samples={orders}
+    min={0}
+    max={400}
+    step={10}
+    format={price}
+    countLabel={ordersOf}
+  />
+</Example>
+
+```tsx
+<RangeHistogram
+  title="Order total, up to $400"
+  description="The top bar holds every order from $380 up"
+  samples={orderTotals}
+  min={0}
+  max={400}
+  step={10}
+  format={price}
+  countLabel={(kept, total) => `${whole(kept)} of ${whole(total)} orders`}
+/>
+```
+
+## Controlled range
+
+Pass `value` and `onValueChange` to hold the range yourself, such as to
+filter a list as it changes or to reset it from a button. `onValueChange`
+is called on every change while a thumb moves, with the low end first. Left
+uncontrolled, the range starts at `defaultValue`, or the whole scale.
+
+<Example layout="stack">
+  <PriceFilter />
+</Example>
+
+## Guidelines
+
+<DoDont>
+  <Do caption="Count the samples the range keeps in words a person filters by.">
+    <div style={{ width: "100%" }}>
+      <RangeHistogram
+        title="Order total, counted as orders"
+        samples={orders}
+        defaultValue={[60, 240]}
+        format={price}
+        countLabel={ordersOf}
+      />
+    </div>
+  </Do>
+  <Dont caption="Don’t leave the count and the range as bare numbers.">
+    <div style={{ width: "100%" }}>
+      <RangeHistogram
+        title="Order total, bare numbers"
+        samples={orders}
+        defaultValue={[60, 240]}
+      />
+    </div>
+  </Dont>
+</DoDont>
+
+## States
+
+<Example layout="stack">
+  <RangeHistogram title="Order total, loading" samples={[]} state="loading" />
+  <RangeHistogram
+    title="Order total, none yet"
+    samples={[]}
+    emptyMessage="No orders in this period."
+  />
+  <RangeHistogram
+    title="Order total, failed"
+    samples={orders}
+    state="error"
+    errorMessage="Could not load orders."
+  />
+</Example>
+
+A histogram with no samples is empty without being told. A `min` at or
+above `max`, or a `step` of zero or less, shows an error in place of the
+plot. The plot keeps its height in every state, with 44 pixels for the
+slider so a finger can take either thumb.
+
+## Accessibility
+
+Each thumb is a slider named by the title, "Order total, minimum" and
+"Order total, maximum", and reads its value as `format` writes it. When a
+change is finished, on a key press or as a thumb is let go, a polite live
+region announces the count: "451 of 1,032 orders". The bars are hidden from
+assistive technology; the summary for screen readers gives the scale and
+what the range keeps, and "View as table" lists every bar's interval and
+count.
+
+### Keyboard
+
+| Key                                                              | Action                                                                             |
+| ---------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| <Kbd>Tab</Kbd>                                                   | Moves from the low thumb to the high thumb.                                        |
+| <Kbd>Right Arrow</Kbd> or <Kbd>Up Arrow</Kbd>                    | Raises the focused thumb by a step.                                                |
+| <Kbd>Left Arrow</Kbd> or <Kbd>Down Arrow</Kbd>                   | Lowers the focused thumb by a step.                                                |
+| <Kbd>Page Up</Kbd> or <Kbd>Shift</Kbd> + <Kbd>Up Arrow</Kbd>     | Raises the focused thumb by one bar's width.                                       |
+| <Kbd>Page Down</Kbd> or <Kbd>Shift</Kbd> + <Kbd>Down Arrow</Kbd> | Lowers the focused thumb by one bar's width.                                       |
+| <Kbd>Home</Kbd>                                                  | Moves the focused thumb to the scale's low end, or the high thumb to the low one.  |
+| <Kbd>End</Kbd>                                                   | Moves the focused thumb to the scale's high end, or the low thumb to the high one. |
+
+## Props
+
+<Props name="RangeHistogramProps" package="charts" />

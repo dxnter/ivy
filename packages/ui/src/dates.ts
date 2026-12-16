@@ -191,7 +191,10 @@ type LocaleWithWeek = Intl.Locale & {
   weekInfo?: WeekInfo;
 };
 
-/** The first day of the week where `locale` is used. */
+/**
+ * The first day of the week where `locale` is used, 0 for Sunday to 6 for
+ * Saturday. A tag that is not valid gives Monday.
+ */
 export function weekStartOf(locale: string): Weekday {
   try {
     const info = new Intl.Locale(locale) as LocaleWithWeek;

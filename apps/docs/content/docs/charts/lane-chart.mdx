@@ -1,0 +1,573 @@
+---
+title: LaneChart
+description: Bars on a time axis, one lane per row, for a project plan, bookings by room or the spans of a request.
+---
+
+import { Kbd } from "@dxnter/ui";
+import { LaneChart } from "@dxnter/charts";
+
+export const streams = [
+  { id: "research", label: "Research" },
+  { id: "design", label: "Design" },
+  { id: "build", label: "Build" },
+  { id: "testing", label: "Testing" },
+  { id: "launch", label: "Launch" },
+];
+
+export const tasks = [
+  {
+    id: "interviews",
+    lane: "research",
+    label: "Interviews",
+    start: "2026-12-01",
+    end: "2026-12-04",
+    progress: 1,
+    tone: "info",
+  },
+  {
+    id: "synthesis",
+    lane: "research",
+    label: "Synthesis",
+    start: "2026-12-07",
+    end: "2026-12-08",
+    progress: 1,
+    tone: "info",
+  },
+  {
+    id: "wireframes",
+    lane: "design",
+    label: "Wireframes",
+    start: "2026-12-07",
+    end: "2026-12-10",
+    progress: 1,
+    tone: "info",
+  },
+  {
+    id: "visual",
+    lane: "design",
+    label: "Visual design",
+    start: "2026-12-14",
+    end: "2026-12-18",
+    progress: 0.6,
+    tone: "info",
+  },
+  {
+    id: "api",
+    lane: "build",
+    label: "Checkout API",
+    start: "2026-12-14",
+    end: "2026-12-23",
+    progress: 0.3,
+    tone: "info",
+  },
+  {
+    id: "screens",
+    lane: "build",
+    label: "Mobile screens",
+    start: "2026-12-18",
+    end: "2026-12-24",
+    progress: 0,
+    tone: "info",
+  },
+  {
+    id: "qa",
+    lane: "testing",
+    label: "QA pass",
+    start: "2026-12-28",
+    end: "2026-12-30",
+    progress: 0,
+    tone: "warning",
+  },
+  {
+    id: "signoff",
+    lane: "launch",
+    label: "Design sign-off",
+    start: "2026-12-11",
+    kind: "milestone",
+    tone: "success",
+  },
+  {
+    id: "release",
+    lane: "launch",
+    label: "Release",
+    start: "2026-12-31",
+    kind: "milestone",
+    tone: "accent",
+  },
+];
+
+export const dependencies = [
+  { from: "interviews", to: "wireframes" },
+  { from: "wireframes", to: "signoff" },
+  { from: "signoff", to: "visual" },
+  { from: "visual", to: "screens" },
+  { from: "api", to: "qa" },
+  { from: "screens", to: "qa" },
+  { from: "qa", to: "release" },
+];
+
+export const rooms = [
+  { id: "harbor", label: "Harbor" },
+  { id: "juniper", label: "Juniper" },
+  { id: "cedar", label: "Cedar" },
+  { id: "studio", label: "Studio B" },
+];
+
+export const bookings = [
+  {
+    id: "standup",
+    lane: "harbor",
+    label: "Standup",
+    start: "2026-12-14T09:00",
+    end: "2026-12-14T09:15",
+  },
+  {
+    id: "review",
+    lane: "harbor",
+    label: "Design review",
+    start: "2026-12-14T10:00",
+    end: "2026-12-14T11:30",
+  },
+  {
+    id: "budget",
+    lane: "harbor",
+    label: "Budget",
+    start: "2026-12-14T11:00",
+    end: "2026-12-14T12:00",
+    tone: "warning",
+  },
+  {
+    id: "planning",
+    lane: "harbor",
+    label: "Sprint planning",
+    start: "2026-12-14T14:00",
+    end: "2026-12-14T16:00",
+  },
+  {
+    id: "interview",
+    lane: "juniper",
+    label: "Interview with Theo Park",
+    start: "2026-12-14T09:30",
+    end: "2026-12-14T10:30",
+    tone: "info",
+  },
+  {
+    id: "onboarding",
+    lane: "juniper",
+    label: "Onboarding",
+    start: "2026-12-14T13:00",
+    end: "2026-12-14T15:30",
+  },
+  {
+    id: "workshop",
+    lane: "cedar",
+    label: "Northwind workshop",
+    start: "2026-12-14T08:30",
+    end: "2026-12-14T12:30",
+    tone: "success",
+  },
+  {
+    id: "recording",
+    lane: "studio",
+    label: "Recording",
+    start: "2026-12-14T15:00",
+    end: "2026-12-14T17:30",
+  },
+];
+
+export const services = [
+  { id: "edge", label: "Edge" },
+  { id: "api", label: "API" },
+  { id: "auth", label: "Auth" },
+  { id: "database", label: "Database" },
+  { id: "search", label: "Search" },
+];
+
+export const spans = [
+  { id: "request", lane: "edge", label: "GET /orders", start: 0, end: 1240 },
+  {
+    id: "handler",
+    lane: "api",
+    label: "List orders",
+    start: 14,
+    end: 1212,
+    tone: "info",
+  },
+  {
+    id: "session",
+    lane: "auth",
+    label: "Check session",
+    start: 22,
+    end: 86,
+  },
+  {
+    id: "orders",
+    lane: "database",
+    label: "Orders query",
+    start: 92,
+    end: 268,
+  },
+  {
+    id: "items",
+    lane: "database",
+    label: "Items query",
+    start: 274,
+    end: 412,
+  },
+  {
+    id: "ranking",
+    lane: "search",
+    label: "Rank results",
+    start: 420,
+    end: 1184,
+    tone: "warning",
+  },
+];
+
+<Example layout="fill">
+  <LaneChart
+    title="Northwind launch plan"
+    description="December 2026"
+    lanes={streams}
+    items={tasks}
+    links={dependencies}
+    now="2026-12-15"
+    locale="en-US"
+  />
+</Example>
+
+```tsx
+import { LaneChart } from "@dxnter/charts";
+
+<LaneChart
+  title="Northwind launch plan"
+  description="December 2026"
+  lanes={[
+    { id: "research", label: "Research" },
+    { id: "design", label: "Design" },
+    // Build, Testing and Launch
+  ]}
+  items={[
+    {
+      id: "interviews",
+      lane: "research",
+      label: "Interviews",
+      start: "2026-12-01",
+      end: "2026-12-04",
+      progress: 1,
+      tone: "info",
+    },
+    {
+      id: "visual",
+      lane: "design",
+      label: "Visual design",
+      start: "2026-12-14",
+      end: "2026-12-18",
+      progress: 0.6,
+      tone: "info",
+    },
+    {
+      id: "signoff",
+      lane: "launch",
+      label: "Design sign-off",
+      start: "2026-12-11",
+      kind: "milestone",
+      tone: "success",
+    },
+    // …
+  ]}
+  links={[
+    { from: "signoff", to: "visual" },
+    // …
+  ]}
+  now="2026-12-15"
+  locale="en-US"
+/>;
+```
+
+A lane chart draws things that start and end, one lane per row, on one
+time axis: a project's work by stream, bookings by room or person, or the
+spans of one request by service. Reach for it when the question is "what
+happens when, and what overlaps". A [StatusHistory](/charts/status-history)
+is the chart for one state per day. Events with no length, such as deploys,
+belong in an [EventTimeline](/components/event-timeline), and a calendar
+people book into is an [EventCalendar](/components/event-calendar).
+
+Each lane has an `id` and a `label`. Each item names its `lane` and has a
+`start` and an `end`. A `label` names it, and an item without one takes its
+lane's label, for a plan with one task a lane. `tone` colors it with one of
+Ivy's tones, neutral by default.
+
+## Times and the axis
+
+`start` and `end` are ISO local date-times, `"2026-12-14T09:30"`, with no
+zone, the way a schedule reads. A date with no time starts at the beginning
+of that day, and as an `end` it includes the whole day, so a task from
+`"2026-12-01"` to `"2026-12-04"` covers four days. When every time falls on
+midnight, the chart reads in days: "Dec 1 – 4, 4 days".
+
+The axis picks the finest unit whose labels fit apart at the chart's width:
+minutes, hours, days, weeks starting on the locale's first day, months,
+quarters or years. Its ends round out to that unit, or to whole days for a
+unit of a day or longer. Every tick draws a guide down the lanes, and each
+label starts at its tick, where its period begins.
+
+## Progress and milestones
+
+Work takes `progress`, from 0 to 1. The bar is drawn tinted in its tone as
+planned, with the done part solid from its start, and the readout adds "60%
+done". An item without `progress` is a span that is not work, such as a
+booking, and is drawn solid.
+
+An item with `kind: "milestone"` is a diamond at its `start` and takes no
+`end`. On a chart of days, its day is part of the axis.
+
+## Links and now
+
+`links` draw what waits on what: each runs from the end of `from` to the
+start of `to`, across and down, and around the gap between rows when `to`
+starts before `from` ends. The links of the item being read are drawn
+darker, and its readout names what it waits on: "After Wireframes".
+
+`now` draws the current time as a line across the lanes. Pass it rather
+than reading the clock, so a page rendered on a server draws the same line
+when it hydrates.
+
+## Overlaps
+
+Items that overlap in a lane stack in rows, each in the first row free at
+its start, and the lane grows to hold them. Here Budget starts before
+Design review ends, and both stay in view.
+
+<Example layout="fill">
+  <LaneChart
+    title="Room bookings"
+    description="Monday, December 14"
+    lanes={rooms}
+    items={bookings}
+    now="2026-12-14T10:40"
+    locale="en-US"
+  />
+</Example>
+
+```tsx
+<LaneChart
+  title="Room bookings"
+  description="Monday, December 14"
+  lanes={[
+    { id: "harbor", label: "Harbor" },
+    { id: "juniper", label: "Juniper" },
+    // Cedar and Studio B
+  ]}
+  items={[
+    {
+      id: "review",
+      lane: "harbor",
+      label: "Design review",
+      start: "2026-12-14T10:00",
+      end: "2026-12-14T11:30",
+    },
+    {
+      id: "budget",
+      lane: "harbor",
+      label: "Budget",
+      start: "2026-12-14T11:00",
+      end: "2026-12-14T12:00",
+      tone: "warning",
+    },
+    // …
+  ]}
+  now="2026-12-14T10:40"
+  locale="en-US"
+/>
+```
+
+An item's name sits inside its bar when it fits. Otherwise it goes after
+the bar, or before it, where the row is free, then inside cut short where
+the bar has room for a few letters. A name that fits nowhere is left off
+the plot; the readout, the table and the item's accessible name still
+carry it.
+
+## One lane
+
+One lane is a day at a glance: one person's day, or one room's.
+
+<Example layout="fill">
+  <LaneChart
+    title="Ana Lima’s day"
+    description="Thursday, December 10"
+    lanes={[{ id: "ana", label: "Ana Lima" }]}
+    items={[
+      {
+        id: "focus",
+        lane: "ana",
+        label: "Focus",
+        start: "2026-12-10T08:30",
+        end: "2026-12-10T10:00",
+        tone: "success",
+      },
+      {
+        id: "standup",
+        lane: "ana",
+        label: "Standup",
+        start: "2026-12-10T10:30",
+        end: "2026-12-10T11:00",
+        tone: "info",
+      },
+      {
+        id: "lunch",
+        lane: "ana",
+        label: "Lunch",
+        start: "2026-12-10T12:00",
+        end: "2026-12-10T13:00",
+      },
+      {
+        id: "review",
+        lane: "ana",
+        label: "Review",
+        start: "2026-12-10T14:00",
+        end: "2026-12-10T14:45",
+        tone: "info",
+      },
+      {
+        id: "errands",
+        lane: "ana",
+        label: "Errands",
+        start: "2026-12-10T16:15",
+        end: "2026-12-10T17:00",
+        tone: "warning",
+      },
+    ]}
+    now="2026-12-10T10:49"
+    locale="en-US"
+  />
+</Example>
+
+## Milliseconds
+
+When every `start` and `end` is a number, the chart reads them as
+milliseconds from the start of something, such as a request, on a round
+linear axis from zero. `format` writes them, as milliseconds and as seconds
+from 1,000 by default: "840 ms", "1.24 s". Strings and numbers do not mix
+in one chart, so the scale follows from the data and needs no prop of its
+own.
+
+<Example layout="fill">
+  <LaneChart
+    title="GET /orders trace"
+    description="Request 7f3a, 1.24 seconds"
+    lanes={services}
+    items={spans}
+    locale="en-US"
+  />
+</Example>
+
+```tsx
+<LaneChart
+  title="GET /orders trace"
+  description="Request 7f3a, 1.24 seconds"
+  lanes={[
+    { id: "edge", label: "Edge" },
+    { id: "database", label: "Database" },
+    // API, Auth and Search
+  ]}
+  items={[
+    { id: "request", lane: "edge", label: "GET /orders", start: 0, end: 1240 },
+    {
+      id: "orders",
+      lane: "database",
+      label: "Orders query",
+      start: 92,
+      end: 268,
+    },
+    // …
+  ]}
+  locale="en-US"
+/>
+```
+
+## Phones
+
+Below 480 pixels, each lane's label moves above its items, and the plot
+takes the chart's full width, so a phone reads the whole span at once
+rather than scrolling part of it out of view. The axis labels fewer ticks
+to fit, and names that no longer fit their bars move beside them or drop,
+as at any width. A finger reads the item it lands on and scrubs across
+items as it drags sideways.
+
+## States
+
+<Example layout="fill">
+  <LaneChart
+    title="Launch plan, loading"
+    lanes={streams}
+    items={tasks}
+    state="loading"
+    locale="en-US"
+  />
+  <LaneChart
+    title="Bookings, none yet"
+    lanes={rooms}
+    items={[]}
+    emptyMessage="No rooms are booked today."
+    locale="en-US"
+  />
+  <LaneChart
+    title="Trace, failed"
+    lanes={services}
+    items={spans}
+    state="error"
+    errorMessage="Could not load the trace."
+    locale="en-US"
+  />
+  <LaneChart
+    title="Bookings, a room unknown"
+    lanes={rooms.slice(0, 2)}
+    items={bookings}
+    locale="en-US"
+  />
+</Example>
+
+A chart with no items is empty without being told, and its lanes keep their
+height. An item in a lane that `lanes` does not list, a time that is not an
+ISO local date or date-time, an end before its start, a repeated `id`, a
+link to an item that does not exist, or strings mixed with numbers puts the
+chart in its error state with what to fix.
+
+## Accessibility
+
+The plot is a group of lanes, each a group named by its label. Each item is
+named by its name, lane, times, length, progress and what it waits on:
+"Visual design, Design: Dec 14 – 18, 5 days, 60% done, After Design
+sign-off". It is one tab stop, starting on the first item. A mouse reads the
+item it hovers, and the readout under the plot says the same. The summary
+for screen readers gives the number of items and lanes, the span, the
+milestones, the links and the time of `now`, and "View as table" lists
+every item with its lane, start, end, length, progress and what it waits on.
+
+### Keyboard
+
+| Key                    | Action                                                   |
+| ---------------------- | -------------------------------------------------------- |
+| <Kbd>Right Arrow</Kbd> | Moves to the next item, lane by lane.                    |
+| <Kbd>Left Arrow</Kbd>  | Moves to the item before.                                |
+| <Kbd>Down Arrow</Kbd>  | Moves to the item nearest in time in the next lane down. |
+| <Kbd>Up Arrow</Kbd>    | Moves to the item nearest in time in the next lane up.   |
+| <Kbd>Home</Kbd>        | Moves to the first item in the lane.                     |
+| <Kbd>End</Kbd>         | Moves to the last item in the lane.                      |
+
+## Props
+
+<Props name="LaneChartProps" package="charts" />
+
+### LaneChartLane
+
+<Props name="LaneChartLane" package="charts" />
+
+### LaneChartItem
+
+<Props name="LaneChartItem" package="charts" />
+
+### LaneChartLink
+
+<Props name="LaneChartLink" package="charts" />

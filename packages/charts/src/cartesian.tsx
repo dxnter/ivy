@@ -120,7 +120,10 @@ export interface CategoryInspection {
 /**
  * Inspection of a Recharts chart by category. The categories run along x
  * (`columns`) or down y (`rows`), spaced in bands (bars) or at points
- * (lines). A mouse reads the category it hovers; a finger reads where it
+ * (lines). At `step` points, a value that holds until the next point, the
+ * pointer reads the point whose run it is over rather than the nearest
+ * one, and the last point the last few pixels before the plot's edge. A
+ * mouse reads the category it hovers; a finger reads where it
  * lands and scrubs as it drags sideways, while a vertical drag still
  * scrolls the page; the chart is one tab stop and the arrow keys, Home and
  * End move through its categories.
@@ -130,7 +133,10 @@ export function useCategoryInspection(
   {
     along = "columns",
     spacing = "band",
-  }: { along?: "columns" | "rows"; spacing?: "band" | "point" } = {},
+  }: {
+    along?: "columns" | "rows";
+    spacing?: "band" | "point" | "step";
+  } = {},
 ): CategoryInspection {
   const area = useRef<PlotArea | null>(null);
   const instructions = useId();
@@ -148,11 +154,18 @@ export function useCategoryInspection(
           ? event.clientX - bounds.left - plot.x
           : event.clientY - bounds.top - plot.y;
       const length = along === "columns" ? plot.width : plot.height;
-      return clamp(
-        spacing === "band"
-          ? Math.floor(offset / (length / count))
-          : Math.round(offset / (length / Math.max(1, count - 1))),
-      );
+      if (spacing === "band") {
+        return clamp(Math.floor(offset / (length / count)));
+      }
+      const gap = length / Math.max(1, count - 1);
+      if (spacing === "point") {
+        return clamp(Math.round(offset / gap));
+      }
+      // The last point has no run after it: it takes a finger's width
+      // before the edge, or half a run where runs are narrower.
+      return length - offset <= Math.min(gap / 2, 12)
+        ? count - 1
+        : clamp(Math.floor(offset / gap));
     },
     step: (current, key) =>
       count === 0

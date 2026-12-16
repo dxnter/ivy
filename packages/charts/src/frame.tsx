@@ -76,8 +76,12 @@ export interface ChartFrameProps extends ChartBaseProps {
    * plot's width, for a chart whose rows or cells keep their shape.
    */
   height: number | ((width: number) => number);
-  /** A Legend, between the title and the plot. */
-  legend?: ReactNode;
+  /**
+   * A Legend, between the title and the plot; or a function of the plot's
+   * width, for a chart that names its marks on the plot where there is room
+   * and in a legend where there is not.
+   */
+  legend?: ReactNode | ((width: number) => ReactNode);
   /** Explains which portion of the data fits at this width. */
   caption?: (width: number) => ReactNode;
   /** A Readout, beneath the plot. Its line is held while loading. */
@@ -137,7 +141,11 @@ export function ChartFrame({
         )}
         {note != null && <span {...stylex.props(s.description)}>{note}</span>}
       </figcaption>
-      {legend}
+      {typeof legend === "function"
+        ? width > 0
+          ? legend(width)
+          : null
+        : legend}
       <div
         ref={ref}
         {...stylex.props(s.plot, s.height(plotHeight))}

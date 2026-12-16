@@ -3,9 +3,11 @@ import {
   Bar,
   CartesianGrid,
   BarChart as RechartsBarChart,
+  Rectangle,
   XAxis,
   YAxis,
 } from "recharts";
+import type { BarShapeProps } from "recharts";
 
 import {
   axisProps,
@@ -19,7 +21,7 @@ import {
 } from "./cartesian.tsx";
 import type { Datum, Series } from "./cartesian.tsx";
 import { chartColor, ink, slotAt } from "./color.ts";
-import { formatNumber } from "./format.ts";
+import { formatNumber, formatPercent } from "./format.ts";
 import type { Formatter } from "./format.ts";
 import { ChartFrame } from "./frame.tsx";
 import type { ChartBaseProps } from "./frame.tsx";
@@ -69,6 +71,30 @@ export interface BarChartProps extends ChartBaseProps {
   height?: number;
   /** The readout while nothing is inspected. */
   idle?: ReactNode;
+  /**
+   * The key of each datum's value for the period before, such as the same
+   * month last year. It draws as a dashed outline beside each bar, before
+   * it, and the readout compares the two: "$8,640 · up 12% from $7,710".
+   * Stacked, it stands beside the stack and compares with its total.
+   * Grouped series take no period before: an outline beside several bars
+   * would compare with none of them, so it is left out.
+   */
+  previous?: string;
+  /**
+   * What the period before is called, in the key, the table and the
+   * readout of a bucket still to come: "Last year".
+   * @default "Period before"
+   */
+  previousLabel?: string;
+  /**
+   * How many categories at the end are still to come, such as the rest of
+   * a month's days. Each draws as a short stub on the baseline in place of
+   * a bar, and reads "Still to come" with the period before: "May: 42".
+   * Their values are ignored; a value for the period before still draws,
+   * so the rest of the last period shows what is ahead.
+   * @default 0
+   */
+  future?: number;
 }
 
 const finite = (value: unknown): value is number =>
@@ -76,6 +102,26 @@ const finite = (value: unknown): value is number =>
 
 /** Rows of a horizontal bar chart are this tall, a bar and its gap. */
 export const barRow = 32;
+
+// A bucket still to come stands this many pixels off the baseline.
+const stub = 3;
+
+const writeOrMissing = (value: number | null, format: Formatter) =>
+  value === null ? "No value" : format(value);
+
+// How a value compares with the period before: "up 12% from 7,710".
+function comparison(now: number, before: number, format: Formatter): string {
+  if (before === 0) {
+    return now === 0
+      ? `level with ${format(0)}`
+      : `${now > 0 ? "up" : "down"} from ${format(0)}`;
+  }
+  const ratio = (now - before) / Math.abs(before);
+  const change = formatPercent(Math.abs(ratio));
+  return change === formatPercent(0)
+    ? `level with ${format(before)}`
+    : `${ratio > 0 ? "up" : "down"} ${change} from ${format(before)}`;
+}
 
 /**
  * Values compared across categories as bars on one scale, standing up or
@@ -95,16 +141,31 @@ export function BarChart({
   domain,
   height,
   idle,
+  previous,
+  previousLabel = "Period before",
+  future = 0,
   state = "ready",
   summary,
   ...frame
 }: BarChartProps) {
   const horizontal = orientation === "horizontal";
+  // The period before compares with one bar, or with a stack's total.
+  const comparing = previous !== undefined && (series.length === 1 || stacked);
+  const firstFuture =
+    data.length - Math.max(0, Math.min(data.length, Math.floor(future)));
+  const isFuture = (index: number) => index >= firstFuture;
+  const before = (index: number) => {
+    const value =
+      comparing && previous !== undefined ? data[index]?.[previous] : undefined;
+    return finite(value) ? value : null;
+  };
+  const priors = data.map((_, index) => before(index)).filter(finite);
   const inspection = useCategoryInspection(data.length, {
     along: horizontal ? "rows" : "columns",
   });
   const colors = series.map((item, i) => item.color ?? slotAt(i));
   const writeOf = (item: Series) => item.format ?? format;
+  const present = data.filter((_, index) => !isFuture(index));
   const totals = data.map((datum) =>
     series.reduce((sum, item) => {
       const value = datum[item.key];
@@ -113,7 +174,7 @@ export function BarChart({
   );
   // On a signed stack each side starts at zero. Its net can hide both ends.
   const values = stacked
-    ? data.flatMap((datum) => {
+    ? present.flatMap((datum) => {
         let negative = 0;
         let positive = 0;
         for (const item of series) {
@@ -129,10 +190,12 @@ export function BarChart({
         }
         return [negative, positive];
       })
-    : data.flatMap((datum) =>
+    : present.flatMap((datum) =>
         series.map((item) => datum[item.key]).filter(finite),
       );
-  const scale = domain ? scaleFor(domain, { zero: false }) : scaleFor(values);
+  const scale = domain
+    ? scaleFor(domain, { zero: false })
+    : scaleFor([...values, ...priors]);
   const plotHeight =
     height ?? (horizontal ? Math.max(1, data.length) * barRow + 24 : 200);
   const categories = data.map((datum) => {
@@ -146,9 +209,39 @@ export function BarChart({
     }
     return describe ? describe(value, index) : formatX(value);
   };
+  // Empty with nothing drawn: the period before still draws ahead of a
+  // month whose days are all to come.
   const resolved =
-    state === "ready" && !values.some((value) => value !== 0) ? "empty" : state;
+    state === "ready" &&
+    !values.some((value) => value !== 0) &&
+    !priors.some((value) => value !== 0)
+      ? "empty"
+      : state;
+  // The period before is written as the bar it stands beside.
+  const only = series.length === 1 ? series[0] : undefined;
+  const writePrior = only ? writeOf(only) : format;
+  // What the bar or stack compares with the period before.
+  const compared = (index: number) => {
+    const prior = before(index);
+    if (prior === null) {
+      return [];
+    }
+    if (isFuture(index)) {
+      return [`${previousLabel}: ${writePrior(prior)}`];
+    }
+    const now = only ? data[index]?.[only.key] : totals[index];
+    return finite(now) ? [comparison(now, prior, writePrior)] : [];
+  };
   const readingAt = (index: number, announce: boolean) => {
+    if (isFuture(index)) {
+      return (
+        <Readout
+          value="Still to come"
+          detail={[nameOf(index), ...compared(index)].join(" · ")}
+          announce={announce}
+        />
+      );
+    }
     const entries = series.map((item, i) => {
       const value = data[index]?.[item.key];
       return {
@@ -161,13 +254,19 @@ export function BarChart({
     return series.length === 1 ? (
       <Readout
         value={entries[0]?.value}
-        detail={nameOf(index)}
+        detail={[nameOf(index), ...compared(index)].join(" · ")}
         announce={announce}
       />
     ) : (
       <Readout
         value={nameOf(index)}
-        detail={stacked ? `${format(totals[index] ?? 0)} in all` : undefined}
+        detail={
+          stacked
+            ? [`${format(totals[index] ?? 0)} in all`, ...compared(index)].join(
+                " · ",
+              )
+            : undefined
+        }
         entries={entries}
         announce={announce}
       />
@@ -186,6 +285,37 @@ export function BarChart({
     dataKey: x,
     tickFormatter: (value: string | number) => unbroken(formatX(value)),
   };
+  const corners: [number, number, number, number] = horizontal
+    ? [0, 3, 3, 0]
+    : [3, 3, 0, 0];
+  // A bucket still to come holds a stub in its first bar's place:
+  // zero, raised off the baseline, and drawn in the axis ink.
+  const rows = data.map((datum, index) =>
+    isFuture(index)
+      ? {
+          ...datum,
+          ...Object.fromEntries(
+            series.map((item, i) => [item.key, i === 0 || !stacked ? 0 : null]),
+          ),
+        }
+      : { ...datum },
+  );
+  const stubShape = (props: BarShapeProps) =>
+    isFuture(props.index) ? (
+      <rect
+        data-future=""
+        x={props.x}
+        y={props.y}
+        width={props.width}
+        height={props.height}
+        rx={1}
+        fill={ink.axis}
+      />
+    ) : (
+      <Rectangle {...props} />
+    );
+  const shown = comparing && priors.length > 0;
+  const toCome = data.length - firstFuture;
   const largest =
     stacked && values.some((value) => value < 0)
       ? `Stacks range from ${format(Math.min(...values))} to ${format(Math.max(...values))}`
@@ -199,16 +329,28 @@ export function BarChart({
       height={plotHeight}
       summary={
         summary ??
-        `${stacked ? "Stacked bar" : "Bar"} chart of ${data.length} categories${series.length > 1 ? ` and ${series.length} series` : ""}. ${largest}.`
+        `${stacked ? "Stacked bar" : "Bar"} chart of ${data.length} categories${series.length > 1 ? ` and ${series.length} series` : ""}. ${largest}.${shown ? ` ${previousLabel} is drawn as a dashed outline before each ${stacked ? "stack" : "bar"}.` : ""}${toCome ? ` The last ${toCome === 1 ? "category is" : `${toCome} categories are`} still to come.` : ""}`
       }
       legend={
-        series.length > 1 ? (
+        series.length > 1 || shown ? (
           <Legend
-            items={series.map((item, i) => ({
-              key: item.key,
-              label: item.label,
-              color: colors[i] ?? slotAt(i),
-            }))}
+            items={[
+              ...(shown
+                ? [
+                    {
+                      key: "previous",
+                      label: previousLabel,
+                      color: "muted" as const,
+                      mark: "outline" as const,
+                    },
+                  ]
+                : []),
+              ...series.map((item, i) => ({
+                key: item.key,
+                label: item.label,
+                color: colors[i] ?? slotAt(i),
+              })),
+            ]}
           />
         ) : undefined
       }
@@ -226,6 +368,7 @@ export function BarChart({
           ...(stacked && series.length > 1
             ? [{ label: "Total", numeric: true }]
             : []),
+          ...(shown ? [{ label: previousLabel, numeric: true }] : []),
         ],
         rows: data.map((datum, index) => ({
           key: String(index),
@@ -233,11 +376,16 @@ export function BarChart({
             categories[index],
             ...series.map((item) => {
               const value = datum[item.key];
-              return finite(value) ? writeOf(item)(value) : "No value";
+              return isFuture(index)
+                ? "Still to come"
+                : finite(value)
+                  ? writeOf(item)(value)
+                  : "No value";
             }),
             ...(stacked && series.length > 1
-              ? [format(totals[index] ?? 0)]
+              ? [isFuture(index) ? "Still to come" : format(totals[index] ?? 0)]
               : []),
+            ...(shown ? [writeOrMissing(before(index), writePrior)] : []),
           ],
         })),
       }}
@@ -268,7 +416,7 @@ export function BarChart({
             <RechartsBarChart
               width={plotWidth}
               height={plotHeight}
-              data={data.map((datum) => ({ ...datum }))}
+              data={rows}
               layout={horizontal ? "vertical" : "horizontal"}
               margin={{ top: 4, right, bottom: 0, left: 0 }}
               barCategoryGap={horizontal ? "28%" : "24%"}
@@ -304,6 +452,21 @@ export function BarChart({
                 </>
               )}
               {inspection.layer({ fill: ink.hover })}
+              {shown && previous !== undefined && (
+                <Bar
+                  key="previous"
+                  dataKey={previous}
+                  name={previousLabel}
+                  fill={ink.muted}
+                  fillOpacity={0.12}
+                  stroke={ink.muted}
+                  strokeWidth={1}
+                  strokeDasharray="3 2"
+                  maxBarSize={horizontal ? 20 : 32}
+                  isAnimationActive={false}
+                  radius={corners}
+                />
+              )}
               {series.map((item, i) => (
                 <Bar
                   key={item.key}
@@ -312,17 +475,20 @@ export function BarChart({
                   fill={chartColor(colors[i] ?? slotAt(i))}
                   maxBarSize={horizontal ? 20 : 32}
                   isAnimationActive={false}
+                  {...(toCome > 0 && (i === 0 || !stacked)
+                    ? {
+                        minPointSize: (_: unknown, index: number) =>
+                          isFuture(index) ? stub : 0,
+                        shape: stubShape,
+                      }
+                    : {})}
                   {...(stacked
                     ? {
                         stackId: "stack",
                         stroke: ink.surface,
                         strokeWidth: 1,
                       }
-                    : {
-                        radius: horizontal
-                          ? ([0, 3, 3, 0] as [number, number, number, number])
-                          : ([3, 3, 0, 0] as [number, number, number, number]),
-                      })}
+                    : { radius: corners })}
                 />
               ))}
             </RechartsBarChart>

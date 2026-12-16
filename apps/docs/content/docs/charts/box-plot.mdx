@@ -1,0 +1,191 @@
+---
+title: BoxPlot
+description: Each group's spread of raw samples as a box, a median and whiskers, with the samples past them as dots.
+---
+
+import { Kbd } from "@dxnter/ui";
+import { BoxPlot, numberFormat } from "@dxnter/charts";
+
+export const ms = numberFormat(
+  {
+    style: "unit",
+    unit: "millisecond",
+    unitDisplay: "short",
+    maximumFractionDigits: 0,
+  },
+  "en-US",
+);
+
+export function times(seed, center, spread, count, slow = []) {
+  let state = seed;
+  const next = () => {
+    state = (state * 16807) % 2147483647;
+    return state / 2147483647;
+  };
+  return Array.from({ length: count }, (_, i) =>
+    i < slow.length
+      ? slow[i]
+      : Math.round(center + ((next() + next() + next()) / 3 - 0.5) * spread),
+  );
+}
+
+export const services = [
+  { label: "Notifications", samples: times(53, 64, 70, 90, [188, 201, 214]) },
+  { label: "Search", samples: times(23, 92, 120, 80, [240, 262]) },
+  { label: "Accounts", samples: times(37, 128, 110, 72, [296]) },
+  { label: "Checkout", samples: times(11, 150, 180, 75, [310, 348, 372, 455]) },
+  { label: "Images", samples: times(41, 210, 260, 68) },
+  { label: "Reports", samples: times(67, 330, 300, 40, [640]) },
+];
+
+export const unordered = [3, 5, 0, 4, 1, 2].map((i) => services[i]);
+
+<Example layout="fill">
+  <BoxPlot
+    title="Response time by service"
+    description="Milliseconds per request, December 8 to 14, 2026"
+    data={services}
+    format={ms}
+  />
+</Example>
+
+```tsx
+import { BoxPlot, numberFormat } from "@dxnter/charts";
+
+const ms = numberFormat(
+  { style: "unit", unit: "millisecond", unitDisplay: "short" },
+  "en-US",
+);
+
+<BoxPlot
+  title="Response time by service"
+  description="Milliseconds per request, December 8 to 14, 2026"
+  data={[
+    { label: "Notifications", samples: [61, 188, 57, 70, 66 /* … */] },
+    { label: "Search", samples: [88, 97, 240, 101, 79 /* … */] },
+    // …
+  ]}
+  format={ms}
+/>;
+```
+
+A box plot compares how readings spread across many groups at once: each
+row's box runs from the first quartile to the third, so the middle half of
+the group's samples lies inside it, and the line across it is the median.
+Reach for it to compare response times across services or delivery times
+across warehouses, where the typical value and the slow tail both matter.
+For one group's distribution in detail, use a
+[Histogram](/charts/histogram); for one low and high per row, use
+[RangeRows](/charts/range-rows).
+
+Give each group its raw samples. The plot works out the quartiles itself,
+interpolating between samples, so a group of four samples 1, 2, 3 and 4 has
+a median of 2.5. Missing and nonfinite samples are left out of a group and
+counted in the readout. Groups run down the page in the order given, on one
+shared scale between round values, so their names read in full on a phone
+and a long list of groups only grows the chart's height. Order the groups so
+the comparison reads down the list, such as by median.
+
+## Whiskers
+
+Each whisker reaches to the furthest sample within `whiskers` box lengths of
+the box, 1.5 by default. Samples beyond that are outliers, drawn as hollow
+dots, and the readout counts them. A larger reach keeps more samples on the
+whiskers; `Infinity` reaches the least and greatest samples and draws no
+outliers.
+
+<Example layout="fill">
+  <BoxPlot
+    title="Response time by service, full range"
+    description="Whiskers reach the fastest and slowest requests"
+    data={services}
+    format={ms}
+    whiskers={Infinity}
+  />
+</Example>
+
+```tsx
+<BoxPlot
+  title="Response time by service, full range"
+  description="Whiskers reach the fastest and slowest requests"
+  data={services}
+  format={ms}
+  whiskers={Infinity}
+/>
+```
+
+## Guidelines
+
+<DoDont>
+  <Do caption="Order the groups so the comparison reads down the list.">
+    <div style={{ width: "100%" }}>
+      <BoxPlot title="Response time, by median" data={services} format={ms} />
+    </div>
+  </Do>
+  <Dont caption="Don’t leave many groups in an order that says nothing.">
+    <div style={{ width: "100%" }}>
+      <BoxPlot title="Response time, unordered" data={unordered} format={ms} />
+    </div>
+  </Dont>
+</DoDont>
+
+## States
+
+<Example layout="fill">
+  <BoxPlot
+    title="Response time, loading"
+    data={services}
+    format={ms}
+    state="loading"
+  />
+  <BoxPlot
+    title="Response time, none yet"
+    data={[]}
+    emptyMessage="No requests have been recorded yet."
+  />
+  <BoxPlot
+    title="Response time, failed"
+    data={services}
+    state="error"
+    errorMessage="Could not load response times."
+  />
+  <BoxPlot
+    title="Response time, a quiet service"
+    data={[...services.slice(0, 2), { label: "Exports", samples: [] }]}
+    format={ms}
+  />
+</Example>
+
+A chart with no samples in any group is empty without being told. A group
+with no samples keeps its row and says "No samples". A negative `whiskers`
+shows an error in place of the plot. The plot is 32 pixels a group, plus
+the axis, in every state.
+
+## Accessibility
+
+Each group is a mark named by its label and its reading: "Checkout, 75
+samples · Min 63 ms · Q1 136 ms · Median 151 ms · Q3 172 ms · Max 455 ms ·
+5 outliers". The groups are one tab stop. A mouse reads the group it hovers,
+and a finger reads the group it lands on. The readout reports the same
+reading for the inspected group. The summary for screen readers names the
+lowest and highest medians and counts the outliers, and "View as table"
+lists every group's numbers.
+
+### Keyboard
+
+| Key                    | Action                  |
+| ---------------------- | ----------------------- |
+| <Kbd>Down Arrow</Kbd>  | Reads the next group.   |
+| <Kbd>Right Arrow</Kbd> | Reads the next group.   |
+| <Kbd>Up Arrow</Kbd>    | Reads the group before. |
+| <Kbd>Left Arrow</Kbd>  | Reads the group before. |
+| <Kbd>Home</Kbd>        | Reads the first group.  |
+| <Kbd>End</Kbd>         | Reads the last group.   |
+
+## Props
+
+<Props name="BoxPlotProps" package="charts" />
+
+### BoxPlotGroup
+
+<Props name="BoxPlotGroup" package="charts" />

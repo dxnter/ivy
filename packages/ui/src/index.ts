@@ -171,6 +171,7 @@ export {
   type IsoMonth,
   today,
   type Weekday,
+  weekStartOf,
 } from "./dates.ts";
 export {
   DescriptionItem,
@@ -219,8 +220,11 @@ export {
 export {
   EventTimeline,
   type EventTimelineProps,
+  type TimelineActor,
   type TimelineEvent,
   type TimelineGroup,
+  TimelineObject,
+  type TimelineObjectProps,
 } from "./event-timeline.tsx";
 export {
   CharacterCount,
@@ -270,6 +274,8 @@ export {
   useFilterState,
 } from "./filter-bar.tsx";
 export {
+  type DisplayOptions,
+  type DisplayState,
   emptyFilterState,
   type FieldReader,
   type Filter,
@@ -337,7 +343,14 @@ export {
   shouldClientNavigate,
   useRenderLink,
 } from "./link.tsx";
-export { List, type ListProps, ListRow, type ListRowProps } from "./list.tsx";
+export {
+  List,
+  type ListProps,
+  ListRow,
+  type ListRowAction,
+  type ListRowProps,
+  type ListRowSwipeActions,
+} from "./list.tsx";
 export {
   type LogLevel,
   type LogLine,
@@ -391,7 +404,11 @@ export {
   useScrollMemory,
 } from "./navigation.ts";
 export { NextAction, type NextActionProps } from "./next-action.tsx";
-export { NumberField, type NumberFieldProps } from "./number-field.tsx";
+export {
+  NumberField,
+  type NumberFieldProps,
+  type NumberFieldUnit,
+} from "./number-field.tsx";
 export { optionIcon } from "./option-content.tsx";
 export type { Option, OptionGroup, Options, OptionValue } from "./options.ts";
 export { Page, type PageProps } from "./page.tsx";
@@ -591,6 +608,16 @@ export {
   type ToggleGroupProps,
   type ToggleProps,
 } from "./toggle-group.tsx";
+export {
+  type Interval,
+  type LanePlacement,
+  layoutLanes,
+  type Moment,
+  parseMoment,
+  timeScale,
+  type TimeScale,
+  utcOfMoment,
+} from "./time-scale.ts";
 export type { Tone } from "./tone.ts";
 export { Toolbar, type ToolbarProps, ToolbarSeparator } from "./toolbar.tsx";
 export {

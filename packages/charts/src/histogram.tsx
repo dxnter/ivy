@@ -19,6 +19,35 @@ export interface HistogramProps extends ChartBaseProps {
   format?: Formatter;
 }
 
+/**
+ * How many samples, sorted from least to greatest, fall in each interval
+ * between increasing `edges`. An interval holds its lower boundary and not
+ * its upper one, except the last, which holds both. Samples outside the
+ * edges are not counted.
+ */
+export function countBins(
+  sorted: ReadonlyArray<number>,
+  edges: ReadonlyArray<number>,
+): Array<number> {
+  const last = edges.at(-1) ?? 0;
+  // A sorted sample advances exactly once, including values on an edge.
+  let cursor = 0;
+  while (cursor < sorted.length && (sorted[cursor] ?? 0) < (edges[0] ?? 0)) {
+    cursor++;
+  }
+  return edges.slice(1).map((high) => {
+    const start = cursor;
+    while (
+      cursor < sorted.length &&
+      ((sorted[cursor] ?? Infinity) < high ||
+        (high === last && (sorted[cursor] ?? Infinity) <= last))
+    ) {
+      cursor++;
+    }
+    return cursor - start;
+  });
+}
+
 /** A distribution over equal intervals with the last boundary included. */
 export function Histogram({
   samples,
@@ -68,8 +97,6 @@ export function Histogram({
       ? null
       : sorted.filter((sample) => sample > target).length;
   const detail = `Median ${format(median)} · ${total} samples${missing ? ` · ${missing} missing` : ""}${above !== null && target !== undefined ? ` · ${above} (${formatPercent(above / total)}) above ${format(target)}` : ""}`;
-  // A sorted sample advances exactly once, including values on an edge.
-  let cursor = 0;
   const bins: Array<{
     key: string;
     interval: string;
@@ -78,23 +105,18 @@ export function Histogram({
     cumulative: string;
   }> = [];
   if (resolved === "ready") {
-    for (const [i, high] of edges.slice(1).entries()) {
+    let running = 0;
+    for (const [i, count] of countBins(sorted, edges).entries()) {
       const low = edges[i] ?? first;
-      const start = cursor;
-      while (
-        cursor < total &&
-        ((sorted[cursor] ?? Infinity) < high || high === last)
-      ) {
-        cursor++;
-      }
-      const count = cursor - start;
+      const high = edges[i + 1] ?? last;
+      running += count;
       const interval = `${format(low)} to ${high === last ? "" : "under "}${format(high)}`;
       bins.push({
         key: String(low),
         interval,
         count,
         share: formatPercent(count / total),
-        cumulative: formatPercent(cursor / total),
+        cumulative: formatPercent(running / total),
       });
     }
   }

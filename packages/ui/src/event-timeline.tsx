@@ -2,19 +2,44 @@ import * as stylex from "@stylexjs/stylex";
 import { isValidElement, useId } from "react";
 import type { ReactNode } from "react";
 
+import { Avatar } from "./avatar.tsx";
+import { Badge } from "./badge.tsx";
 import { renderIcon } from "./icon.tsx";
 import type { IconSlot } from "./icon.tsx";
 import { Skeleton } from "./skeleton.tsx";
-import { color, text } from "./tokens.stylex.ts";
+import { color, radius, text } from "./tokens.stylex.ts";
 import { outline, subtle } from "./tone.ts";
 import type { Tone } from "./tone.ts";
+
+/** Who did something on an EventTimeline. */
+export interface TimelineActor {
+  name: string;
+  /** Their photo. Without one their avatar shows their initials. */
+  src?: string | null;
+}
 
 /** One thing that happened, or that waits, on an EventTimeline. */
 export interface TimelineEvent {
   /** A stable key, unique within the timeline. */
   key: string;
-  /** What happened, in one line: "Released 1.4.2". */
+  /**
+   * What happened, in one line: "Released 1.4.2". With an `actor`, what
+   * they did, with what it was done to in `TimelineObject`s: "moved
+   * ATL-12 to Done".
+   */
   title: ReactNode;
+  /**
+   * Who did it. Their avatar takes the mark's place and their name starts
+   * the row, before `title`.
+   */
+  actor?: TimelineActor;
+  /** Quoted under the row, such as the text of a comment. */
+  quote?: ReactNode;
+  /**
+   * Marks the event as a saved version, such as "Version 4", in a tag
+   * before the title. Put a Restore button in `action`.
+   */
+  version?: ReactNode;
   /** A line of detail under the title: who, how it went, what to do. */
   description?: ReactNode;
   /**
@@ -61,6 +86,18 @@ export interface EventTimelineProps {
   /** Shown in place of the list when no group has an event. */
   empty?: ReactNode;
   xstyle?: stylex.StyleXStyles;
+}
+
+export interface TimelineObjectProps {
+  children: ReactNode;
+}
+
+/**
+ * What an actor's action was done to, such as an issue or a status, set
+ * apart from the action's words in an EventTimeline's title.
+ */
+export function TimelineObject({ children }: TimelineObjectProps) {
+  return <strong {...stylex.props(s.object)}>{children}</strong>;
 }
 
 /**
@@ -123,26 +160,64 @@ export function EventTimeline({
               {group.events.map((event, at) => {
                 const tone = event.tone ?? "neutral";
                 const brand = isValidElement(event.icon);
+                const { actor } = event;
+                const title = (
+                  <span
+                    {...stylex.props(
+                      s.title,
+                      actor !== undefined && s.titleWithActor,
+                    )}
+                  >
+                    {actor !== undefined && (
+                      <>
+                        <span {...stylex.props(s.actor)}>
+                          {actor.name}
+                        </span>{" "}
+                      </>
+                    )}
+                    {event.title}
+                  </span>
+                );
                 return (
                   <li key={event.key} {...stylex.props(s.event)}>
                     {at < group.events.length - 1 && (
                       <span aria-hidden="true" {...stylex.props(s.rail)} />
                     )}
-                    <span
-                      aria-hidden="true"
-                      {...stylex.props(
-                        s.mark,
-                        brand ? [outline[tone], s.brand] : subtle[tone],
-                      )}
-                    >
-                      {event.icon === undefined ? (
-                        <span {...stylex.props(s.dot)} />
-                      ) : (
-                        renderIcon(event.icon, "sm")
-                      )}
-                    </span>
+                    {actor === undefined ? (
+                      <span
+                        aria-hidden="true"
+                        {...stylex.props(
+                          s.mark,
+                          brand ? [outline[tone], s.brand] : subtle[tone],
+                        )}
+                      >
+                        {event.icon === undefined ? (
+                          <span {...stylex.props(s.dot)} />
+                        ) : (
+                          renderIcon(event.icon, "sm")
+                        )}
+                      </span>
+                    ) : (
+                      // The name follows in the row, so the avatar is not
+                      // read as well.
+                      <Avatar
+                        name={actor.name}
+                        {...(actor.src === undefined ? {} : { src: actor.src })}
+                        size={28}
+                        decorative
+                      />
+                    )}
                     <span {...stylex.props(s.text)}>
-                      <span {...stylex.props(s.title)}>{event.title}</span>
+                      {event.version == null ? (
+                        title
+                      ) : (
+                        <span {...stylex.props(s.versionRow)}>
+                          <Badge size="sm" variant="outline">
+                            {event.version}
+                          </Badge>
+                          {title}
+                        </span>
+                      )}
                       {event.description != null && (
                         <span {...stylex.props(s.description)}>
                           {event.description}
@@ -154,6 +229,11 @@ export function EventTimeline({
                     ) : event.time != null ? (
                       <span {...stylex.props(s.time)}>{event.time}</span>
                     ) : null}
+                    {event.quote != null && (
+                      <blockquote {...stylex.props(s.quote)}>
+                        {event.quote}
+                      </blockquote>
+                    )}
                   </li>
                 );
               })}
@@ -246,6 +326,41 @@ const s = stylex.create({
     lineHeight: text.smallLeading,
     fontWeight: 500,
     color: color.textPrimary,
+  },
+  // With an actor the title is a sentence, "Rosa Diaz moved ATL-12 to
+  // Done", which wraps rather than losing its end: the name and the objects
+  // in the primary text, the action's words quieter.
+  titleWithActor: {
+    whiteSpace: "normal",
+    overflowWrap: "anywhere",
+    fontWeight: 400,
+    color: color.textSecondary,
+  },
+  actor: { fontWeight: 500, color: color.textPrimary },
+  object: { fontWeight: 500, color: color.textPrimary },
+  versionRow: {
+    display: "flex",
+    alignItems: "center",
+    gap: 6,
+    minWidth: 0,
+  },
+  // Under the text and the time, clear of the mark's column.
+  quote: {
+    gridColumn: "2 / -1",
+    marginBlock: 0,
+    marginTop: 6,
+    marginInline: 0,
+    paddingBlock: 8,
+    paddingInline: 12,
+    borderRadius: radius.control,
+    borderWidth: 1,
+    borderStyle: "solid",
+    borderColor: color.strokeSubtle,
+    backgroundColor: color.surfaceSunken,
+    fontSize: text.smallSize,
+    lineHeight: text.smallLeading,
+    color: color.textPrimary,
+    overflowWrap: "anywhere",
   },
   description: {
     fontSize: text.captionSize,

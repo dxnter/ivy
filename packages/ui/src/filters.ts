@@ -51,6 +51,53 @@ export interface FilterState {
 
 export const emptyFilterState: FilterState = { query: "", filters: [] };
 
+/**
+ * How a list or table is shown, apart from which records it holds: what
+ * it is grouped and ordered by, and which properties each record shows.
+ */
+export interface DisplayState {
+  /** The value of a `grouping` option. */
+  grouping?: string | undefined;
+  /** The value of an `ordering` option, and its direction. */
+  ordering?: FilterSort | undefined;
+  /** The values of the `properties` options shown, in their order. */
+  properties?: ReadonlyArray<string> | undefined;
+}
+
+/**
+ * The choices a FilterBar's Display options offer. Each list left out
+ * leaves its control out.
+ */
+export interface DisplayOptions {
+  /**
+   * What records can be grouped by. Include an option such as "No
+   * grouping" for a flat list.
+   */
+  grouping?: ReadonlyArray<Option>;
+  /** What records can be ordered by, each ascending or descending. */
+  ordering?: ReadonlyArray<Option>;
+  /** The properties a record can show, each turned on or off. */
+  properties?: ReadonlyArray<Option>;
+  /**
+   * The display Reset returns to. The Display button is marked while the
+   * display differs from it.
+   */
+  initial: DisplayState;
+}
+
+/** Whether two displays group, order and show the same properties. */
+export function sameDisplay(a: DisplayState, b: DisplayState): boolean {
+  const shownA = new Set(a.properties ?? []);
+  const shownB = new Set(b.properties ?? []);
+  return (
+    a.grouping === b.grouping &&
+    a.ordering?.field === b.ordering?.field &&
+    a.ordering?.direction === b.ordering?.direction &&
+    shownA.size === shownB.size &&
+    [...shownA].every((value) => shownB.has(value))
+  );
+}
+
 export const optionOperators: ReadonlyArray<FilterOperator> = [
   { value: "is", label: "is" },
   { value: "is-not", label: "is not" },

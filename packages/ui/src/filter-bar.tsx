@@ -5,16 +5,31 @@ import { useId, useLayoutEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 
 import { Button } from "./button.tsx";
+import { Chip, ChipGroup } from "./chips.tsx";
 import { Combobox } from "./combobox.tsx";
-import { emptyFilterState, isActive, operatorsOf } from "./filters.ts";
+import {
+  emptyFilterState,
+  isActive,
+  operatorsOf,
+  sameDisplay,
+} from "./filters.ts";
 import type {
+  DisplayOptions,
+  DisplayState,
   Filter,
   FilterField,
   FilterSort,
   FilterState,
 } from "./filters.ts";
 import { focus } from "./focus.ts";
-import { iconArrowUpDown, iconListFilter, iconX } from "./icon-set.ts";
+import {
+  iconArrowDown,
+  iconArrowUp,
+  iconArrowUpDown,
+  iconListFilter,
+  iconSlidersHorizontal,
+  iconX,
+} from "./icon-set.ts";
 import { Icon, renderIcon } from "./icon.tsx";
 import { Input } from "./input.tsx";
 import { media } from "./media.stylex.ts";
@@ -28,11 +43,14 @@ import {
   MenuSubmenu,
 } from "./menu.tsx";
 import type { Option } from "./options.ts";
+import { Popover } from "./popover.tsx";
 import { SearchField } from "./search-field.tsx";
+import { Segment, SegmentedControl } from "./segmented-control.tsx";
 import { Select } from "./select.tsx";
 import { Sheet, useNarrow } from "./sheet.tsx";
 import { color, radius, size as sizes, text } from "./tokens.stylex.ts";
 import { useControlled } from "./use-controlled.ts";
+import { visuallyHidden } from "./visually-hidden.ts";
 
 let nextFilter = 0;
 const newId = () => {
@@ -145,6 +163,15 @@ export interface FilterBarProps {
   totalCount?: number;
   /** The status line's words. Defaults to "12 of 48 results". */
   resultLabel?: (count: number, total: number | undefined) => string;
+  /**
+   * The choices a Display button offers: grouping, ordering and the
+   * properties each record shows. Display is apart from the filters: it
+   * changes how the records look, not which ones show.
+   */
+  displayOptions?: DisplayOptions;
+  /** How the records are shown. Defaults to `displayOptions.initial`. */
+  display?: DisplayState;
+  onDisplayChange?: (display: DisplayState) => void;
   /** More controls at the end of the bar, such as a view switcher. */
   actions?: ReactNode;
   xstyle?: stylex.StyleXStyles;
@@ -179,6 +206,9 @@ export function FilterBar({
   resultCount,
   totalCount,
   resultLabel = defaultResultLabel,
+  displayOptions,
+  display,
+  onDisplayChange,
   actions,
   xstyle,
 }: FilterBarProps) {
@@ -193,6 +223,7 @@ export function FilterBar({
   if (!narrow && sheetOpen) {
     setSheetOpen(false);
   }
+  const [displayOpen, setDisplayOpen] = useState(false);
   const [focusId, setFocusId] = useState<string | null>(null);
   const statusId = useId();
   const fieldOf = (id: string) => fields.find((f) => f.id === id);
@@ -315,6 +346,163 @@ export function FilterBar({
       </MenuRadioGroup>
     </Menu>
   );
+
+  const displayMenu =
+    displayOptions !== undefined &&
+    (() => {
+      const shown = display ?? displayOptions.initial;
+      const changed = !sameDisplay(shown, displayOptions.initial);
+      const change = (patch: DisplayState) =>
+        onDisplayChange?.({ ...shown, ...patch });
+      const { grouping, ordering, properties } = displayOptions;
+      const trigger = (
+        <Button variant="ghost" size="sm" icon={iconSlidersHorizontal}>
+          Display
+          {changed && (
+            <>
+              <span aria-hidden="true" {...stylex.props(s.changedDot)} />
+              <span {...stylex.props(visuallyHidden.text)}>(changed)</span>
+            </>
+          )}
+        </Button>
+      );
+      const reset = (
+        <Button
+          variant="ghost"
+          size={narrow ? "md" : "sm"}
+          disabled={!changed}
+          onClick={() => onDisplayChange?.(displayOptions.initial)}
+        >
+          Reset
+        </Button>
+      );
+      const panel = (
+        <div {...stylex.props(s.display)}>
+          {grouping !== undefined && grouping.length > 0 && (
+            <div {...stylex.props(s.displayRow)}>
+              <span {...stylex.props(s.displayLabel)}>Grouping</span>
+              <Select
+                size="sm"
+                aria-label="Grouping"
+                items={grouping}
+                value={shown.grouping ?? null}
+                onValueChange={(value) => {
+                  if (value !== null) {
+                    change({ grouping: value });
+                  }
+                }}
+                xstyle={s.displaySelect}
+              />
+            </div>
+          )}
+          {ordering !== undefined && ordering.length > 0 && (
+            <div {...stylex.props(s.displayRow)}>
+              <span {...stylex.props(s.displayLabel)}>Ordering</span>
+              <span {...stylex.props(s.ordering)}>
+                <Select
+                  size="sm"
+                  aria-label="Ordering"
+                  items={ordering}
+                  value={shown.ordering?.field ?? null}
+                  onValueChange={(field) => {
+                    if (field !== null) {
+                      change({
+                        ordering: {
+                          field,
+                          direction: shown.ordering?.direction ?? "asc",
+                        },
+                      });
+                    }
+                  }}
+                  xstyle={s.displaySelect}
+                />
+                <SegmentedControl
+                  size="sm"
+                  label="Direction"
+                  value={shown.ordering?.direction ?? "asc"}
+                  disabled={shown.ordering === undefined}
+                  onValueChange={(direction) => {
+                    if (shown.ordering !== undefined) {
+                      change({
+                        ordering: {
+                          field: shown.ordering.field,
+                          direction: direction === "desc" ? "desc" : "asc",
+                        },
+                      });
+                    }
+                  }}
+                >
+                  <Segment
+                    value="asc"
+                    icon={iconArrowUp}
+                    aria-label="Ascending"
+                  />
+                  <Segment
+                    value="desc"
+                    icon={iconArrowDown}
+                    aria-label="Descending"
+                  />
+                </SegmentedControl>
+              </span>
+            </div>
+          )}
+          {properties !== undefined && properties.length > 0 && (
+            <div {...stylex.props(s.displayProperties)}>
+              <span {...stylex.props(s.displayLabel)}>Properties</span>
+              <ChipGroup
+                multiple
+                size="sm"
+                label="Properties"
+                value={shown.properties ?? []}
+                onValueChange={(next) =>
+                  change({
+                    properties: properties
+                      .map((option) => option.value)
+                      .filter((value) => next.includes(value)),
+                  })
+                }
+              >
+                {properties.map((option) => (
+                  <Chip key={option.value} value={option.value}>
+                    {option.label}
+                  </Chip>
+                ))}
+              </ChipGroup>
+            </div>
+          )}
+          {!narrow && <div {...stylex.props(s.displayFooter)}>{reset}</div>}
+        </div>
+      );
+      // On a phone the options come up in a sheet, as the filters do.
+      return narrow ? (
+        <Sheet
+          side="bottom"
+          open={displayOpen}
+          onOpenChange={setDisplayOpen}
+          title="Display"
+          trigger={trigger}
+          footer={
+            <div {...stylex.props(s.sheetFooter)}>
+              {reset}
+              <Button variant="primary" onClick={() => setDisplayOpen(false)}>
+                Done
+              </Button>
+            </div>
+          }
+        >
+          {panel}
+        </Sheet>
+      ) : (
+        <Popover
+          title="Display"
+          trigger={trigger}
+          align="end"
+          xstyle={s.displayPopover}
+        >
+          {panel}
+        </Popover>
+      );
+    })();
 
   const token = (filter: Filter) => {
     const field = fieldOf(filter.field);
@@ -547,6 +735,7 @@ export function FilterBar({
           addMenu
         )}
         {sortMenu}
+        {displayMenu}
         {actions != null && <span {...stylex.props(s.actions)}>{actions}</span>}
       </div>
       {(!narrow && state.filters.length > 0) || status || hasAny ? (
@@ -683,6 +872,41 @@ const s = stylex.create({
   condition: { display: "flex", flexDirection: "column", gap: 8 },
   conditionHead: { display: "flex", gap: 8 },
   sheetFields: { display: "flex", flexDirection: "column", gap: 16 },
+  // A dot after Display while the display differs from its initial one.
+  changedDot: {
+    alignSelf: "center",
+    width: 6,
+    height: 6,
+    marginInlineStart: 2,
+    borderRadius: radius.pill,
+    backgroundColor: color.accentSolid,
+  },
+  displayPopover: { width: 320 },
+  display: { display: "flex", flexDirection: "column", gap: 12 },
+  // A label at the start and its control at the end, as in a settings row.
+  displayRow: {
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 12,
+  },
+  displayLabel: {
+    fontSize: text.smallSize,
+    lineHeight: text.smallLeading,
+    color: color.textSecondary,
+    whiteSpace: "nowrap",
+  },
+  displaySelect: { width: "auto", minWidth: 120 },
+  ordering: { display: "flex", alignItems: "center", gap: 6 },
+  displayProperties: { display: "flex", flexDirection: "column", gap: 8 },
+  displayFooter: {
+    display: "flex",
+    justifyContent: "flex-start",
+    paddingTop: 12,
+    borderTopWidth: 1,
+    borderTopStyle: "solid",
+    borderTopColor: color.strokeSubtle,
+  },
   sheetFooter: {
     display: "flex",
     justifyContent: "space-between",

@@ -49,7 +49,15 @@ afterEach(() => {
 const locale = "en-US";
 const grid = (name: string) => screen.getByRole("grid", { name });
 const day = (name: string) => screen.getByRole("button", { name });
-const focused = () => document.activeElement?.getAttribute("aria-label");
+// A week pill takes its name from hidden text, in place of a label.
+const focused = () =>
+  document.activeElement?.getAttribute("aria-label") ??
+  document.activeElement?.firstElementChild?.textContent;
+// What a pill draws, without the hidden text that names it.
+const drawn = (element: Element | null | undefined) =>
+  [...(element?.querySelectorAll('[aria-hidden="true"]') ?? [])]
+    .map((part) => part.textContent)
+    .join("");
 const press = (key: string, init: Partial<KeyboardEventInit> = {}) =>
   fireEvent.keyDown(document.activeElement as Element, { key, ...init });
 const cellOf = (name: string) => day(name).closest("td") as HTMLElement;
@@ -385,6 +393,158 @@ describe("Calendar", () => {
     fireEvent.click(target);
     expect(grid("January 2027")).toBeTruthy();
     expect(onValueChange).not.toHaveBeenCalled();
+  });
+});
+
+describe("Calendar, week layout", () => {
+  it("draws the week of its value as one row of dates, named by its range", () => {
+    render(
+      <Calendar locale={locale} layout="week" defaultValue="2026-12-08" />,
+    );
+    const week = grid("Dec 6 – 12, 2026");
+    expect(screen.getByRole("heading", { name: "Dec 6 – 12, 2026" }).id).toBe(
+      week.getAttribute("aria-labelledby"),
+    );
+    expect(within(week).getAllByRole("row")).toHaveLength(1);
+    const dates = within(week).getAllByRole("button");
+    expect(dates.map(drawn)).toEqual([
+      "Sun6",
+      "Mon7",
+      "Tue8",
+      "Wed9",
+      "Thu10",
+      "Fri11",
+      "Sat12",
+    ]);
+    expect(
+      cellOf("Tuesday, December 8, 2026").getAttribute("aria-selected"),
+    ).toBe("true");
+    expect(
+      day("Thursday, December 10, 2026").getAttribute("aria-current"),
+    ).toBe("date");
+    expect(week.querySelectorAll('[tabindex="0"]')).toHaveLength(1);
+  });
+
+  it("opens on the first week of a month it is given, and on today's week without one", () => {
+    const { unmount } = render(
+      <Calendar locale={locale} layout="week" defaultMonth="2026-03" />,
+    );
+    expect(grid("Mar 1 – 7, 2026")).toBeTruthy();
+    unmount();
+    render(<Calendar locale={locale} layout="week" />);
+    expect(grid("Dec 6 – 12, 2026")).toBeTruthy();
+  });
+
+  it("moves by day with the arrow keys, into the weeks on either side", () => {
+    render(
+      <Calendar
+        locale={locale}
+        layout="week"
+        defaultValue="2026-12-12"
+        autoFocus
+      />,
+    );
+    press("ArrowRight");
+    expect(focused()).toBe("Sunday, December 13, 2026");
+    expect(grid("Dec 13 – 19, 2026")).toBeTruthy();
+    press("ArrowLeft");
+    expect(focused()).toBe("Saturday, December 12, 2026");
+    expect(grid("Dec 6 – 12, 2026")).toBeTruthy();
+    press("ArrowUp");
+    expect(focused()).toBe("Saturday, December 5, 2026");
+    press("Home");
+    expect(focused()).toBe("Sunday, November 29, 2026");
+    expect(grid("Nov 29 – Dec 5, 2026")).toBeTruthy();
+    press("ArrowLeft");
+    expect(focused()).toBe("Saturday, November 28, 2026");
+  });
+
+  it("pages by week, announcing the week, and stops at min and max", () => {
+    render(
+      <Calendar
+        locale={locale}
+        layout="week"
+        defaultValue="2026-12-10"
+        max="2026-12-23"
+      />,
+    );
+    const next = screen.getByRole("button", { name: "Next week" });
+    fireEvent.click(next);
+    expect(grid("Dec 13 – 19, 2026")).toBeTruthy();
+    expect(
+      screen.getByText("Dec 13 – 19, 2026", { selector: "[aria-live]" }),
+    ).toBeTruthy();
+    // The tab stop moves with the week, to the same weekday.
+    expect(
+      drawn(grid("Dec 13 – 19, 2026").querySelector('[tabindex="0"]')),
+    ).toBe("Thu17");
+    fireEvent.click(next);
+    expect(grid("Dec 20 – 26, 2026")).toBeTruthy();
+    expect(next.hasAttribute("disabled")).toBe(true);
+    expect(
+      (day("Thursday, December 24, 2026") as HTMLButtonElement).disabled,
+    ).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Previous week" }));
+    expect(grid("Dec 13 – 19, 2026")).toBeTruthy();
+  });
+
+  it("chooses a date of the next month in the same week without paging", () => {
+    const onValueChange = vi.fn();
+    const onMonthChange = vi.fn();
+    render(
+      <Calendar
+        locale={locale}
+        layout="week"
+        defaultValue="2026-12-29"
+        onValueChange={onValueChange}
+        onMonthChange={onMonthChange}
+      />,
+    );
+    fireEvent.click(day("Saturday, January 2, 2027"));
+    expect(onValueChange).toHaveBeenCalledWith("2027-01-02");
+    expect(onMonthChange).toHaveBeenCalledWith("2027-01");
+    expect(grid("Dec 27, 2026 – Jan 2, 2027")).toBeTruthy();
+    expect(
+      drawn(grid("Dec 27, 2026 – Jan 2, 2027").querySelector('[tabindex="0"]')),
+    ).toBe("Sat2");
+  });
+
+  it("names marked dates, and keeps unavailable dates out of choice", () => {
+    const onValueChange = vi.fn();
+    render(
+      <Calendar
+        locale={locale}
+        layout="week"
+        defaultValue="2026-12-10"
+        isDateMarked={(date) => date === "2026-12-09"}
+        markLabel="Has openings"
+        isDateUnavailable={(date) => date === "2026-12-11"}
+        onValueChange={onValueChange}
+      />,
+    );
+    expect(day("Wednesday, December 9, 2026, Has openings")).toBeTruthy();
+    fireEvent.click(day("Friday, December 11, 2026"));
+    expect(onValueChange).not.toHaveBeenCalled();
+  });
+
+  it("pages by week with a horizontal swipe", () => {
+    render(
+      <Calendar locale={locale} layout="week" defaultValue="2026-12-10" />,
+    );
+    const target = day("Tuesday, December 8, 2026");
+    fireEvent.pointerDown(target, {
+      pointerType: "touch",
+      pointerId: 1,
+      clientX: 100,
+      clientY: 100,
+    });
+    fireEvent.pointerUp(target, {
+      pointerType: "touch",
+      pointerId: 1,
+      clientX: 180,
+      clientY: 104,
+    });
+    expect(grid("Nov 29 – Dec 5, 2026")).toBeTruthy();
   });
 });
 

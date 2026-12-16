@@ -15,7 +15,7 @@ import type { ReactNode, RefObject } from "react";
 import { Badge } from "./badge.tsx";
 import { IconButton } from "./button.tsx";
 import { focus } from "./focus.ts";
-import { iconMenu } from "./icon-set.ts";
+import { iconMenu, iconPanelLeft } from "./icon-set.ts";
 import { renderIcon } from "./icon.tsx";
 import type { IconSlot } from "./icon.tsx";
 import { useInstalledZoomLock, useThemeColor } from "./installed.ts";
@@ -28,6 +28,9 @@ import { Sheet } from "./sheet.tsx";
 import { createLayerStack, LayerStackContext } from "./stack-page.tsx";
 import { TabBar } from "./tab-bar.tsx";
 import { color, radius, text } from "./tokens.stylex.ts";
+import { Tooltip } from "./tooltip.tsx";
+import { useControlled } from "./use-controlled.ts";
+import { visuallyHidden } from "./visually-hidden.ts";
 
 // The frame around every screen: the brand, the navigation, the app's own
 // actions such as search, the app switcher and the account menu, and the
@@ -42,7 +45,10 @@ import { color, radius, text } from "./tokens.stylex.ts";
 export interface NavItem {
   label: string;
   href: string;
-  /** A 16px icon: an icon from the set, or an element. */
+  /**
+   * A 16px icon: an icon from the set, or an element. In the sidebar's
+   * icon rail an item without one shows the first letter of its label.
+   */
   icon?: IconSlot | undefined;
   /** A number after the label, such as unread items. */
   count?: ReactNode;
@@ -60,10 +66,14 @@ export interface NavItem {
 /**
  * A group of destinations under an optional heading. The sidebar and the
  * phone's sheet set each section apart under its heading; the header's bar
- * and the tab bar run the sections together in one row.
+ * and the tab bar run the sections together in one row. The sidebar's icon
+ * rail sets sections apart with a rule.
  */
 export interface NavSection {
-  /** A heading above the section, in the sidebar only. */
+  /**
+   * A heading above the section, in the sidebar only. In the icon rail it
+   * is read but not shown.
+   */
   label?: string;
   items: ReadonlyArray<NavItem>;
 }
@@ -164,8 +174,27 @@ export interface AppShellProps {
    * phone's plain header too.
    */
   account?: ReactNode;
-  /** The bottom of the sidebar, such as the account or a plan notice. */
+  /**
+   * The bottom of the sidebar, such as the account or a plan notice. The
+   * icon rail leaves it out.
+   */
   sidebarFooter?: ReactNode;
+  /**
+   * Puts a button at the foot of the sidebar that folds it into a rail of
+   * icons and back. The rail names each item in a tooltip, and its labels
+   * stay with screen readers. A narrow shell keeps its sheet or tab bar.
+   * @default false
+   */
+  collapsible?: boolean;
+  /**
+   * Whether the sidebar is folded into its icon rail, for an app that
+   * keeps the choice, such as in local storage. With `collapsible` off the
+   * app folds it with its own control.
+   */
+  collapsed?: boolean;
+  /** @default false */
+  defaultCollapsed?: boolean;
+  onCollapsedChange?: (collapsed: boolean) => void;
   /**
    * Names the navigation landmark.
    * @default "Main"
@@ -229,6 +258,10 @@ export function AppShell({
   switcher,
   account,
   sidebarFooter,
+  collapsible = false,
+  collapsed: ownCollapsed,
+  defaultCollapsed = false,
+  onCollapsedChange,
   navLabel = "Main",
   renderLink: ownRenderLink,
   phoneNav = presentations[presentation ?? "default"].phoneNav,
@@ -239,36 +272,52 @@ export function AppShell({
 }: AppShellProps) {
   const renderLink = useRenderLink(ownRenderLink);
   const [open, setOpen] = useState(false);
+  const [collapsed, setCollapsed] = useControlled(
+    ownCollapsed,
+    defaultCollapsed,
+  );
   const sidebar = layout === "sidebar";
+  const rail = sidebar && collapsed;
   const tabs = phoneNav === "tabs";
   const plain = phoneHeader === "plain";
   const topped = sidebar && areas !== undefined;
   const inBar = sidebar
     ? areas
     : sectionsOf(nav).flatMap((section) => section.items);
-  const drawBrand = (where: "bar" | "aside") =>
-    isShellBrand(brand)
-      ? renderLink({
-          href: brand.href ?? "/",
-          ...stylex.props(s.brandLink, focus.ring),
-          children: (
-            <>
-              <span aria-hidden="true" {...stylex.props(s.brandMark)}>
-                {brand.mark}
-              </span>
-              <span
-                {...stylex.props(
-                  where === "bar" &&
-                    plain &&
-                    (sidebar ? s.brandNamePlainSidebar : s.brandNamePlain),
-                )}
-              >
-                {brand.name}
-              </span>
-            </>
-          ),
-        })
-      : brand;
+  const drawBrand = (where: "bar" | "aside" | "rail") =>
+    isShellBrand(brand) ? (
+      renderLink({
+        href: brand.href ?? "/",
+        ...stylex.props(s.brandLink, focus.ring),
+        children: (
+          <>
+            <span aria-hidden="true" {...stylex.props(s.brandMark)}>
+              {brand.mark}
+            </span>
+            <span
+              {...stylex.props(
+                where === "bar" &&
+                  plain &&
+                  (sidebar ? s.brandNamePlainSidebar : s.brandNamePlain),
+                where === "rail" && visuallyHidden.text,
+              )}
+            >
+              {brand.name}
+            </span>
+          </>
+        ),
+      })
+    ) : where === "rail" ? (
+      // An element the app lays out itself is cut to the rail's width.
+      <div {...stylex.props(s.railBrandClip)}>{brand}</div>
+    ) : (
+      brand
+    );
+  const toggleRail = () => {
+    setCollapsed(!collapsed);
+    onCollapsedChange?.(!collapsed);
+  };
+  const railLabel = collapsed ? "Expand sidebar" : "Collapse sidebar";
   const frame = useRef<HTMLDivElement>(null);
   // How many pages are pushed over the shell. While one is, the shell is
   // pinned beneath it and its tab bar leaves with it.
@@ -404,7 +453,13 @@ export function AppShell({
           />
         )}
         {topped && bar}
-        <div {...stylex.props(s.shell, sidebar && s.withSidebar)}>
+        <div
+          {...stylex.props(
+            s.shell,
+            sidebar && s.withSidebar,
+            rail && s.withRail,
+          )}
+        >
           {sidebar && (
             // The sidebar is the navigation landmark, brand and footer
             // included, so everything in it sits in a landmark. An <aside>
@@ -416,8 +471,10 @@ export function AppShell({
               {...stylex.props(s.sidebar, topped && s.sidebarUnderTop)}
             >
               {!topped && (
-                <div {...stylex.props(s.sidebarBrand)}>
-                  {drawBrand("aside")}
+                <div
+                  {...stylex.props(s.sidebarBrand, rail && s.sidebarBrandRail)}
+                >
+                  {drawBrand(rail ? "rail" : "aside")}
                 </div>
               )}
               <ScrollArea
@@ -425,10 +482,28 @@ export function AppShell({
                 viewportRef={sidebarViewport}
               >
                 <div {...stylex.props(s.sidebarNav)}>
-                  <NavList nav={nav} vertical renderLink={renderLink} />
+                  <NavList
+                    nav={nav}
+                    vertical
+                    rail={rail}
+                    renderLink={renderLink}
+                  />
                 </div>
               </ScrollArea>
-              {sidebarFooter != null && (
+              {collapsible && (
+                // At the same place in the sidebar and the rail, so it stays
+                // under the pointer as the sidebar folds.
+                <div {...stylex.props(s.railToggle)}>
+                  <Tooltip content={railLabel} side="inline-end">
+                    <IconButton
+                      label={railLabel}
+                      icon={iconPanelLeft}
+                      onClick={toggleRail}
+                    />
+                  </Tooltip>
+                </div>
+              )}
+              {sidebarFooter != null && !rail && (
                 <div {...stylex.props(s.sidebarFooter)}>{sidebarFooter}</div>
               )}
             </nav>
@@ -608,10 +683,19 @@ const revealOnOpen = (nav: HTMLElement | null) => {
   }
 };
 
+/**
+ * The first letter of a label, which stands in the rail for an item with no
+ * icon: unlike a dot, it tells the items apart, and as one letter it fits
+ * the 16px an icon takes, so the rail's items line up.
+ */
+const initialOf = (label: string) =>
+  (Array.from(label.trim())[0] ?? "").toLocaleUpperCase();
+
 function NavList({
   nav,
   vertical = false,
   area = false,
+  rail = false,
   renderLink,
   onNavigate,
 }: {
@@ -619,43 +703,96 @@ function NavList({
   vertical?: boolean;
   /** Links to areas: the current one holds the page, rather than is it. */
   area?: boolean;
+  /** The sidebar folded to its icons, each named in a tooltip. */
+  rail?: boolean;
   renderLink: RenderLink;
   onNavigate?: () => void;
 }) {
   const sections = sectionsOf(nav);
-  const link = (item: NavItem) =>
-    renderLink({
+  const railLink = (item: NavItem) => {
+    const element = renderLink({
       href: item.href,
-      ...(item.current
-        ? { "aria-current": area ? ("true" as const) : ("page" as const) }
-        : {}),
-      ...(onNavigate === undefined ? {} : { onClick: onNavigate }),
+      ...(item.current ? { "aria-current": "page" as const } : {}),
       ...stylex.props(
-        ...(area && !vertical
-          ? [s.areaTab, item.current && s.areaTabCurrent]
-          : [
-              s.item,
-              vertical ? s.itemVertical : s.itemHorizontal,
-              item.current && s.current,
-            ]),
+        s.item,
+        s.itemRail,
+        item.current && s.current,
         focus.ring,
       ),
       children: (
         <>
-          {item.icon != null && (
-            <span aria-hidden="true" {...stylex.props(s.icon)}>
-              {renderIcon(item.icon, "md")}
-            </span>
-          )}
-          <span {...stylex.props(s.label)}>{item.label}</span>
+          <span aria-hidden="true" {...stylex.props(s.icon)}>
+            {item.icon == null ? (
+              <span {...stylex.props(s.initial)}>{initialOf(item.label)}</span>
+            ) : (
+              renderIcon(item.icon, "md")
+            )}
+          </span>
+          <span {...stylex.props(visuallyHidden.text)}>{item.label}</span>
           {item.count != null && (
-            <Badge size="sm" xstyle={s.count}>
-              {item.count}
-            </Badge>
+            <>
+              <span aria-hidden="true" {...stylex.props(s.railDot)} />
+              <span {...stylex.props(visuallyHidden.text)}> {item.count}</span>
+            </>
           )}
         </>
       ),
     });
+    return isValidElement(element) ? (
+      <Tooltip
+        side="inline-end"
+        content={
+          item.count == null ? (
+            item.label
+          ) : (
+            <>
+              {item.label}{" "}
+              <span {...stylex.props(s.tipCount)}>{item.count}</span>
+            </>
+          )
+        }
+      >
+        {element}
+      </Tooltip>
+    ) : (
+      element
+    );
+  };
+  const link = (item: NavItem) =>
+    rail
+      ? railLink(item)
+      : renderLink({
+          href: item.href,
+          ...(item.current
+            ? { "aria-current": area ? ("true" as const) : ("page" as const) }
+            : {}),
+          ...(onNavigate === undefined ? {} : { onClick: onNavigate }),
+          ...stylex.props(
+            ...(area && !vertical
+              ? [s.areaTab, item.current && s.areaTabCurrent]
+              : [
+                  s.item,
+                  vertical ? s.itemVertical : s.itemHorizontal,
+                  item.current && s.current,
+                ]),
+            focus.ring,
+          ),
+          children: (
+            <>
+              {item.icon != null && (
+                <span aria-hidden="true" {...stylex.props(s.icon)}>
+                  {renderIcon(item.icon, "md")}
+                </span>
+              )}
+              <span {...stylex.props(s.label)}>{item.label}</span>
+              {item.count != null && (
+                <Badge size="sm" xstyle={s.count}>
+                  {item.count}
+                </Badge>
+              )}
+            </>
+          ),
+        });
   // The bar runs the sections together, each link a child of the row that
   // scrolls, so the row can find the current one and bring it into view.
   if (!vertical) {
@@ -664,15 +801,19 @@ function NavList({
       .map((item) => <Fragment key={item.href}>{link(item)}</Fragment>);
   }
   return (
-    <div {...stylex.props(s.sections)}>
+    <div {...stylex.props(s.sections, rail && s.sectionsRail)}>
       {sections.map((section, i) => (
         <div
           // oxlint-disable-next-line react/no-array-index-key -- sections are static
           key={i}
-          {...stylex.props(s.section)}
+          {...stylex.props(s.section, rail && i > 0 && s.sectionRail)}
         >
           {section.label !== undefined && (
-            <span {...stylex.props(s.sectionLabel)}>{section.label}</span>
+            <span
+              {...stylex.props(rail ? visuallyHidden.text : s.sectionLabel)}
+            >
+              {section.label}
+            </span>
           )}
           {section.items.map((item) => (
             <span key={item.href} {...stylex.props(s.itemWrap)}>
@@ -712,6 +853,13 @@ const s = stylex.create({
       [wideSidebar]: "240px minmax(0, 1fr)",
     },
   },
+  // The icon rail is as wide as its items and the sidebar's padding.
+  withRail: {
+    gridTemplateColumns: {
+      default: "minmax(0, 1fr)",
+      [wideSidebar]: "auto minmax(0, 1fr)",
+    },
+  },
   sidebar: {
     display: { default: "none", [wideSidebar]: "flex" },
     flexDirection: "column",
@@ -741,6 +889,15 @@ const s = stylex.create({
     paddingInline: 20,
     boxSizing: "border-box",
   },
+  // The mark alone, centered over the icons.
+  sidebarBrandRail: { justifyContent: "center", paddingInline: 12 },
+  railBrandClip: {
+    maxWidth: { default: 32, [media.coarse]: 44 },
+    overflow: "hidden",
+  },
+  // Lined up with the items above it, so it sits at the same place folded
+  // and unfolded.
+  railToggle: { flexShrink: 0, display: "flex", padding: 12, paddingTop: 0 },
   // The links scroll with Ivy's thin scrollbar, between brand and footer.
   sidebarScroll: { flexGrow: 1, minHeight: 0 },
   sidebarNav: { padding: 12 },
@@ -967,6 +1124,14 @@ const s = stylex.create({
   sheetFooter: { marginTop: 16 },
   sections: { display: "flex", flexDirection: "column", gap: 16 },
   section: { display: "flex", flexDirection: "column", gap: 1 },
+  sectionsRail: { gap: 8 },
+  // A rule in the rail in place of the section's heading.
+  sectionRail: {
+    paddingTop: 8,
+    borderTopWidth: 1,
+    borderTopStyle: "solid",
+    borderTopColor: color.strokeSubtle,
+  },
   sectionLabel: {
     paddingInline: 8,
     paddingBottom: 4,
@@ -1014,6 +1179,31 @@ const s = stylex.create({
     },
     fontWeight: 500,
   },
+  // A square as wide as an item is tall, the icon at its center.
+  itemRail: {
+    position: "relative",
+    justifyContent: "center",
+    width: { default: 32, [media.coarse]: 44 },
+    minHeight: { default: 32, [media.coarse]: 44 },
+    paddingInline: 0,
+  },
+  initial: {
+    fontSize: text.captionSize,
+    lineHeight: 1,
+    fontWeight: 600,
+  },
+  // A count in the rail: a dot at the icon's corner, the number in the
+  // tooltip and read after the label.
+  railDot: {
+    position: "absolute",
+    top: { default: 6, [media.coarse]: 12 },
+    insetInlineEnd: { default: 6, [media.coarse]: 12 },
+    width: 6,
+    height: 6,
+    borderRadius: radius.pill,
+    backgroundColor: color.accentSolid,
+  },
+  tipCount: { fontVariantNumeric: "tabular-nums", color: color.textMuted },
   icon: {
     display: "grid",
     placeItems: "center",

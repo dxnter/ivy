@@ -6,6 +6,31 @@ description: A number with buttons to step it down and up.
 import { Field, NumberField } from "@dxnter/ui";
 import { useState } from "react";
 
+export const weights = [
+  { value: "kg", factor: 1 },
+  { value: "lb", factor: 0.45359237 },
+];
+
+export function Converted() {
+  const [kilograms, setKilograms] = useState(23);
+  return (
+    <Field
+      label="Checked bag"
+      description={`Stored as ${kilograms === null ? "nothing" : `${Number(kilograms.toFixed(3))} kg`}.`}
+    >
+      <NumberField
+        value={kilograms}
+        onValueChange={setKilograms}
+        min={0}
+        max={32}
+        locale="en-US"
+        format={{ maximumFractionDigits: 1 }}
+        units={weights}
+      />
+    </Field>
+  );
+}
+
 export function Committed() {
   const [saved, setSaved] = useState(4);
   return (
@@ -63,6 +88,11 @@ by default, and Alt moves by `smallStep`.
 a percentage, a currency. The text stays editable and is read back with the
 same options. Write the unit here, not in the label. Set `locale` when the
 format must not follow the reader's.
+
+A currency's symbol is drawn beside the number rather than in the text, on
+the side the locale writes it: before it in "$86.40", after it in
+"86,40 €". Only the number is typed, and the symbol describes the field to
+assistive technology.
 
 <Example layout="stack">
   <Field label="Subtitle delay">
@@ -142,6 +172,57 @@ through the buttons and keys, and the text is announced as the value.
 />
 ```
 
+## Units
+
+`unit` draws a unit after the number, outside the typed text, such as "kg"
+or "%". It describes the field to assistive technology, so the number is
+read with it. A press on the unit puts the caret in the number.
+
+<Example layout="stack">
+  <Field label="Parcel weight">
+    <NumberField defaultValue={2.5} step={0.1} min={0} unit="kg" />
+  </Field>
+  <Field label="Tip">
+    <NumberField defaultValue={18} min={0} max={100} unit="%" />
+  </Field>
+</Example>
+
+```tsx
+<NumberField defaultValue={2.5} step={0.1} min={0} unit="kg" />
+<NumberField defaultValue={18} min={0} max={100} unit="%" />
+```
+
+`units` puts a menu of units after the number in place of one. Each unit
+has a `factor`: how many of the base unit one of it is, with 1 for the base
+itself. `value`, `min` and `max` are always in the base unit, so choosing
+another unit converts the number shown and leaves the value alone; `step`
+moves the number shown. `onUnitChange` reports the choice, to keep it as a
+preference, and `unit` or `defaultUnit` sets it.
+
+<Example layout="stack">
+  <Converted />
+</Example>
+
+```tsx
+const weights = [
+  { value: "kg", factor: 1 },
+  { value: "lb", factor: 0.45359237 },
+];
+
+<NumberField
+  value={kilograms}
+  onValueChange={setKilograms}
+  min={0}
+  max={32}
+  format={{ maximumFractionDigits: 1 }}
+  units={weights}
+/>;
+```
+
+A factor converts any unit that scales from zero, such as mass, length,
+volume, time and data. A scale with its own zero, such as temperature in
+degrees, cannot be converted this way; offer each as its own field.
+
 ## Changes
 
 `onValueChange` fires on each step and each keystroke that parses as a
@@ -209,6 +290,9 @@ heights. On a touch screen every size reaches 44px.
   <Field label="Read-only">
     <NumberField defaultValue={2} readOnly />
   </Field>
+  <Field label="Bag weight" description="Set by the fare." disabled>
+    <NumberField defaultValue={23} units={weights} />
+  </Field>
   <Field
     label="At its limit"
     description="The increase button is disabled at the maximum."
@@ -219,7 +303,9 @@ heights. On a touch screen every size reaches 44px.
 
 `disabled` dims the field and both buttons and takes it out of the tab
 order. `readOnly` keeps it focusable on a sunken background, with the
-buttons and keys inert. At `min` or `max`, the button that would pass the
+buttons and keys inert. A disabled field's units menu is disabled with it; a read-only
+one still opens, since choosing a unit changes only how the value is
+shown. At `min` or `max`, the button that would pass the
 limit is disabled.
 
 ## Accessibility
@@ -228,8 +314,14 @@ The text input is a spin button: the arrow keys step it, Shift and the Page
 keys take larger steps, and Home and End go to `min` and `max`. The two
 buttons are named "Decrease" and "Increase"; change them with
 `decrementLabel` and `incrementLabel` in another language. Without a `Field`,
-name the control with `aria-label`.
+name the control with `aria-label`. A unit or a currency's symbol is the
+input's description, read after its value. The units menu's button is named
+"Unit: kg" for the unit chosen; change the first word with `unitLabel`.
 
 ## Props
 
 <Props name="NumberFieldProps" />
+
+### NumberFieldUnit
+
+<Props name="NumberFieldUnit" />

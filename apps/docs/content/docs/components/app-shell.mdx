@@ -106,6 +106,7 @@ export function Shell({
   footer = false,
   apart = false,
   areas = false,
+  rail = false,
   width: initialWidth = "fill",
 }) {
   const [here, setHere] = useState("/tasks");
@@ -118,6 +119,7 @@ export function Shell({
     ...(apart
       ? [{ label: "Search", href: "/search", icon: iconSearch, apart: true }]
       : [{ label: "Reports", href: "/reports", icon: iconChartColumn }]),
+    ...(rail ? [{ label: "Archive", href: "/archive" }] : []),
   ];
   const pages = {
     "/work": work,
@@ -224,6 +226,8 @@ export function Shell({
             sidebarFooter={
               footer ? <Badge>Team plan, 4 of 10 seats</Badge> : undefined
             }
+            collapsible={rail}
+            defaultCollapsed={rail}
           >
             <TaskPage title={page?.label ?? "Tasks"} />
           </AppShell>
@@ -501,6 +505,57 @@ links between them scroll on their own when they are long. The sidebar, and
 the phone's navigation sheet, open scrolled to the current page.
 `sidebarFooter` also ends the sheet.
 
+## Icon rail
+
+`collapsible` puts a button at the foot of the sidebar that folds it into a
+rail of icons, for a wide screen where the page needs the room. Each item
+keeps its icon and is named in a tooltip on hover and on focus; an item
+with no icon shows the first letter of its label, which tells items apart
+where a dot would not and fits the 16px an icon takes. A count becomes a
+dot at the icon's corner, its number in the tooltip. Section headings
+become rules between the sections, a `ShellBrand` shows its mark alone,
+and `sidebarFooter` is left out, so keep anything that must stay in reach,
+such as the account, in the top bar. The button stays where it is as the
+sidebar folds.
+
+<Example layout="fill">
+  <Shell layout="sidebar" sectioned footer rail width="960" />
+</Example>
+
+```tsx
+const [collapsed, setCollapsed] = useState(
+  () => localStorage.getItem("sidebar") === "rail",
+);
+
+<AppShell
+  layout="sidebar"
+  brand={brand}
+  nav={[
+    { items: [home, inbox] },
+    {
+      label: "Workspace",
+      items: [tasks, calendar, reports, { label: "Archive", href: "/archive" }],
+    },
+  ]}
+  collapsible
+  collapsed={collapsed}
+  onCollapsedChange={(next) => {
+    setCollapsed(next);
+    localStorage.setItem("sidebar", next ? "rail" : "full");
+  }}
+>
+  …
+</AppShell>;
+```
+
+`collapsed` and `onCollapsedChange` keep the choice where the app wants it,
+such as local storage, so the sidebar opens the way it was left;
+`defaultCollapsed` starts it folded without keeping it. Without
+`collapsible` an app can still fold the sidebar through `collapsed`, from a
+control of its own. The rail is for a wide shell only: under 860px of its
+width the navigation moves into the sheet or the tab bar as it always does,
+labels and all.
+
 ## Areas
 
 An app whose destinations fall into a few large parts, such as a manual's
@@ -700,8 +755,9 @@ current. In the bar, the sidebar and the sheet, the current item is tinted
 and set in a heavier weight, and a count is a small badge after the label.
 In the tab bar, the current tab is drawn in the accent on the accent's
 subtle surface, a count is a small accent badge on the tab's icon, and
-pressing the current tab again returns its page to the top. Choose an item
-in any example above to move the current page.
+pressing the current tab again returns its page to the top. In the icon
+rail, the current item is tinted the same way and a count is a dot on its
+icon. Choose an item in any example above to move the current page.
 
 ## Accessibility
 
@@ -716,6 +772,12 @@ the icon. The menu button is named "Open navigation" and opens a sheet
 titled by `navLabel`. An `apart` tab is named by its label though it shows
 only its icon. Under a coarse pointer, sidebar and sheet items are
 44px tall.
+
+In the icon rail each link keeps its label and count as text a screen
+reader reads, "Inbox 3", though it shows only the icon, and each section's
+heading is read though a rule stands in for it. The tooltips show on hover
+and on keyboard focus. The rail's button is named "Collapse sidebar" or
+"Expand sidebar", for what it does next.
 
 ## Props
 

@@ -55,6 +55,17 @@ export const seats = [
   { month: "Jun", net: 18 },
 ];
 
+export const seatPrice = [
+  { month: "Jan", price: 12 },
+  { month: "Feb", price: 12 },
+  { month: "Mar", price: 12 },
+  { month: "Apr", price: 15 },
+  { month: "May", price: 15 },
+  { month: "Jun", price: 15 },
+  { month: "Jul", price: 15 },
+  { month: "Aug", price: 18 },
+];
+
 export const gigabytes = (value) => `${formatNumber(value)} GB`;
 
 <Example layout="fill">
@@ -146,6 +157,45 @@ runs to the largest total.
   ]}
   format={(value) => `${formatNumber(value)} GB`}
   describe={(week) => `Week of ${week}`}
+/>
+```
+
+## Steps
+
+`curve="step"` holds each value flat until the next point and jumps there,
+for a value that changes all at once, such as a price or a plan tier. A
+slope between two prices would claim a price nobody paid. The steps come
+after their points: each point is where its value starts, and the value
+holds until the next point. A pointer anywhere along a flat run reads the
+value that holds there, not the nearest point, and the last point holds
+the last few pixels before the plot's edge. The default, `linear`, draws a
+straight slope from point to point.
+
+<Example layout="fill">
+  <SeriesChart
+    title="Price per seat"
+    description="Team plan, monthly, 2026"
+    data={seatPrice}
+    x="month"
+    xLabel="Month"
+    series={[{ key: "price", label: "Price" }]}
+    curve="step"
+    format={(value) => `$${formatNumber(value)}`}
+    height={160}
+  />
+</Example>
+
+```tsx
+<SeriesChart
+  title="Price per seat"
+  description="Team plan, monthly, 2026"
+  data={seatPrice}
+  x="month"
+  xLabel="Month"
+  series={[{ key: "price", label: "Price" }]}
+  curve="step"
+  format={(value) => `$${formatNumber(value)}`}
+  height={160}
 />
 ```
 

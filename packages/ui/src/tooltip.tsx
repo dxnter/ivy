@@ -5,8 +5,7 @@ import * as stylex from "@stylexjs/stylex";
 import type { ComponentProps, ReactElement, ReactNode } from "react";
 
 import { Kbd } from "./kbd.tsx";
-import { tip } from "./popover.tsx";
-import { offstage, popup } from "./popup.ts";
+import { offstage, popup, tip } from "./popup.ts";
 import { usePortalContainer } from "./theme-scope.tsx";
 
 type PositionerProps = ComponentProps<typeof BaseTooltip.Positioner>;

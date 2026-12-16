@@ -3,10 +3,12 @@ title: DataTable
 description: A table of records from column definitions, with sorting, selection, row details, loading and empty states.
 ---
 
+import { Sparkline } from "@dxnter/charts";
 import {
   Badge,
   Button,
   DataTable,
+  Delta,
   DescriptionItem,
   DescriptionList,
   EmptyState,
@@ -97,6 +99,102 @@ export const columns = [
     cell: (order) => money.format(order.total),
   },
 ];
+
+export const channels = [
+  {
+    id: "studio",
+    name: "Studio shop",
+    daily: [
+      410, 432, 425, 451, 470, 462, 488, 495, 480, 512, 530, 524, 548, 561,
+    ],
+    change: 0.081,
+  },
+  {
+    id: "market",
+    name: "Harbor market",
+    daily: [
+      1320, 1295, 1340, 1362, 1351, 1388, 1402, 1379, 1410, 1436, 1428, 1452,
+      1449, 1467,
+    ],
+    change: 0.042,
+  },
+  {
+    id: "wholesale",
+    name: "Wholesale",
+    daily: [
+      890, 905, 872, 860, 881, 846, 832, 851, 820, 806, 815, 790, 784, 771,
+    ],
+    change: -0.064,
+  },
+  {
+    id: "pop-up",
+    name: "Pop-up stalls",
+    daily: [120, 95, 140, 132, 88, 150, 162, 110, 128, 171, 145, 98, 158, 166],
+    change: 0.017,
+  },
+];
+
+export const wholeDollars = new Intl.NumberFormat("en-US", {
+  style: "currency",
+  currency: "USD",
+  maximumFractionDigits: 0,
+});
+
+export const percent = new Intl.NumberFormat("en-US", {
+  style: "percent",
+  maximumFractionDigits: 1,
+  signDisplay: "exceptZero",
+});
+
+export const trendColumns = [
+  { key: "name", header: "Channel", rowHeader: true, sortable: true },
+  {
+    key: "trend",
+    header: "Last 14 days",
+    cell: (channel) => (
+      <div style={{ width: 96 }}>
+        <Sparkline
+          label={`${channel.name} sales, last 14 days, from ${wholeDollars.format(channel.daily[0])} to ${wholeDollars.format(channel.daily.at(-1))} a day`}
+          values={channel.daily}
+          height={24}
+        />
+      </div>
+    ),
+  },
+  {
+    key: "change",
+    header: "Change",
+    numeric: true,
+    sortable: true,
+    cell: (channel) => (
+      <Delta
+        label={percent.format(channel.change)}
+        direction={channel.change < 0 ? "down" : "up"}
+        sentiment={channel.change < 0 ? "negative" : "positive"}
+      />
+    ),
+  },
+  {
+    key: "today",
+    header: "Today",
+    numeric: true,
+    sortable: true,
+    value: (channel) => channel.daily.at(-1),
+    cell: (channel) => wholeDollars.format(channel.daily.at(-1)),
+  },
+];
+
+export function Trends() {
+  return (
+    <DataTable
+      aria-label="Sales by channel"
+      columns={trendColumns}
+      rows={channels}
+      getRowId={(channel) => channel.id}
+      stickyFirstColumn
+    />
+  );
+}
 
 export const withTotal = columns.map((column) =>
   column.key === "customer"
@@ -493,6 +591,82 @@ A column with `footer` adds a footer row, for totals and counts.
 ```tsx
 { key: "total", header: "Total", numeric: true, footer: "$2,115.25" }
 ```
+
+## Trend column
+
+A column can draw each row's recent readings as a
+[Sparkline](/charts/sparkline) from `@dxnter/charts`, beside the change
+and the current value, so a person compares the shape of each trend down
+the column. The sparkline stretches to its container, so a box of fixed
+width around it sets its length, 96 pixels here, and every row's line
+matches. A column's `width` alone is not enough on a phone: a table
+wider than its screen narrows each column to the least its content needs,
+and a line that stretches needs nothing. A `height` of 24 keeps the line inside a regular
+row.
+
+<Example layout="fill">
+  <Trends />
+</Example>
+
+```tsx
+import { Sparkline } from "@dxnter/charts";
+import { DataTable, Delta } from "@dxnter/ui";
+import type { Column } from "@dxnter/ui";
+
+const columns: Array<Column<Channel>> = [
+  { key: "name", header: "Channel", rowHeader: true, sortable: true },
+  {
+    key: "trend",
+    header: "Last 14 days",
+    cell: (channel) => (
+      <div style={{ width: 96 }}>
+        <Sparkline
+          label={`${channel.name} sales, last 14 days, from ${dollars(channel.daily[0])} to ${dollars(channel.daily.at(-1))} a day`}
+          values={channel.daily}
+          height={24}
+        />
+      </div>
+    ),
+  },
+  {
+    key: "change",
+    header: "Change",
+    numeric: true,
+    sortable: true,
+    cell: (channel) => (
+      <Delta
+        label={percent(channel.change)}
+        direction={channel.change < 0 ? "down" : "up"}
+        sentiment={channel.change < 0 ? "negative" : "positive"}
+      />
+    ),
+  },
+  {
+    key: "today",
+    header: "Today",
+    numeric: true,
+    sortable: true,
+    value: (channel) => channel.daily.at(-1),
+    cell: (channel) => dollars(channel.daily.at(-1)),
+  },
+];
+
+<DataTable
+  aria-label="Sales by channel"
+  columns={columns}
+  rows={channels}
+  getRowId={(channel) => channel.id}
+  stickyFirstColumn
+/>;
+```
+
+A sparkline is an image to a screen reader, named by its `label` and
+nothing else, so the label carries what the line shows: what it measures,
+over what period, and where it starts and ends. The change and today's value
+stay columns of their own, read as text and sortable; the trend column is
+not sortable, since a line has no single value to order by. On a phone the
+table scrolls sideways, and `stickyFirstColumn` keeps each channel's name
+beside its line.
 
 ## Density and scrolling
 

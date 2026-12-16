@@ -1,9 +1,10 @@
-// Time on a scale, for EventCalendar's time grid. A moment is a wall-clock
-// local time with no zone, as a whole number of minutes since 1970-01-01
-// 00:00, so stepping, comparing and snapping are integer arithmetic, as
-// dates are in dates.ts. The scale maps minutes to pixels, and the lane
-// layout puts overlapping intervals side by side. Nothing here is tied to
-// days or to events: an interval is any start and end on one axis.
+// Time on a scale, for a calendar's time grid or a chart's time axis. A
+// moment is a wall-clock local time with no zone, as a whole number of
+// minutes since 1970-01-01 00:00, so stepping, comparing and snapping are
+// integer arithmetic, as dates are in dates.ts. The scale maps minutes to
+// pixels, and the lane layout puts overlapping intervals side by side.
+// Nothing here is tied to days or to events: an interval is any start and
+// end on one axis.
 
 import { dayOf, isoOfDay, parseDay } from "./dates.ts";
 import type { Day } from "./dates.ts";
@@ -74,7 +75,11 @@ export const snapDown = (value: number, step: number) =>
 
 // Scale ----------------------------------------------------------------------
 
-/** A linear map from a span of minutes to a span of pixels. */
+/**
+ * A linear map from a span of minutes to a span of pixels. Nothing in it is
+ * particular to minutes: a span of milliseconds maps the same way, with
+ * `pixelsPerMinute` read as pixels per millisecond.
+ */
 export interface TimeScale {
   /** The first minute on the scale. */
   start: number;
@@ -90,6 +95,10 @@ export interface TimeScale {
   toMinute: (pixels: number) => number;
 }
 
+/**
+ * The scale from `start` to `end`, in minutes, at `pixelsPerHour`. To fit a
+ * span into a width, pass `(60 * width) / (end - start)`.
+ */
 export function timeScale(
   start: number,
   end: number,
@@ -116,7 +125,7 @@ export interface Interval {
 }
 
 /** Where an interval sits among those it overlaps. */
-export interface Lane {
+export interface LanePlacement {
   /** Its lane, from 0. */
   lane: number;
   /** How many lanes its group of overlapping intervals needs. */
@@ -138,8 +147,10 @@ const overlaps = (a: Interval, b: Interval) =>
  * first, and then widens into the lanes after it that stay free. The result
  * is in the order of `items`.
  */
-export function layoutLanes(items: ReadonlyArray<Interval>): Array<Lane> {
-  interface Entry extends Interval, Lane {}
+export function layoutLanes(
+  items: ReadonlyArray<Interval>,
+): Array<LanePlacement> {
+  interface Entry extends Interval, LanePlacement {}
   const entries: Array<Entry> = items.map((item) => ({
     start: item.start,
     end: item.end,

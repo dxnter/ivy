@@ -6,10 +6,9 @@ import type { ComponentProps, ReactElement, ReactNode } from "react";
 
 import { IconButton } from "./button.tsx";
 import { iconX } from "./icon-set.ts";
-import { media } from "./media.stylex.ts";
 import { offstage, popup } from "./popup.ts";
 import { usePortalContainer } from "./theme-scope.tsx";
-import { motion, color, radius, shadow, text } from "./tokens.stylex.ts";
+import { color, text } from "./tokens.stylex.ts";
 import { OutsideToolbar } from "./toolbar.tsx";
 
 type RootProps = ComponentProps<typeof BasePopover.Root>;
@@ -152,36 +151,4 @@ const s = stylex.create({
   },
   close: { marginBlock: -4, marginInlineEnd: -6, marginInlineStart: "auto" },
   description: { margin: 0, color: color.textSecondary },
-});
-
-// Exported for Tooltip, which draws a smaller version of the same surface.
-export const tip = stylex.create({
-  surface: {
-    boxSizing: "border-box",
-    display: "flex",
-    alignItems: "center",
-    gap: 8,
-    maxWidth: "min(240px, var(--available-width))",
-    paddingBlock: 4,
-    paddingInline: 8,
-    borderRadius: radius.control,
-    borderWidth: 1,
-    borderStyle: "solid",
-    borderColor: color.strokeDefault,
-    backgroundColor: color.surfaceOverlay,
-    color: color.textPrimary,
-    boxShadow: shadow.overlay,
-    fontSize: text.smallSize,
-    lineHeight: text.smallLeading,
-    transformOrigin: "var(--transform-origin)",
-    transitionProperty: "opacity, transform",
-    transitionDuration: {
-      default: motion.enter,
-      ":focus-visible": "0s",
-      ":has(:focus-visible)": "0s",
-      ":is([data-instant])": "0s",
-      ":is([data-ending-style])": motion.fast,
-      [media.reducedMotion]: "0s",
-    },
-  },
 });

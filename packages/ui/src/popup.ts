@@ -172,3 +172,36 @@ export const popup = stylex.create({
     borderBottomRightRadius: radius.frame,
   },
 });
+
+// The small surface of a tooltip, a slider's readout and a button's hold
+// hint: a smaller version of a popover's.
+export const tip = stylex.create({
+  surface: {
+    boxSizing: "border-box",
+    display: "flex",
+    alignItems: "center",
+    gap: 8,
+    maxWidth: "min(240px, var(--available-width))",
+    paddingBlock: 4,
+    paddingInline: 8,
+    borderRadius: radius.control,
+    borderWidth: 1,
+    borderStyle: "solid",
+    borderColor: color.strokeDefault,
+    backgroundColor: color.surfaceOverlay,
+    color: color.textPrimary,
+    boxShadow: shadow.overlay,
+    fontSize: text.smallSize,
+    lineHeight: text.smallLeading,
+    transformOrigin: "var(--transform-origin)",
+    transitionProperty: "opacity, transform",
+    transitionDuration: {
+      default: motion.enter,
+      ":focus-visible": "0s",
+      ":has(:focus-visible)": "0s",
+      ":is([data-instant])": "0s",
+      ":is([data-ending-style])": motion.fast,
+      [media.reducedMotion]: "0s",
+    },
+  },
+});

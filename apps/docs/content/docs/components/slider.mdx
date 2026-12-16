@@ -144,6 +144,69 @@ is written elsewhere on the screen.
 Labeled marks are named under the track. Label only the marks people steer
 by, such as the ends or each step of a scale.
 
+## Named stops
+
+`step="marks"` makes the marks the only values the slider takes, for a
+choice among a few stops that sit on a scale, such as a storage plan. A
+drag or a tap lands on the nearest mark, and every arrow and Page key moves
+to the next one; Home and End go to the first and last. A mark's text label
+is then the value's text, above the thumb and for assistive technology,
+unless `formatValue` writes it.
+
+<Example layout="stack">
+  <Field label="Storage" description="Billed monthly.">
+    <Slider
+      step="marks"
+      defaultValue={50}
+      max={200}
+      marks={[
+        { value: 10, label: "10 GB" },
+        { value: 50, label: "50 GB" },
+        { value: 100, label: "100 GB" },
+        { value: 200, label: "200 GB" },
+      ]}
+    />
+  </Field>
+  <Field label="Reminder">
+    <Slider
+      step="marks"
+      defaultValue={3}
+      max={6}
+      marks={[
+        { value: 0, label: "None" },
+        { value: 1, label: "At start" },
+        { value: 2, label: "5 minutes" },
+        { value: 3, label: "15 minutes" },
+        { value: 4, label: "1 hour" },
+        { value: 5, label: "1 day" },
+        { value: 6, label: "1 week" },
+      ]}
+    />
+  </Field>
+</Example>
+
+```tsx
+<Field label="Storage" description="Billed monthly.">
+  <Slider
+    step="marks"
+    defaultValue={50}
+    max={200}
+    marks={[
+      { value: 10, label: "10 GB" },
+      { value: 50, label: "50 GB" },
+      { value: 100, label: "100 GB" },
+      { value: 200, label: "200 GB" },
+    ]}
+  />
+</Field>
+```
+
+The chosen mark's label is drawn in the text color. Where the labels would
+run into each other, as with seven stops on a phone, the ones between are
+hidden, and the ends and the chosen stop stay. In a range,
+`minStepsBetweenValues` counts marks. Without `step`, a slider keeps its
+step of 1 and marks only draw dots.
+
 ## Sizes and tones
 
 `size` sets a 12, 16 or 20px thumb on a 4 or 6px track; `md` is the default.
@@ -252,7 +315,9 @@ form elsewhere on the page.
 - Name every slider: a `Field` label, or `aria-label` when it stands alone.
   Name both thumbs of a range with `thumbLabels`.
 - Arrow keys move by `step`. Page Up, Page Down and Shift with an arrow move
-  by `largeStep`, 10 by default. Home and End go to the ends.
+  by `largeStep`, 10 by default. Home and End go to the ends. With
+  `step="marks"`, each of those keys moves to the next mark, and Home and
+  End go to the first and last.
 - Assistive technology reads the value as `format` or `formatValue` writes
   it, so "1:02" or "40%" rather than a bare number.
 

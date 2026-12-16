@@ -8,10 +8,10 @@ import type { ChartColor } from "./color.ts";
 /**
  * A key's shape, mirroring the mark it names: a square for a filled mark
  * (bar, area, slice), a short stroke for a line, a dashed stroke for a
- * comparison line, a dot for a point, and a hatched square for a stretch
- * with no readings.
+ * comparison line, a dot for a point, a hatched square for a stretch with
+ * no readings, and a dashed square for a comparison bar.
  */
-export type KeyMark = "fill" | "line" | "dashed" | "dot" | "gap";
+export type KeyMark = "fill" | "line" | "dashed" | "dot" | "gap" | "outline";
 
 /** A swatch in a mark's color and shape. Hidden from assistive tech. */
 export function Key({
@@ -38,6 +38,14 @@ export function Key({
   }
   if (mark === "gap") {
     return <span aria-hidden="true" {...stylex.props(s.key, keys.gap)} />;
+  }
+  if (mark === "outline") {
+    return (
+      <span
+        aria-hidden="true"
+        {...stylex.props(s.key, keys.outline, s.outline(fill))}
+      />
+    );
   }
   return (
     <span
@@ -117,6 +125,11 @@ const s = stylex.create({
   },
   key: { flexShrink: 0, display: "inline-block", alignSelf: "center" },
   fill: (fill: string) => ({ backgroundColor: fill }),
+  // The plot's comparison bar: a dashed edge over a faint wash of its ink.
+  outline: (fill: string) => ({
+    borderColor: fill,
+    backgroundColor: `color-mix(in oklab, ${fill} 12%, transparent)`,
+  }),
   dashed: {
     flexShrink: 0,
     alignSelf: "center",
@@ -131,6 +144,14 @@ const keys = stylex.create({
   line: { width: 14, height: 2, borderRadius: 1 },
   dot: { width: 8, height: 8, borderRadius: "50%" },
   dashed: {},
+  outline: {
+    boxSizing: "border-box",
+    width: 10,
+    height: 10,
+    borderRadius: 2,
+    borderWidth: 1,
+    borderStyle: "dashed",
+  },
   // The plot's hatching, in the muted ink the plot draws it with.
   gap: {
     boxSizing: "border-box",

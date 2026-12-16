@@ -92,6 +92,66 @@ export function Setup() {
   );
 }
 
+export const billing = [
+  {
+    id: "plan",
+    label: "Choose a plan",
+    description: "Seats and billing period",
+    summary: "Team, 12 seats",
+  },
+  {
+    id: "team",
+    label: "Invite your team",
+    description: "They get an email with a link",
+    summary: "3 teammates invited",
+  },
+  {
+    id: "bank",
+    label: "Connect a bank account",
+    description: "Read-only access to transactions",
+    summary: "Checking ending 4242",
+  },
+  {
+    id: "tax",
+    label: "Add tax details",
+    description: "Your tax ID and the state you file in",
+  },
+  { id: "launch", label: "Send your first invoice" },
+];
+
+export function Billing({ orientation = "vertical" }) {
+  const [current, setCurrent] = useState("bank");
+  const at = billing.findIndex((stage) => stage.id === current);
+  const step = (by) => setCurrent(billing[at + by].id);
+  const stages = billing.map((stage) => ({
+    ...stage,
+    content: (
+      <div style={{ display: "flex", gap: 8 }}>
+        <Button size="sm" disabled={at === 0} onClick={() => step(-1)}>
+          Back
+        </Button>
+        <Button
+          size="sm"
+          variant="primary"
+          disabled={at === billing.length - 1}
+          onClick={() => step(1)}
+        >
+          Continue
+        </Button>
+      </div>
+    ),
+  }));
+  return (
+    <StageStepper
+      orientation={orientation}
+      label={`Billing setup, ${orientation}`}
+      stages={stages}
+      current={current}
+      onStageEdit={setCurrent}
+    />
+  );
+}
+
 export function Trouble() {
   return (
     <StageStepper
@@ -248,7 +308,7 @@ const [current, setCurrent] = useState("packed");
 
 `orientation="vertical"` stacks the stages, for a setup a person works
 through on the page. The current stage's `content`, such as its form, shows
-under it.
+under it. A horizontal stepper shows it below the whole stepper.
 
 <Example layout="stack">
   <Setup />
@@ -271,6 +331,63 @@ under it.
   ]}
 />
 ```
+
+## Summaries and editing
+
+A stage that is done shows its `summary`, one line of what was chosen such
+as "Team, 12 seats", in place of its `description`. `onStageEdit` puts an
+Edit button beside each stage that is done, to return to it and change the
+choice; a `disabled` stage gets none. In a horizontal stepper the summary
+sits under the label, the Edit button under the summary, and the current
+stage's `content` below the whole stepper.
+
+<Example layout="stack">
+  <Billing />
+</Example>
+
+```tsx
+const [current, setCurrent] = useState("bank");
+
+<StageStepper
+  orientation="vertical"
+  label="Billing setup"
+  current={current}
+  onStageEdit={setCurrent}
+  stages={[
+    {
+      id: "plan",
+      label: "Choose a plan",
+      description: "Seats and billing period",
+      summary: "Team, 12 seats",
+    },
+    {
+      id: "bank",
+      label: "Connect a bank account",
+      description: "Read-only access to transactions",
+      summary: "Checking ending 4242",
+      content: <BankForm onDone={() => setCurrent("tax")} />,
+    },
+    …
+  ]}
+/>;
+```
+
+<Example layout="fill">
+  <Billing orientation="horizontal" />
+</Example>
+
+```tsx
+<StageStepper
+  orientation="horizontal"
+  label="Billing setup"
+  current={current}
+  onStageEdit={setCurrent}
+  stages={stages}
+/>
+```
+
+The two can be used together: `onStageSelect` makes the stage itself a
+button, and `onStageEdit` adds a separate, labeled one beside it.
 
 ## Narrow containers
 
@@ -323,8 +440,9 @@ The stepper is a `<nav>` named by `label`, "Progress" by default, with the
 stages in an ordered list. Each stage's status is read after its label,
 "Shipped, current", so it is not carried by color, and the current stage is
 marked `aria-current="step"`. The collapsed line reads the same way and adds
-how many stages are done. `statusLabels` and `stageOf` replace these words,
-for another language.
+how many stages are done. Each Edit button is named by its text and the
+stage's label, "Edit Choose a plan". `statusLabels`, `stageOf` and
+`editLabel` replace these words, for another language.
 
 ```tsx
 <StageStepper
@@ -335,6 +453,7 @@ for another language.
     upcoming: "pendiente",
   }}
   stageOf={(index, total) => `Etapa ${index} de ${total}`}
+  editLabel="Editar"
   stages={stages}
   current="shipped"
 />

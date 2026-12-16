@@ -3,7 +3,7 @@ import { color } from "@dxnter/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { useId, useState } from "react";
 
-import { axisWidth } from "./cartesian.tsx";
+import { axisWidth, overhang } from "./cartesian.tsx";
 import { chartColor, ink, slotAt } from "./color.ts";
 import type { ChartColor } from "./color.ts";
 import { formatClock, formatDay, formatMoment } from "./format.ts";
@@ -51,6 +51,20 @@ export interface TrendForecast {
   /**
    * What the forecast is called in the key, the readout and the table.
    * @default "Forecast"
+   */
+  label?: string;
+}
+
+/** The time a reader last looked, such as their last visit. */
+export interface TrendSince {
+  /**
+   * When, epoch milliseconds. Readings after it draw at full strength and
+   * the stretch up to it is muted.
+   */
+  at: number;
+  /**
+   * What the mark at that time says on the time axis, before the time.
+   * @default "You were here"
    */
   label?: string;
 }
@@ -166,6 +180,14 @@ export interface TrendChartProps extends TrendBaseProps {
    * value as one, and the resting reading stays on the latest real one.
    */
   forecast?: TrendForecast;
+  /**
+   * Raises what is new since a time, such as the reader's last visit: the
+   * stretch up to `since.at` is muted, readings after it draw at full
+   * strength, and the time axis marks the time with `since.label`. It is
+   * apart from `annotationsSince`, which says where a record of marks
+   * starts.
+   */
+  since?: TrendSince;
 }
 
 /** A line of a TrendComparison. */
@@ -197,6 +219,16 @@ export interface TrendComparisonProps extends TrendBaseProps {
    * top line is the total. The readout still reads each series' own value.
    */
   stacked?: boolean;
+  /**
+   * Where the lines are named. `readout` names them in the readout under
+   * the plot. `end` also writes each name at the right end of its line,
+   * nudged apart so no two touch, with a leader to the line where a name
+   * moved; where the names would take more than a quarter of the width, as
+   * on a phone, or would not fit down the plot, they go in the key above it
+   * instead.
+   * @default "readout"
+   */
+  labels?: "readout" | "end";
 }
 
 const finite = (value: number | null | undefined): value is number =>
@@ -204,6 +236,12 @@ const finite = (value: number | null | undefined): value is number =>
 
 const day = 86_400_000;
 const margin = { top: 8, right: 8, bottom: 22 };
+// Line labels: how far they sit from the plot's edge, and how far apart
+// their middles must be, a line of micro text and a gap.
+const labelGap = 16;
+const labelPitch = 16;
+// The stretch before a `since` is drawn at this strength.
+const mutedOpacity = 0.4;
 
 /**
  * One reading over time, with what explains it: a spread around the line,
@@ -219,6 +257,7 @@ export function TrendChart({
   previous,
   previousLabel = "Period before",
   forecast,
+  since,
   ...props
 }: TrendChartProps) {
   return (
@@ -235,6 +274,7 @@ export function TrendChart({
       previous={previous}
       previousLabel={previousLabel}
       forecast={forecast}
+      since={since}
       single
     />
   );
@@ -247,6 +287,7 @@ export function TrendChart({
 export function TrendComparison({
   series,
   stacked = false,
+  labels = "readout",
   ...props
 }: TrendComparisonProps) {
   return (
@@ -257,6 +298,7 @@ export function TrendComparison({
         color: line.color ?? slotAt(i),
       }))}
       stacked={stacked}
+      labels={labels}
       single={false}
     />
   );
@@ -276,7 +318,9 @@ function TrendFigure({
   previous: windowBefore,
   previousLabel = "Period before",
   forecast,
+  since: lastSeen,
   stacked = false,
+  labels = "readout",
   format,
   formatAxis = format,
   unit = 1,
@@ -305,8 +349,11 @@ function TrendFigure({
   previous?: ReadonlyArray<TrendPoint> | undefined;
   previousLabel?: string;
   forecast?: TrendForecast | undefined;
+  since?: TrendSince | undefined;
   stacked?: boolean;
+  labels?: "readout" | "end";
 }) {
+  const clip = useId();
   const instructions = useId();
   const hatch = useId();
   const allTimes = series.flatMap((line) => line.points.map(([at]) => at));
@@ -406,12 +453,25 @@ function TrendFigure({
       : null;
   };
   const spreads = new Map(envelope.map((point) => [point[0], point]));
+  // Names at the right ends of the lines, where the plot leaves room for
+  // them: a quarter of the width at most, and a line of text each down it.
+  const labelRoom =
+    labelGap +
+    Math.max(0, ...series.map((line) => overhang(line.name) * 2)) +
+    4;
+  const named = labels === "end" && !single;
+  const endLabels = (width: number) =>
+    named &&
+    labelRoom <= (width - left) / 4 &&
+    series.length * labelPitch <= plotHeight;
+  const rightOf = (width: number) =>
+    endLabels(width) ? labelRoom : margin.right;
   const { selected, keyboard, ring, handlers } = useInspection<number>({
     // The nearest reading to the pointer, or the time itself where none is
     // near: a gap is inspected as a gap.
     pick: (event) => {
       const bounds = event.currentTarget.getBoundingClientRect();
-      const plot = Math.max(1, bounds.width - left - margin.right);
+      const plot = Math.max(1, bounds.width - left - rightOf(bounds.width));
       const ratio = (event.clientX - bounds.left - left) / plot;
       const at = start + Math.max(0, Math.min(1, ratio)) * duration;
       const close = nearest(at);
@@ -462,10 +522,18 @@ function TrendFigure({
         ].filter(([from, to]) => to - from > maximumGap)
       : []
     : [];
-  const since =
+  const recordSince =
     annotationsSince !== undefined && annotationsSince > start
       ? Math.min(annotationsSince, end)
       : undefined;
+  // Where the muted stretch ends: inside the window, or at either end of it.
+  const seenTo =
+    lastSeen !== undefined && Number.isFinite(lastSeen.at)
+      ? Math.min(end, Math.max(start, lastSeen.at))
+      : undefined;
+  const seenLabel = lastSeen?.label ?? "You were here";
+  const seenMarked =
+    lastSeen !== undefined && lastSeen.at > start && lastSeen.at <= end;
   const [eventTime, setEventTime] = useState<number | null>(null);
   const events = annotations
     .filter((item) => item.start <= end && item.end >= start)
@@ -600,7 +668,7 @@ function TrendFigure({
           },
         ]
       : []),
-    ...(instants.length || since !== undefined
+    ...(instants.length || recordSince !== undefined
       ? [
           {
             key: "instants",
@@ -622,7 +690,22 @@ function TrendFigure({
       : []),
   ];
 
-  const describe = `${single ? "Line." : `${lines.length} lines: ${lines.map((line) => line.name).join(", ")}.`} Scale ${scale.ticks.length ? format(scale.minimum) : ""} to ${format(scale.maximum)}${scale.log ? ", logarithmic" : ""}, from ${formatTime(start)} to ${formatTime(end)}.${earlier.length ? ` ${previousLabel} is drawn as a dashed line.` : ""}${forecasting && forecast ? ` ${forecastLabel} after ${formatTime(forecast.from)} is drawn as a dashed line.` : ""}${threshold ? ` A line marks ${threshold.label}.` : ""}${instants.length ? ` ${annotationKey}: ${instants.length} ${instants.length === 1 ? "mark" : "marks"}.` : ""}${gaps.length ? ` ${gaps.length} ${gaps.length === 1 ? "stretch" : "stretches"} without readings.` : ""}${stale ? " These readings are not current." : ""}`;
+  const describe = `${single ? "Line." : `${lines.length} lines: ${lines.map((line) => line.name).join(", ")}.`} Scale ${scale.ticks.length ? format(scale.minimum) : ""} to ${format(scale.maximum)}${scale.log ? ", logarithmic" : ""}, from ${formatTime(start)} to ${formatTime(end)}.${earlier.length ? ` ${previousLabel} is drawn as a dashed line.` : ""}${forecasting && forecast ? ` ${forecastLabel} after ${formatTime(forecast.from)} is drawn as a dashed line.` : ""}${threshold ? ` A line marks ${threshold.label}.` : ""}${instants.length ? ` ${annotationKey}: ${instants.length} ${instants.length === 1 ? "mark" : "marks"}.` : ""}${gaps.length ? ` ${gaps.length} ${gaps.length === 1 ? "stretch" : "stretches"} without readings.` : ""}${stale ? " These readings are not current." : ""}${lastSeen !== undefined && seenMarked ? ` ${seenLabel} marks ${formatTime(lastSeen.at)}; the readings up to it are muted.` : ""}`;
+  // Names that do not fit at the ends of the lines go in the key.
+  const legendAt = (width: number) => {
+    const items = [
+      ...(endLabels(width)
+        ? []
+        : lines.map((line, index) => ({
+            key: `line-${index}`,
+            label: line.name,
+            color: line.color,
+            mark: "line" as const,
+          }))),
+      ...keyItems,
+    ];
+    return items.length ? <Legend items={items} /> : undefined;
+  };
 
   return (
     <>
@@ -631,7 +714,13 @@ function TrendFigure({
         state={resolved}
         height={height}
         summary={summary ?? describe}
-        legend={keyItems.length ? <Legend items={keyItems} /> : undefined}
+        legend={
+          named ? (
+            legendAt
+          ) : keyItems.length ? (
+            <Legend items={keyItems} />
+          ) : undefined
+        }
         readout={readout}
         table={{
           columns: [
@@ -676,7 +765,7 @@ function TrendFigure({
         }}
       >
         {(width) => {
-          const plotWidth = Math.max(1, width - left - margin.right);
+          const plotWidth = Math.max(1, width - left - rightOf(width));
           const xOf = (at: number) =>
             left + ((at - start) / duration) * plotWidth;
           const segmentsOf = (points: ReadonlyArray<TrendPoint>) => {
@@ -735,6 +824,36 @@ function TrendFigure({
             { length: ticks },
             (_, i) => start + (duration * i) / (ticks - 1),
           );
+          // The mark at `since` is written on the time axis, kept inside
+          // the plot, and the ticks it would touch give way to it.
+          const seenText =
+            lastSeen !== undefined && seenMarked
+              ? `${seenLabel} · ${tick(lastSeen.at)}`
+              : undefined;
+          const seenWidth = seenText === undefined ? 0 : overhang(seenText) * 2;
+          const seenX =
+            lastSeen === undefined
+              ? 0
+              : Math.min(
+                  left + plotWidth - seenWidth / 2,
+                  Math.max(left + seenWidth / 2, xOf(lastSeen.at)),
+                );
+          const tickShown = (at: number, i: number) => {
+            if (seenText === undefined) {
+              return true;
+            }
+            const tickWidth = overhang(tick(at)) * 2;
+            const from =
+              i === 0
+                ? xOf(at)
+                : i === ticks - 1
+                  ? xOf(at) - tickWidth
+                  : xOf(at) - tickWidth / 2;
+            return (
+              from + tickWidth < seenX - seenWidth / 2 - 8 ||
+              from > seenX + seenWidth / 2 + 8
+            );
+          };
           // Instants closer than a few pixels draw as one mark naming them all.
           const groups = instants
             .toSorted((a, b) => a.start - b.start)
@@ -766,6 +885,130 @@ function TrendFigure({
           if (run.length) {
             bands.push(run);
           }
+          // The marks a `since` mutes up to its time: the period before,
+          // the spread and the lines, drawn twice when it is given, once
+          // clipped to each side of it.
+          const dataLayer = (
+            <>
+              {segmentsOf(earlier).map((points) => (
+                <polyline
+                  key={`previous-${points[0]?.[0]}`}
+                  points={points.map((point) => point.join(",")).join(" ")}
+                  fill="none"
+                  stroke={ink.muted}
+                  strokeWidth={1.5}
+                  strokeDasharray="5 4"
+                  strokeLinejoin="round"
+                  opacity={0.8}
+                />
+              ))}
+              {bands.map((points) => (
+                <polygon
+                  key={points[0]?.[0]}
+                  points={[
+                    ...points.map(([at, low]) => `${xOf(at)},${yOf(low)}`),
+                    ...points
+                      .toReversed()
+                      .map(([at, , high]) => `${xOf(at)},${yOf(high)}`),
+                  ].join(" ")}
+                  fill={chartColor(lines[0]?.color ?? 1)}
+                  opacity={0.14}
+                />
+              ))}
+              {drawn.map((line, index) => {
+                const stroke = chartColor(line.color);
+                const segments = segmentsOf(line.points);
+                // Each run splits where the forecast starts: the readings
+                // solid, then a dashed run from the last of them on.
+                const cut =
+                  forecasting && forecast ? xOf(forecast.from) : Infinity;
+                const solid = segments
+                  .map((points) => points.filter(([x]) => x <= cut))
+                  .filter((points) => points.length > 0);
+                const dashed = segments
+                  .map((points) => {
+                    const ahead = points.filter(([x]) => x > cut);
+                    const joint = points.findLast(([x]) => x <= cut);
+                    return ahead.length && joint ? [joint, ...ahead] : ahead;
+                  })
+                  .filter((points) => points.length > 0);
+                return (
+                  <g key={line.name || index}>
+                    {stacked &&
+                      fillsOf(index).map((points) => (
+                        <polygon
+                          key={points[0]?.[0]}
+                          points={points
+                            .map((point) => point.join(","))
+                            .join(" ")}
+                          fill={stroke}
+                          opacity={0.2}
+                        />
+                      ))}
+                    {solid.map((points) => (
+                      <polyline
+                        key={points[0]?.[0]}
+                        points={points
+                          .map((point) => point.join(","))
+                          .join(" ")}
+                        fill="none"
+                        stroke={stroke}
+                        strokeWidth={2}
+                        strokeLinejoin="round"
+                        strokeLinecap="round"
+                        opacity={stale ? 0.45 : undefined}
+                      />
+                    ))}
+                    {dashed.map((points) => (
+                      <polyline
+                        key={`forecast-${points[0]?.[0]}`}
+                        data-forecast=""
+                        points={points
+                          .map((point) => point.join(","))
+                          .join(" ")}
+                        fill="none"
+                        stroke={stroke}
+                        strokeWidth={2}
+                        strokeDasharray="4 3"
+                        strokeLinejoin="round"
+                        opacity={stale ? 0.45 : undefined}
+                      />
+                    ))}
+                    {segments
+                      .filter((points) => points.length === 1)
+                      .map(([point]) =>
+                        point ? (
+                          <Marker key={point[0]} at={point} fill={stroke} />
+                        ) : null,
+                      )}
+                  </g>
+                );
+              })}
+            </>
+          );
+          // Each line's name beside its last reading, nudged apart.
+          const ends = endLabels(width)
+            ? drawn.flatMap((line, index) => {
+                const last = line.points.findLast(([, value]) => finite(value));
+                return last && finite(last[1]) && line.name
+                  ? [
+                      {
+                        index,
+                        name: line.name,
+                        color: line.color,
+                        x: xOf(last[0]),
+                        y: yOf(last[1]),
+                      },
+                    ]
+                  : [];
+              })
+            : [];
+          const placed = spreadLabels(
+            ends.map((item) => item.y),
+            margin.top,
+            margin.top + plotHeight,
+            labelPitch,
+          );
           const bottom = margin.top + plotHeight;
           const thresholdShown =
             threshold !== undefined &&
@@ -809,24 +1052,45 @@ function TrendFigure({
                     </text>
                   </g>
                 ))}
-                {timeTicks.map((at, i) => (
-                  <text
-                    key={at}
-                    x={xOf(at)}
-                    y={bottom + 14}
-                    textAnchor={
-                      i === 0 ? "start" : i === ticks - 1 ? "end" : "middle"
-                    }
-                    fill={ink.muted}
-                  >
-                    {tick(at)}
-                  </text>
-                ))}
-                {since !== undefined && (
+                {timeTicks.map((at, i) =>
+                  tickShown(at, i) ? (
+                    <text
+                      key={at}
+                      x={xOf(at)}
+                      y={bottom + 14}
+                      textAnchor={
+                        i === 0 ? "start" : i === ticks - 1 ? "end" : "middle"
+                      }
+                      fill={ink.muted}
+                    >
+                      {tick(at)}
+                    </text>
+                  ) : null,
+                )}
+                {seenText !== undefined && lastSeen !== undefined && (
+                  <g data-since="">
+                    <line
+                      x1={xOf(lastSeen.at)}
+                      x2={xOf(lastSeen.at)}
+                      y1={margin.top}
+                      y2={bottom}
+                      stroke={ink.axis}
+                    />
+                    <text
+                      x={seenX}
+                      y={bottom + 14}
+                      textAnchor="middle"
+                      fill={ink.secondary}
+                    >
+                      {seenText}
+                    </text>
+                  </g>
+                )}
+                {recordSince !== undefined && (
                   <rect
-                    x={xOf(since)}
+                    x={xOf(recordSince)}
                     y={margin.top}
-                    width={Math.max(1, xOf(end) - xOf(since))}
+                    width={Math.max(1, xOf(end) - xOf(recordSince))}
                     height={plotHeight}
                     fill={ink.text}
                     opacity={0.04}
@@ -913,109 +1177,76 @@ function TrendFigure({
                     strokeWidth={1.5}
                   />
                 )}
-                {segmentsOf(earlier).map((points) => (
-                  <polyline
-                    key={`previous-${points[0]?.[0]}`}
-                    points={points.map((point) => point.join(",")).join(" ")}
-                    fill="none"
-                    stroke={ink.muted}
-                    strokeWidth={1.5}
-                    strokeDasharray="5 4"
-                    strokeLinejoin="round"
-                    opacity={0.8}
-                  />
-                ))}
-                {bands.map((points) => (
-                  <polygon
-                    key={points[0]?.[0]}
-                    points={[
-                      ...points.map(([at, low]) => `${xOf(at)},${yOf(low)}`),
-                      ...points
-                        .toReversed()
-                        .map(([at, , high]) => `${xOf(at)},${yOf(high)}`),
-                    ].join(" ")}
-                    fill={chartColor(lines[0]?.color ?? 1)}
-                    opacity={0.14}
-                  />
-                ))}
-                {drawn.map((line, index) => {
-                  const stroke = chartColor(line.color);
-                  const segments = segmentsOf(line.points);
-                  const lastPoint = line.points.findLast(
-                    ([at, value]) => finite(value) && !isForecast(at),
-                  );
-                  // Each run splits where the forecast starts: the readings
-                  // solid, then a dashed run from the last of them on.
-                  const cut =
-                    forecasting && forecast ? xOf(forecast.from) : Infinity;
-                  const solid = segments
-                    .map((points) => points.filter(([x]) => x <= cut))
-                    .filter((points) => points.length > 0);
-                  const dashed = segments
-                    .map((points) => {
-                      const ahead = points.filter(([x]) => x > cut);
-                      const joint = points.findLast(([x]) => x <= cut);
-                      return ahead.length && joint ? [joint, ...ahead] : ahead;
-                    })
-                    .filter((points) => points.length > 0);
+                {seenTo === undefined ? (
+                  dataLayer
+                ) : (
+                  <>
+                    <defs>
+                      <clipPath id={`${clip}-before`}>
+                        <rect x={0} y={0} width={xOf(seenTo)} height={height} />
+                      </clipPath>
+                      <clipPath id={`${clip}-after`}>
+                        <rect
+                          x={xOf(seenTo)}
+                          y={0}
+                          width={Math.max(0, width - xOf(seenTo))}
+                          height={height}
+                        />
+                      </clipPath>
+                    </defs>
+                    <g
+                      data-seen="before"
+                      clipPath={`url(#${clip}-before)`}
+                      opacity={mutedOpacity}
+                    >
+                      {dataLayer}
+                    </g>
+                    <g data-seen="after" clipPath={`url(#${clip}-after)`}>
+                      {dataLayer}
+                    </g>
+                  </>
+                )}
+                {inspected === null &&
+                  drawn.map((line, index) => {
+                    const lastPoint = line.points.findLast(
+                      ([at, value]) => finite(value) && !isForecast(at),
+                    );
+                    return lastPoint && finite(lastPoint[1]) ? (
+                      <Marker
+                        key={line.name || index}
+                        at={[xOf(lastPoint[0]), yOf(lastPoint[1])]}
+                        fill={chartColor(line.color)}
+                        hollow={stale}
+                      />
+                    ) : null;
+                  })}
+                {ends.map((item, k) => {
+                  const y = placed[k] ?? item.y;
+                  const x = left + plotWidth + labelGap;
+                  // A leader joins a name that moved, or a line that ends
+                  // short of the edge, to where its line ends.
+                  const led =
+                    Math.abs(y - item.y) > 4 || item.x < left + plotWidth - 1;
                   return (
-                    <g key={line.name || index}>
-                      {stacked &&
-                        fillsOf(index).map((points) => (
-                          <polygon
-                            key={points[0]?.[0]}
-                            points={points
-                              .map((point) => point.join(","))
-                              .join(" ")}
-                            fill={stroke}
-                            opacity={0.2}
-                          />
-                        ))}
-                      {solid.map((points) => (
-                        <polyline
-                          key={points[0]?.[0]}
-                          points={points
-                            .map((point) => point.join(","))
-                            .join(" ")}
-                          fill="none"
-                          stroke={stroke}
-                          strokeWidth={2}
-                          strokeLinejoin="round"
-                          strokeLinecap="round"
-                          opacity={stale ? 0.45 : undefined}
+                    <g key={item.index} data-label="">
+                      {led && (
+                        <line
+                          x1={item.x + 6}
+                          y1={item.y}
+                          x2={x - 4}
+                          y2={y}
+                          stroke={chartColor(item.color)}
+                          strokeWidth={1}
                         />
-                      ))}
-                      {dashed.map((points) => (
-                        <polyline
-                          key={`forecast-${points[0]?.[0]}`}
-                          data-forecast=""
-                          points={points
-                            .map((point) => point.join(","))
-                            .join(" ")}
-                          fill="none"
-                          stroke={stroke}
-                          strokeWidth={2}
-                          strokeDasharray="4 3"
-                          strokeLinejoin="round"
-                          opacity={stale ? 0.45 : undefined}
-                        />
-                      ))}
-                      {segments
-                        .filter((points) => points.length === 1)
-                        .map(([point]) =>
-                          point ? (
-                            <Marker key={point[0]} at={point} fill={stroke} />
-                          ) : null,
-                        )}
-                      {inspected === null &&
-                        lastPoint &&
-                        finite(lastPoint[1]) && (
-                          <Marker
-                            at={[xOf(lastPoint[0]), yOf(lastPoint[1])]}
-                            fill={stroke}
-                            hollow={stale}
-                          />
-                        )}
+                      )}
+                      <text
+                        x={x}
+                        y={y}
+                        dominantBaseline="central"
+                        fill={ink.secondary}
+                      >
+                        {item.name}
+                      </text>
                     </g>
                   );
                 })}
@@ -1132,6 +1363,56 @@ const s = stylex.create({
     whiteSpace: "nowrap",
   },
 });
+
+/**
+ * Moves label middles at least `pitch` apart and inside `top` to `bottom`.
+ * Labels that would touch form a group, centered on where their lines end,
+ * so a crowd spreads both ways rather than all down.
+ */
+function spreadLabels(
+  wanted: ReadonlyArray<number>,
+  top: number,
+  bottom: number,
+  pitch: number,
+): Array<number> {
+  const order = wanted
+    .map((_, i) => i)
+    .sort((a, b) => (wanted[a] ?? 0) - (wanted[b] ?? 0));
+  const groups: Array<{ members: Array<number>; start: number }> = [];
+  const place = (group: { members: Array<number>; start: number }) => {
+    const span = (group.members.length - 1) * pitch;
+    const middle =
+      group.members.reduce((sum, i) => sum + (wanted[i] ?? 0), 0) /
+      group.members.length;
+    group.start = Math.max(top, Math.min(bottom - span, middle - span / 2));
+  };
+  for (const i of order) {
+    const group = { members: [i], start: 0 };
+    place(group);
+    groups.push(group);
+    for (;;) {
+      const last = groups.at(-1);
+      const before = groups.at(-2);
+      if (
+        !last ||
+        !before ||
+        before.start + before.members.length * pitch <= last.start
+      ) {
+        break;
+      }
+      before.members.push(...last.members);
+      groups.pop();
+      place(before);
+    }
+  }
+  const placed = Array.from(wanted);
+  for (const group of groups) {
+    group.members.forEach((i, k) => {
+      placed[i] = group.start + k * pitch;
+    });
+  }
+  return placed;
+}
 
 // Binary search the sorted times. A tie belongs to the earlier sample.
 function closest(times: ReadonlyArray<number>, at: number) {

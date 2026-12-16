@@ -652,6 +652,111 @@ describe("AppShell", () => {
     ).toBeTruthy();
     expect(screen.queryByRole("complementary")).toBeNull();
   });
+
+  const sidebarOf = () => {
+    const sidebar = screen.getAllByRole("navigation", { name: "Main" })[0];
+    if (sidebar === undefined) {
+      throw new Error("no sidebar");
+    }
+    return sidebar;
+  };
+
+  it("folds the sidebar into a rail from its button, keeping every label", () => {
+    const onCollapsedChange = vi.fn();
+    render(
+      <AppShell
+        layout="sidebar"
+        brand={{ mark: <svg />, name: "Northwind" }}
+        nav={[
+          { items: nav },
+          { label: "Workspace", items: [{ label: "Billing", href: "#bill" }] },
+        ]}
+        sidebarFooter={<span>Team plan</span>}
+        collapsible
+        onCollapsedChange={onCollapsedChange}
+      >
+        Page
+      </AppShell>,
+    );
+    expect(within(sidebarOf()).getByText("Team plan")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Collapse sidebar" }));
+    expect(onCollapsedChange).toHaveBeenCalledWith(true);
+    const sidebar = sidebarOf();
+    // Labels, counts and headings stay with screen readers.
+    expect(
+      within(sidebar).getByRole("link", { name: "Projects 4" }),
+    ).toBeTruthy();
+    expect(within(sidebar).getByText("Workspace")).toBeTruthy();
+    expect(
+      within(sidebar).getByRole("link", { name: "Northwind" }),
+    ).toBeTruthy();
+    // An item with no icon shows its initial, hidden from assistive tech.
+    const billing = within(sidebar).getByRole("link", { name: "Billing" });
+    expect(billing.querySelector('[aria-hidden="true"]')?.textContent).toBe(
+      "B",
+    );
+    // The rail leaves the footer out.
+    expect(within(sidebar).queryByText("Team plan")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Expand sidebar" }));
+    expect(onCollapsedChange).toHaveBeenLastCalledWith(false);
+    expect(within(sidebarOf()).getByText("Team plan")).toBeTruthy();
+  });
+
+  it("names a rail's item in a tooltip on focus", async () => {
+    render(
+      <AppShell brand="Northwind" nav={nav} layout="sidebar" defaultCollapsed>
+        Page
+      </AppShell>,
+    );
+    fireEvent.focus(
+      within(sidebarOf()).getByRole("link", { name: "Projects 4" }),
+    );
+    expect(
+      await screen.findByText("Projects", { selector: "div" }),
+    ).toBeTruthy();
+  });
+
+  it("follows a controlled collapsed value", () => {
+    const onCollapsedChange = vi.fn();
+    const { rerender } = render(
+      <AppShell
+        brand="Northwind"
+        nav={nav}
+        layout="sidebar"
+        collapsible
+        collapsed
+        onCollapsedChange={onCollapsedChange}
+      >
+        Page
+      </AppShell>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Expand sidebar" }));
+    expect(onCollapsedChange).toHaveBeenCalledWith(false);
+    expect(screen.getByRole("button", { name: "Expand sidebar" })).toBeTruthy();
+    rerender(
+      <AppShell
+        brand="Northwind"
+        nav={nav}
+        layout="sidebar"
+        collapsible
+        collapsed={false}
+      >
+        Page
+      </AppShell>,
+    );
+    expect(
+      screen.getByRole("button", { name: "Collapse sidebar" }),
+    ).toBeTruthy();
+  });
+
+  it("has no rail button unless collapsible", () => {
+    render(
+      <AppShell brand="Northwind" nav={nav} layout="sidebar">
+        Page
+      </AppShell>,
+    );
+    expect(screen.queryByRole("button", { name: /sidebar/ })).toBeNull();
+  });
 });
 
 describe("PageHeader", () => {

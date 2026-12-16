@@ -1,8 +1,15 @@
+"use client";
+
 import * as stylex from "@stylexjs/stylex";
-import { createContext, useContext } from "react";
+import { createContext, useContext, useRef, useState } from "react";
 import type { ComponentProps, ReactNode } from "react";
 
-import { color, text } from "./tokens.stylex.ts";
+import { IconButton } from "./button.tsx";
+import { CopyButton } from "./copy-button.tsx";
+import { iconEye, iconEyeOff } from "./icon-set.ts";
+import { media } from "./media.stylex.ts";
+import { Masked, usePrivacy } from "./privacy.tsx";
+import { color, size as sizes, text } from "./tokens.stylex.ts";
 
 // Labels and their values, as a real description list: `dt` and `dd` pairs,
 // each pair in a `div` so it can be drawn as a row. The list sits in a
@@ -118,6 +125,25 @@ export interface DescriptionItemProps extends Omit<
   label: ReactNode;
   /** The value: text, a number, a badge or a link. */
   children: ReactNode;
+  /**
+   * Adds a copy button beside the value. It copies `copyValue`, or the
+   * value itself when that is text. Needs a `ToastProvider`, which says when
+   * the browser refuses a copy.
+   */
+  copyable?: boolean;
+  /**
+   * What the copy button copies, when the value is not plain text or reads
+   * differently from what is copied, such as a shortened key. A masked
+   * value that is not text needs it.
+   */
+  copyValue?: string;
+  /**
+   * Hides the value behind six dots, with a button beside it that shows it.
+   * The hidden value is not in the page; a copy button still copies it. A
+   * `PrivacyProvider` that hides values keeps it hidden, and disables both
+   * buttons.
+   */
+  masked?: boolean;
   xstyle?: stylex.StyleXStyles;
 }
 
@@ -125,10 +151,24 @@ export interface DescriptionItemProps extends Omit<
 export function DescriptionItem({
   label,
   children,
+  copyable = false,
+  copyValue,
+  masked = false,
   xstyle,
   ...props
 }: DescriptionItemProps) {
   const { horizontal, inline, size, divided } = useContext(LookContext);
+  const { hidden: privacy } = usePrivacy();
+  const [shown, setShown] = useState(false);
+  const valueRef = useRef<HTMLSpanElement>(null);
+  const hidden = privacy || !shown;
+  const named = typeof label === "string" ? label : "value";
+  const text =
+    copyValue ??
+    (typeof children === "string" || typeof children === "number"
+      ? String(children)
+      : undefined);
+  const actions = copyable || masked;
   return (
     <div
       {...props}
@@ -142,7 +182,39 @@ export function DescriptionItem({
       )}
     >
       <dt {...stylex.props(s.label, labels[size])}>{label}</dt>
-      <dd {...stylex.props(s.value, values[size])}>{children}</dd>
+      <dd
+        {...stylex.props(s.value, values[size], actions && s.valueWithActions)}
+      >
+        {actions ? (
+          <>
+            <span ref={valueRef} {...stylex.props(s.valueText)}>
+              {masked ? <Masked hidden={hidden}>{children}</Masked> : children}
+            </span>
+            <span {...stylex.props(s.actions, actionMargins[size])}>
+              {masked && (
+                <IconButton
+                  label={`Show ${named}`}
+                  icon={hidden ? iconEyeOff : iconEye}
+                  size="sm"
+                  aria-pressed={!hidden}
+                  disabled={privacy}
+                  onClick={() => setShown(!shown)}
+                />
+              )}
+              {copyable && (
+                <CopyButton
+                  label={`Copy ${named}`}
+                  size="sm"
+                  // Text that is not given is read from the value as shown.
+                  value={text ?? (() => valueRef.current?.textContent ?? "")}
+                />
+              )}
+            </span>
+          </>
+        ) : (
+          children
+        )}
+      </dd>
     </div>
   );
 }
@@ -203,6 +275,15 @@ const s = stylex.create({
     color: color.textPrimary,
     overflowWrap: "anywhere",
   },
+  // The buttons sit at the value's end, centered beside it; the value's
+  // text keeps the baseline the label lines up with.
+  valueWithActions: {
+    display: "flex",
+    alignItems: "center",
+    columnGap: 8,
+  },
+  valueText: { flexGrow: 1, minWidth: 0 },
+  actions: { display: "flex", flexShrink: 0, gap: 2 },
 });
 
 const gaps = stylex.create({
@@ -218,6 +299,25 @@ const padding = stylex.create({
 const labels = stylex.create({
   sm: { fontSize: text.captionSize, lineHeight: text.captionLeading },
   md: { fontSize: text.smallSize, lineHeight: text.smallLeading },
+});
+
+// With a mouse, the buttons keep their full target but take only a line of
+// the value's height, so an item with buttons is as tall as one without.
+// Under a finger their larger targets would reach into the next item, so
+// the item grows to hold them instead.
+const actionMargins = stylex.create({
+  sm: {
+    marginBlock: {
+      default: `calc((${text.smallLeading} - ${sizes.controlSm}) / 2)`,
+      [media.coarse]: 0,
+    },
+  },
+  md: {
+    marginBlock: {
+      default: `calc((${text.bodyLeading} - ${sizes.controlSm}) / 2)`,
+      [media.coarse]: 0,
+    },
+  },
 });
 
 const values = stylex.create({

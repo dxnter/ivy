@@ -42,12 +42,14 @@ import { iconChevronLeft, iconChevronRight } from "./icon-set.ts";
 import { media } from "./media.stylex.ts";
 import { motion, color, radius, size, text } from "./tokens.stylex.ts";
 import { useControlled } from "./use-controlled.ts";
+import { visuallyHidden } from "./visually-hidden.ts";
 
 // A month grid for choosing a date or a range, following the WAI-ARIA date
 // grid: one tab stop, arrow keys by day and week, Page Up and Page Down by
 // month (with Shift, by year), Home and End to the ends of the week. Months
 // always draw six weeks, so stepping between months never changes the
-// calendar's height.
+// calendar's height. The week layout draws one week of the same grid as a
+// row of day pills, and the same keys move through it.
 
 /**
  * Set by a picker that shows its calendar in a sheet: the calendar fills the
@@ -121,6 +123,14 @@ export interface CalendarProps extends CalendarSharedProps {
   value?: IsoDate | null;
   defaultValue?: IsoDate | null;
   onValueChange?: (value: IsoDate) => void;
+  /**
+   * `week` draws one week as a row of day pills, each a weekday over its
+   * date, for a phone or a narrow panel. It pages by week, and the arrow
+   * keys move by day into the weeks on either side. `visibleMonths` does not
+   * apply to it.
+   * @default "month"
+   */
+  layout?: "month" | "week";
 }
 
 export interface RangeCalendarProps extends CalendarSharedProps {
@@ -134,11 +144,12 @@ export interface RangeCalendarProps extends CalendarSharedProps {
   onValueChange?: (value: DateRange) => void;
 }
 
-/** A month grid for choosing one date. */
+/** A month grid, or a row of a week's days, for choosing one date. */
 export function Calendar({
   value: valueProp,
   defaultValue = null,
   onValueChange,
+  layout = "month",
   ...props
 }: CalendarProps) {
   const [value, setValue] = useControlled(
@@ -148,6 +159,7 @@ export function Calendar({
   return (
     <CalendarView
       {...props}
+      week={layout === "week"}
       selection={value === null ? null : { start: value, end: value }}
       anchor={null}
       onSelect={(day) => {
@@ -217,6 +229,8 @@ export function RangeCalendar({
 
 interface CalendarViewProps extends CalendarSharedProps {
   range?: boolean;
+  /** One week as a row of day pills, in place of months. */
+  week?: boolean;
   selection: { start: Day; end: Day } | null;
   /** The first end of a range being chosen. */
   anchor: Day | null;
@@ -244,6 +258,7 @@ function CalendarView({
   "aria-label": ariaLabel,
   xstyle,
   range = false,
+  week = false,
   selection,
   anchor,
   onSelect,
@@ -253,8 +268,9 @@ function CalendarView({
   const weekStart = firstDayOfWeek ?? format.weekStart;
   const inSheet = useContext(CalendarFill);
   const fill = fillProp ?? inSheet;
-  // A sheet on a phone shows one month at full width; a swipe pages it.
-  const count = inSheet ? 1 : Math.max(1, Math.floor(visibleMonths));
+  // A sheet on a phone shows one month at full width; a swipe pages it. A
+  // week holds the month of its focused date as its one month.
+  const count = inSheet || week ? 1 : Math.max(1, Math.floor(visibleMonths));
   const minDay = parseDay(min) ?? Number.NEGATIVE_INFINITY;
   const maxDay = parseDay(max) ?? Number.POSITIVE_INFINITY;
   const bound = (day: Day) => clamp(day, minDay, maxDay);
@@ -288,10 +304,14 @@ function CalendarView({
   const lastShown = lastDayOf(start + count - 1);
   // The focused date stays in view: when paging moves the view away from it,
   // the same day of the first month shown takes the tab stop.
+  // A week opens on the first week of its month instead, so a week given a
+  // month draws the same week before and after today is known.
   const active =
     focused >= firstShown && focused <= lastShown
       ? focused
-      : bound(addMonths(focused, start - monthOf(focused)));
+      : bound(week ? firstShown : addMonths(focused, start - monthOf(focused)));
+  // The week shown is the one that holds the tab stop.
+  const weekFirst = active - ((weekdayOf(active) - weekStart + 7) % 7);
 
   const [hovered, setHovered] = useState<Day | null>(null);
   const [announcement, setAnnouncement] = useState("");
@@ -345,6 +365,15 @@ function CalendarView({
     day >= lowest &&
     day <= highest &&
     !unavailable(day);
+
+  // A week can show dates of two months. Its month follows the focused date,
+  // so a date of the other month keeps the tab stop where it is put.
+  const focusDay = (day: Day) => {
+    setFocused(day);
+    if (week && monthOf(day) !== start) {
+      setStart(monthOf(day));
+    }
+  };
 
   const moveTo = (day: Day) => {
     const next = bound(day);
@@ -402,7 +431,23 @@ function CalendarView({
     moveTo(next);
   };
 
+  const pageWeek = (direction: -1 | 1) => {
+    const next = bound(active + direction * 7);
+    focusDay(next);
+    const first = next - ((weekdayOf(next) - weekStart + 7) % 7);
+    // As with months, a step button this page disables sends focus into the
+    // grid.
+    if (direction < 0 ? first - 1 < minDay : first + 7 > maxDay) {
+      moved.current = true;
+    }
+    setAnnouncement(format.range(first, first + 6));
+  };
+
   const page = (direction: -1 | 1) => {
+    if (week) {
+      pageWeek(direction);
+      return;
+    }
     let next = start + direction * count;
     if (direction < 0 && Number.isFinite(minDay)) {
       next = Math.max(next, monthOf(minDay));
@@ -427,8 +472,10 @@ function CalendarView({
         : `${format.monthYear(next)} – ${format.monthYear(next + count - 1)}`,
     );
   };
-  const canGoBack = !disabled && lastDayOf(start - 1) >= minDay;
-  const canGoOn = !disabled && firstDayOf(start + count) <= maxDay;
+  const canGoBack =
+    !disabled && (week ? weekFirst - 1 : lastDayOf(start - 1)) >= minDay;
+  const canGoOn =
+    !disabled && (week ? weekFirst + 7 : firstDayOf(start + count)) <= maxDay;
   const pointer = useGridPointer(
     (direction) => {
       if (direction < 0 ? canGoBack : canGoOn) {
@@ -437,6 +484,37 @@ function CalendarView({
     },
     () => setHovered(null),
   );
+
+  const days: DayProps = {
+    format,
+    range,
+    now,
+    active,
+    shown,
+    isOutOfBounds: (day) => disabled || day < minDay || day > maxDay,
+    isUnavailable: unavailable,
+    isBeyondRange: (day) => anchor !== null && (day < lowest || day > highest),
+    isSelectable: selectable,
+    isMarked: (day) => isDateMarked?.(isoOfDay(day)) ?? false,
+    markLabel,
+    onPress: (day) => {
+      if (pointer.swallowClick()) {
+        return;
+      }
+      focusDay(day);
+      if (selectable(day)) {
+        onSelect(day);
+      }
+    },
+    onFocusDay: (day) => {
+      if (day !== focused) {
+        focusDay(day);
+      }
+    },
+    onHover: anchor === null ? undefined : setHovered,
+    pressed: pointer.pressed,
+    onPressStart: pointer.press,
+  };
 
   return (
     <fieldset
@@ -450,7 +528,31 @@ function CalendarView({
       )}
     >
       <div {...stylex.props(s.months)}>
-        {Array.from({ length: count }, (_, index) => {
+        {week && (
+          <div {...stylex.props(s.month, fill && s.monthFill)}>
+            <CalendarHeader
+              titleId={`${titleId}-0`}
+              title={format.range(weekFirst, weekFirst + 6)}
+              previous={{
+                label: "Previous week",
+                disabled: !canGoBack,
+                onPress: () => page(-1),
+              }}
+              next={{
+                label: "Next week",
+                disabled: !canGoOn,
+                onPress: () => page(1),
+              }}
+            />
+            <WeekGrid
+              first={weekFirst}
+              titleId={`${titleId}-0`}
+              gridEvents={{ ...pointer.handlers, onKeyDown }}
+              {...days}
+            />
+          </div>
+        )}
+        {Array.from({ length: week ? 0 : count }, (_, index) => {
           const month = start + index;
           return (
             <div key={month} {...stylex.props(s.month, fill && s.monthFill)}>
@@ -479,40 +581,9 @@ function CalendarView({
               <MonthGrid
                 month={month}
                 titleId={`${titleId}-${index}`}
-                format={format}
                 weekStart={weekStart}
-                range={range}
-                now={now}
-                active={active}
-                shown={shown}
-                isOutOfBounds={(day) =>
-                  disabled || day < minDay || day > maxDay
-                }
-                isUnavailable={unavailable}
-                isBeyondRange={(day) =>
-                  anchor !== null && (day < lowest || day > highest)
-                }
-                isSelectable={selectable}
-                isMarked={(day) => isDateMarked?.(isoOfDay(day)) ?? false}
-                markLabel={markLabel}
-                onPress={(day) => {
-                  if (pointer.swallowClick()) {
-                    return;
-                  }
-                  setFocused(day);
-                  if (selectable(day)) {
-                    onSelect(day);
-                  }
-                }}
-                onFocusDay={(day) => {
-                  if (day !== focused) {
-                    setFocused(day);
-                  }
-                }}
-                onHover={anchor === null ? undefined : setHovered}
                 gridEvents={{ ...pointer.handlers, onKeyDown }}
-                pressed={pointer.pressed}
-                onPressStart={pointer.press}
+                {...days}
               />
             </div>
           );
@@ -525,11 +596,9 @@ function CalendarView({
   );
 }
 
-interface MonthGridProps {
-  month: Month;
-  titleId: string;
+/** What every date of a grid needs from its calendar. */
+interface DayProps {
   format: DateFormatting;
-  weekStart: Weekday;
   range: boolean;
   /** Today, once known. */
   now: Day | null;
@@ -544,9 +613,15 @@ interface MonthGridProps {
   onPress: (day: Day) => void;
   onFocusDay: (day: Day) => void;
   onHover: ((day: Day) => void) | undefined;
-  gridEvents: GridEvents;
   pressed: Day | null;
   onPressStart: (day: Day) => void;
+}
+
+interface MonthGridProps extends DayProps {
+  month: Month;
+  titleId: string;
+  weekStart: Weekday;
+  gridEvents: GridEvents;
 }
 
 const weeks = [0, 1, 2, 3, 4, 5] as const;
@@ -555,29 +630,14 @@ const columns = [0, 1, 2, 3, 4, 5, 6] as const;
 function MonthGrid({
   month,
   titleId,
-  format,
   weekStart,
-  range,
-  now,
-  active,
-  shown,
-  isOutOfBounds,
-  isUnavailable,
-  isBeyondRange,
-  isSelectable,
-  isMarked,
-  markLabel,
-  onPress,
-  onFocusDay,
-  onHover,
   gridEvents,
-  pressed,
-  onPressStart,
+  ...days
 }: MonthGridProps) {
+  const { format, range } = days;
   const first = firstDayOf(month);
   const last = lastDayOf(month);
   const gridStart = first - ((weekdayOf(first) - weekStart + 7) % 7);
-  const spans = shown !== null && shown.start !== shown.end;
   return (
     <table
       // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-to-interactive-role -- the WAI-ARIA date grid is a table exposed as a grid
@@ -612,92 +672,180 @@ function MonthGrid({
               if (day < first || day > last) {
                 return <td key={column} {...stylex.props(s.cell)} />;
               }
-              const outOfBounds = isOutOfBounds(day);
-              const unavailable = !outOfBounds && isUnavailable(day);
-              const beyond = !outOfBounds && !unavailable && isBeyondRange(day);
-              const inShown =
-                shown !== null && day >= shown.start && day <= shown.end;
-              const end = inShown && (day === shown.start || day === shown.end);
-              // A date drawn solid: an end of the range, or the one date.
-              const solid = end || (inShown && !spans);
-              const marked = isMarked(day);
-              const iso = isoOfDay(day);
-              const label = [format.fullDate(day), marked ? markLabel : null]
-                .filter(Boolean)
-                .join(", ");
               return (
-                <td
+                <DayCell
                   key={column}
-                  // oxlint-disable-next-line jsx-a11y/no-redundant-roles -- a td is a gridcell only inside a grid; saying so keeps every browser and test query in step
-                  role="gridcell"
-                  aria-selected={inShown || undefined}
-                  aria-disabled={!isSelectable(day) || undefined}
-                  {...stylex.props(
-                    s.cell,
-                    spans && inShown && (outOfBounds ? s.bandMuted : s.band),
-                    spans &&
-                      inShown &&
-                      (day === shown.start || column === 0 || day === first) &&
-                      s.bandStart,
-                    spans &&
-                      inShown &&
-                      (day === shown.end || column === 6 || day === last) &&
-                      s.bandEnd,
-                  )}
-                >
-                  <button
-                    type="button"
-                    data-day={iso}
-                    tabIndex={day === active ? 0 : -1}
-                    disabled={outOfBounds}
-                    aria-label={label}
-                    aria-current={day === now ? "date" : undefined}
-                    aria-disabled={
-                      (unavailable || beyond) && !outOfBounds ? true : undefined
-                    }
-                    onClick={() => onPress(day)}
-                    onFocus={() => onFocusDay(day)}
-                    onPointerEnter={onHover && (() => onHover(day))}
-                    onPointerDown={() => onPressStart(day)}
-                    {...stylex.props(
-                      s.day,
-                      !outOfBounds && !unavailable && !beyond && s.dayLive,
-                      inShown && !end && !outOfBounds && s.dayInRange,
-                      solid &&
-                        (outOfBounds ? s.daySelectedMuted : s.daySelected),
-                      day === now && !solid && s.today,
-                      pressed === day &&
-                        !outOfBounds &&
-                        !unavailable &&
-                        !beyond &&
-                        (solid
-                          ? s.daySelectedPressed
-                          : inShown
-                            ? s.dayInRangePressed
-                            : s.dayPressed),
-                      unavailable && s.unavailable,
-                      (outOfBounds || beyond) && s.dayDisabled,
-                      focus.ring,
-                    )}
-                  >
-                    {format.dayNumber(day)}
-                    {marked && (
-                      <span
-                        aria-hidden="true"
-                        {...stylex.props(
-                          s.mark,
-                          solid && !outOfBounds && s.markOnSolid,
-                        )}
-                      />
-                    )}
-                  </button>
-                </td>
+                  day={day}
+                  opensBand={column === 0 || day === first}
+                  closesBand={column === 6 || day === last}
+                  {...days}
+                />
               );
             })}
           </tr>
         ))}
       </tbody>
     </table>
+  );
+}
+
+interface WeekGridProps extends DayProps {
+  /** The week's first date. */
+  first: Day;
+  titleId: string;
+  gridEvents: GridEvents;
+}
+
+/**
+ * One week as a grid of a single row: each date a pill with its weekday
+ * over its number, so the row needs no column headers.
+ */
+function WeekGrid({ first, titleId, gridEvents, ...days }: WeekGridProps) {
+  return (
+    <table
+      // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-to-interactive-role -- the WAI-ARIA date grid is a table exposed as a grid
+      role="grid"
+      aria-labelledby={titleId}
+      {...gridEvents}
+      {...stylex.props(s.grid, s.weekGrid)}
+    >
+      <tbody>
+        <tr>
+          {columns.map((column) => (
+            <DayCell
+              key={column}
+              day={first + column}
+              pill
+              opensBand={column === 0}
+              closesBand={column === 6}
+              {...days}
+            />
+          ))}
+        </tr>
+      </tbody>
+    </table>
+  );
+}
+
+interface DayCellProps extends DayProps {
+  day: Day;
+  /** Draws the weekday over the date, for the week layout. */
+  pill?: boolean;
+  /** A range's band is rounded at this cell's start: its row or month begins. */
+  opensBand: boolean;
+  /** A range's band is rounded at this cell's end. */
+  closesBand: boolean;
+}
+
+/** One date of a grid: its cell, and the button inside it. */
+function DayCell({
+  day,
+  pill = false,
+  opensBand,
+  closesBand,
+  format,
+  now,
+  active,
+  shown,
+  isOutOfBounds,
+  isUnavailable,
+  isBeyondRange,
+  isSelectable,
+  isMarked,
+  markLabel,
+  onPress,
+  onFocusDay,
+  onHover,
+  pressed,
+  onPressStart,
+}: DayCellProps) {
+  const spans = shown !== null && shown.start !== shown.end;
+  const outOfBounds = isOutOfBounds(day);
+  const unavailable = !outOfBounds && isUnavailable(day);
+  const beyond = !outOfBounds && !unavailable && isBeyondRange(day);
+  const live = !outOfBounds && !unavailable && !beyond;
+  const inShown = shown !== null && day >= shown.start && day <= shown.end;
+  const end = inShown && (day === shown.start || day === shown.end);
+  // A date drawn solid: an end of the range, or the one date.
+  const solid = end || (inShown && !spans);
+  const marked = isMarked(day);
+  const label = [format.fullDate(day), marked ? markLabel : null]
+    .filter(Boolean)
+    .join(", ");
+  return (
+    <td
+      // oxlint-disable-next-line jsx-a11y/no-redundant-roles -- a td is a gridcell only inside a grid; saying so keeps every browser and test query in step
+      role="gridcell"
+      aria-selected={inShown || undefined}
+      aria-disabled={!isSelectable(day) || undefined}
+      {...stylex.props(
+        s.cell,
+        pill && s.cellPill,
+        spans && inShown && (outOfBounds ? s.bandMuted : s.band),
+        spans && inShown && (day === shown.start || opensBand) && s.bandStart,
+        spans && inShown && (day === shown.end || closesBand) && s.bandEnd,
+      )}
+    >
+      <button
+        type="button"
+        data-day={isoOfDay(day)}
+        tabIndex={day === active ? 0 : -1}
+        disabled={outOfBounds}
+        // A pill draws "Sun 10", which is not part of "Sunday, May 10, 2026",
+        // so it takes its name from hidden text in place of a label.
+        aria-label={pill ? undefined : label}
+        aria-current={day === now ? "date" : undefined}
+        aria-disabled={
+          (unavailable || beyond) && !outOfBounds ? true : undefined
+        }
+        onClick={() => onPress(day)}
+        onFocus={() => onFocusDay(day)}
+        onPointerEnter={onHover && (() => onHover(day))}
+        onPointerDown={() => onPressStart(day)}
+        {...stylex.props(
+          s.day,
+          pill && s.dayPill,
+          live && s.dayLive,
+          inShown && !end && !outOfBounds && s.dayInRange,
+          solid && (outOfBounds ? s.daySelectedMuted : s.daySelected),
+          day === now && !solid && s.today,
+          pressed === day &&
+            live &&
+            (solid
+              ? s.daySelectedPressed
+              : inShown
+                ? s.dayInRangePressed
+                : s.dayPressed),
+          unavailable && s.unavailable,
+          (outOfBounds || beyond) && s.dayDisabled,
+          focus.ring,
+        )}
+      >
+        {pill ? (
+          <>
+            <span {...stylex.props(visuallyHidden.text)}>{label}</span>
+            <span
+              aria-hidden="true"
+              {...stylex.props(
+                s.pillWeekday,
+                (solid || !live) && s.pillWeekdayInherit,
+              )}
+            >
+              {format.weekday(weekdayOf(day), "short")}
+            </span>
+            <span aria-hidden="true">{format.dayNumber(day)}</span>
+          </>
+        ) : (
+          format.dayNumber(day)
+        )}
+        {marked && (
+          <span
+            aria-hidden="true"
+            {...stylex.props(s.mark, solid && !outOfBounds && s.markOnSolid)}
+          />
+        )}
+      </button>
+    </td>
   );
 }
 
@@ -860,6 +1008,9 @@ export const calendarParts = stylex.create({
   },
 });
 
+// A pill's height: its padding, the weekday, the date and the mark's row.
+const pillHeight = 56;
+
 const s = stylex.create({
   root: {
     position: "relative",
@@ -921,6 +1072,7 @@ const s = stylex.create({
     marginBlock: -2,
     touchAction: "pan-y pinch-zoom",
   },
+  weekGrid: { borderSpacing: 0, marginBlock: 0 },
   weekday: {
     height: 28,
     padding: 0,
@@ -931,6 +1083,8 @@ const s = stylex.create({
     textAlign: "center",
   },
   cell: { padding: 0, height: size.controlLg },
+  // Pills stand apart by a hair, as separate days rather than a band.
+  cellPill: { height: pillHeight, paddingInline: 1 },
   // A range is a band behind its dates, rounded where it starts and ends and
   // where it wraps from one week to the next.
   band: { backgroundColor: color.accentSubtle },
@@ -968,6 +1122,24 @@ const s = stylex.create({
       [media.reducedMotion]: "0s",
     },
   },
+  // The weekday over the date, clear of the mark below it, at the same place
+  // in every pill whether it is marked or not.
+  dayPill: {
+    display: "flex",
+    flexDirection: "column",
+    alignItems: "center",
+    justifyContent: "flex-start",
+    gap: 2,
+    height: pillHeight,
+    paddingTop: 6,
+  },
+  pillWeekday: {
+    fontSize: text.captionSize,
+    lineHeight: text.captionLeading,
+    fontWeight: 500,
+    color: color.textMuted,
+  },
+  pillWeekdayInherit: { color: "inherit" },
   // A press shows at once, under a finger too; hover only with a pointer
   // that can hover, so a tap never leaves a stuck highlight.
   dayLive: {

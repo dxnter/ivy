@@ -2,18 +2,27 @@
 
 import { Button as BaseButton, Toolbar as BaseToolbar } from "@base-ui/react";
 import * as stylex from "@stylexjs/stylex";
-import { useContext } from "react";
-import type { ComponentProps, MouseEvent, ReactNode } from "react";
+import { useContext, useEffect, useId, useRef, useState } from "react";
+import type {
+  ComponentProps,
+  KeyboardEvent,
+  MouseEvent,
+  PointerEvent,
+  ReactNode,
+} from "react";
 
+import { assignRef } from "./assign-ref.ts";
 import { focus } from "./focus.ts";
 import { renderIcon } from "./icon.tsx";
 import type { IconSize, IconSlot } from "./icon.tsx";
 import { useRenderLink } from "./link.tsx";
 import type { RenderLink } from "./link.tsx";
 import { media } from "./media.stylex.ts";
+import { haptic } from "./press.ts";
 import { Spinner } from "./spinner.tsx";
 import { motion, color, radius, size, text } from "./tokens.stylex.ts";
 import { ToolbarContext } from "./toolbar.tsx";
+import { Tooltip } from "./tooltip.tsx";
 
 type Size = "sm" | "md" | "lg" | "xl";
 
@@ -74,6 +83,16 @@ type AnchorProps = Omit<
 export interface ButtonAsButtonProps extends ButtonLook, NativeProps {
   href?: never;
   renderLink?: never;
+  /**
+   * Press and hold to confirm, in place of a confirmation dialog, for a
+   * destructive action in a list. A fill crosses the button while it is
+   * held, by a pointer or with Space or Enter; letting go early cancels,
+   * and `onClick` runs once the fill is full. `true` holds for 1.2 seconds,
+   * a number for that many milliseconds. A tap shows a hint, "Hold to
+   * delete" for a button labeled Delete, which is also the button's
+   * description for assistive technology.
+   */
+  hold?: boolean | number;
 }
 
 /** A button that goes somewhere: drawn as a button, but an `<a>`. */
@@ -86,11 +105,203 @@ export interface ButtonAsLinkProps extends ButtonLook, AnchorProps {
    * else a plain `<a>`.
    */
   renderLink?: RenderLink;
+  hold?: never;
 }
 
 export type ButtonProps = ButtonAsButtonProps | ButtonAsLinkProps;
 
 const blockClick = (event: MouseEvent) => event.preventDefault();
+
+/** How long `hold` holds by default, in milliseconds. */
+const holdDefault = 1200;
+/** How long a hold's hint stays up after a tap, in milliseconds. */
+const hintFor = 1600;
+
+/**
+ * The hint for a held button: "Hold to delete" for a button labeled Delete,
+ * or "Hold to confirm" when the label is not text.
+ */
+function holdHint(name: unknown): string {
+  if (typeof name !== "string" || name.trim() === "") {
+    return "Hold to confirm";
+  }
+  // "Sign out" reads "Hold to sign out"; "API key" keeps its capitals.
+  const lead = /^\p{Lu}\p{Ll}/u.test(name)
+    ? `${name.charAt(0).toLowerCase()}${name.slice(1)}`
+    : name;
+  return `Hold to ${lead}`;
+}
+
+type HoldPhase = "idle" | "filling" | "full";
+
+/** The keys that press a button, and so hold one. */
+const isPressKey = (event: KeyboardEvent) =>
+  event.key === " " || event.key === "Enter";
+
+/** Runs a button's own handler, then the hold's. */
+function both<E>(
+  theirs: ((event: E) => void) | undefined,
+  ours: (event: E) => void,
+) {
+  return (event: E) => {
+    theirs?.(event);
+    ours(event);
+  };
+}
+
+/**
+ * Press and hold: a timer that runs while the button is held and clicks it
+ * when it ends. Every other click on the button is held back; one that is
+ * not part of a hold, such as a tap, shows the hint instead.
+ */
+function useHold(duration: number | null) {
+  const enabled = duration !== null;
+  const button = useRef<HTMLButtonElement | null>(null);
+  const [phase, setPhase] = useState<HoldPhase>("idle");
+  const [hint, setHint] = useState(false);
+  // A button that becomes disabled or loading lets go of its hold: its fill
+  // empties here, and its timer stops below.
+  const [wasEnabled, setWasEnabled] = useState(enabled);
+  if (wasEnabled !== enabled) {
+    setWasEnabled(enabled);
+    if (!enabled) {
+      setPhase("idle");
+    }
+  }
+  const held = useRef<{
+    by: "pointer" | "key" | null;
+    timer: ReturnType<typeof setTimeout> | undefined;
+    hintTimer: ReturnType<typeof setTimeout> | undefined;
+    // The click the finished hold makes, let through once.
+    allow: boolean;
+    // The hold finished: the click its release leaves behind is spent.
+    done: boolean;
+  }>({
+    by: null,
+    timer: undefined,
+    hintTimer: undefined,
+    allow: false,
+    done: false,
+  });
+
+  useEffect(() => {
+    const own = held.current;
+    return () => {
+      clearTimeout(own.timer);
+      clearTimeout(own.hintTimer);
+    };
+  }, []);
+  useEffect(() => {
+    if (!enabled) {
+      clearTimeout(held.current.timer);
+      held.current.timer = undefined;
+      held.current.by = null;
+    }
+  }, [enabled]);
+
+  const showHint = () => {
+    const own = held.current;
+    clearTimeout(own.hintTimer);
+    setHint(true);
+    own.hintTimer = setTimeout(() => setHint(false), hintFor);
+  };
+  const start = (by: "pointer" | "key") => {
+    if (!enabled || duration === null) {
+      return;
+    }
+    const own = held.current;
+    clearTimeout(own.timer);
+    clearTimeout(own.hintTimer);
+    setHint(false);
+    own.by = by;
+    own.done = false;
+    setPhase("filling");
+    own.timer = setTimeout(() => {
+      own.timer = undefined;
+      own.done = true;
+      setPhase("full");
+      haptic();
+      own.allow = true;
+      button.current?.click();
+      own.allow = false;
+    }, duration);
+  };
+  // Letting go: a hold that had not finished is canceled, with the hint
+  // unless the browser took the press for a scroll.
+  const release = (hinted: boolean) => {
+    const own = held.current;
+    if (own.by === null) {
+      return;
+    }
+    own.by = null;
+    if (own.timer !== undefined) {
+      clearTimeout(own.timer);
+      own.timer = undefined;
+      if (hinted) {
+        showHint();
+      }
+    }
+    setPhase("idle");
+  };
+
+  const handlers = {
+    onPointerDown: (event: PointerEvent<HTMLButtonElement>) => {
+      if (!event.isPrimary || event.button !== 0) {
+        return;
+      }
+      start("pointer");
+    },
+    onPointerUp: () => {
+      if (held.current.by === "pointer") {
+        release(true);
+      }
+    },
+    onPointerLeave: () => {
+      if (held.current.by === "pointer") {
+        release(true);
+      }
+    },
+    onPointerCancel: () => {
+      if (held.current.by === "pointer") {
+        release(false);
+      }
+    },
+    onKeyDown: (event: KeyboardEvent<HTMLButtonElement>) => {
+      if (isPressKey(event) && !event.repeat && held.current.by === null) {
+        start("key");
+      }
+    },
+    onKeyUp: (event: KeyboardEvent<HTMLButtonElement>) => {
+      if (isPressKey(event) && held.current.by === "key") {
+        release(true);
+      }
+    },
+    onBlur: () => release(false),
+    // A finger held still raises the system's own menu on some phones.
+    onContextMenu: (event: MouseEvent<HTMLButtonElement>) => {
+      if (held.current.by !== null || held.current.done) {
+        event.preventDefault();
+      }
+    },
+  };
+  /** Whether a click goes through to `onClick`. */
+  const pass = (event: MouseEvent<HTMLButtonElement>): boolean => {
+    const own = held.current;
+    if (own.allow) {
+      return true;
+    }
+    // Keeps a held button in a form from submitting it.
+    event.preventDefault();
+    if (own.done) {
+      own.done = false;
+    } else if (own.by === null) {
+      showHint();
+    }
+    return false;
+  };
+  const ref = (node: HTMLButtonElement | null) => assignRef(button, node);
+  return { ref, phase, hint, handlers, pass };
+}
 
 /**
  * An action, or with `href` a link drawn as a button. A disabled link has no
@@ -113,6 +324,14 @@ export function Button(props: ButtonProps) {
   const drawLink = useRenderLink(rest.renderLink);
   const inToolbar = useContext(ToolbarContext) !== null;
   const inert = disabled || loading;
+  const holdFor =
+    rest.href === undefined && rest.hold !== undefined && rest.hold !== false
+      ? rest.hold === true
+        ? holdDefault
+        : rest.hold
+      : null;
+  const holding = useHold(inert ? null : holdFor);
+  const hintId = useId();
   const look = stylex.props(
     s.base,
     sizes[sizeName],
@@ -122,11 +341,26 @@ export function Button(props: ButtonProps) {
     disabled && s.disabled,
     disabled && variant === "ghost" && s.disabledGhost,
     loading && s.loading,
+    holdFor !== null && s.holdable,
     focus.ring,
     xstyle,
   );
   const content = (
     <>
+      {holdFor !== null && !inert && (
+        <span
+          aria-hidden="true"
+          {...stylex.props(
+            s.fill,
+            holding.phase === "idle" ? s.fillEmpty : s.fillFull,
+          )}
+          style={
+            holding.phase === "filling"
+              ? { transitionDuration: `${holdFor}ms` }
+              : undefined
+          }
+        />
+      )}
       <span {...stylex.props(s.layer, s.label, loading && s.hidden)}>
         {icon != null && (
           <span {...stylex.props(s.icon, iconBoxes[sizeName])}>
@@ -176,22 +410,64 @@ export function Button(props: ButtonProps) {
     );
   }
 
-  const { href: _href, renderLink: _renderLink, ...native } = rest;
+  const { href: _href, renderLink: _renderLink, hold: _hold, ...native } = rest;
+  const hint = holdHint(
+    typeof children === "string" ? children : native["aria-label"],
+  );
+  // The hold's handlers run after the button's own, and its ref beside any
+  // the button was given.
+  const { handlers } = holding;
+  const held =
+    holdFor === null
+      ? native
+      : {
+          ...native,
+          ref: (node: HTMLButtonElement | null) => {
+            holding.ref(node);
+            assignRef(native.ref, node);
+          },
+          onPointerDown: both(native.onPointerDown, handlers.onPointerDown),
+          onPointerUp: both(native.onPointerUp, handlers.onPointerUp),
+          onPointerLeave: both(native.onPointerLeave, handlers.onPointerLeave),
+          onPointerCancel: both(
+            native.onPointerCancel,
+            handlers.onPointerCancel,
+          ),
+          onKeyDown: both(native.onKeyDown, handlers.onKeyDown),
+          onKeyUp: both(native.onKeyUp, handlers.onKeyUp),
+          onBlur: both(native.onBlur, handlers.onBlur),
+          onContextMenu: both(native.onContextMenu, handlers.onContextMenu),
+          onClick: (
+            event: Parameters<NonNullable<typeof native.onClick>>[0],
+          ) => {
+            if (holding.pass(event)) {
+              native.onClick?.(event);
+            }
+          },
+          "aria-describedby": [native["aria-describedby"], hintId]
+            .filter(Boolean)
+            .join(" "),
+        };
   const button = (
     <BaseButton
-      {...native}
+      {...held}
       disabled={inert}
       focusableWhenDisabled={loading}
       aria-busy={loading || undefined}
       {...look}
     >
       {content}
+      {holdFor !== null && (
+        <span id={hintId} hidden>
+          {hint}
+        </span>
+      )}
     </BaseButton>
   );
   // In a toolbar the button becomes one of its items the same way. A
   // disabled one leaves the arrow keys' path, as it leaves the tab order
   // elsewhere; a loading one keeps its place.
-  return inToolbar ? (
+  const placed = inToolbar ? (
     <BaseToolbar.Button
       disabled={inert}
       focusableWhenDisabled={loading}
@@ -199,6 +475,15 @@ export function Button(props: ButtonProps) {
     />
   ) : (
     button
+  );
+  // The hint after a tap, above the button where a finger does not cover
+  // it. It opens only when told to, never on hover.
+  return holdFor === null ? (
+    placed
+  ) : (
+    <Tooltip content={hint} open={holding.hint}>
+      {placed}
+    </Tooltip>
   );
 }
 
@@ -304,6 +589,36 @@ const s = stylex.create({
   },
   disabledGhost: { backgroundColor: "transparent", borderColor: "transparent" },
   loading: { cursor: "progress" },
+  // A held button clips its fill to its own shape, and the fill sits under
+  // the label. A held finger raises no callout.
+  holdable: {
+    position: "relative",
+    overflow: "hidden",
+    isolation: "isolate",
+    WebkitTouchCallout: "none",
+  },
+  // The fill grows from the start edge, whichever way the text runs. It
+  // grows at an even pace, so it shows how much of the hold is left, and
+  // drains quickly when let go; under reduced motion it empties at once.
+  fill: {
+    position: "absolute",
+    inset: 0,
+    zIndex: -1,
+    pointerEvents: "none",
+    backgroundColor: "color-mix(in oklab, currentColor 20%, transparent)",
+    transformOrigin: "calc(50% - 50% * var(--ivy-dir, 1)) 50%",
+    transitionProperty: "transform",
+  },
+  fillEmpty: {
+    transform: "scaleX(0)",
+    transitionDuration: motion.fast,
+    transitionTimingFunction: motion.ease,
+  },
+  fillFull: {
+    transform: "scaleX(1)",
+    transitionDuration: "0s",
+    transitionTimingFunction: "linear",
+  },
 });
 
 const sizes = stylex.create({
