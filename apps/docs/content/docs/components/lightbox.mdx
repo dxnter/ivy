@@ -1,0 +1,139 @@
+---
+title: Lightbox
+description: A viewer for a set of pictures over the page, one at a time, with a counter, captions and a strip of thumbnails.
+---
+
+import { Kbd } from "@dxnter/ui";
+import { Gallery } from "../../../app/components/examples/lightbox.tsx";
+
+<Example layout="fill">
+  <Gallery />
+</Example>
+
+```tsx
+import { Image, Lightbox, Pressable } from "@dxnter/ui";
+import { useState } from "react";
+
+const photos = [
+  {
+    src: "/photos/seed-trays.jpg",
+    alt: "Seed trays",
+    caption: "Seed trays on the north bench, week 2.",
+  },
+  {
+    src: "/photos/bean-rows.jpg",
+    alt: "Bean rows",
+    caption: "Runner beans along the east fence.",
+  },
+  // …
+];
+
+const [open, setOpen] = useState(false);
+const [index, setIndex] = useState(0);
+
+<ul {...stylex.props(s.grid)}>
+  {photos.map((photo, at) => (
+    <li key={photo.src}>
+      <Pressable
+        aria-label={`Open ${photo.alt}`}
+        onClick={() => {
+          setIndex(at);
+          setOpen(true);
+        }}
+      >
+        <Image src={photo.src} alt="" aspectRatio="1 / 1" radius="control" />
+      </Pressable>
+    </li>
+  ))}
+</ul>
+
+<Lightbox
+  label="Garden photos"
+  items={photos}
+  open={open}
+  onOpenChange={setOpen}
+  index={index}
+  onIndexChange={setIndex}
+/>;
+```
+
+A lightbox shows a set of pictures over the whole page, one at a time, at
+the largest size the screen allows. A counter, "3 of 6", sits at the top
+with the zoom and close buttons, the caption sits under the picture, and a
+strip of thumbnails along the foot marks the current one. It is always
+dark, whatever the page's theme, so a picture reads against a quiet
+surround. Use it where people look at pictures closely: photos of a place,
+an item from several sides, the attachments on a record. One picture at
+the top of a dialog is a [Dialog](/components/dialog)'s `media`, and a
+picture in the page is an [Image](/components/image).
+
+## Opening at a picture
+
+The page draws its own thumbnails and opens the lightbox at the one
+pressed: set `index` and `open` together. Both are controlled with
+`onIndexChange` and `onOpenChange`, or left to the lightbox with
+`defaultIndex` and `defaultOpen`. On close, focus returns to the element
+that had it, so a person who opened the third thumbnail is back on it.
+
+Each item has a `src`, an `alt` that says what the picture shows, and an
+optional `caption`. `thumbnail` is a smaller file for the strip; without
+one the strip loads `src`.
+
+## Moving and zooming
+
+The side buttons, the arrow keys and a horizontal swipe move to the
+previous or next picture, and a thumbnail goes straight to its picture.
+The set does not wrap: at the first picture the previous button is
+disabled, and a swipe past either end follows the finger a third of the
+way and springs back. When the button with focus is disabled at an end,
+focus moves to the other.
+
+A double tap, or a double click with a mouse, zooms in two and a half
+times on the point pressed, and again zooms back out. A pinch zooms
+between one and four times around the fingers. While zoomed in, a drag
+pans the picture, and its edges stop at the screen's. The zoom button at
+the top zooms on the center, for a keyboard. Moving to another picture
+zooms out.
+
+The next picture slides in from the side it came from, and a zoom eases
+to where it lands. With reduced motion both happen at once.
+
+## States
+
+While a picture loads, a spinner shows in its place; a thumbnail shows its
+frame. A picture that fails shows an icon and "Could not load the
+picture." in its place, and its thumbnail shows the same icon. The third
+picture here fails to load. The zoom button is disabled until a picture
+has loaded, and with one picture there are no side buttons and no strip.
+
+<Example layout="fill">
+  <Gallery broken />
+</Example>
+
+## Accessibility
+
+The lightbox is a modal dialog named by `label`, such as "Garden photos";
+the page behind it is inert and focus stays inside it. Each picture is read
+by its `alt`, and each thumbnail is a button named by it, with
+`aria-current` on the current one. When the picture changes, a screen
+reader hears its place and name, "3 of 6: Potting shed". The side buttons
+are named "Previous picture" and "Next picture", and the zoom button "Zoom
+in" or "Zoom out".
+
+### Keyboard
+
+| Key                                  | Action                                    |
+| ------------------------------------ | ----------------------------------------- |
+| <Kbd>Right Arrow</Kbd>               | Shows the next picture.                   |
+| <Kbd>Left Arrow</Kbd>                | Shows the previous picture.               |
+| <Kbd>Tab</Kbd>                       | Moves through the buttons and thumbnails. |
+| <Kbd>Enter</Kbd> or <Kbd>Space</Kbd> | Presses the focused button or thumbnail.  |
+| <Kbd>Escape</Kbd>                    | Closes the lightbox and returns focus.    |
+
+## Props
+
+<Props name="LightboxProps" />
+
+### LightboxItem
+
+<Props name="LightboxItem" />

@@ -1,16 +1,7 @@
 "use client";
 
-import {
-  closestCenter,
-  DndContext,
-  KeyboardSensor,
-  MouseSensor,
-  TouchSensor,
-  useSensor,
-  useSensors,
-} from "@dnd-kit/core";
+import { closestCenter, DndContext } from "@dnd-kit/core";
 import type {
-  Announcements,
   DragCancelEvent,
   DragEndEvent,
   DragOverEvent,
@@ -29,14 +20,17 @@ import * as stylex from "@stylexjs/stylex";
 import { useId, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 
-import { IconButton } from "./button.tsx";
-import { iconGripVertical } from "./icon-set.ts";
 import { List, RowDragContext } from "./list.tsx";
 import type { RowDrag } from "./list.tsx";
-import { media } from "./media.stylex.ts";
-import { haptic } from "./press.ts";
-import { color, motion, shadow } from "./tokens.stylex.ts";
-import { visuallyHidden } from "./visually-hidden.ts";
+import {
+  DragStatus,
+  feelLift,
+  Grip,
+  silent,
+  slide,
+  useDragSensors,
+} from "./sortable.tsx";
+import { color, shadow } from "./tokens.stylex.ts";
 
 /** Where an item moved: its place before and after, counted from 0. */
 export interface SortableMove<T> {
@@ -79,27 +73,8 @@ export interface SortableListProps<T> {
   xstyle?: stylex.StyleXStyles;
 }
 
-// A press on a finger waits this long before it lifts the row, and gives way
-// to a scroll if the finger moves further first.
-const touchDelay = 250;
-const touchTolerance = 10;
-
 // The row moves only up and down, whatever way the pointer strays.
 const vertical: Modifier = ({ transform }) => ({ ...transform, x: 0 });
-
-// The list speaks through its own polite live region, so the library's
-// assertive one stays empty.
-const silent: Announcements = {
-  onDragStart: () => undefined,
-  onDragOver: () => undefined,
-  onDragEnd: () => undefined,
-  onDragCancel: () => undefined,
-};
-
-const reducedMotion = () =>
-  typeof window !== "undefined" &&
-  typeof window.matchMedia === "function" &&
-  window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 const instructions = {
   draggable:
@@ -129,18 +104,7 @@ export function SortableList<T>({
   // the row over itself is not read as a move.
   const lastOver = useRef<UniqueIdentifier | null>(null);
   const keys = useMemo(() => items.map(getKey), [items, getKey]);
-  const sensors = useSensors(
-    useSensor(MouseSensor, { activationConstraint: { distance: 4 } }),
-    useSensor(TouchSensor, {
-      activationConstraint: { delay: touchDelay, tolerance: touchTolerance },
-    }),
-    useSensor(KeyboardSensor, {
-      coordinateGetter: sortableKeyboardCoordinates,
-      // A row moved past the edge scrolls into view, at once under reduced
-      // motion.
-      scrollBehavior: reducedMotion() ? "auto" : "smooth",
-    }),
-  );
+  const sensors = useDragSensors(sortableKeyboardCoordinates);
   const locked = disabled || items.length < 2;
 
   const place = (key: UniqueIdentifier | undefined) =>
@@ -154,10 +118,7 @@ export function SortableList<T>({
   const onDragStart = ({ active, activatorEvent }: DragStartEvent) => {
     lastOver.current = active.id;
     const from = place(active.id);
-    // A finger held long enough to lift the row feels it land.
-    if ("touches" in activatorEvent) {
-      haptic();
-    }
+    feelLift(activatorEvent);
     setAnnouncement(`Picked up ${name(from)} at ${of(from)}.`);
   };
 
@@ -227,14 +188,7 @@ export function SortableList<T>({
           ))}
         </List>
       </SortableContext>
-      <div
-        role="status"
-        aria-live="polite"
-        aria-atomic="true"
-        {...stylex.props(visuallyHidden.text)}
-      >
-        {announcement}
-      </div>
+      <DragStatus message={announcement} />
     </DndContext>
   );
 }
@@ -264,46 +218,29 @@ function Row({ id, label, disabled, children }: RowProps) {
   // gains one when a held row takes its place.
   const rises = index === 1 && activeIndex === 0 && overIndex > 0;
   const sinks = index === 0 && activeIndex > 0 && overIndex === 0;
-  // The library reports a zero-length transition for the frame it needs to
-  // set a row in place without motion; any other one is a slide.
-  const sliding = transition != null && !/ 0ms /.test(transition);
-  const shift =
-    transform == null || (transform.x === 0 && transform.y === 0)
-      ? null
-      : `translate3d(${transform.x}px, ${transform.y}px, 0)`;
   const drag: RowDrag = {
     ref: setNodeRef,
     xstyle: [
-      shift != null && s.shift(shift),
-      sliding && s.sliding,
+      slide(transform, transition),
       isDragging && s.lifted,
       rises && s.top,
       sinks && s.divided,
     ],
   };
   const handle = (
-    <IconButton
-      ref={setActivatorNodeRef}
+    <Grip
       label={`Reorder ${label}`}
-      icon={iconGripVertical}
       disabled={disabled}
-      aria-describedby={attributes["aria-describedby"]}
-      {...listeners}
-      xstyle={!disabled && (isDragging ? s.grabbing : s.grab)}
+      dragging={isDragging}
+      activatorRef={setActivatorNodeRef}
+      attributes={attributes}
+      listeners={listeners}
     />
   );
   return <RowDragContext value={drag}>{children({ handle })}</RowDragContext>;
 }
 
 const s = stylex.create({
-  shift: (transform: string) => ({ transform }),
-  // Rows making room slide aside; the held row follows the pointer at once
-  // and settles into its place on the same curve when dropped.
-  sliding: {
-    transitionProperty: "transform",
-    transitionDuration: { default: motion.enter, [media.reducedMotion]: "0s" },
-    transitionTimingFunction: motion.ease,
-  },
   // The held row is picked up off the list (decision 0010): a raised
   // surface whose edge reaches 8px past the text, which stays in line with
   // the rows around it, and no hairline of its own.
@@ -320,6 +257,4 @@ const s = stylex.create({
   },
   top: { "::after": { content: "none" } },
   divided: { "::after": { content: '""' } },
-  grab: { cursor: "grab" },
-  grabbing: { cursor: "grabbing" },
 });

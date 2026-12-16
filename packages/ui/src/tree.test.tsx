@@ -8,6 +8,8 @@ import {
 } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { JsonTree } from "./json-tree.tsx";
+import { ToastProvider } from "./toast.tsx";
 import { Tree } from "./tree.tsx";
 import type { TreeNode } from "./tree.tsx";
 
@@ -165,6 +167,48 @@ describe("Tree", () => {
     );
     expect(item("Kitchen").tabIndex).toBe(0);
     expect(item("Garden").tabIndex).toBe(-1);
+  });
+
+  it("calls onAction after a press, and not for a disabled node", () => {
+    const onAction = vi.fn();
+    const onSelectedChange = vi.fn();
+    render(
+      <Tree
+        aria-label="Files"
+        items={[...files, { id: "old", label: "Old.txt", disabled: true }]}
+        selectionMode="single"
+        onSelectedChange={onSelectedChange}
+        onAction={onAction}
+      />,
+    );
+    fireEvent.click(screen.getByText("Notes.txt"));
+    expect(onSelectedChange).toHaveBeenLastCalledWith(["notes"]);
+    expect(onAction).toHaveBeenLastCalledWith(
+      expect.objectContaining({ id: "notes" }),
+    );
+    item("Kitchen").focus();
+    press("Enter");
+    expect(onAction).toHaveBeenLastCalledWith(
+      expect.objectContaining({ id: "kitchen" }),
+    );
+    // Arrow keys open and move without pressing.
+    press("ArrowRight");
+    fireEvent.click(screen.getByText("Old.txt"));
+    expect(onAction).toHaveBeenCalledTimes(2);
+  });
+
+  it("draws a custom label and keeps type-ahead on the label text", () => {
+    render(
+      <Tree
+        aria-label="Files"
+        items={files}
+        renderLabel={(node) => <em>{node.label.toUpperCase()}</em>}
+      />,
+    );
+    expect(item("GARDEN").querySelector("em")).toBeTruthy();
+    item("GARDEN").focus();
+    press("k");
+    expect(document.activeElement).toBe(item("KITCHEN"));
   });
 
   it("checks a parent's loaded nodes, and shows it mixed when some are", () => {
@@ -348,5 +392,137 @@ describe("Tree", () => {
     render(<Tree aria-label="Files" items={[]} empty="No files yet." />);
     expect(screen.queryByRole("tree")).toBeNull();
     expect(screen.getByText("No files yet.")).toBeTruthy();
+  });
+});
+
+const order = {
+  id: 1042,
+  paid: true,
+  note: null,
+  customer: { name: "Ana Lima", city: "Portview" },
+  items: [
+    { sku: "NW-101", qty: 2 },
+    { sku: "NW-114", qty: 1 },
+    { sku: "NW-207", qty: 3 },
+  ],
+  total: "86.40",
+};
+
+// A row by its text: jsdom puts spaces between the spans of a row's
+// accessible name, where a browser joins them.
+const row = (text: string) => {
+  const found = screen
+    .getAllByRole("treeitem")
+    .find((each) => each.textContent === text);
+  if (found === undefined) {
+    throw new Error(`No row reads ${text}`);
+  }
+  return found;
+};
+
+const renderJson = (props: Partial<Parameters<typeof JsonTree>[0]> = {}) =>
+  render(
+    <ToastProvider>
+      <JsonTree aria-label="Order" name="order" value={order} {...props} />
+    </ToastProvider>,
+  );
+
+describe("JsonTree", () => {
+  it("shows each key with its value, and counts what a container holds", () => {
+    renderJson({ defaultExpandDepth: 0 });
+    expect(screen.getByRole("tree", { name: "Order" })).toBeTruthy();
+    expect(row("id: 1042")).toBeTruthy();
+    expect(row("paid: true")).toBeTruthy();
+    expect(row("note: null")).toBeTruthy();
+    expect(row('total: "86.40"')).toBeTruthy();
+    expect(row("customer: { 2 keys }").getAttribute("aria-expanded")).toBe(
+      "false",
+    );
+    expect(row("items: [ 3 items ]")).toBeTruthy();
+  });
+
+  it("opens objects and arrays to the default depth", () => {
+    renderJson();
+    expect(row("items: [ 3 items ]").getAttribute("aria-expanded")).toBe(
+      "true",
+    );
+    expect(row("1: { 2 keys }").getAttribute("aria-expanded")).toBe("false");
+    expect(row('city: "Portview"').getAttribute("aria-level")).toBe("2");
+  });
+
+  it("opens and closes a container when its row is pressed", () => {
+    renderJson({ defaultExpandDepth: 0 });
+    fireEvent.click(screen.getByText("customer"));
+    expect(row("customer: { 2 keys }").getAttribute("aria-expanded")).toBe(
+      "true",
+    );
+    expect(row('name: "Ana Lima"')).toBeTruthy();
+    row("customer: { 2 keys }").focus();
+    press("Enter");
+    expect(row("customer: { 2 keys }").getAttribute("aria-expanded")).toBe(
+      "false",
+    );
+  });
+
+  it("filters to matching keys and values and opens the levels above them", () => {
+    renderJson({ defaultExpandDepth: 0 });
+    fireEvent.change(
+      screen.getByRole("searchbox", { name: "Search keys and values" }),
+      { target: { value: "114" } },
+    );
+    expect(
+      screen.getAllByRole("treeitem").map((row) => row.textContent),
+    ).toEqual(["items: [ 3 items ]", "1: { 2 keys }", 'sku: "NW-114"']);
+    expect(row('sku: "NW-114"').querySelector("mark")?.textContent).toBe("114");
+    expect(screen.getByRole("status").textContent).toBe("1 match");
+    fireEvent.change(screen.getByRole("searchbox"), {
+      target: { value: "nothing here" },
+    });
+    expect(screen.queryByRole("tree")).toBeNull();
+    expect(
+      screen.getByText("No keys or values match “nothing here”."),
+    ).toBeTruthy();
+  });
+
+  it("copies the selected row's path and value", async () => {
+    const writeText = vi.fn(() => Promise.resolve());
+    Object.defineProperty(navigator, "clipboard", {
+      value: { writeText },
+      configurable: true,
+    });
+    renderJson({ defaultExpandDepth: 2 });
+    const copyPath = screen.getByRole("button", { name: "Copy path" });
+    expect(copyPath.hasAttribute("disabled")).toBe(true);
+    fireEvent.click(screen.getByText('"NW-207"'));
+    expect(screen.getByText("order.items[2].sku")).toBeTruthy();
+    fireEvent.click(copyPath);
+    await waitFor(() =>
+      expect(writeText).toHaveBeenLastCalledWith("order.items[2].sku"),
+    );
+    fireEvent.click(screen.getByText("customer"));
+    fireEvent.click(screen.getByRole("button", { name: "Copy value" }));
+    await waitFor(() =>
+      expect(writeText).toHaveBeenLastCalledWith(
+        JSON.stringify(order.customer, null, 2),
+      ),
+    );
+  });
+
+  it("writes a key that is not a name in brackets", () => {
+    renderJson({ value: { "unit price": { usd: 12 } }, defaultExpandDepth: 1 });
+    fireEvent.click(screen.getByText("usd"));
+    expect(screen.getByText('order["unit price"].usd')).toBeTruthy();
+  });
+
+  it("shows the first 100 items of a long array, then the rest on request", () => {
+    const readings = Array.from({ length: 500 }, (_, at) => at);
+    renderJson({ value: { readings } });
+    expect(screen.getAllByRole("treeitem")).toHaveLength(102);
+    const more = row("Show 400 more");
+    more.focus();
+    press("Enter");
+    expect(screen.getAllByRole("treeitem")).toHaveLength(501);
+    expect(document.activeElement).toBe(row("100: 100"));
+    expect(screen.queryByText("order.readings[100]")).toBeNull();
   });
 });

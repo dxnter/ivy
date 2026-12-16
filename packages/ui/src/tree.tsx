@@ -70,6 +70,18 @@ export interface TreeProps {
    */
   getChildren?: (node: TreeNode) => Promise<ReadonlyArray<TreeNode>>;
   /**
+   * Called when a node is pressed with a click, Enter or Space, after the
+   * selection or the opening the press makes, such as to open a file. A
+   * disabled node is not pressed.
+   */
+  onAction?: (node: TreeNode) => void;
+  /**
+   * Draws a node's label in its row in place of the `label` text, such as
+   * the text with a search match in bold. What it draws is the row's
+   * accessible name; `label` stays what type-ahead matches.
+   */
+  renderLabel?: (node: TreeNode) => ReactNode;
+  /**
    * Shown in place of the tree when `items` is empty.
    * @default "No items."
    */
@@ -211,6 +223,8 @@ export function Tree({
   defaultExpanded = [],
   onExpandedChange,
   getChildren,
+  onAction,
+  renderLabel,
   empty = "No items.",
   xstyle,
 }: TreeProps) {
@@ -400,6 +414,7 @@ export function Tree({
     } else {
       setOpen(node, !expandedSet.has(node.id));
     }
+    onAction?.(node);
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLUListElement>) => {
@@ -633,7 +648,9 @@ export function Tree({
             {node.icon !== undefined && (
               <Icon icon={node.icon} xstyle={s.icon} />
             )}
-            <span {...stylex.props(s.label)}>{node.label}</span>
+            <span {...stylex.props(s.label)}>
+              {renderLabel === undefined ? node.label : renderLabel(node)}
+            </span>
             {node.meta != null && (
               <span {...stylex.props(s.meta)}>{node.meta}</span>
             )}

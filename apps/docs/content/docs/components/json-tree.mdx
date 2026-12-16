@@ -1,0 +1,236 @@
+---
+title: JsonTree
+description: A JSON value as a tree a person opens level by level, such as an API payload or a saved record.
+---
+
+import { DescriptionItem, DescriptionList, JsonTree, Kbd } from "@dxnter/ui";
+
+export const order = {
+  id: 1042,
+  status: "shipped",
+  placedAt: "2026-03-02T14:20:00Z",
+  paid: true,
+  giftNote: null,
+  customer: {
+    name: "Ana Lima",
+    email: "ana.lima@example.com",
+    city: "Port Vela",
+  },
+  items: [
+    {
+      sku: "NW-101",
+      name: "Linen napkins, set of 4",
+      quantity: 2,
+      unitPrice: 18.5,
+    },
+    { sku: "NW-114", name: "Stoneware mug", quantity: 2, unitPrice: 14.2 },
+    { sku: "NW-207", name: "Beeswax candle", quantity: 1, unitPrice: 12 },
+  ],
+  shipping: 9,
+  total: 86.4,
+};
+
+<Example layout="stack">
+  <JsonTree aria-label="Order 1042 payload" name="order" value={order} />
+</Example>
+
+```tsx
+import { JsonTree } from "@dxnter/ui";
+
+const order = {
+  id: 1042,
+  status: "shipped",
+  placedAt: "2026-03-02T14:20:00Z",
+  paid: true,
+  giftNote: null,
+  customer: { name: "Ana Lima", email: "ana.lima@example.com" },
+  items: [{ sku: "NW-101", name: "Linen napkins, set of 4", quantity: 2 }],
+  total: 86.4,
+};
+
+<JsonTree aria-label="Order 1042 payload" name="order" value={order} />;
+```
+
+A JsonTree shows data as it arrives from an API or sits in storage, for a
+person who needs to see its exact shape: a webhook's payload, a record's raw
+fields, a request in a log. Each row reads `key: value`, and each object or
+array counts what it holds, so a person can tell where to open before they
+open it. Facts about one thing that people read, rather than inspect, are a
+[DescriptionList](/components/description-list), and a hierarchy of named
+things such as folders is a [Tree](/components/tree), which JsonTree is built
+on.
+
+## Values
+
+`value` takes anything `JSON.parse` returns. An object's keys or an array's
+items are the first rows; a lone string, number, boolean or null is one row
+with no key.
+
+Each kind of value has its own syntax color, and each also reads without
+color: a string sits in quotes, a number and a boolean are written bare,
+and null is the word `null` in the muted text color. Keys are in the
+secondary text color, and array indexes in the muted one. Rows are in
+Geist Mono, so values in a column line up character by character. An
+object's row reads `{ 3 keys }` and an array's `[ 3 items ]`; an empty one
+reads `{ }` or `[ ]` and has nothing to open.
+
+## Depth
+
+`defaultExpandDepth` sets how many levels of objects and arrays are open at
+first. The default, 1, opens those at the top level, as `customer` and
+`items` are above. 0 leaves every one closed, for a large value whose top
+level is the overview:
+
+<Example layout="stack">
+  <JsonTree
+    aria-label="Order 1042, closed"
+    name="order"
+    value={order}
+    defaultExpandDepth={0}
+  />
+</Example>
+
+```tsx
+<JsonTree
+  aria-label="Order 1042, closed"
+  name="order"
+  value={order}
+  defaultExpandDepth={0}
+/>
+```
+
+A press on an object's or array's row opens or closes it, as its chevron
+does.
+
+## Search
+
+The field above the tree narrows it to the keys and values that hold what
+was typed, ignoring case, and to the objects and arrays above them. Each
+match is in bold, and the levels above it open; one closed by hand stays
+closed until the search changes. An object or array whose own key matches
+keeps everything in it. Array indexes are not searched, so typing a number
+finds values rather than positions. When nothing matches, the tree reads
+No keys or values match “…”, and clearing the field brings every row back.
+
+## Copying
+
+Selecting a row, with a click, <Kbd>Enter</Kbd> or <Kbd>Space</Kbd>,
+writes its path under the tree and turns on two buttons. **Copy path**
+copies the path, such as `order.items[2].sku`: `name` starts it, a key
+that is a name follows a dot, an index sits in brackets, and any other key
+is quoted in brackets, as in `order["gift note"]`. Without `name` the path
+starts at the first key. **Copy value** copies the row's value as JSON,
+indented by two spaces, quotes included for a string.
+
+A button's icon turns to a check once the clipboard has the text, and a
+copy the browser refuses raises a toast that says "Could not copy", so the
+tree needs a [ToastProvider](/components/toast) above it.
+
+## Long values
+
+A string too long for its row ends in an ellipsis. A press on its row
+wraps it onto as many lines as it needs, and another press puts it back on
+one line. An object or array with more than 100 keys or items shows the
+first 100 and then a row that reads Show 400 more, or however many are
+left; pressing it shows the rest, and focus moves to the first of them.
+
+export const log = {
+  device: "Greenhouse 2",
+  note: "Readings every ten minutes from the north bench, taken with the vents half open and the shade cloth drawn after noon on sunny days.",
+  readings: Array.from(
+    { length: 500 },
+    (_, at) => (180 + ((at * 7) % 40)) / 10,
+  ),
+};
+
+<Example layout="stack">
+  <JsonTree aria-label="Greenhouse 2 readings" name="log" value={log} />
+</Example>
+
+```tsx
+const log = {
+  device: "Greenhouse 2",
+  note: "Readings every ten minutes from the north bench, …",
+  readings: Array.from(
+    { length: 500 },
+    (_, at) => (180 + ((at * 7) % 40)) / 10,
+  ),
+};
+
+<JsonTree aria-label="Greenhouse 2 readings" name="log" value={log} />;
+```
+
+## Guidelines
+
+<DoDont>
+  <Do caption="Show a record people read as a DescriptionList.">
+    <DescriptionList>
+      <DescriptionItem label="Customer">Ana Lima</DescriptionItem>
+      <DescriptionItem label="City">Port Vela</DescriptionItem>
+    </DescriptionList>
+  </Do>
+  <Dont caption="Don’t show raw JSON where people only read the facts.">
+    <JsonTree
+      aria-label="Customer as JSON"
+      value={{ name: "Ana Lima", city: "Port Vela" }}
+    />
+  </Dont>
+</DoDont>
+
+## States
+
+Under a pointer that can hover, a row tints; a press tints it on any
+pointer. The selected row keeps the tint, and keyboard focus draws the
+focus ring inside the row. Before a row is selected, the line under the
+tree reads "Select a row to copy its path or value." and both copy buttons
+are disabled.
+
+### Empty
+
+An empty object reads "No keys." in place of the tree, and an empty array
+"No items.". A search that matches nothing reads No keys or values match
+“…” in the same place.
+
+<Example layout="stack">
+  <JsonTree aria-label="Empty settings" name="settings" value={{}} />
+  <JsonTree aria-label="Empty tags" name="tags" value={[]} />
+</Example>
+
+```tsx
+<JsonTree aria-label="Empty settings" name="settings" value={{}} />
+<JsonTree aria-label="Empty tags" name="tags" value={[]} />
+```
+
+## Accessibility
+
+A JsonTree is a [Tree](/components/tree) in single selection: a `tree` of
+`treeitem`s, each named by its row's text, such as `sku: "NW-207"`, with
+its level, its position among its siblings and how many there are. An
+object or array says whether it is open. Name the tree with `aria-label`
+or, when a heading names it, `aria-labelledby`. The search field is named
+"Search keys and values". A status region, read politely, says how many
+rows match as the search changes, and says when a path or value is copied.
+
+The search field, the tree and each copy button are their own stops in the
+tab order. Under a coarse pointer each row is 44px tall, and so are the
+search field and the copy buttons.
+
+### Keyboard
+
+| Key                    | Action                                                                                                      |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------- |
+| <Kbd>Down Arrow</Kbd>  | Moves to the next row.                                                                                      |
+| <Kbd>Up Arrow</Kbd>    | Moves to the previous row.                                                                                  |
+| <Kbd>Right Arrow</Kbd> | Opens a closed object or array; on an open one, moves to its first row.                                     |
+| <Kbd>Left Arrow</Kbd>  | Closes an open object or array; on anything else, moves to the row it sits in.                              |
+| <Kbd>Home</Kbd>        | Moves to the first row.                                                                                     |
+| <Kbd>End</Kbd>         | Moves to the last row.                                                                                      |
+| <Kbd>Enter</Kbd>       | Selects the row; opens or closes an object or array, wraps a long string, or shows the rest of a long list. |
+| <Kbd>Space</Kbd>       | Does the same as Enter.                                                                                     |
+| <Kbd>\*</Kbd>          | Opens every object and array at the same level as the focused row.                                          |
+| A letter               | Moves to the next row whose key starts with the letters typed.                                              |
+| <Kbd>Escape</Kbd>      | In the search field, clears the search.                                                                     |
+
+## Props
+
+<Props name="JsonTreeProps" />

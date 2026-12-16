@@ -306,3 +306,119 @@ export function dateFormatting(locale?: string): DateFormatting {
   cache.set(resolved, formatting);
   return formatting;
 }
+
+// Instants -------------------------------------------------------------------
+// Everything above is a calendar date, with no time. A comment, a message or
+// an edit happens at an instant instead: an ISO string with its offset,
+// `2026-12-10T14:32:00Z`, which names one moment everywhere and is read in
+// the person's own time zone. How long ago it was is counted in elapsed
+// time, so it reads the same in every zone; only its date and clock time
+// depend on one.
+
+/** An instant as an ISO string with its offset: `"2026-12-10T14:32:00Z"`. */
+export type IsoInstant = string;
+
+const instantFormat =
+  /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,9})?)?(?:Z|[+-]\d{2}:\d{2})$/i;
+
+/**
+ * Milliseconds since 1970-01-01T00:00Z, or null for anything that is not
+ * an ISO instant with an offset. One without an offset would be read in
+ * whatever zone the code runs in, so it is no value.
+ */
+export function parseInstant(text: string | null | undefined): number | null {
+  if (text == null || !instantFormat.test(text)) {
+    return null;
+  }
+  const time = Date.parse(text);
+  return Number.isNaN(time) ? null : time;
+}
+
+const minute = 60_000;
+const hour = 60 * minute;
+const day = 24 * hour;
+
+/** Names for instants in one locale, and in one time zone or the person's. */
+export interface InstantFormatting {
+  /**
+   * How long before `now` an instant was, in short words with a capital:
+   * "Now" under a minute, "5m ago", "2h ago", "3d ago" under a week. Null
+   * from a week on, and for an instant more than a minute after `now`,
+   * where the date says more.
+   */
+  elapsed: (then: number, now: number) => string | null;
+  /** "Dec 10", or "Dec 10, 2025" when it is not in the year of `now`. */
+  date: (then: number, now: number | null) => string;
+  /** "Thursday, December 10, 2026 at 2:32 PM" */
+  full: (then: number) => string;
+}
+
+const instantCache = new Map<string, InstantFormatting>();
+
+/**
+ * Formatting for instants in `locale`, or the runtime's own, and in
+ * `timeZone`, or the person's own. A page rendered on a server passes
+ * `"UTC"` until it runs in the browser, so both render the same.
+ */
+export function instantFormatting(
+  locale?: string,
+  timeZone?: string,
+): InstantFormatting {
+  const resolved = locale ?? new Intl.DateTimeFormat().resolvedOptions().locale;
+  const key = `${resolved} ${timeZone ?? ""}`;
+  const cached = instantCache.get(key);
+  if (cached) {
+    return cached;
+  }
+  const zone = timeZone === undefined ? {} : { timeZone };
+  const year = new Intl.DateTimeFormat(resolved, { year: "numeric", ...zone });
+  const monthDay = new Intl.DateTimeFormat(resolved, {
+    month: "short",
+    day: "numeric",
+    ...zone,
+  });
+  const medium = new Intl.DateTimeFormat(resolved, {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    ...zone,
+  });
+  const full = new Intl.DateTimeFormat(resolved, {
+    dateStyle: "full",
+    timeStyle: "short",
+    ...zone,
+  });
+  const narrow = new Intl.RelativeTimeFormat(resolved, {
+    style: "narrow",
+    numeric: "always",
+  });
+  const words = new Intl.RelativeTimeFormat(resolved, { numeric: "auto" });
+  const capital = (text: string) =>
+    text.charAt(0).toLocaleUpperCase(resolved) + text.slice(1);
+  const formatting: InstantFormatting = {
+    elapsed: (then, now) => {
+      const past = now - then;
+      if (past < -minute || past >= 7 * day) {
+        return null;
+      }
+      if (past < minute) {
+        return capital(words.format(0, "second"));
+      }
+      if (past < hour) {
+        return narrow.format(-Math.floor(past / minute), "minute");
+      }
+      if (past < day) {
+        return narrow.format(-Math.floor(past / hour), "hour");
+      }
+      return narrow.format(-Math.floor(past / day), "day");
+    },
+    date: (then, now) =>
+      now !== null && year.format(then) === year.format(now)
+        ? monthDay.format(then)
+        : medium.format(then),
+    // ICU builds differ in the space before AM and PM, as in a range.
+    full: (then) => full.format(then).replaceAll(/[\u2009\u202F]/g, " "),
+  };
+  instantCache.set(key, formatting);
+  return formatting;
+}

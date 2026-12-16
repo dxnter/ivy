@@ -1,0 +1,270 @@
+---
+title: Board
+description: Columns of cards a person moves through stages, such as a project's tasks by status.
+---
+
+import { Kbd } from "@dxnter/ui";
+import {
+  TaskBoard,
+  TaskCard,
+  tasks,
+} from "../../../app/components/examples/board.tsx";
+
+export const quiet = { handle: null, moves: null };
+
+<Example layout="fill">
+  <TaskBoard />
+</Example>
+
+```tsx
+import {
+  Avatar,
+  Badge,
+  Board,
+  Card,
+  CardBody,
+  CardHeader,
+  IconButton,
+  Menu,
+  MenuItem,
+  MenuSeparator,
+} from "@dxnter/ui";
+import { iconEllipsis } from "@dxnter/ui/icons";
+import { font, text } from "@dxnter/ui/tokens.stylex";
+import * as stylex from "@stylexjs/stylex";
+import { useState } from "react";
+
+const styles = stylex.create({
+  board: { height: 520 },
+  detail: { display: "flex", alignItems: "center", gap: 8 },
+  key: {
+    fontFamily: font.mono,
+    fontSize: text.captionSize,
+    lineHeight: text.captionLeading,
+  },
+  owner: { marginInlineStart: "auto" },
+});
+
+const [columns, setColumns] = useState(initialColumns);
+
+<Board
+  label="Northwind tasks"
+  columns={columns}
+  getKey={(task) => task.id}
+  getLabel={(task) => task.title}
+  onMove={setColumns}
+  renderCard={(task, { handle, moves }) => (
+    <Card as="article" padding="sm">
+      <CardHeader
+        title={task.title}
+        level={2}
+        actions={
+          <>
+            <Menu
+              align="end"
+              trigger={
+                <IconButton
+                  label={`${task.title} actions`}
+                  icon={iconEllipsis}
+                />
+              }
+            >
+              {moves}
+              <MenuSeparator />
+              <MenuItem>Edit</MenuItem>
+              <MenuItem tone="danger">Delete</MenuItem>
+            </Menu>
+            {handle}
+          </>
+        }
+      />
+      <CardBody xstyle={styles.detail}>
+        <span {...stylex.props(styles.key)}>{task.id}</span>
+        <Badge size="sm">{task.area}</Badge>
+        <Avatar name={task.owner} size="xs" xstyle={styles.owner} />
+      </CardBody>
+    </Card>
+  )}
+  xstyle={styles.board}
+/>;
+```
+
+A Board shows records that move through a few fixed stages, one column
+each, such as tasks from To do to Done or orders from Placed to Shipped. A
+person moves a card to the next stage by dragging it or from its menu. To
+put one list in a person's own order, with no stages, use a
+[SortableList](/components/sortable-list). To show how far one record has
+come through its stages, use a [StageStepper](/components/stage-stepper),
+and for many records with stages among other fields, a
+[DataTable](/components/data-table) with a status column.
+
+## Columns
+
+`columns` lists the board's columns in their order, each with an `id`, the
+`title` shown in its header and the `items` in it. The header shows the
+title and how many cards the column holds. A column with no cards shows a
+dashed "No cards" box, which is still a place to drop a card.
+
+The columns sit side by side, 288px wide, and the board scrolls sideways
+when they do not fit. A card held near either edge scrolls the board that
+way. Give the board a height with `xstyle`, or put it in a parent that
+bounds one, and each column taller than the board scrolls its own cards;
+without one, the board is as tall as its longest column and the page
+scrolls.
+
+## Cards
+
+`renderCard` draws each item and gets two parts beside it. `handle` is the
+card's grip, named "Move" and the item's label, as "Move Redesign the order
+summary". `moves` is a "Move to" group of menu items, one for each other
+column. Draw the card as a [Card](/components/card) with `padding="sm"`, and
+put a [Menu](/components/menu) holding `moves` and then the grip at the end
+of its CardHeader, so both sit in the same place on every card. Keep a card
+to its title and a line of detail: an id, a label, who owns it. The card's
+own page or sheet holds the rest.
+
+`getLabel` gives each item's name as a person reads it on the card. The grip
+and every announcement speak it.
+
+## Saving a move
+
+The board shows the cards it is given in `columns` and keeps none of its
+own. When a card is dropped in a new place, or moved from its menu,
+`onMove` is called with every column and its cards in the new order, and
+with the move that made it: the item, and the column and place it left and
+took, counted from 0. Set `columns` to the new columns at once, so the card
+stays where it was dropped, and send the move to be saved.
+
+```tsx
+<Board
+  onMove={(next, { item, to }) => {
+    setColumns(next);
+    saveTask(item.id, { status: to.column, position: to.index });
+  }}
+/>
+```
+
+## Moving a card
+
+A mouse drags the grip. On a touch screen a press on the grip lifts the card
+after a quarter of a second, with a short vibration where the phone has
+one; a finger that moves first scrolls the page instead. A dragged card
+follows the pointer, raised off the board, and a dashed outline of its size
+marks where it will land. The cards in that column slide aside to make room,
+and the card settles into the outline when dropped.
+
+From the keyboard, Space on the grip lifts the card where it is. The Up and
+Down Arrow keys move it within its column, the Left and Right Arrow keys
+move it to the same place in the next column, and Space drops it. With
+reduced motion the cards move into place at once, without sliding or
+settling.
+
+The "Move to" items in a card's menu move it to the end of the column
+chosen. They need no dragging, so they suit a person who cannot drag, and
+the board's phone layout.
+
+## Phones
+
+A board narrower than 640px, by its own width rather than the screen's,
+shows one column at a time, full width, with a
+[SegmentedControl](/components/segmented-control) of the column titles
+above it to choose the column shown. A card is dragged, or moved from the
+keyboard, within that column, and moved to another column from its menu.
+Switch the first example to Phone to see it.
+
+The control chooses a value, the column shown, rather than switching
+between tabs: each column stays a list named by its title at every width,
+and the desktop layout has no tabs, so the board does not claim a tab and
+panel it only has on a phone (decision 0012).
+
+## Guidelines
+
+<DoDont>
+  <Do caption="Keep a card to its title and a line of detail, so a column shows many at once.">
+    <TaskCard task={tasks[1].items[0]} card={quiet} />
+  </Do>
+  <Dont caption="Don’t write a task’s whole description into its title; the card’s own page holds that.">
+    <TaskCard
+      task={{
+        ...tasks[1].items[0],
+        title:
+          "Redesign the order summary so the shipping, taxes and discounts read as separate lines, with the total last and the promo code field below",
+      }}
+      card={quiet}
+    />
+  </Dont>
+</DoDont>
+
+## States
+
+A grip tints under a mouse pointer and when pressed, as a ghost
+[IconButton](/components/button) does, and shows the focus ring from the
+keyboard. A card held from the keyboard is raised in its place; one dragged
+by a pointer is raised and follows it, leaving a dashed outline where it will
+land.
+
+`disabled` turns off every grip and every "Move to" item, such as while a
+move is being saved or for a person who may only read the board. The
+grips stay in place, so nothing moves when the board is turned back on, and
+the column control still chooses the column on a phone.
+
+<Example layout="fill">
+  <TaskBoard disabled label="Northwind tasks, read only" />
+</Example>
+
+```tsx
+<Board disabled … />
+```
+
+A column with no cards shows "No cards", as In review does in the first
+example. A board with no columns draws nothing; show an
+[EmptyState](/components/empty-state) in its place that says what goes
+there.
+
+## Accessibility
+
+The board is a region named by `label`. Each column's cards are a list
+named by the column's title. Each grip is a button named "Move" and the
+item's label, and described by the keys that move it. A polite live region
+reports each step in Ivy's words:
+
+- "Picked up Write the onboarding emails in To do, position 1 of 6."
+- "Moved Write the onboarding emails to In progress, position 1 of 3."
+- "Dropped Write the onboarding emails in In progress, position 1 of 3."
+- "Returned Write the onboarding emails to To do, position 1 of 6." when
+  the move is canceled.
+
+A move from a card's menu is reported the same way, as "Moved Write the
+onboarding emails to Done, position 3 of 3." Focus stays on the moved
+card's grip, in its new column. On a phone, where that column is out of
+sight, focus goes to the grip of the card that took its place.
+
+### Keyboard
+
+| Key                                             | Action                                                                      |
+| ----------------------------------------------- | --------------------------------------------------------------------------- |
+| <Kbd>Space</Kbd> or <Kbd>Enter</Kbd>            | On a grip, picks up its card. On a held card, drops it.                     |
+| <Kbd>Down Arrow</Kbd> or <Kbd>Up Arrow</Kbd>    | Moves the held card one place down or up in its column.                     |
+| <Kbd>Right Arrow</Kbd> or <Kbd>Left Arrow</Kbd> | Moves the held card to the next column shown, at the same place or its end. |
+| <Kbd>Escape</Kbd>                               | Puts the held card back where it was picked up.                             |
+| <Kbd>Tab</Kbd>                                  | Drops the held card where it is.                                            |
+
+## Props
+
+<Props name="BoardProps" />
+
+### BoardColumn
+
+<Props name="BoardColumn" />
+
+### BoardCardParts
+
+<Props name="BoardCardParts" />
+
+### BoardMove
+
+<Props name="BoardMove" />
+
+### BoardPlace
+
+<Props name="BoardPlace" />

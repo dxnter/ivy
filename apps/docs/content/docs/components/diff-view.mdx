@@ -1,0 +1,223 @@
+---
+title: DiffView
+description: The differences between two versions of a text, line by line, with the changed words inside a changed line marked.
+---
+
+import { DiffView, Kbd } from "@dxnter/ui";
+import {
+  deployAfter,
+  deployBefore,
+  highlightYaml,
+  policyAfter,
+  policyBefore,
+} from "../../../app/components/examples/diff-view.tsx";
+
+<Example layout="fill">
+  <DiffView
+    before={deployBefore}
+    after={deployAfter}
+    title="deploy.yaml"
+    language="yaml"
+    highlight={highlightYaml}
+  />
+</Example>
+
+```tsx
+import { DiffView } from "@dxnter/ui";
+
+<DiffView
+  before={deployBefore}
+  after={deployAfter}
+  title="deploy.yaml"
+  language="yaml"
+/>;
+```
+
+DiffView shows what changed between two versions of one text: a
+configuration file before and after an edit, a record's notes in its
+history, a policy someone revised. It takes both texts whole and works out
+the changes itself, so it can mark the changed words inside a line and show
+any unchanged line on request. Code a reader only reads or copies is a
+[CodeBlock](/components/code-block); a list of who changed what and when is
+an [EventTimeline](/components/event-timeline).
+
+## Lines and words
+
+Each line is unchanged, removed or added. A removed line has a danger tint,
+a minus sign and a bar down its start; an added line has a success tint, a
+plus sign and the bar. The signs and the bar carry the change without the
+color. A removed line and the added line in its place mark the words that
+changed between them in a stronger tint. When the two lines share less than
+half their text, no words are marked and the pair reads as a line replaced.
+
+Each line shows its number before the change, after it, or both. Long lines
+wrap under their own text, so a paragraph of prose reads whole.
+
+## Layout
+
+`layout="unified"`, the default, puts removed lines above the lines that
+replace them in one column. `layout="split"` puts the text before on the
+left and after on the right, with each removed line beside the line that
+replaced it. Split needs room for two columns of text: in a container under
+560px wide it shows as unified. Switch the example to Phone to see it.
+
+<Example layout="fill">
+  <DiffView
+    before={policyBefore}
+    after={policyAfter}
+    layout="split"
+    title="Return policy"
+    language="txt"
+  />
+</Example>
+
+```tsx
+<DiffView
+  before={policyBefore}
+  after={policyAfter}
+  layout="split"
+  title="Return policy"
+  language="txt"
+/>
+```
+
+## Context and folds
+
+`context` sets how many unchanged lines show around each change, 3 by
+default. A longer run of unchanged lines folds into one row with a button,
+"Show 11 unchanged lines", that shows them all. A fold that would hide a
+single line shows the line instead. The row above a change also gives the
+change's hunk header, such as `@@ -19,3 +19,4 @@`: the first line and the number of
+lines the change spans before and after.
+
+<Example layout="fill">
+  <DiffView
+    before={deployBefore}
+    after={deployAfter}
+    context={1}
+    aria-label="Changes to the orders service with one line of context"
+  />
+</Example>
+
+```tsx
+<DiffView
+  before={deployBefore}
+  after={deployAfter}
+  context={1}
+  aria-label="Changes to the orders service"
+/>
+```
+
+## Title and language
+
+`title` names the file or record in a bar above the diff, beside the count
+of lines added and removed. `language` picks the bar's icon as
+[CodeBlock](/components/code-block#title-and-language)'s does: a page for
+data and prose such as YAML and plain text, brackets for code.
+
+## Syntax colors
+
+DiffView colors nothing itself. `highlight` takes one side's whole text and
+returns its lines as colored runs, the shape Shiki's `codeToTokens` returns.
+With `syntaxTheme` from `@dxnter/ui/syntax-theme` the colors are Ivy's syntax
+tokens, which follow the light and dark themes. Each side is colored whole,
+so a string or comment that spans lines keeps its color, and changed words
+are marked over the colors.
+
+```tsx title="config-diff.tsx"
+import { DiffView } from "@dxnter/ui";
+import { syntaxTheme } from "@dxnter/ui/syntax-theme";
+import { createHighlighter } from "shiki";
+
+const highlighter = await createHighlighter({
+  langs: ["yaml"],
+  themes: [syntaxTheme],
+});
+
+export function ConfigDiff({ before, after }) {
+  return (
+    <DiffView
+      before={before}
+      after={after}
+      title="deploy.yaml"
+      language="yaml"
+      highlight={(code) =>
+        highlighter.codeToTokens(code, { lang: "yaml", theme: "ivy" }).tokens
+      }
+    />
+  );
+}
+```
+
+The first example on this page passes a small YAML highlighter of the
+same shape. A line whose runs do not join back into the line's text shows
+uncolored rather than wrong.
+
+## Guidelines
+
+<DoDont>
+  <Do caption="Show a diff for a text that was edited, so the changed words stand out.">
+    <DiffView
+      before={"Refunds go back to the original card within 10 business days.\n"}
+      after={"Refunds go back to the original card within 5 business days.\n"}
+      aria-label="Edited refund line"
+    />
+  </Do>
+  <Dont caption="Don’t diff two texts that share nothing; show the new text instead.">
+    <DiffView
+      before={"Refunds go back to the original card within 10 business days.\n"}
+      after={"Store credit is issued the same day.\n"}
+      aria-label="Replaced refund line"
+    />
+  </Dont>
+</DoDont>
+
+## States
+
+A fold's button tints under a pointer that can hover and on a press, and
+keyboard focus draws the focus ring. Once a fold opens, focus moves to the
+first line it showed, with the ring drawn inside the line. Two texts that
+are the same show "No changes." in place of the lines.
+
+<Example layout="fill">
+  <DiffView
+    before={policyBefore}
+    after={policyBefore}
+    title="Return policy"
+    language="txt"
+  />
+</Example>
+
+```tsx
+<DiffView before={policy} after={policy} title="Return policy" language="txt" />
+```
+
+DiffView takes both texts once they are loaded. While they load, put a
+[Skeleton](/components/skeleton) in its place, and an
+[EmptyState](/components/empty-state) when they cannot be loaded.
+
+## Accessibility
+
+The lines are a table, so each column is named: the line number before and
+after, the change, and the text, or in split layout a set for each side.
+The column headers are read and not drawn. The change column holds the word
+"Added" or "Removed" for assistive technology, and the plus and minus signs
+are hidden from it, so a screen reader announces each changed line as what
+it is. The counts in the title bar read as "2 lines added, 1 removed". The
+table takes its name from `title`, or from `aria-label` when there is no
+title.
+
+### Keyboard
+
+| Key              | Action                                                       |
+| ---------------- | ------------------------------------------------------------ |
+| <Kbd>Enter</Kbd> | Shows the fold's lines and moves focus to the first of them. |
+| <Kbd>Space</Kbd> | Does the same as Enter.                                      |
+
+## Props
+
+<Props name="DiffViewProps" />
+
+### DiffToken
+
+<Props name="DiffToken" />
