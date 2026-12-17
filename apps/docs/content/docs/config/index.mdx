@@ -55,7 +55,9 @@ these changes:
 - The `jsx-a11y` rules a screen reader or keyboard user would notice, from
   `anchor-has-content` to `tabindex-no-positive`.
 - `import/no-cycle`, `react/no-array-index-key`, `typescript/no-deprecated`
-  and `vitest/no-disabled-tests` are added.
+  and `vitest/no-disabled-tests` are added, and
+  `react/jsx-no-constructed-context-values`, which flags a context
+  provider's `value` built afresh on every render.
 - `eqeqeq` allows `== null`. `@nkzw/no-instanceof` is off, since
   `instanceof` is how DOM nodes, errors and dates are told apart.
   `quality/no-conditional-empty-object-spread` is off, since under

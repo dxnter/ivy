@@ -68,6 +68,9 @@ export const base: Preset = {
 
     "dxnter/require-suppression-reason": "error",
     "import/no-cycle": "error",
+    // A provider's value built in render is a new object every time, so
+    // every consumer re-renders whenever the provider does.
+    "react/jsx-no-constructed-context-values": "error",
     "react/no-array-index-key": "error",
     "typescript/no-deprecated": "error",
     "vitest/no-disabled-tests": "error",

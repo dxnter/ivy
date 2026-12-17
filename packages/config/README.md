@@ -52,7 +52,8 @@ with these changes:
   would notice. `prefer-tag-over-role` stays off: what it flags is a live
   region, an SVG mark or a composite widget, where the element it names is
   the wrong one.
-- **Also added:** `import/no-cycle`, `react/no-array-index-key`,
+- **Also added:** `import/no-cycle`,
+  `react/jsx-no-constructed-context-values`, `react/no-array-index-key`,
   `typescript/no-deprecated` and `vitest/no-disabled-tests`.
 - **Relaxed:** `eqeqeq` allows `== null`; `@nkzw/no-instanceof` is off, since
   `instanceof` is how DOM nodes, errors and dates are told apart;
