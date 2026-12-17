@@ -94,6 +94,9 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
       - run: pnpm build
+      # Build small apps on the packed packages and hold each to the
+      # JavaScript and CSS budgets in apps/bench/budgets.ts.
+      - run: pnpm bench --check
       - run: pnpm --filter docs build
       # Group the live examples for Chrome. Check links on every docs page
       # and exercise the interactive docs and the 404 in the same run.
