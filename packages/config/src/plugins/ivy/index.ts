@@ -10,6 +10,7 @@ import { hoverBehindMedia } from "./rules/hover-behind-media.ts";
 import { imageSize } from "./rules/image-size.ts";
 import { noDirectFont } from "./rules/no-direct-font.ts";
 import { noDirectViewTransition } from "./rules/no-direct-view-transition.ts";
+import { noExportAll } from "./rules/no-export-all.ts";
 import { noRawElement } from "./rules/no-raw-element.ts";
 import { transitionAll } from "./rules/transition-all.ts";
 import { xstyleNullDefault } from "./rules/xstyle-null-default.ts";
@@ -19,6 +20,7 @@ export default definePlugin({
   rules: {
     "no-direct-font": noDirectFont,
     "no-direct-view-transition": noDirectViewTransition,
+    "no-export-all": noExportAll,
     ampersand,
     "color-literal": colorLiteral,
     "could-not": couldNot,

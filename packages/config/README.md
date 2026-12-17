@@ -219,6 +219,14 @@ A side-effect import of a `@fontsource` package. Faces come from
 same size, so text does not move when the face arrives. Importing a font
 file for its URL or bytes, as an image renderer does, is fine.
 
+### `ivy/no-export-all`
+
+An `export *` from `@dxnter/ui` or `@dxnter/charts`. A bundler that loads
+a barrel's modules lazily, as `@dxnter/ui/vite` sets Rolldown to, keeps
+only the components an app imports and their CSS; a wholesale re-export
+makes it load all of them, and the app's CSS grows to the whole of Ivy's.
+Re-export components by name, or import them where they are used.
+
 ### `ivy/ellipsis`
 
 Three periods where the ellipsis character `…` belongs, in visible text,
