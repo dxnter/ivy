@@ -2193,6 +2193,38 @@ it("keeps the primary action and ordinary destinations in tab order", () => {
   expect(screen.getByRole("button", { name: "Save" })).toBeTruthy();
 });
 
+it("moves the actions that do not fit into a More menu, opening it on the first click", async () => {
+  // 200px of room, every slot 80px wide: the primary and one action fit
+  // beside the More button.
+  const spies = [
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(200),
+    vi
+      .spyOn(HTMLElement.prototype, "getBoundingClientRect")
+      .mockReturnValue(new DOMRect(0, 0, 80, 32)),
+  ];
+  onTestFinished(() => {
+    for (const spy of spies) {
+      spy.mockRestore();
+    }
+  });
+  const onArchive = vi.fn();
+  render(
+    <ActionGroup
+      label="Invoice"
+      primary={<Button>Send</Button>}
+      actions={[
+        { id: "copy", label: "Duplicate", onClick: () => {}, priority: 2 },
+        { id: "archive", label: "Archive", onClick: onArchive },
+      ]}
+    />,
+  );
+  const more = await screen.findByRole("button", { name: "More" });
+  expect(more.getAttribute("aria-haspopup")).toBe("menu");
+  fireEvent.click(more);
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Archive" }));
+  expect(onArchive).toHaveBeenCalledOnce();
+});
+
 it("groups readings and gives a change meaning only when supplied", () => {
   render(
     <MetricGroup label="Traffic" period="Since Monday">

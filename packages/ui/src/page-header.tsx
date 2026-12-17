@@ -1,12 +1,12 @@
 "use client";
 
 import * as stylex from "@stylexjs/stylex";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useId, useLayoutEffect, useRef, useState } from "react";
 import type { ComponentProps, ReactNode } from "react";
 
 import { Button } from "./button.tsx";
 import type { IconSlot } from "./icon.tsx";
-import { Menu, MenuLinkItem, MenuItem } from "./menu.tsx";
+import { onDemand, useStandIn } from "./on-demand.ts";
 import { color, font, text } from "./tokens.stylex.ts";
 
 export interface PageHeaderProps extends Omit<
@@ -118,6 +118,9 @@ export interface ActionGroupProps {
   moreLabel?: string;
 }
 
+/** The More menu, loaded once the page is idle or on its first press. */
+const actionGroupMenu = onDemand(() => import("./action-group-menu.tsx"));
+
 /** Page actions that move into a menu as their container narrows. */
 export function ActionGroup({
   label,
@@ -131,6 +134,7 @@ export function ActionGroup({
   const [hidden, setHidden] = useState<Array<string>>([]);
   const [open, setOpen] = useState(false);
   const restore = useRef<HTMLElement | null>(null);
+  const triggerId = useId();
   useLayoutEffect(() => {
     restore.current?.focus({ preventScroll: true });
     restore.current = null;
@@ -209,6 +213,7 @@ export function ActionGroup({
     return () => observer.disconnect();
   }, [actions, hidden, open]);
   const overflow = actions.filter((action) => hidden.includes(action.id));
+  const menu = useStandIn(actionGroupMenu, overflow.length > 0);
   return (
     <div
       role="group"
@@ -246,34 +251,29 @@ export function ActionGroup({
           !overflow.length && groupStyles.measure,
         )}
       >
-        <Menu
-          align="end"
-          open={open}
-          onOpenChange={setOpen}
-          trigger={<Button>{moreLabel}</Button>}
-        >
-          {overflow.map((action) =>
-            action.href !== undefined && !action.disabled ? (
-              <MenuLinkItem
-                key={action.id}
-                icon={action.icon}
-                href={action.href}
-              >
-                {action.label}
-              </MenuLinkItem>
-            ) : (
-              <MenuItem
-                key={action.id}
-                icon={action.icon}
-                tone={action.danger ? "danger" : "default"}
-                disabled={action.disabled ?? false}
-                {...(action.onClick ? { onClick: action.onClick } : {})}
-              >
-                {action.label}
-              </MenuItem>
-            ),
-          )}
-        </Menu>
+        {menu.module === undefined ? (
+          // Until the menu's module loads, a button with its trigger's
+          // markup stands in for the trigger.
+          <Button
+            {...menu.standIn}
+            aria-haspopup="menu"
+            aria-expanded={false}
+            id={triggerId}
+          >
+            {moreLabel}
+          </Button>
+        ) : (
+          <menu.module.ActionGroupMenu
+            trigger={
+              <Button ref={menu.trigger} id={triggerId}>
+                {moreLabel}
+              </Button>
+            }
+            open={open}
+            onOpenChange={setOpen}
+            actions={overflow}
+          />
+        )}
       </div>
       <div ref={main} {...stylex.props(groupStyles.slot)}>
         {primary}

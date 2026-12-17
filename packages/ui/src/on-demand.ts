@@ -1,6 +1,11 @@
 "use client";
 
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import type {
+  KeyboardEvent as ReactKeyboardEvent,
+  MouseEvent as ReactMouseEvent,
+  PointerEvent as ReactPointerEvent,
+} from "react";
 
 // An overlay that most pages never open, such as a phone's navigation sheet
 // or a row's overflow menu, is drawn from a module of its own that loads
@@ -80,4 +85,143 @@ export function useOnDemand<M>(source: OnDemand<M>, enabled = true) {
     return whenIdle(source.load);
   }, [source, enabled]);
   return { module, prepare: source.load };
+}
+
+/** What a reader asked of a stand-in trigger before its overlay loaded. */
+type Wanted =
+  | { kind: "click"; detail: number; pointerType: string }
+  | { kind: "key"; key: string };
+
+/** Asks the overlay's own trigger what the reader asked of its stand-in. */
+function askAgain(trigger: HTMLElement, wanted: Wanted) {
+  if (wanted.kind === "key") {
+    trigger.dispatchEvent(
+      new KeyboardEvent("keydown", {
+        key: wanted.key,
+        bubbles: true,
+        cancelable: true,
+      }),
+    );
+  } else if (wanted.detail === 0) {
+    // A click with no pointer behind it, as Enter and Space make.
+    trigger.click();
+  } else {
+    trigger.dispatchEvent(
+      new PointerEvent("click", {
+        bubbles: true,
+        cancelable: true,
+        detail: wanted.detail,
+        pointerType: wanted.pointerType,
+      }),
+    );
+  }
+}
+
+/**
+ * A trigger for an overlay whose module loads on demand, where the overlay's
+ * own trigger carries the overlay's behavior, as a menu's does: its keys, the
+ * press that opens it on the way down, its focus guards and roles. That
+ * trigger cannot be added to a button already on the page, so until the
+ * module has loaded a button with the same markup stands in for it, and the
+ * two are swapped once it has, which the reader does not see.
+ *
+ * Spread `standIn` on the stand-in, and give the overlay's own trigger
+ * `trigger` as its ref. A click, Enter, Space or an arrow key on the stand-in
+ * is asked again of the trigger once it is in place, so an overlay asked for
+ * before its module arrived opens as soon as it does, and as it would have:
+ * from the keyboard with its first item active. Focus on the stand-in moves
+ * to the trigger. The swap waits while a pointer is down on the stand-in, so
+ * a press is never cut in two. While `enabled` is false, as while the
+ * trigger is hidden, nothing loads before the stand-in is used.
+ */
+export function useStandIn<M>(source: OnDemand<M>, enabled = true) {
+  const { module, prepare } = useOnDemand(source, enabled);
+  const [pressing, setPressing] = useState(false);
+  const wanted = useRef<Wanted | null>(null);
+  const standInNode = useRef<HTMLElement | null>(null);
+  const focus = useRef<{ visible: boolean } | null>(null);
+  const triggerNode = useRef<HTMLElement | null>(null);
+  const ready = pressing ? undefined : module;
+
+  useEffect(() => {
+    const trigger = triggerNode.current;
+    if (ready === undefined || trigger === null) {
+      return;
+    }
+    const focused = focus.current;
+    focus.current = null;
+    if (focused !== null) {
+      trigger.focus({ preventScroll: true, focusVisible: focused.visible });
+    }
+    const asked = wanted.current;
+    wanted.current = null;
+    if (asked !== null) {
+      askAgain(trigger, asked);
+    }
+  }, [ready]);
+
+  const standIn = {
+    ref: (node: HTMLElement | null) => {
+      // Detached before it leaves the page: whether it held focus is read
+      // while it still can.
+      // A new ref on a render detaches and attaches the same node, which
+      // is not a swap.
+      const leaving = standInNode.current;
+      focus.current =
+        node === null && leaving !== null && leaving.matches(":focus")
+          ? { visible: leaving.matches(":focus-visible") }
+          : null;
+      standInNode.current = node;
+    },
+    onPointerDown: (event: ReactPointerEvent<HTMLElement>) => {
+      prepare();
+      if (!event.isPrimary) {
+        return;
+      }
+      setPressing(true);
+      const release = () => {
+        removeEventListener("pointerup", release, true);
+        removeEventListener("pointercancel", release, true);
+        // After the click the release makes, which the stand-in still gets.
+        setTimeout(() => setPressing(false));
+      };
+      addEventListener("pointerup", release, true);
+      addEventListener("pointercancel", release, true);
+    },
+    onFocus: prepare,
+    onKeyDown: (event: ReactKeyboardEvent<HTMLElement>) => {
+      prepare();
+      const plain = !(
+        event.altKey ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.shiftKey
+      );
+      if ((event.key === "ArrowDown" || event.key === "ArrowUp") && plain) {
+        event.preventDefault();
+        wanted.current = { kind: "key", key: event.key };
+      }
+    },
+    onClick: (event: ReactMouseEvent<HTMLElement>) => {
+      prepare();
+      const native = event.nativeEvent;
+      // A second click closes what the first opened.
+      wanted.current =
+        wanted.current?.kind === "click"
+          ? null
+          : {
+              kind: "click",
+              detail: event.detail,
+              pointerType:
+                typeof PointerEvent === "function" &&
+                native instanceof PointerEvent
+                  ? native.pointerType
+                  : "",
+            };
+    },
+  };
+  const trigger = (node: HTMLElement | null) => {
+    triggerNode.current = node;
+  };
+  return { module: ready, standIn, trigger };
 }

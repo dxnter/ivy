@@ -32,13 +32,16 @@ export default defineConfig({
       // shipped Base UI's tooltip and Floating UI, as did each of the dozens
       // of modules that import button.tsx (decision 0029). An overlay a
       // primitive needs at times loads on demand, as Button's hold hint
-      // does; importing an overlay's types stays allowed.
+      // does; importing an overlay's types stays allowed. So do the
+      // components an app draws on most pages, whose overlays most visits
+      // never open: PageHeader's and Tabs' More menus.
       files: [
         "packages/ui/src/{avatar,badge,button,callout,card,checkbox}.tsx",
         "packages/ui/src/{empty-state,field,icon,image,input,kbd,link}.tsx",
         "packages/ui/src/{pressable,progress,radio,scroll-area}.tsx",
         "packages/ui/src/{separator,skeleton,spinner,status-glyph}.tsx",
         "packages/ui/src/{switch,table,textarea,toggle-group,toolbar}.tsx",
+        "packages/ui/src/{page-header,tabs}.tsx",
       ],
       rules: {
         "dxnter/restricted-runtime-imports": [

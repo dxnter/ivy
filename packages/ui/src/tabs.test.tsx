@@ -125,6 +125,24 @@ describe("Tabs overflow", () => {
     restore();
   });
 
+  it("opens the More menu on the first arrow key, as its module arrives", async () => {
+    const restore = narrow();
+    render(<Reports overflow="menu" />);
+    const more = screen.getByRole("button", { name: "More" });
+    expect(more.getAttribute("aria-haspopup")).toBe("menu");
+    expect(more.getAttribute("aria-expanded")).toBe("false");
+    more.focus();
+    fireEvent.keyDown(more, { key: "ArrowDown" });
+    const items = await screen.findAllByRole("menuitemradio");
+    await waitFor(() => expect(document.activeElement).toBe(items[0]));
+    expect(
+      screen
+        .getByRole("button", { name: "More" })
+        .getAttribute("aria-expanded"),
+    ).toBe("true");
+    restore();
+  });
+
   it("folds the tabs that do not fit into a More menu", async () => {
     const restore = narrow();
     render(<Reports overflow="menu" />);
