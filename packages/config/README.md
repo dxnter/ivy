@@ -154,7 +154,9 @@ export default defineConfig({
 
 Oxfmt's defaults, which match Prettier's, wrapped at 80 columns with imports
 sorted. It formats JSON, CSS, Markdown and YAML as well as code, and reads
-`.gitignore`. Requires Oxfmt 0.82 or later.
+`.gitignore`. It skips every `CHANGELOG.md`: Changesets writes those, and
+Oxfmt would otherwise rewrite their spacing after each release, failing
+`oxfmt --check` on the release commit. Requires Oxfmt 0.82 or later.
 
 A repository runs both, formatting first:
 

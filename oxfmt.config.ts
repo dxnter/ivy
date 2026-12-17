@@ -6,9 +6,8 @@ export default defineConfig({
   ignorePatterns: [
     ...format.ignorePatterns,
     ".audit/**",
-    // Changesets writes these files and the changelogs in its own format.
+    // Changesets writes these in its own format; format skips the changelogs.
     ".changeset/*.md",
-    "**/CHANGELOG.md",
     // Generated from the color engine by `pnpm --filter @dxnter/ui tokens`.
     "packages/ui/src/tokens.css",
     // Generated from font metrics by `node scripts/fonts.ts` in packages/ui.
