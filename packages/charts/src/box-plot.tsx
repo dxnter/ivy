@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 
 import { labelWidth } from "./cartesian.tsx";
 import { chartColor, ink } from "./color.ts";
-import { formatNumber } from "./format.ts";
+import { numberIn } from "./format.ts";
 import type { Formatter } from "./format.ts";
 import { ChartFrame } from "./frame.tsx";
 import type { ChartBaseProps } from "./frame.tsx";
@@ -33,6 +33,11 @@ export interface BoxPlotProps extends ChartBaseProps {
   whiskers?: number;
   /** Formats values on the axis, in the readout and the table. */
   format?: Formatter;
+  /**
+   * A BCP 47 tag for the values it writes where `format` is left out.
+   * Defaults to the runtime's.
+   */
+  locale?: string;
   /** The readout while nothing is inspected. Defaults to how many groups and samples there are. */
   idle?: ReactNode;
 }
@@ -120,7 +125,8 @@ const plural = (count: number, one: string, many: string) =>
 export function BoxPlot({
   data,
   whiskers = 1.5,
-  format = formatNumber,
+  locale,
+  format = numberIn(locale),
   idle,
   state = "ready",
   summary,

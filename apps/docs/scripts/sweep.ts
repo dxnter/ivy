@@ -17,6 +17,19 @@
 // - a document wider than the viewport;
 // - an accessibility violation axe-core finds (the rules are at axeRules).
 //
+// Then it loads the pages at stabilityPages again, fresh each time, and
+// fails when text moves after the first frame:
+// - the hydration check notes every visible text element once the HTML is
+//   parsed, before React hydrates, and fails when one changes its words,
+//   moves more than a pixel down or across, or goes away by the time the
+//   page settles, or when text outside a chart appears; on macOS and
+//   Windows, on a phone, and with a theme and a package manager stored, and
+//   on a phone alone at phoneStabilityPages;
+// - the font check loads each page with its web faces blocked and with
+//   them, with lines held to their breaks, and fails when text sits more
+//   than a pixel apart between the two, or when the page's text runs more
+//   than 1% wider or narrower in a fallback face than in its web face.
+//
 // It needs Chrome: CHROME_PATH, else google-chrome, google-chrome-stable or
 // chromium on the PATH, else the macOS app. It exits 1 on any problem.
 import { spawn } from "node:child_process";
@@ -109,10 +122,13 @@ type Kind =
   | "overflow"
   | "timeout"
   | "axe"
-  | "allowlist";
+  | "allowlist"
+  | "stability"
+  | "fonts";
 
 interface Issue {
-  mode: Mode["name"] | "html";
+  /** The mode or load it was found in, or "html". */
+  mode: string;
   kind: Kind;
   text: string;
   /** The same-origin path a request issue is about. */
@@ -628,6 +644,12 @@ interface Params {
   expression?: string;
   returnByValue?: boolean;
   awaitPromise?: boolean;
+  userAgent?: string;
+  platform?: string;
+  userAgentMetadata?: Record<string, string | boolean>;
+  acceptLanguage?: string;
+  urls?: Array<string>;
+  source?: string;
 }
 
 /** The fields of the command results this script reads. */
@@ -1432,6 +1454,595 @@ async function visit(
   }
 }
 
+// --- Load stability ------------------------------------------------------
+
+// Nothing on a page may move or change its words once it has first painted:
+// not when React hydrates it, and not when the web faces replace their
+// fallbacks. Two checks hold the site to that, on the pages below: the shell
+// with its sidebar scrolled deep, install commands, code, a table and a
+// chart.
+export const stabilityPages = [
+  "/",
+  "/installation",
+  "/components/button",
+  "/components/data-table",
+  "/components/skeleton",
+  "/charts/trend-chart",
+];
+
+// Components that lay out differently on a phone, checked on a phone alone
+// to keep the sweep short: FilterBar folds its filters into a sheet,
+// SplitView stacks its panes, CopyField shows Share where the browser can
+// share, and a horizontal Card keeps room for its picture.
+export const phoneStabilityPages = [
+  "/components/filter-bar",
+  "/components/split-view",
+  "/components/copy-field",
+  "/components/card",
+];
+
+/** Browsers as a page sees them: the user agent and the platform its
+ * scripts read, so the shortcut hints and the platform mark follow. */
+const agents = {
+  mac: {
+    userAgent:
+      "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36",
+    platform: "MacIntel",
+    userAgentMetadata: {
+      platform: "macOS",
+      platformVersion: "15.0.0",
+      architecture: "arm",
+      model: "",
+      mobile: false,
+    },
+  },
+  windows: {
+    userAgent:
+      "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36",
+    platform: "Win32",
+    userAgentMetadata: {
+      platform: "Windows",
+      platformVersion: "15.0.0",
+      architecture: "x86",
+      model: "",
+      mobile: false,
+    },
+  },
+  android: {
+    userAgent:
+      "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Mobile Safari/537.36",
+    platform: "Linux armv8l",
+    userAgentMetadata: {
+      platform: "Android",
+      platformVersion: "14.0.0",
+      architecture: "arm",
+      model: "Pixel 8",
+      mobile: true,
+    },
+  },
+} as const;
+
+interface Load {
+  name: string;
+  agent: keyof typeof agents;
+  width: number;
+  height: number;
+  mobile: boolean;
+  /** What a reader chose on an earlier visit, in localStorage. */
+  stored?: Record<string, string>;
+  /** A style sheet the page gets once its HTML is parsed. */
+  css?: string;
+}
+
+const desktop = { width: 1280, height: 900, mobile: false };
+const phone = { width: 390, height: 844, mobile: true };
+
+/** The loads the hydration check runs: macOS, where shortcuts read ⌘,
+ * Windows, a phone, and a reader who chose a theme and a package manager. */
+const phoneLoad: Load = { name: "android", agent: "android", ...phone };
+
+const hydrationLoads: Array<Load> = [
+  { name: "mac", agent: "mac", ...desktop },
+  { name: "windows", agent: "windows", ...desktop },
+  phoneLoad,
+  {
+    name: "stored",
+    agent: "mac",
+    ...desktop,
+    stored: { "ivy-docs-theme": "dark", "ivy-docs:package-manager": "npm" },
+  },
+];
+
+// A fallback face can match its web face's height exactly but its width
+// only on average: over a page's text the two differ by up to half a
+// percent, and a line within that of its edge breaks a word earlier in one
+// face than the other. The font check holds every line and flex row to the
+// breaks the HTML gives it, so what it compares is what the fallback's
+// metrics decide, and checks the widths apart, against widthTolerance.
+const heldWrapping =
+  "*, *::before, *::after { text-wrap-mode: nowrap !important; flex-wrap: nowrap !important; }";
+
+/** The widths the font check compares the fallback faces with the web
+ * faces at. */
+const fontLoads: Array<Load> = [
+  { name: "fonts", agent: "mac", ...desktop, css: heldWrapping },
+  { name: "fonts-phone", agent: "android", ...phone, css: heldWrapping },
+];
+
+/** How far, as a fraction, a page's text may run wider or narrower in a
+ * fallback face than in its web face. */
+export const widthTolerance = 0.01;
+
+/** A visible element with words of its own, where it is in the document. */
+export interface Placed {
+  text: string;
+  top: number;
+  /** From the start of the page, in the hydration check; absent in the font
+   * check, which compares lines held to their breaks. */
+  left?: number;
+  /** Drawn inside an `<svg>`, as a chart's marks and labels are, or
+   * visually hidden, read by a screen reader alone. */
+  quiet?: boolean;
+  where: string;
+}
+
+/** An element seen at first paint, and how it is once the page settled:
+ * null when it is gone or hidden. */
+export interface Followed extends Placed {
+  textNow: string | null;
+  topNow: number | null;
+  leftNow?: number | null;
+}
+
+// Runs before the page's own scripts. Once the HTML is parsed, before any
+// module script runs and so before React hydrates, it notes every visible
+// element with words of its own and where it is; the sweep asks again once
+// the page has settled.
+const textProbe = String.raw`(() => {
+  const own = (element) => {
+    let text = "";
+    for (const node of element.childNodes) if (node.nodeType === 3) text += node.data;
+    return text.replace(/\s+/g, " ").trim();
+  };
+  const visible = (element) => element.getClientRects().length > 0 &&
+    element.checkVisibility({ visibilityProperty: true, opacityProperty: true });
+  const where = (element, text) => "<" + element.localName + "> \"" + text.slice(0, 40) + "\"";
+  const read = () => {
+    const found = [];
+    for (const element of document.body ? document.body.querySelectorAll("*") : []) {
+      if (element.closest("script, style, noscript, template")) continue;
+      const text = own(element);
+      if (!text || !visible(element)) continue;
+      const box = element.getBoundingClientRect();
+      found.push({ element, text, top: Math.round((box.top + scrollY) * 10) / 10, left: Math.round((box.left + scrollX) * 10) / 10 });
+    }
+    return found;
+  };
+  const probe = (window.__ivyLoad = { first: [], styled: false });
+  const quiet = (element) => {
+    const box = element.getBoundingClientRect();
+    return element.closest("svg") !== null || box.width <= 1 || box.height <= 1;
+  };
+  probe.placed = () => read().map(({ element, text, top, left }) => ({ text, top, left, quiet: quiet(element), where: where(element, text) }));
+  probe.followed = () => probe.first.map(({ element, text, top, left }) => {
+    const shown = element.isConnected && visible(element);
+    const box = element.getBoundingClientRect();
+    return {
+      text, top, left, where: where(element, text),
+      textNow: shown ? own(element) : null,
+      topNow: shown ? Math.round((box.top + scrollY) * 10) / 10 : null,
+      leftNow: shown ? Math.round((box.left + scrollX) * 10) / 10 : null,
+    };
+  });
+  document.addEventListener("readystatechange", () => {
+    if (document.readyState !== "interactive") return;
+    probe.styled = Array.from(document.querySelectorAll('link[rel="stylesheet"]')).every((link) => link.sheet);
+    probe.first = read();
+  });
+})()`;
+
+const describeMove = (from: number, to: number) =>
+  `${Math.abs(to - from)}px ${to > from ? "down" : "up"}`;
+
+/** How far an element moved sideways, when both places are known. */
+const sideways = (item: Followed) =>
+  item.left === undefined || item.leftNow === undefined || item.leftNow === null
+    ? 0
+    : item.leftNow - item.left;
+
+const describeShift = (item: Followed) => {
+  const down = (item.topNow ?? item.top) - item.top;
+  const across = sideways(item);
+  return Math.abs(down) > 1
+    ? describeMove(item.top, item.topNow ?? item.top)
+    : `${Math.round(Math.abs(across) * 10) / 10}px ${across > 0 ? "right" : "left"}`;
+};
+
+/** What moved, down or across, changed its words or went away between the
+ * first frame and the settled page. An element React replaced counts as gone
+ * unless the settled page shows the same words at the same height, in
+ * `now`. */
+export function hydrationProblems(
+  seen: ReadonlyArray<Followed>,
+  now: ReadonlyArray<Placed>,
+): Array<string> {
+  const gone = seen.filter(
+    (item) =>
+      item.textNow === null &&
+      !now.some(
+        (other) =>
+          other.text === item.text && Math.abs(other.top - item.top) <= 1,
+      ),
+  );
+  const changed = seen.filter(
+    (item) => item.textNow !== null && item.textNow !== item.text,
+  );
+  const moved = seen.filter(
+    (item) =>
+      item.textNow === item.text &&
+      item.topNow !== null &&
+      (Math.abs(item.topNow - item.top) > 1 || Math.abs(sideways(item)) > 1),
+  );
+  // Text the first frame did not have, where nothing seen settled. A chart
+  // reserves its box from the first frame and draws in it once measured, so
+  // text in an svg may appear, as may text no one sees.
+  const appeared = now.filter(
+    (item) =>
+      item.quiet !== true &&
+      !seen.some(
+        (other) =>
+          (other.textNow === item.text &&
+            other.topNow !== null &&
+            Math.abs(other.topNow - item.top) <= 1) ||
+          (other.text === item.text && Math.abs(other.top - item.top) <= 1),
+      ),
+  );
+  const problems: Array<string> = [];
+  if (gone.length > 0) {
+    problems.push(
+      `${gone.length} text ${gone.length === 1 ? "element disappears" : "elements disappear"} after the first frame: ` +
+        gone
+          .slice(0, 3)
+          .map((item) => item.where)
+          .join("; "),
+    );
+  }
+  if (changed.length > 0) {
+    problems.push(
+      `${changed.length} text ${changed.length === 1 ? "element changes its words" : "elements change their words"} after the first frame: ` +
+        changed
+          .slice(0, 3)
+          .map((item) => `${item.where} becomes "${item.textNow ?? ""}"`)
+          .join("; "),
+    );
+  }
+  if (moved.length > 0) {
+    problems.push(
+      `${moved.length} text ${moved.length === 1 ? "element moves" : "elements move"} after the first frame: ` +
+        moved
+          .slice(0, 3)
+          .map((item) => `${item.where} ${describeShift(item)}`)
+          .join("; "),
+    );
+  }
+  if (appeared.length > 0) {
+    problems.push(
+      `${appeared.length} text ${appeared.length === 1 ? "element appears" : "elements appear"} after the first frame: ` +
+        appeared
+          .slice(0, 3)
+          .map((item) => item.where)
+          .join("; "),
+    );
+  }
+  return problems;
+}
+
+/** Where text drawn in the fallback faces and text drawn in the web faces
+ * differ by more than a pixel. */
+export function fontProblems(
+  fallback: ReadonlyArray<Placed>,
+  web: ReadonlyArray<Placed>,
+): Array<string> {
+  const differs = fallback.findIndex(
+    (item, index) => item.text !== web[index]?.text,
+  );
+  if (differs !== -1 || fallback.length !== web.length) {
+    const at = differs === -1 ? Math.min(fallback.length, web.length) : differs;
+    return [
+      `the page drew different text with and without its web faces, from ${fallback[at]?.where ?? "the end"}`,
+    ];
+  }
+  const moved = fallback.flatMap((item, index) => {
+    const other = web[index];
+    return other !== undefined && Math.abs(other.top - item.top) > 1
+      ? [{ ...item, topNow: other.top }]
+      : [];
+  });
+  return moved.length === 0
+    ? []
+    : [
+        `${moved.length} text ${moved.length === 1 ? "element moves" : "elements move"} when the web faces replace their fallbacks: ` +
+          moved
+            .slice(0, 3)
+            .map(
+              (item) => `${item.where} ${describeMove(item.top, item.topNow)}`,
+            )
+            .join("; "),
+      ];
+}
+
+/** Loads a page fresh in `load`, waits until it settles, and returns what
+ * `expression` reads then, with any error the page reported. */
+async function loadAndRead(
+  browser: Browser,
+  origin: string,
+  page: string,
+  load: Load,
+  blockFonts: boolean,
+  expression: string,
+): Promise<{ value: unknown; errors: Array<string> }> {
+  const errors: Array<string> = [];
+  const browserContextId = need(
+    (await browser.send("Target.createBrowserContext")).browserContextId,
+    "browser context",
+  );
+  try {
+    const targetId = need(
+      (
+        await browser.send("Target.createTarget", {
+          url: "about:blank",
+          browserContextId,
+        })
+      ).targetId,
+      "target",
+    );
+    const sessionId = need(
+      (await browser.send("Target.attachToTarget", { targetId, flatten: true }))
+        .sessionId,
+      "session",
+    );
+    const send = (method: string, params: Params = {}) =>
+      browser.send(method, params, sessionId);
+    const requests = new Set<string>();
+    let loaded = false;
+    let lastActivity = Date.now();
+    browser.listen(sessionId, (event) => {
+      lastActivity = Date.now();
+      switch (event.method) {
+        case "Page.loadEventFired": {
+          loaded = true;
+          break;
+        }
+        case "Runtime.exceptionThrown": {
+          const details = event.params.exceptionDetails;
+          errors.push(
+            firstLines(details.exception?.description ?? details.text),
+          );
+          break;
+        }
+        case "Runtime.consoleAPICalled": {
+          if (event.params.type === "error") {
+            errors.push(
+              `console.error: ${firstLines(formatConsole(event.params.args))}`,
+            );
+          }
+          break;
+        }
+        case "Network.requestWillBeSent": {
+          requests.add(event.params.requestId);
+          break;
+        }
+        case "Network.loadingFinished":
+        case "Network.loadingFailed": {
+          requests.delete(event.params.requestId);
+          break;
+        }
+        default:
+      }
+    });
+    const stored = Object.entries(load.stored ?? {})
+      .map(
+        ([key, value]) =>
+          `localStorage.setItem(${JSON.stringify(key)}, ${JSON.stringify(value)});`,
+      )
+      .join("");
+    await Promise.all([
+      send("Page.enable"),
+      send("Runtime.enable"),
+      send("Network.enable"),
+      send("Network.setUserAgentOverride", {
+        ...agents[load.agent],
+        acceptLanguage: "en-US",
+      }),
+      send("Network.setBlockedURLs", { urls: blockFonts ? ["*.woff2"] : [] }),
+      send("Emulation.setTouchEmulationEnabled", { enabled: load.mobile }),
+      send("Emulation.setDeviceMetricsOverride", {
+        width: load.width,
+        height: load.height,
+        deviceScaleFactor: load.mobile ? 2 : 1,
+        mobile: load.mobile,
+      }),
+      send("Page.addScriptToEvaluateOnNewDocument", {
+        source: `try { ${stored} } catch {}\n${textProbe}${
+          load.css === undefined
+            ? ""
+            : `\ndocument.addEventListener("DOMContentLoaded", () => { const sheet = document.createElement("style"); sheet.textContent = ${JSON.stringify(load.css)}; document.head.append(sheet); });`
+        }`,
+      }),
+    ]);
+    const { errorText } = await send("Page.navigate", { url: origin + page });
+    if (errorText) {
+      throw new Error(`could not load the page: ${errorText}`);
+    }
+    const deadline = Date.now() + pageTimeout;
+    while (
+      !loaded ||
+      requests.size > 0 ||
+      Date.now() - lastActivity < quietPeriod
+    ) {
+      if (Date.now() > deadline) {
+        throw new Error(`did not settle within ${pageTimeout / 1000}s`);
+      }
+      await sleep(50);
+    }
+    // Every face in place, every transition finished, and a frame drawn.
+    await send("Runtime.evaluate", {
+      expression: `Promise.all([
+        document.fonts.ready,
+        Promise.allSettled(document.getAnimations().filter(a => a.playState === "running" && a.effect?.getTiming().iterations !== Infinity).map(a => a.finished)),
+      ]).then(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))))`,
+      awaitPromise: true,
+    });
+    const { result, exceptionDetails } = await send("Runtime.evaluate", {
+      expression,
+      returnByValue: true,
+    });
+    if (exceptionDetails) {
+      throw new Error(
+        firstLines(
+          exceptionDetails.exception?.description ?? exceptionDetails.text,
+        ),
+      );
+    }
+    browser.unlisten(sessionId);
+    return { value: result?.value, errors };
+  } finally {
+    await browser
+      .send("Target.disposeBrowserContext", { browserContextId })
+      .catch(() => {});
+  }
+}
+
+function parsePlaced(value: unknown): Array<Placed> {
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- textProbe returns this shape.
+  return (Array.isArray(value) ? value : []) as Array<Placed>;
+}
+
+function parseFollowed(value: unknown) {
+  const read = (value ?? {}) as {
+    styled?: boolean;
+    followed?: unknown;
+    now?: unknown;
+  };
+  return {
+    styled: read.styled === true,
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- textProbe returns this shape.
+    followed: (Array.isArray(read.followed)
+      ? read.followed
+      : []) as Array<Followed>,
+    now: parsePlaced(read.now),
+  };
+}
+
+/** The hydration check for one page in one load. Fonts are blocked, so only
+ * what scripts do can move the text. */
+async function checkHydration(
+  browser: Browser,
+  origin: string,
+  page: string,
+  load: Load,
+): Promise<Array<Issue>> {
+  const { value, errors } = await loadAndRead(
+    browser,
+    origin,
+    page,
+    load,
+    true,
+    "({ styled: window.__ivyLoad.styled, followed: window.__ivyLoad.followed(), now: window.__ivyLoad.placed() })",
+  );
+  const { styled, followed, now } = parseFollowed(value);
+  const issues = errors.map((text): Issue => ({
+    mode: load.name,
+    kind: "hydration",
+    text,
+  }));
+  if (followed.length === 0) {
+    issues.push({
+      mode: load.name,
+      kind: "stability",
+      text: "found no text in the first frame to follow",
+    });
+  } else if (!styled) {
+    issues.push({
+      mode: load.name,
+      kind: "stability",
+      text: "the stylesheets had not loaded when the HTML was parsed, so the sweep could not read the first frame",
+    });
+  }
+  for (const text of hydrationProblems(followed, now)) {
+    issues.push({ mode: load.name, kind: "stability", text });
+  }
+  return issues;
+}
+
+/** How wide the page's text runs in a fallback face, as a fraction of its
+ * width in the web face, at each weight: `sans 400` is 1.002 when the
+ * fallback is 0.2% wider. Read with the web faces loaded. */
+export type Widths = Record<string, number>;
+
+// Sets the page's own text on one line in the first family of each font
+// token and in the rest of its stack, the fallbacks, and compares the two.
+const widthProbe = String.raw`(() => {
+  const text = document.body.innerText.replace(/\s+/g, " ");
+  const root = getComputedStyle(document.documentElement);
+  const width = (family, weight) => {
+    const line = document.createElement("span");
+    line.style.cssText = "position: absolute; white-space: pre; font-size: 16px; font-weight: " + weight;
+    line.style.fontFamily = family;
+    line.textContent = text;
+    document.body.append(line);
+    const found = line.getBoundingClientRect().width;
+    line.remove();
+    return found;
+  };
+  const widths = {};
+  for (const [face, weights] of [["sans", [400, 500, 600, 700]], ["mono", [400, 700]]]) {
+    const [web, ...fallbacks] = root.getPropertyValue("--ivy-font-" + face).trim().split(/,\s*/);
+    for (const weight of weights) {
+      widths[face + " " + weight] = Math.round((width(fallbacks.join(", "), weight) / width(web, weight)) * 10000) / 10000;
+    }
+  }
+  return widths;
+})()`;
+
+/** Where a fallback face runs wider or narrower than its web face by more
+ * than widthTolerance. */
+export function widthProblems(widths: Widths): Array<string> {
+  return Object.entries(widths).flatMap(([face, ratio]) =>
+    Math.abs(ratio - 1) > widthTolerance
+      ? [
+          `the page's text runs ${Math.round(Math.abs(ratio - 1) * 1000) / 10}% ${ratio > 1 ? "wider" : "narrower"} in the ${face} fallback than in the web face`,
+        ]
+      : [],
+  );
+}
+
+/** The font check for one page in one load: the page with its web faces
+ * blocked, so it stays in the fallbacks, against the page with them. */
+async function checkFonts(
+  browser: Browser,
+  origin: string,
+  page: string,
+  load: Load,
+): Promise<Array<Issue>> {
+  const [fallback, web] = await Promise.all([
+    loadAndRead(browser, origin, page, load, true, "window.__ivyLoad.placed()"),
+    loadAndRead(
+      browser,
+      origin,
+      page,
+      load,
+      false,
+      `({ placed: window.__ivyLoad.placed(), widths: ${widthProbe} })`,
+    ),
+  ]);
+  const read = (web.value ?? {}) as { placed?: unknown; widths?: Widths };
+  return [
+    ...fontProblems(parsePlaced(fallback.value), parsePlaced(read.placed)),
+    ...widthProblems(read.widths ?? {}),
+  ].map((text): Issue => ({ mode: load.name, kind: "fonts", text }));
+}
+
 // --- Run -----------------------------------------------------------------
 
 async function sweep(
@@ -1471,6 +2082,46 @@ async function sweep(
               text: `the sweep could not visit the page: ${String(error)}`,
             },
           ]);
+          issues.get(page)?.push(...found);
+        }
+      }),
+    );
+    const checks = [
+      ...stabilityPages.flatMap((page) => [
+        ...hydrationLoads.map((load) => ({
+          page,
+          load,
+          check: checkHydration,
+        })),
+        ...fontLoads.map((load) => ({ page, load, check: checkFonts })),
+      ]),
+      ...phoneStabilityPages.map((page) => ({
+        page,
+        load: phoneLoad,
+        check: checkHydration,
+      })),
+    ];
+    console.log(
+      `Chrome: ${checks.length} load checks across ${stabilityPages.length + phoneStabilityPages.length} pages.`,
+    );
+    next = 0;
+    await Promise.all(
+      Array.from({ length: concurrency }, async () => {
+        for (
+          let job = checks[next++];
+          job !== undefined;
+          job = checks[next++]
+        ) {
+          const { page, load, check } = job;
+          const found = await check(browser, origin, page, load).catch(
+            (error: unknown): Array<Issue> => [
+              {
+                mode: load.name,
+                kind: "timeout",
+                text: `the sweep could not load the page: ${String(error)}`,
+              },
+            ],
+          );
           issues.get(page)?.push(...found);
         }
       }),
@@ -1547,7 +2198,9 @@ function applyAllowlist(
 }
 
 const order = new Map<string, number>(
-  [...modes, ...additionalModes].map((mode, i) => [mode.name, i + 1]),
+  [...modes, ...additionalModes, ...hydrationLoads, ...fontLoads].map(
+    (mode, i) => [mode.name, i + 1],
+  ),
 );
 
 async function main(): Promise<number> {
@@ -1577,6 +2230,11 @@ async function main(): Promise<number> {
   for (const page of Object.values(interactions)) {
     if (!issues.has(page)) {
       throw new Error(`Missing interaction page: ${page}`);
+    }
+  }
+  for (const page of [...stabilityPages, ...phoneStabilityPages]) {
+    if (!issues.has(page)) {
+      throw new Error(`Missing load-check page: ${page}`);
     }
   }
   const allowlist = ci

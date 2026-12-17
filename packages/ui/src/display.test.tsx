@@ -10,7 +10,10 @@ import {
   within,
 } from "@testing-library/react";
 import { useRef, useState } from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import type { ReactElement } from "react";
+import { hydrateRoot } from "react-dom/client";
+import { renderToString } from "react-dom/server";
+import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
 import { AvatarGroup } from "./avatar-group.tsx";
 import { Avatar, initials } from "./avatar.tsx";
@@ -19,7 +22,7 @@ import { Board } from "./board.tsx";
 import type { BoardColumn, BoardMove } from "./board.tsx";
 import { Button } from "./button.tsx";
 import { Callout } from "./callout.tsx";
-import { Card, CardBody, CardHeader, CardLink } from "./card.tsx";
+import { Card, CardBody, CardHeader, CardLink, CardMedia } from "./card.tsx";
 import { CodeBlock } from "./code-block.tsx";
 import { DescriptionItem, DescriptionList } from "./description-list.tsx";
 import { useDragScroll } from "./drag-scroll.ts";
@@ -1556,6 +1559,49 @@ describe("Card", () => {
     );
   });
 
+  // Its name and a horizontal picture's room come from its own children
+  // while it renders, so a server draws them and hydrating changes nothing.
+  it("renders its name and its picture's room on a server", async () => {
+    const node = (
+      <Card as="article" orientation="horizontal">
+        <CardHeader title="North bed" />
+        <CardMedia inset width={72}>
+          <span>Picture</span>
+        </CardMedia>
+      </Card>
+    );
+    const html = renderToString(node);
+    expect(html).toContain("aria-labelledby");
+    const { errors, container } = await hydrate(node, html);
+    expect(errors).toEqual([]);
+    expect(container.innerHTML).toBe(html);
+    expect(screen.getByRole("article", { name: "North bed" })).toBeTruthy();
+  });
+
+  it("finds a picture inside a component of its own once it mounts", async () => {
+    function Picture() {
+      return (
+        <CardMedia>
+          <span>Picture</span>
+        </CardMedia>
+      );
+    }
+    const node = (
+      <Card orientation="horizontal">
+        <CardHeader title="North bed" />
+        <Picture />
+      </Card>
+    );
+    const html = renderToString(node);
+    const server = document.createElement("div");
+    server.innerHTML = html;
+    expect(server.firstElementChild?.hasAttribute("style")).toBe(false);
+    const { container } = await hydrate(node, html);
+    expect(container.firstElementChild?.getAttribute("style")).toContain(
+      "112px",
+    );
+  });
+
   it("links its title, with its actions outside the link", () => {
     render(
       <Card>
@@ -2129,6 +2175,30 @@ describe("Masked", () => {
     window.localStorage.removeItem("test-privacy");
   });
 
+  // A page rendered on a server hydrates in a browser that may have stored
+  // either choice. Both render the values hidden, then the browser shows
+  // them if that was the choice, so a hidden value is never painted.
+  it.each([
+    ["shown", "$90"],
+    ["hidden", maskText],
+  ])(
+    "hydrates hidden, then follows a stored choice of %s",
+    async (choice, text) => {
+      window.localStorage.setItem("test-privacy", choice);
+      onTestFinished(() => window.localStorage.removeItem("test-privacy"));
+      const node = (
+        <PrivacyProvider storageKey="test-privacy">
+          <Masked>$90</Masked>
+        </PrivacyProvider>
+      );
+      const html = renderToString(node);
+      expect(html).not.toContain("$90");
+      const { errors, container } = await hydrate(node, html);
+      expect(errors).toEqual([]);
+      expect(container.textContent).toBe(text);
+    },
+  );
+
   it("shows values outside a provider", () => {
     render(<Masked>$5</Masked>);
     expect(screen.getByText("$5")).toBeTruthy();
@@ -2164,6 +2234,38 @@ it("keeps the primary action and ordinary destinations in tab order", () => {
     "/help",
   );
   expect(screen.getByRole("button", { name: "Save" })).toBeTruthy();
+});
+
+it("moves the actions that do not fit into a More menu, opening it on the first click", async () => {
+  // 200px of room, every slot 80px wide: the primary and one action fit
+  // beside the More button.
+  const spies = [
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(200),
+    vi
+      .spyOn(HTMLElement.prototype, "getBoundingClientRect")
+      .mockReturnValue(new DOMRect(0, 0, 80, 32)),
+  ];
+  onTestFinished(() => {
+    for (const spy of spies) {
+      spy.mockRestore();
+    }
+  });
+  const onArchive = vi.fn();
+  render(
+    <ActionGroup
+      label="Invoice"
+      primary={<Button>Send</Button>}
+      actions={[
+        { id: "copy", label: "Duplicate", onClick: () => {}, priority: 2 },
+        { id: "archive", label: "Archive", onClick: onArchive },
+      ]}
+    />,
+  );
+  const more = await screen.findByRole("button", { name: "More" });
+  expect(more.getAttribute("aria-haspopup")).toBe("menu");
+  fireEvent.click(more);
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Archive" }));
+  expect(onArchive).toHaveBeenCalledOnce();
 });
 
 it("groups readings and gives a change meaning only when supplied", () => {
@@ -2246,3 +2348,30 @@ it("keeps a trailing visual separate from row actions", () => {
   expect(screen.getByRole("button", { name: "Rain" })).toBeTruthy();
   expect(screen.getByRole("button", { name: "More" })).toBeTruthy();
 });
+
+/** Hydrates server HTML in a new container, collecting what React reports. */
+async function hydrate(node: ReactElement, html: string) {
+  const container = document.createElement("div");
+  container.innerHTML = html;
+  document.body.append(container);
+  const errors: Array<unknown> = [];
+  const consoleError = vi
+    .spyOn(console, "error")
+    .mockImplementation((...args: Array<unknown>) => {
+      errors.push(args);
+    });
+  try {
+    await act(async () => {
+      const root = hydrateRoot(container, node, {
+        onRecoverableError: (error) => errors.push(error),
+      });
+      onTestFinished(() => {
+        act(() => root.unmount());
+        container.remove();
+      });
+    });
+  } finally {
+    consoleError.mockRestore();
+  }
+  return { errors, container };
+}

@@ -5,7 +5,7 @@ import type { Preset } from "./preset.ts";
 // A test directory holds a suite's fixtures, servers and helpers beside its
 // tests, and they are test code as much as the files named for a test.
 const testDirectories = ["**/test/**", "**/tests/**", "**/e2e/**"];
-const tests = [
+export const tests = [
   "**/*.{test,spec}.{ts,tsx,mts,cts,js,jsx,mjs,cjs}",
   "**/__tests__/**",
   ...testDirectories,
@@ -66,8 +66,12 @@ export const base: Preset = {
 
     // Additions.
 
+    "dxnter/no-browser-state-in-render": "error",
     "dxnter/require-suppression-reason": "error",
     "import/no-cycle": "error",
+    // A provider's value built in render is a new object every time, so
+    // every consumer re-renders whenever the provider does.
+    "react/jsx-no-constructed-context-values": "error",
     "react/no-array-index-key": "error",
     "typescript/no-deprecated": "error",
     "vitest/no-disabled-tests": "error",

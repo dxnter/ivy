@@ -3,7 +3,9 @@ title: Sparkline
 description: A small line with no axes, for a trend beside a number.
 ---
 
-import { Sparkline, formatNumber } from "@dxnter/charts";
+import { Sparkline, numberFormat } from "@dxnter/charts";
+
+export const number = numberFormat({ maximumFractionDigits: 2 }, "en-US");
 import { MetricCard } from "@dxnter/ui";
 import { useState } from "react";
 
@@ -24,7 +26,7 @@ export function InspectedCard() {
   return (
     <MetricCard
       label="Orders"
-      value={formatNumber(orders[at])}
+      value={number(orders[at])}
       note={index === null ? "Last hour" : `Hour starting ${hours[at]}`}
       chart={
         <Sparkline
@@ -155,7 +157,7 @@ const at = index ?? orders.length - 1;
 
 <MetricCard
   label="Orders"
-  value={formatNumber(orders[at])}
+  value={number(orders[at])}
   note={index === null ? "Last hour" : `Hour starting ${hours[at]}`}
   chart={
     <Sparkline

@@ -1,3 +1,5 @@
+import { runInNewContext } from "node:vm";
+
 import * as stylex from "@stylexjs/stylex";
 import {
   act,
@@ -9,7 +11,17 @@ import {
   within,
 } from "@testing-library/react";
 import { useState } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { hydrateRoot } from "react-dom/client";
+import { renderToString } from "react-dom/server";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  onTestFinished,
+  vi,
+} from "vitest";
 
 import { AlertDialog } from "./alert-dialog.tsx";
 import { Button, IconButton } from "./button.tsx";
@@ -52,6 +64,7 @@ import {
   formatShortcut,
   isApplePlatform,
   matchShortcut,
+  platformScript,
   useShortcut,
 } from "./shortcut.ts";
 import { ShortcutsDialog } from "./shortcuts-dialog.tsx";
@@ -1539,6 +1552,61 @@ describe("CopyField", () => {
     });
     Reflect.deleteProperty(navigator, "share");
   });
+
+  // A server cannot know whether the browser shares, so it draws Share and
+  // CSS shows it where platformScript marked the page. Once hydrated, the
+  // button stays where the browser can share and goes where it cannot.
+  it.each([
+    ["stays where the browser can share", true],
+    ["goes where it cannot", false],
+  ])("draws Share on a server, then it %s", async (_, canShare) => {
+    if (canShare) {
+      Object.defineProperty(navigator, "share", {
+        value: vi.fn(),
+        configurable: true,
+      });
+      onTestFinished(() => {
+        Reflect.deleteProperty(navigator, "share");
+      });
+    }
+    const node = (
+      <ToastProvider>
+        <CopyField
+          value="https://example.test/a"
+          label="link"
+          shareTitle="Join"
+        />
+      </ToastProvider>
+    );
+    const container = document.createElement("div");
+    container.innerHTML = renderToString(node);
+    document.body.append(container);
+    const field = within(container);
+    expect(field.getByRole("button", { name: "Share link" })).toBeTruthy();
+    const errors: Array<unknown> = [];
+    const consoleError = vi
+      .spyOn(console, "error")
+      .mockImplementation((...args: Array<unknown>) => {
+        errors.push(args);
+      });
+    try {
+      await act(async () => {
+        const root = hydrateRoot(container, node, {
+          onRecoverableError: (error) => errors.push(error),
+        });
+        onTestFinished(() => {
+          act(() => root.unmount());
+          container.remove();
+        });
+      });
+    } finally {
+      consoleError.mockRestore();
+    }
+    expect(errors).toEqual([]);
+    expect(field.queryByRole("button", { name: "Share link" }) !== null).toBe(
+      canShare,
+    );
+  });
 });
 
 describe("CopyButton", () => {
@@ -1680,6 +1748,21 @@ describe("matchText", () => {
   it("treats regular expression characters as text", () => {
     expect(matchText("c++", "Learn c++ basics")).not.toBeNull();
   });
+
+  it("matches each query on its own as the query changes", () => {
+    expect(matchText("pl", "Open planner")?.ranges).toEqual([[5, 7]]);
+    expect(matchText("op", "Open planner")?.ranges).toEqual([[0, 2]]);
+    expect(matchText(" OP ", "Open planner")?.ranges).toEqual([[0, 2]]);
+    expect(matchText("pj", "New project")?.ranges).toEqual([
+      [4, 5],
+      [7, 8],
+    ]);
+    expect(matchText("np", "New project")?.ranges).toEqual([
+      [0, 1],
+      [4, 5],
+    ]);
+    expect(matchText("nx", "Open planner")).toBeNull();
+  });
 });
 
 describe("shortcuts", () => {
@@ -1733,6 +1816,32 @@ describe("shortcuts", () => {
       ),
     ).toBe(true);
     expect(matchShortcut(press({ key: "/", code: "Slash" }), "/")).toBe(true);
+  });
+
+  it("marks the platform, and Web Share where the browser has it, before paint", () => {
+    const html = document.documentElement;
+    const run = () => {
+      html.removeAttribute("data-ivy-platform");
+      html.removeAttribute("data-ivy-share");
+      // The test DOM leaves inline scripts unrun; run it as the head would.
+      runInNewContext(platformScript, { navigator, document });
+    };
+    onTestFinished(() => {
+      html.removeAttribute("data-ivy-platform");
+      html.removeAttribute("data-ivy-share");
+      Reflect.deleteProperty(navigator, "share");
+    });
+    run();
+    expect(html.getAttribute("data-ivy-platform")).toBe(
+      isApplePlatform() ? "apple" : "other",
+    );
+    expect(html.hasAttribute("data-ivy-share")).toBe(false);
+    Object.defineProperty(navigator, "share", {
+      value: vi.fn(),
+      configurable: true,
+    });
+    run();
+    expect(html.getAttribute("data-ivy-share")).toBe("");
   });
 
   it("leaves a key without a modifier to the field being typed in", () => {

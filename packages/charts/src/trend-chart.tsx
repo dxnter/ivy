@@ -6,7 +6,7 @@ import { useId, useState } from "react";
 import { axisWidth, overhang } from "./cartesian.tsx";
 import { chartColor, ink, slotAt } from "./color.ts";
 import type { ChartColor } from "./color.ts";
-import { formatClock, formatDay, formatMoment } from "./format.ts";
+import { timesIn } from "./format.ts";
 import type { DateFormatter, Formatter } from "./format.ts";
 import { ChartFrame } from "./frame.tsx";
 import type { ChartBaseProps } from "./frame.tsx";
@@ -17,6 +17,7 @@ import { Readout, ReadoutSpace } from "./readout.tsx";
 import type { ReadoutEntry } from "./readout.tsx";
 import { logScale, position, roundScale } from "./scale.ts";
 import type { Scale } from "./scale.ts";
+import { useTimeZone } from "./use-time-zone.ts";
 
 /** A reading: when it was taken, in epoch milliseconds, and its value. */
 export type TrendPoint = readonly [time: number, value: number | null];
@@ -87,6 +88,15 @@ export interface TrendBaseProps extends ChartBaseProps {
   formatTime?: DateFormatter;
   /** How the time axis is written. Defaults to days over a day, else times. */
   formatTick?: DateFormatter;
+  /** A BCP 47 tag for the times it writes by default. Defaults to the runtime's. */
+  locale?: string;
+  /**
+   * The time zone its default times are written in, such as `"UTC"`.
+   * Defaults to the reader's, which a server cannot know: a page rendered
+   * on a server or at build writes UTC until it hydrates, then the
+   * reader's. Pass one so the times read the same from the first paint.
+   */
+  timeZone?: string;
   /**
    * Readings further apart than this, in milliseconds, break the line: a
    * gap is missing data, not a slope. Defaults to one and a half times the
@@ -338,8 +348,10 @@ function TrendFigure({
   cursorTime,
   onCursorChange,
   onWindowChange,
-  formatTime = formatMoment,
+  formatTime: formatTimeProp,
   formatTick,
+  locale,
+  timeZone,
   gap,
   minimum = 0,
   floorMaximum = 0,
@@ -369,6 +381,8 @@ function TrendFigure({
   const clip = useId();
   const instructions = useId();
   const hatch = useId();
+  const dates = timesIn(locale, useTimeZone(timeZone));
+  const formatTime = formatTimeProp ?? dates.moment;
   const allTimes = series.flatMap((line) => line.points.map(([at]) => at));
   const [start, end] = requested ?? [
     allTimes.reduce((a, b) => Math.min(a, b), Infinity),
@@ -440,7 +454,7 @@ function TrendFigure({
           unit,
           minTickStep,
         );
-  const tick = formatTick ?? (duration > day ? formatDay : formatClock);
+  const tick = formatTick ?? (duration > day ? dates.day : dates.clock);
   const hasReadings = lines.some((line) =>
     line.points.some(([, value]) => finite(value)),
   );
@@ -473,10 +487,12 @@ function TrendFigure({
     Math.max(0, ...series.map((line) => overhang(line.name) * 2)) +
     4;
   const named = labels === "end" && !single;
+  const labelsFit = series.length * labelPitch <= plotHeight;
   const endLabels = (width: number) =>
-    named &&
-    labelRoom <= (width - left) / 4 &&
-    series.length * labelPitch <= plotHeight;
+    named && labelRoom <= (width - left) / 4 && labelsFit;
+  // The width from which the names fit at the ends of the lines: below it
+  // they go in the key, so the key changes there and only there.
+  const labelsFrom = left + 4 * labelRoom;
   const rightOf = (width: number) =>
     endLabels(width) ? labelRoom : margin.right;
   const sampleAt = (at: number) => {
@@ -779,6 +795,7 @@ function TrendFigure({
             <Legend items={keyItems} />
           ) : undefined
         }
+        {...(named ? { breakpoints: labelsFit ? [labelsFrom] : [] } : {})}
         readout={readout}
         table={{
           columns: [

@@ -84,6 +84,28 @@ export interface ChartFrameProps extends ChartBaseProps {
   legend?: ReactNode | ((width: number) => ReactNode);
   /** Explains which portion of the data fits at this width. */
   caption?: (width: number) => ReactNode;
+  /**
+   * The widths, in pixels, at which a `legend`, `caption` or `height`
+   * given as a function of the width changes: each part reads the same
+   * from one breakpoint up to the next. The plot's width is not known
+   * until it is measured, as in a page rendered on a server, so the frame
+   * first renders each part for every span between breakpoints and a
+   * container query shows the one that fits: nothing below the chart moves
+   * and no words change when the width is known. A caption that counts
+   * what fits needs a breakpoint at every width where its count changes.
+   * Without breakpoints, a function legend shows once the plot is measured.
+   *
+   * Or a function that returns them, for a chart where finding them takes
+   * work: the frame calls it only until the plot is measured.
+   */
+  breakpoints?: ReadonlyArray<number> | (() => ReadonlyArray<number>);
+  /**
+   * The plot's height as a CSS length of its width, written with `100cqi`,
+   * for a `height` function that changes at too many widths to list as
+   * breakpoints. It holds the plot's height until the plot is measured, so
+   * it must give what `height` gives, to the pixel.
+   */
+  heightRule?: string;
   /** A Readout, beneath the plot. Its line is held while loading. */
   readout?: ReactNode;
   /** The readings as a table, offered beneath the chart. */
@@ -111,11 +133,14 @@ export function ChartFrame({
   caption,
   readout,
   table,
+  breakpoints,
+  heightRule,
   children,
   xstyle,
 }: ChartFrameProps) {
   const titleId = useId();
   const summaryId = useId();
+  const scope = useId();
   const [ref, width] = useWidth<HTMLDivElement>();
   // The table's rows exist only while it is open. A chart that refreshes
   // would otherwise rebuild every row of a table nobody opened, once per
@@ -123,15 +148,51 @@ export function ChartFrame({
   // reach a closed table's readings; the summary and readout still state
   // them.
   const [tableOpen, setTableOpen] = useState(false);
-  const note = state === "ready" ? caption?.(width) : null;
-  const plotHeight = typeof height === "function" ? height(width) : height;
+  // Until the plot is measured, on a server and in the render that
+  // hydrates its page, the parts that depend on the width are rendered for
+  // every span between breakpoints and chosen by container queries. Once
+  // measured, the frame renders each part at the width alone.
+  const spans =
+    width > 0 || breakpoints === undefined
+      ? undefined
+      : spansOf(
+          typeof breakpoints === "function" ? breakpoints() : breakpoints,
+        );
+  const held = width === 0 && (spans !== undefined || heightRule !== undefined);
+  const heightAt = (at: number) =>
+    typeof height === "function" ? height(at) : height;
+  const plotHeight = heightAt(spans?.[0]?.at ?? width);
+  const spanKey = (index: number) => `${scope}:${index}`;
+  const note =
+    state === "ready" && spans === undefined ? caption?.(width) : null;
+  const notes =
+    state === "ready" && spans !== undefined && caption
+      ? spans.map((span) => caption(span.at))
+      : [];
+  const rules = held
+    ? heldRules({
+        spans: spans ?? [],
+        spanKey,
+        plot: scope,
+        heights:
+          typeof height === "function" && heightRule === undefined
+            ? (spans ?? []).map((span) => heightAt(span.at))
+            : undefined,
+        heightRule,
+      })
+    : null;
   return (
     <figure
       aria-labelledby={titleId}
       aria-describedby={summary ? summaryId : undefined}
       aria-busy={state === "loading" || undefined}
-      {...stylex.props(s.figure, xstyle)}
+      {...stylex.props(s.figure, held && s.container, xstyle)}
     >
+      {rules !== null && (
+        // Set as HTML: the frame writes these rules from numbers and its
+        // own ids, and as text React would escape their quotes.
+        <style dangerouslySetInnerHTML={{ __html: rules }} />
+      )}
       <figcaption {...stylex.props(s.caption, hideTitle && s.hidden)}>
         <span id={titleId} {...stylex.props(s.title)}>
           {title}
@@ -140,19 +201,37 @@ export function ChartFrame({
           <span {...stylex.props(s.description)}>{description}</span>
         )}
         {note != null && <span {...stylex.props(s.description)}>{note}</span>}
+        {notes.map(
+          (item, index) =>
+            item != null && (
+              <span key={spanKey(index)} data-frame-span={spanKey(index)}>
+                <span {...stylex.props(s.description)}>{item}</span>
+              </span>
+            ),
+        )}
       </figcaption>
       {typeof legend === "function"
-        ? width > 0
-          ? legend(width)
-          : null
+        ? spans !== undefined
+          ? spans.map((span, index) => {
+              const item = legend(span.at);
+              return item == null ? null : (
+                <div key={spanKey(index)} data-frame-span={spanKey(index)}>
+                  {item}
+                </div>
+              );
+            })
+          : width > 0
+            ? legend(width)
+            : null
         : legend}
       <div
         ref={ref}
         {...stylex.props(s.plot, s.height(plotHeight))}
         data-state={state}
+        data-frame-plot={held ? scope : undefined}
       >
         {state === "loading" ? (
-          <Skeleton shape="block" height={plotHeight} />
+          <Skeleton shape="block" height={held ? "100%" : plotHeight} />
         ) : state === "empty" ? (
           <div {...stylex.props(s.placeholder, s.empty)}>{emptyMessage}</div>
         ) : state === "error" ? (
@@ -218,6 +297,75 @@ export function ChartFrame({
   );
 }
 
+/** A run of widths, `from` up to `to`, and the width its parts are drawn at. */
+interface Span {
+  from: number;
+  to: number;
+  at: number;
+}
+
+/**
+ * The spans between breakpoints. A chart measures whole pixels, so a
+ * breakpoint is the first whole width at or past it. Each span's parts are
+ * drawn at its widest width, or at its start for the last span.
+ */
+function spansOf(breakpoints: ReadonlyArray<number>): Array<Span> {
+  const edges = [
+    ...new Set(
+      breakpoints.flatMap((at) =>
+        Number.isFinite(at) && at > 0 ? [Math.ceil(at)] : [],
+      ),
+    ),
+  ].sort((a, b) => a - b);
+  return [0, ...edges].map((from, index) => {
+    const to = edges[index] ?? Infinity;
+    return { from, to, at: to === Infinity ? from : to - 1 };
+  });
+}
+
+/**
+ * The rules that show each span's parts in a container of its width, and
+ * hold the plot's height, until the plot is measured. They are marked
+ * important to win over the atomic classes of the parts they hold.
+ */
+function heldRules({
+  spans,
+  spanKey,
+  plot,
+  heights,
+  heightRule,
+}: {
+  spans: ReadonlyArray<Span>;
+  spanKey: (index: number) => string;
+  plot: string;
+  heights: ReadonlyArray<number> | undefined;
+  heightRule: string | undefined;
+}): string {
+  const plotSelector = `[data-frame-plot="${plot}"]`;
+  const shown = spans.map((span, index) => {
+    const query = [
+      `(width >= ${span.from}px)`,
+      ...(span.to === Infinity ? [] : [`(width < ${span.to}px)`]),
+    ].join(" and ");
+    const height = heights?.[index];
+    const plotRule =
+      height === undefined
+        ? ""
+        : `${plotSelector}{height:${height}px!important}`;
+    return `@container ${query}{[data-frame-span="${spanKey(index)}"]{display:contents!important}${plotRule}}`;
+  });
+  return [
+    ...spans.map(
+      (_, index) =>
+        `[data-frame-span="${spanKey(index)}"]{display:none!important}`,
+    ),
+    ...(heightRule === undefined
+      ? []
+      : [`${plotSelector}{height:${heightRule}!important}`]),
+    ...shown,
+  ].join("");
+}
+
 const s = stylex.create({
   figure: {
     display: "flex",
@@ -227,6 +375,8 @@ const s = stylex.create({
     margin: 0,
     color: color.textPrimary,
   },
+  // Until the plot is measured: the container the held parts query.
+  container: { containerType: "inline-size" },
   caption: { display: "flex", flexDirection: "column", gap: 2 },
   title: {
     fontSize: text.bodySize,

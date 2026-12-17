@@ -43,32 +43,30 @@ npm install @dxnter/ui @stylexjs/stylex
 npm install -D @stylexjs/unplugin @dxnter/config oxlint oxfmt tsrs
 ```
 
-Add `@dxnter/charts` when the app draws charts; [Installation](/installation#charts)
-has the one line it adds to the Vite config.
+Add `@dxnter/charts` when the app draws charts; the Vite config below
+covers it.
 
 ## Compile Ivy's styles
 
 `@dxnter/ui` ships its StyleX uncompiled, so the app's StyleX compiler builds
-Ivy's styles and the app's into one stylesheet. Put StyleX's plugin before
-React's:
+Ivy's styles and the app's into one stylesheet. `ivy()` from
+`@dxnter/ui/vite` adds StyleX's plugin with Ivy's settings and the rest of
+the config Ivy needs. Put it before React's plugin:
 
 ```ts title="vite.config.ts"
-import { unplugin as stylex } from "@stylexjs/unplugin";
+import { ivy } from "@dxnter/ui/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 
 export default defineConfig({
-  plugins: [
-    stylex.vite({
-      useCSSLayers: true,
-      runtimeInjection: false,
-      unstable_moduleResolution: { type: "commonJS" },
-    }),
-    react(),
-  ],
-  optimizeDeps: { include: ["@dxnter/ui > @base-ui/react"] },
+  plugins: [ivy(), react()],
 });
 ```
+
+Import Ivy's components by name. An `import * as` from `@dxnter/ui`, or an
+`export * from "@dxnter/ui"` in the app, ships the same CSS and JavaScript,
+but makes every export used, so the build compiles every module of Ivy and
+takes longer.
 
 ## Import the CSS and fonts
 

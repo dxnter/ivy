@@ -1,0 +1,101 @@
+{
+  "sample": "Save changes before you leave this page. Ana Lima shared the Northwind report with Theo Park on March 4, 2026, at 9:05 AM. Order #1042 came to $86.40 and ships in 3 to 5 days. Search, filter and sort 128 rows, then export them as a file. Settings, Profile, Billing and Notifications. Could not connect to the server; check your network and try again. The quick brown fox jumps over the lazy dog. View all (24) Delete draft? Components, Theming, Getting started, Charts, Patterns, GitHub, Light, Dark. A button acts in place: it saves, sends, opens or deletes something. Use a link to go somewhere else instead, and keep the label to a verb and the thing it acts on. A field shows its error under the input, in a sentence that says what went wrong and how to put it right.",
+  "web": {
+    "IBM Plex Sans": {
+      "file": "@fontsource-variable/ibm-plex-sans, latin",
+      "ascent": 1.025,
+      "descent": 0.275,
+      "lineGap": 0,
+      "width": {
+        "400": 0.44265,
+        "500": 0.45188,
+        "600": 0.45789,
+        "700": 0.46427
+      }
+    },
+    "Geist Mono": {
+      "file": "@fontsource-variable/geist-mono, latin",
+      "ascent": 1.005,
+      "descent": 0.295,
+      "lineGap": 0,
+      "width": {
+        "400": 0.6,
+        "700": 0.6
+      }
+    }
+  },
+  "fallback": {
+    "Arial": {
+      "width": 0.43971,
+      "source": "Arial.ttf (ArialMT) at 400"
+    },
+    "Liberation Sans": {
+      "width": 0.43971,
+      "source": "LiberationSans-Regular.ttf (LiberationSans) at 400"
+    },
+    "Arial Bold": {
+      "width": 0.47106,
+      "source": "Arial Bold.ttf (Arial-BoldMT) at 700"
+    },
+    "Liberation Sans Bold": {
+      "width": 0.47106,
+      "source": "LiberationSans-Bold.ttf (LiberationSans-Bold) at 700"
+    },
+    "Roboto": {
+      "width": 0.43666,
+      "source": "Roboto[wdth,wght].ttf (Roboto-Regular) at 400"
+    },
+    "Roboto Bold": {
+      "width": 0.44436,
+      "source": "Roboto[wdth,wght].ttf (Roboto-Regular) at 700"
+    },
+    "DejaVu Sans": {
+      "width": 0.50149,
+      "source": "DejaVuSans.ttf (DejaVuSans) at 400"
+    },
+    "DejaVu Sans Bold": {
+      "width": 0.56653,
+      "source": "DejaVuSans-Bold.ttf (DejaVuSans-Bold) at 700"
+    },
+    "Menlo Regular": {
+      "width": 0.60205,
+      "source": "Menlo.ttc (Menlo-Regular) at 400"
+    },
+    "DejaVu Sans Mono": {
+      "width": 0.60205,
+      "source": "DejaVuSansMono.ttf (DejaVuSansMono) at 400"
+    },
+    "Menlo Bold": {
+      "width": 0.60205,
+      "source": "Menlo.ttc (Menlo-Bold) at 700"
+    },
+    "DejaVu Sans Mono Bold": {
+      "width": 0.60205,
+      "source": "DejaVuSansMono-Bold.ttf (DejaVuSansMono-Bold) at 700"
+    },
+    "Consolas": {
+      "width": 0.5498,
+      "source": "published advance, 1126 of 2048 units"
+    },
+    "Consolas Bold": {
+      "width": 0.5498,
+      "source": "published advance, 1126 of 2048 units"
+    },
+    "Courier New": {
+      "width": 0.6001,
+      "source": "Courier New.ttf (CourierNewPSMT) at 400"
+    },
+    "Liberation Mono": {
+      "width": 0.6001,
+      "source": "LiberationMono-Regular.ttf (LiberationMono) at 400"
+    },
+    "Courier New Bold": {
+      "width": 0.6001,
+      "source": "Courier New Bold.ttf (CourierNewPS-BoldMT) at 700"
+    },
+    "Liberation Mono Bold": {
+      "width": 0.6001,
+      "source": "LiberationMono-Bold.ttf (LiberationMono-Bold) at 700"
+    }
+  }
+}

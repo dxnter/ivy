@@ -1,0 +1,67 @@
+---
+title: ivy/image-size
+description: A picture without a size takes no room until it arrives, so the content around it moves when it loads.
+---
+
+A browser lays out the page before a picture has loaded. An `<img>` without
+a width and a height takes no room until its file arrives, then pushes
+everything after it down or aside: a layout shift, which moves the line
+someone was reading or the button they were about to press. Ivy's `Image`
+draws a frame that holds its size before the picture arrives, as long as
+the frame has a height or an aspect ratio to keep.
+
+```tsx
+import { Image } from "@dxnter/ui";
+
+// Flagged
+<Image src="/photos/lake.jpg" alt="A lake at dawn" />
+<img src="/photos/lake.jpg" alt="A lake at dawn" />
+<img src="/photos/lake.jpg" alt="A lake at dawn" width={640} />
+
+// Fine
+<Image src="/photos/lake.jpg" alt="A lake at dawn" aspectRatio="3 / 2" />
+<Image src="/avatars/ana.jpg" alt="Ana Lima" width={48} height={48} />
+<img src="/photos/lake.jpg" alt="A lake at dawn" width={640} height={427} />
+```
+
+The rule flags an `Image` imported from `@dxnter/ui` with neither `height`
+nor `aspectRatio`, and an `<img>` without both `width` and `height`. A
+StyleX style in the same file that sets a width and a height, or an aspect
+ratio with either, counts as a size for an `<img>`.
+
+It leaves alone:
+
+- An element that spreads props other than `stylex.props(…)`, which may
+  carry its size.
+- A picture inside a `*Media` component, such as `CardMedia` or
+  `OverlayMedia`, or given as the `media` of a component, as `Dialog` and
+  `Sheet` take it. Those frames hold their own size.
+- The `<img>` an `Image`'s `renderImage` callback returns, which draws into
+  the `Image`'s frame.
+
+The rule takes no options.
+
+## What it does not catch
+
+- A size set by a style from another file or a class name.
+- A picture inside a container whose own size is fixed, such as a square
+  tile. The rule cannot see the container's size; suppress it there.
+- A `background-image`, or a picture another component draws.
+
+## Suppressing it
+
+Mark a deliberate exception on the line before it, with the reason after
+`--`:
+
+```tsx
+// oxlint-disable-next-line ivy/image-size -- fills a fixed 40px tile
+<img src={mark} alt="" />
+```
+
+In JSX children the comment goes in braces, `{/* … */}`.
+
+## Presets
+
+`recommended` turns the rule on as an error, except in tests, where a
+picture is a fixture on no page. `base` leaves it off, since it assumes
+Ivy's `Image`.

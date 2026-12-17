@@ -239,6 +239,12 @@ runs to the card's edges at `aspectRatio`, 16 / 9 by default.
 height and `width` pixels wide, 112 by default, as in a list of items with
 thumbnails. `inset` sets it inside the card's padding with its own corners.
 
+A horizontal card reads the room it keeps for the picture from a
+`CardMedia` among its own children, as it renders, so a page rendered on a
+server draws the card at its final size. Put `CardMedia` directly in the
+card: one inside a component of your own reaches the card only once the
+page has loaded, and the card's text shifts over then.
+
 The pictures here are empty, so each Image shows its fallback.
 
 <Example layout="fill">
@@ -415,7 +421,8 @@ as a plan that is not yet open.
 
 A card is a `div` unless `as` says otherwise; use `article`, `section` or
 `li` where the content is one, and an `article` or `section` takes its name
-from the header's title. A CardLink's accessible name is its title only, so
+from the header's title. A CardHeader among the card's own children names
+it in a page rendered on a server too. A CardLink's accessible name is its title only, so
 give the title words that say where it leads. A selected card needs the
 control that chose it to say so.
 

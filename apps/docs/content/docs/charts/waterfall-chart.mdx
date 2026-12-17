@@ -44,6 +44,7 @@ export const opening = [
     startLabel="Opening"
     endLabel="Closing"
     format={dollars}
+    locale="en-US"
   />
 </Example>
 
@@ -70,6 +71,7 @@ const dollars = numberFormat(
   startLabel="Opening"
   endLabel="Closing"
   format={dollars}
+  locale="en-US"
 />;
 ```
 
@@ -107,6 +109,7 @@ revenue and expenses. It takes no delta of its own.
     startLabel="Revenue"
     endLabel="Operating profit"
     format={dollars}
+    locale="en-US"
   />
 </Example>
 
@@ -125,6 +128,7 @@ revenue and expenses. It takes no delta of its own.
   startLabel="Revenue"
   endLabel="Operating profit"
   format={dollars}
+  locale="en-US"
 />
 ```
 
@@ -143,6 +147,7 @@ line, and a total below zero hangs from it.
     startLabel="Savings"
     endLabel="March"
     format={dollars}
+    locale="en-US"
   />
 </Example>
 
@@ -160,6 +165,7 @@ line, and a total below zero hangs from it.
   startLabel="Savings"
   endLabel="March"
   format={dollars}
+  locale="en-US"
 />
 ```
 
@@ -184,6 +190,7 @@ readout names any bar a reader inspects.
     endLabel="Closing"
     format={dollars}
     height={140}
+    locale="en-US"
   />
   <WaterfallChart
     title="Cash in the bank, loading"
@@ -191,6 +198,7 @@ readout names any bar a reader inspects.
     start={12400}
     state="loading"
     height={140}
+    locale="en-US"
   />
   <WaterfallChart
     title="Cash in the bank, no changes yet"
@@ -198,6 +206,7 @@ readout names any bar a reader inspects.
     start={12400}
     emptyMessage="No transactions this month."
     height={140}
+    locale="en-US"
   />
   <WaterfallChart
     title="Cash in the bank, failed"
@@ -206,6 +215,7 @@ readout names any bar a reader inspects.
     state="error"
     errorMessage="Could not load transactions."
     height={140}
+    locale="en-US"
   />
 </Example>
 

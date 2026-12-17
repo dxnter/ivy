@@ -58,6 +58,7 @@ export const tickets = [
     columns={hours}
     values={tickets}
     describe={(row, column) => `${longWeekdays[row]} at ${longHours[column]}`}
+    locale="en-US"
   />
 </Example>
 
@@ -75,6 +76,7 @@ import { DotMatrix } from "@dxnter/charts";
     [null, 1, 2, 2, 1, 1, 1, null, null, null],
   ]}
   describe={(row, column) => `${longWeekdays[row]} at ${longHours[column]}`}
+  locale="en-US"
 />;
 ```
 
@@ -108,6 +110,7 @@ that should fall on round values when the columns do not start on one.
     showTick={(column) => column % 2 === 0}
     idle="A larger dot is more tickets."
     color={2}
+    locale="en-US"
   />
 </Example>
 
@@ -120,6 +123,7 @@ that should fall on round values when the columns do not start on one.
   showTick={(column) => column % 2 === 0}
   idle="A larger dot is more tickets."
   color={2}
+  locale="en-US"
 />
 ```
 
@@ -132,6 +136,7 @@ that should fall on round values when the columns do not start on one.
     columns={hours}
     values={tickets.slice(0, 3)}
     state="loading"
+    locale="en-US"
   />
   <DotMatrix
     title="Support tickets, none yet"
@@ -139,6 +144,7 @@ that should fall on round values when the columns do not start on one.
     columns={hours}
     values={[]}
     emptyMessage="No tickets opened yet."
+    locale="en-US"
   />
   <DotMatrix
     title="Support tickets, failed"
@@ -147,6 +153,7 @@ that should fall on round values when the columns do not start on one.
     values={tickets.slice(0, 3)}
     state="error"
     errorMessage="Could not load tickets."
+    locale="en-US"
   />
 </Example>
 

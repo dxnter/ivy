@@ -1,0 +1,124 @@
+---
+title: dxnter/no-browser-state-in-render
+description: A component or hook that reads the browser, or makes a new value, while it renders, so a prerendered page and the first client render differ.
+---
+
+A page rendered on a server or prerendered at build time has no window,
+no storage and no screen. When the browser hydrates that page, React
+renders each component again and expects the same result. A component that
+reads `localStorage`, `navigator` or the window's size while it renders gets
+a different answer in the browser, and the two renders disagree: React
+reports a hydration mismatch, or keeps the server's markup and the value
+only flips on the next render. A value that changes on every call, such as
+`Date.now()` or `crypto.randomUUID()`, disagrees the same way.
+
+```tsx
+// Flagged
+function Width() {
+  return <p>{window.innerWidth}</p>;
+}
+
+function readStored(key: string) {
+  return localStorage.getItem(key);
+}
+function Panel({ storageKey }: { storageKey: string }) {
+  const [stored] = useState(() => readStored(storageKey));
+  return <p>{stored}</p>;
+}
+
+function Clock() {
+  const [now] = useState(() => Date.now());
+  return <time>{now}</time>;
+}
+
+// Fine: the server's snapshot is what the browser hydrates with, and the
+// browser's value follows once the page is hydrated.
+const noSubscription = () => () => {};
+function Panel({ storageKey }: { storageKey: string }) {
+  const stored = useSyncExternalStore(
+    noSubscription,
+    () => readStored(storageKey),
+    () => null,
+  );
+  return <p>{stored}</p>;
+}
+
+// Fine: an effect runs only in the browser, after hydration.
+function Width() {
+  const [width, setWidth] = useState<number | null>(null);
+  useEffect(() => setWidth(window.innerWidth), []);
+  return <p>{width}</p>;
+}
+```
+
+The rule looks inside a component, a capitalized function that returns JSX,
+and inside a hook, a function named `use…`. It flags:
+
+- A property read or a call on `window`, `document`, `navigator`,
+  `location`, `screen`, `localStorage` or `sessionStorage`, a call to
+  `matchMedia`, and a bare `innerWidth`, `innerHeight` or
+  `devicePixelRatio`. It flags them in the body and in the functions React
+  calls while rendering: the initializers of `useState`, `useReducer` and
+  `useMemo`, and the first value of `useRef`.
+- `Date.now()`, `new Date()` with no arguments, `Math.random()`,
+  `performance.now()` and `crypto.randomUUID()` in those initializers.
+  `react/purity`, in the same preset, flags all but `crypto.randomUUID()`
+  in the body, in `useMemo` and in a hook's first value, so this rule leaves
+  those to it.
+- A call to a function declared in the same file that does either, one call
+  deep, as `readStored` above.
+
+A `typeof window` check does not make a read safe. The server takes one
+branch and the browser the other, so the renders still differ.
+
+Event handlers, effects, `useCallback` bodies, `useEffectEvent`, and the
+functions given to `useSyncExternalStore` run after hydration or come with
+a server snapshot, and are not flagged.
+
+Use `useId` for an id. For anything else, read it with
+`useSyncExternalStore` and a server snapshot that says what the server
+renders, or set it in an effect. When the server cannot know a value that
+must stay private, render the safe state on the server, as `PrivacyProvider`
+renders values hidden until it has read the stored choice.
+
+The rule takes no options.
+
+## What it does not catch
+
+- A function imported from another file, or one called two levels down.
+- A read inside a callback the component runs during render, such as
+  `items.map(() => window.innerWidth)`.
+- A class component.
+- A browser global read under another name, such as `globalThis.window` or
+  `self.localStorage`.
+
+## Suppressing it
+
+An app that never renders on a server, with no prerendering and no
+server-side rendering, cannot have a hydration mismatch. Turn the rule off
+for it in an override, with the reason in a comment:
+
+```ts title="oxlint.config.ts"
+overrides: [
+  {
+    // A client-only app: createRoot renders it, nothing on a server.
+    files: ["src/**"],
+    rules: { "dxnter/no-browser-state-in-render": "off" },
+  },
+],
+```
+
+A read that cannot change what renders, or that runs only after hydration
+behind a flag the rule cannot see, takes a suppression on its line with the
+reason after `--`:
+
+```ts
+// oxlint-disable-next-line dxnter/no-browser-state-in-render -- a drag option, which renders nothing
+const scrollBehavior = reducedMotion() ? "auto" : "smooth";
+```
+
+In JSX children the comment goes in braces, `{/* … */}`.
+
+## Presets
+
+`base` turns the rule on as an error, and `recommended` inherits it.

@@ -132,6 +132,16 @@ const diamond = 7;
 // Between the label column and the plot.
 const columnGap = 12;
 const labelPad = 6;
+// The widest width at which a lane chart looks for changes in its height.
+const scanned = 4096;
+
+/** A lane's height with its items in this many rows. */
+const laneHeight = (stacked: boolean, count: number) =>
+  (stacked ? headHeight : 0) +
+  lanePad * 2 +
+  count * barHeight +
+  (count - 1) * rowGap +
+  1;
 
 interface Resolved {
   id: string;
@@ -479,17 +489,31 @@ export function LaneChart({
   });
 
   const sources = new Set(links.map((link) => link.from));
-  const layoutAt = (width: number): Layout => {
+  // Each lane's items, in reading order.
+  const inLanes = lanes.map((_, lane) =>
+    order.filter((item) => item.laneIndex === lane),
+  );
+  const longestLane = Math.max(
+    0,
+    ...lanes.map(
+      (lane) =>
+        lane.label.length +
+        (indent(lane) + (canFold(lane) ? 20 : 0)) / 7 +
+        (lane.detail == null ? 0 : 10),
+    ),
+  );
+  const axisAt = numeric
+    ? numberAxes(Math.min(0, low), high, format)
+    : timeAxes(low, high, {
+        daily,
+        multiDay,
+        yearly,
+        week: weekStartOf(locale),
+        texts: dates,
+      });
+  /** Where the plot sits at a width, and the pixel of each time. */
+  const plotAt = (width: number) => {
     const stacked = width < stackedBelow;
-    const longestLane = Math.max(
-      0,
-      ...lanes.map(
-        (lane) =>
-          lane.label.length +
-          (indent(lane) + (canFold(lane) ? 20 : 0)) / 7 +
-          (lane.detail == null ? 0 : 10),
-      ),
-    );
     const labelColumn = stacked
       ? 0
       : Math.round(
@@ -498,18 +522,80 @@ export function LaneChart({
     const plotLeft = stacked ? edge : labelColumn + columnGap;
     const plotRight = Math.max(plotLeft + 1, width - edge);
     const plotWidth = plotRight - plotLeft;
-    const axis = numeric
-      ? numberAxis(Math.min(0, low), high, plotWidth, format)
-      : timeAxis(low, high, plotWidth, {
-          daily,
-          multiDay,
-          yearly,
-          week: weekStartOf(locale),
-          texts: dates,
-        });
+    const axis = axisAt(plotWidth);
     const span = Math.max(1e-9, axis.end - axis.start);
     const scale = timeScale(axis.start, axis.end, (60 * plotWidth) / span);
-    const x = (value: number) => Math.round(plotLeft + scale.toPixels(value));
+    const exact = (value: number) => plotLeft + scale.toPixels(value);
+    const x = (value: number) => Math.round(exact(value));
+    return { stacked, labelColumn, plotLeft, plotRight, axis, exact, x };
+  };
+  /**
+   * Where a lane's items sit, in exact pixels, for packing them into rows.
+   * Items share a row where their exact spans do not overlap, so they are
+   * drawn apart once rounded to whole pixels; and since the exact spans
+   * only spread as the plot widens, an item never needs more rows at a
+   * wider width on the same axis.
+   */
+  const spansIn = (
+    own: ReadonlyArray<Resolved>,
+    exact: (value: number) => number,
+  ) =>
+    own.map((item) => {
+      const x0 = exact(item.start);
+      return item.milestone
+        ? { start: x0 - diamond, end: x0 + diamond + 1 }
+        : { start: x0, end: Math.max(exact(item.end), x0 + 3) };
+    });
+  /** The plot's height at a width, as layoutAt lays it out, without labels. */
+  const heightAt = (width: number) => {
+    const { stacked, exact } = plotAt(width);
+    return inLanes.reduce(
+      (top, own) => top + laneHeight(stacked, rowsNeeded(spansIn(own, exact))),
+      axisHeight + 1,
+    );
+  };
+  /**
+   * Every width at which the plot's height changes, so the frame holds the
+   * right height before the plot is measured. On one axis, and on one side
+   * of the width where the labels move beside their lanes, the height only
+   * falls as the plot widens, so halving a run of widths finds each change
+   * without reading every width; the axis itself changes the same way, a
+   * finer unit or more intervals at each step. It reads up to `scanned`.
+   */
+  const heightChanges = () => {
+    const heights = new Map<number, number>();
+    const heightOf = (width: number) => {
+      let height = heights.get(width);
+      if (height === undefined) {
+        height = heightAt(width);
+        heights.set(width, height);
+      }
+      return height;
+    };
+    const changes: Array<number> = [];
+    for (const [from, to] of [
+      [1, stackedBelow - 1],
+      [stackedBelow, scanned],
+    ] as const) {
+      const pieces = [
+        from,
+        ...stepsOf(from, to, (width) => plotAt(width).axis),
+        to + 1,
+      ];
+      for (let i = 0; i < pieces.length - 1; i++) {
+        const start = pieces[i] ?? from;
+        const end = (pieces[i + 1] ?? to + 1) - 1;
+        if (start > 1 && heightOf(start) !== heightOf(start - 1)) {
+          changes.push(start);
+        }
+        changes.push(...stepsOf(start, end, heightOf));
+      }
+    }
+    return changes;
+  };
+  const layoutAt = (width: number): Layout => {
+    const { stacked, labelColumn, plotLeft, plotRight, axis, exact, x } =
+      plotAt(width);
     const startOf = (item: Resolved) =>
       x(item.start) - (item.milestone ? diamond : 0);
     const endOf = (item: Resolved) =>
@@ -532,29 +618,21 @@ export function LaneChart({
       }
     }
     let top = axisHeight + 1;
-    const laid = lanes.map((_, lane) => {
-      const own = order.filter((item) => item.laneIndex === lane);
-      const spans = own.map((item) => {
-        const x0 = x(item.start);
-        const x1 = item.milestone ? x0 : Math.max(x(item.end), x0 + 3);
-        return item.milestone
-          ? { start: x0 - diamond, end: x0 + diamond + 1 }
-          : { start: x0, end: x1 };
-      });
-      const rows = layoutLanes(spans);
+    const laid = inLanes.map((own) => {
+      const rows = layoutLanes(spansIn(own, exact));
+      const count = Math.max(1, ...rows.map((row) => row.lane + 1));
       const placed: Array<Placed> = own.map((item, i) => {
-        const span = spans[i] ?? { start: 0, end: 0 };
+        const x0 = x(item.start);
         return {
           item,
           row: rows[i]?.lane ?? 0,
-          x0: item.milestone ? span.start + diamond : span.start,
-          x1: item.milestone ? span.start + diamond : span.end,
+          x0,
+          x1: item.milestone ? x0 : Math.max(x(item.end), x0 + 3),
           label: "none",
           gap: sources.has(item.id) ? 10 : 4,
           leftGap: leftGaps.get(item.id) ?? 4,
         };
       });
-      const count = Math.max(1, ...placed.map((place) => place.row + 1));
       for (let row = 0; row < count; row++) {
         placeLabels(
           placed.filter((place) => place.row === row),
@@ -562,12 +640,7 @@ export function LaneChart({
           plotRight,
         );
       }
-      const height =
-        (stacked ? headHeight : 0) +
-        lanePad * 2 +
-        count * barHeight +
-        (count - 1) * rowGap +
-        1;
+      const height = laneHeight(stacked, count);
       const entry = { top, height, placed };
       top += height;
       return entry;
@@ -620,7 +693,11 @@ export function LaneChart({
     <ChartFrame
       {...frame}
       state={frameState}
-      height={(width) => layoutAt(width).height}
+      height={heightAt}
+      // The labels move above their lanes below one width, and items pack
+      // into more rows where they crowd: every width where that changes the
+      // height, found only until the plot is measured.
+      breakpoints={heightChanges}
       {...(error && state === "ready" ? { errorMessage: error } : {})}
       {...(frameState === "ready" ? { summary: summary ?? described } : {})}
       readout={
@@ -1251,14 +1328,68 @@ function ticksOf(
 }
 
 /**
- * A calendar axis: the finest unit whose labels fit apart at this width,
- * and the span widened to that unit's boundaries, or to whole days for a
- * unit of a day or longer.
+ * The widths after `from`, up to `to`, at which a value of the width
+ * changes, for a value that never comes back to one it left as the width
+ * grows: where the two ends of a run of widths agree, so does every width
+ * between, and only runs whose ends differ are halved.
  */
-function timeAxis(
+function stepsOf<T>(
+  from: number,
+  to: number,
+  valueAt: (width: number) => T,
+): Array<number> {
+  const steps: Array<number> = [];
+  const split = (low: number, high: number) => {
+    if (high <= low || Object.is(valueAt(low), valueAt(high))) {
+      return;
+    }
+    if (high - low === 1) {
+      steps.push(high);
+      return;
+    }
+    const middle = Math.floor((low + high) / 2);
+    split(low, middle);
+    split(middle, high);
+  };
+  split(from, to);
+  return steps;
+}
+
+/**
+ * How many rows a lane's spans take: as many as overlap at one point, which
+ * is the count layoutLanes packs them into, taking each in order of its
+ * start into the first row free by then. A row is free again where the
+ * span in it ends.
+ */
+function rowsNeeded(
+  spans: ReadonlyArray<{ start: number; end: number }>,
+): number {
+  const starts = spans.map((span) => span.start).toSorted((a, b) => a - b);
+  const ends = spans.map((span) => span.end).toSorted((a, b) => a - b);
+  let open = 0;
+  let most = 1;
+  let ended = 0;
+  for (const start of starts) {
+    while ((ends[ended] ?? Infinity) <= start) {
+      open -= 1;
+      ended += 1;
+    }
+    open += 1;
+    most = Math.max(most, open);
+  }
+  return most;
+}
+
+/**
+ * A calendar axis at each plot width: the finest unit whose labels fit
+ * apart at that width, and the span widened to that unit's boundaries, or
+ * to whole days for a unit of a day or longer. The unit changes at few
+ * widths, so each unit's labels are written once, however many widths are
+ * asked for.
+ */
+function timeAxes(
   low: number,
   high: number,
-  width: number,
   options: {
     daily: boolean;
     multiDay: boolean;
@@ -1266,10 +1397,11 @@ function timeAxis(
     week: number;
     texts: DateTexts;
   },
-): Axis {
+): (width: number) => Axis {
   const raw = Math.max(1, high - low);
-  const perMinute = width / raw;
-  const fits = (unit: Unit) => {
+  const longest = new Map<Unit, number>();
+  const axes = new Map<Unit, Axis>();
+  const fits = (unit: Unit, perMinute: number) => {
     if (options.daily && unit.kind === "minute") {
       return false;
     }
@@ -1277,37 +1409,64 @@ function timeAxis(
     if (spacing < 24) {
       return false;
     }
-    const ticks = ticksOf(unit, low, high, options.week);
-    const longest = Math.max(
-      0,
-      ...ticks.map((tick, i) => options.texts.tick(tick, unit, i === 0).length),
-    );
-    return spacing >= longest * labelCharacter + 12;
+    let characters = longest.get(unit);
+    if (characters === undefined) {
+      const ticks = ticksOf(unit, low, high, options.week);
+      characters = Math.max(
+        0,
+        ...ticks.map(
+          (tick, i) => options.texts.tick(tick, unit, i === 0).length,
+        ),
+      );
+      longest.set(unit, characters);
+    }
+    return spacing >= characters * labelCharacter + 12;
   };
-  const unit = units.find(fits) ?? units.at(-1) ?? { kind: "day" };
-  const snap = unit.kind === "minute" ? unit.step : minutesPerDay;
-  const start = Math.floor(low / snap) * snap;
-  const end = Math.max(start + snap, Math.ceil(high / snap) * snap);
-  const ticks = ticksOf(unit, start, end, options.week).map((value, i) => ({
-    value,
-    label: options.texts.tick(value, unit, i === 0),
-  }));
-  return { start, end, ticks };
+  return (width) => {
+    const perMinute = width / raw;
+    const unit =
+      units.find((each) => fits(each, perMinute)) ??
+      units.at(-1) ??
+      ({ kind: "day" } as const);
+    let axis = axes.get(unit);
+    if (axis === undefined) {
+      const snap = unit.kind === "minute" ? unit.step : minutesPerDay;
+      const start = Math.floor(low / snap) * snap;
+      const end = Math.max(start + snap, Math.ceil(high / snap) * snap);
+      const ticks = ticksOf(unit, start, end, options.week).map((value, i) => ({
+        value,
+        label: options.texts.tick(value, unit, i === 0),
+      }));
+      axis = { start, end, ticks };
+      axes.set(unit, axis);
+    }
+    return axis;
+  };
 }
 
-/** A round linear axis, with as many intervals as fit at this width. */
-function numberAxis(
+/**
+ * A round linear axis at each plot width, with as many intervals as fit at
+ * that width: from two to ten, so ten axes at most.
+ */
+function numberAxes(
   low: number,
   high: number,
-  width: number,
   format: Formatter,
-): Axis {
-  const intervals = Math.min(10, Math.max(2, Math.floor(width / 72)));
-  const scale = roundScale(low, high === low ? low + 1 : high, intervals);
-  return {
-    start: scale.minimum,
-    end: scale.maximum,
-    ticks: scale.ticks.map((value) => ({ value, label: format(value) })),
+): (width: number) => Axis {
+  const axes = new Map<number, Axis>();
+  return (width) => {
+    const intervals = Math.min(10, Math.max(2, Math.floor(width / 72)));
+    let axis = axes.get(intervals);
+    if (axis === undefined) {
+      const scale = roundScale(low, high === low ? low + 1 : high, intervals);
+      axis = {
+        start: scale.minimum,
+        end: scale.maximum,
+        ticks: scale.ticks.map((value) => ({ value, label: format(value) })),
+      };
+      axes.set(intervals, axis);
+    }
+    return axis;
   };
 }
 

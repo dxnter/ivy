@@ -2,15 +2,25 @@
 
 import * as stylex from "@stylexjs/stylex";
 import {
+  cloneElement,
   Fragment,
   isValidElement,
+  useCallback,
   useEffect,
+  useId,
   useLayoutEffect,
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
 } from "react";
-import type { ReactNode, RefObject } from "react";
+import type {
+  HTMLAttributes,
+  ReactElement,
+  ReactNode,
+  Ref,
+  RefObject,
+} from "react";
 
 import { Badge } from "./badge.tsx";
 import { IconButton } from "./button.tsx";
@@ -22,13 +32,12 @@ import { useInstalledZoomLock, useThemeColor } from "./installed.ts";
 import { useRenderLink } from "./link.tsx";
 import type { RenderLink } from "./link.tsx";
 import { media } from "./media.stylex.ts";
+import { onDemand, useHintStandIn, useOnDemand } from "./on-demand.ts";
 import { ScrollArea } from "./scroll-area.tsx";
 import { useScrollRow } from "./scroll-row.ts";
-import { Sheet } from "./sheet.tsx";
 import { createLayerStack, LayerStackContext } from "./stack-page.tsx";
 import { TabBar } from "./tab-bar.tsx";
-import { color, radius, text } from "./tokens.stylex.ts";
-import { Tooltip } from "./tooltip.tsx";
+import { color, radius, size, text } from "./tokens.stylex.ts";
 import { useControlled } from "./use-controlled.ts";
 import { visuallyHidden } from "./visually-hidden.ts";
 
@@ -234,6 +243,56 @@ export interface AppShellProps {
   children: ReactNode;
 }
 
+/**
+ * The narrow shell's navigation sheet, loaded once the page is idle or on
+ * the menu button's first press or focus: most visits never open it, and it
+ * holds Base UI's drawer.
+ */
+const shellSheet = onDemand(() => import("./shell-sheet.tsx"));
+
+/**
+ * The tooltips that name the rail's items and its fold toggle, loaded once
+ * the page is idle or on the first hover or focus of one: they hold Base
+ * UI's tooltip, which most visits never show.
+ */
+const railTooltip = onDemand(() => import("./rail-tooltip.tsx"));
+
+/** The props RailTip sets on the element it names. */
+type RailTriggerProps = HTMLAttributes<HTMLElement> & {
+  ref?: Ref<HTMLElement>;
+  "data-base-ui-tooltip-trigger"?: string;
+};
+
+/**
+ * A tooltip at the inline end of `children`, a rail item or the fold toggle.
+ * Until its module has loaded, `children` stands in for the tooltip's
+ * trigger with the trigger's markup, and a hover or keyboard focus on it is
+ * handed to the trigger once it is in place.
+ */
+function RailTip({
+  content,
+  children,
+}: {
+  content: ReactNode;
+  children: ReactElement<RailTriggerProps>;
+}) {
+  const id = useId();
+  const tip = useHintStandIn(railTooltip);
+  if (tip.module === undefined) {
+    return cloneElement(children, {
+      id,
+      "data-base-ui-tooltip-trigger": "",
+      ...tip.standIn,
+    });
+  }
+  const { RailTooltip } = tip.module;
+  return (
+    <RailTooltip content={content}>
+      {cloneElement(children, { ref: tip.trigger })}
+    </RailTooltip>
+  );
+}
+
 type Presentation = Required<
   Pick<AppShellProps, "layout" | "phoneNav" | "phoneHeader">
 >;
@@ -345,46 +404,75 @@ export function AppShell({
   const sidebarViewport = useCurrentInView(nav);
   const top = useTopHeight(frame, topped);
 
+  // The menu button is drawn here, with the attributes a sheet's trigger
+  // has, and the sheet beside it once its module has loaded, so the button
+  // is the same element throughout. A press before then opens the sheet as
+  // soon as it arrives.
+  const sheet = useOnDemand(shellSheet, !tabs);
+  const menuTrigger = useRef<HTMLButtonElement>(null);
+  const menuTriggerId = useId();
+  const [sheetId, setSheetId] = useState<string>();
+  // The sheet's navigation, as it opens: its current page brought into
+  // view, and the sheet named as what the button controls.
+  const sheetNav = useCallback((nav: HTMLElement | null) => {
+    if (nav !== null) {
+      revealCurrent(nav);
+      setSheetId(nav.closest('[role="dialog"]')?.id || undefined);
+    }
+  }, []);
+  const SheetModule = sheet.module;
   const menuButton = (
-    <Sheet
-      side="left"
-      size="sm"
-      open={open}
-      onOpenChange={setOpen}
-      title={navLabel}
-      hideTitle
-      trigger={
-        <IconButton
-          label="Open navigation"
-          xstyle={[s.menuButton, sidebar && s.menuButtonSidebar]}
-          icon={iconMenu}
-        />
-      }
-    >
-      <div {...stylex.props(s.sheetBrand)}>{drawBrand("aside")}</div>
-      {sidebar && areas !== undefined && (
-        <nav aria-label={areasLabel} {...stylex.props(s.sheetAreas)}>
-          <NavList
-            nav={areas}
-            vertical
-            area
-            renderLink={renderLink}
-            onNavigate={() => setOpen(false)}
-          />
-        </nav>
+    <>
+      <IconButton
+        ref={menuTrigger}
+        data-base-ui-click-trigger=""
+        id={menuTriggerId}
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        {...(open ? { "aria-controls": sheetId, "data-popup-open": "" } : {})}
+        label="Open navigation"
+        xstyle={[s.menuButton, sidebar && s.menuButtonSidebar]}
+        icon={iconMenu}
+        onPointerDown={sheet.prepare}
+        onFocus={sheet.prepare}
+        onClick={() => {
+          sheet.prepare();
+          setOpen(true);
+        }}
+      />
+      {SheetModule !== undefined && (
+        <SheetModule.ShellSheet
+          trigger={menuTrigger}
+          open={open}
+          onOpenChange={setOpen}
+          title={navLabel}
+        >
+          <div {...stylex.props(s.sheetBrand)}>{drawBrand("aside")}</div>
+          {sidebar && areas !== undefined && (
+            <nav aria-label={areasLabel} {...stylex.props(s.sheetAreas)}>
+              <NavList
+                nav={areas}
+                vertical
+                area
+                renderLink={renderLink}
+                onNavigate={() => setOpen(false)}
+              />
+            </nav>
+          )}
+          <nav aria-label={navLabel} ref={sheetNav}>
+            <NavList
+              nav={nav}
+              vertical
+              renderLink={renderLink}
+              onNavigate={() => setOpen(false)}
+            />
+          </nav>
+          {sidebarFooter != null && (
+            <div {...stylex.props(s.sheetFooter)}>{sidebarFooter}</div>
+          )}
+        </SheetModule.ShellSheet>
       )}
-      <nav aria-label={navLabel} ref={revealOnOpen}>
-        <NavList
-          nav={nav}
-          vertical
-          renderLink={renderLink}
-          onNavigate={() => setOpen(false)}
-        />
-      </nav>
-      {sidebarFooter != null && (
-        <div {...stylex.props(s.sheetFooter)}>{sidebarFooter}</div>
-      )}
-    </Sheet>
+    </>
   );
 
   // With areas, the bar spans the shell above the sidebar: the brand and
@@ -490,17 +578,18 @@ export function AppShell({
                   />
                 </div>
               </ScrollArea>
+              <RevealBeforeHydration />
               {collapsible && (
                 // At the same place in the sidebar and the rail, so it stays
                 // under the pointer as the sidebar folds.
                 <div {...stylex.props(s.railToggle)}>
-                  <Tooltip content={railLabel} side="inline-end">
+                  <RailTip content={railLabel}>
                     <IconButton
                       label={railLabel}
                       icon={iconPanelLeft}
                       onClick={toggleRail}
                     />
-                  </Tooltip>
+                  </RailTip>
                 </div>
               )}
               {sidebarFooter != null && !rail && (
@@ -642,6 +731,33 @@ function useCurrentInView(nav: Navigation) {
   return viewport;
 }
 
+const noSubscription = () => () => {};
+
+// The same as revealCurrent, as a script that runs where the server put it,
+// right after the sidebar's links: the current link is in view from the
+// first frame, before React hydrates, and revealCurrent then finds it there
+// and moves nothing.
+const revealScript = `(function(){var s=document.currentScript,r=s&&s.previousElementSibling,l=r&&r.querySelector('[aria-current="page"]');for(var b=l&&l.parentElement;b&&b!==r.parentElement;b=b.parentElement){var o=getComputedStyle(b).overflowY;if((o==="auto"||o==="scroll")&&b.scrollHeight>b.clientHeight){var x=b.getBoundingClientRect(),y=l.getBoundingClientRect();if(y.top<x.top||y.bottom>x.bottom)b.scrollTop+=y.top+y.height/2-(x.top+x.height/2);return}}})()`;
+
+/**
+ * Renders revealScript in a page rendered on a server, and on the client
+ * only while it hydrates, so that its element matches; a script React adds
+ * itself never runs.
+ */
+function RevealBeforeHydration() {
+  const hydrating = useSyncExternalStore(
+    noSubscription,
+    () => false,
+    () => true,
+  );
+  return hydrating ? (
+    <script
+      dangerouslySetInnerHTML={{ __html: revealScript }}
+      suppressHydrationWarning
+    />
+  ) : null;
+}
+
 /**
  * Scrolls the current page's link within `within` to the middle of
  * `scroller`, or of the nearest box around it that scrolls, when any of the
@@ -675,13 +791,6 @@ function scrollerOf(el: Element): HTMLElement | null {
   }
   return null;
 }
-
-/** The sheet's navigation, as it opens: its current page brought into view. */
-const revealOnOpen = (nav: HTMLElement | null) => {
-  if (nav !== null) {
-    revealCurrent(nav);
-  }
-};
 
 /**
  * The first letter of a label, which stands in the rail for an item with no
@@ -738,9 +847,8 @@ function NavList({
         </>
       ),
     });
-    return isValidElement(element) ? (
-      <Tooltip
-        side="inline-end"
+    return isValidElement<RailTriggerProps>(element) ? (
+      <RailTip
         content={
           item.count == null ? (
             item.label
@@ -753,7 +861,7 @@ function NavList({
         }
       >
         {element}
-      </Tooltip>
+      </RailTip>
     ) : (
       element
     );
@@ -831,6 +939,12 @@ function NavList({
 const wideHeader = "@container ivy-shell (min-width: 600px)";
 const wideSidebar = "@container ivy-shell (min-width: 860px)";
 
+// The height of a bar with areas where the sidebar shows: its top padding,
+// a row of brand and actions as tall as the brand link or a control, the
+// gap, the row of area tabs, and its rule. Actions taller than a control
+// make it taller, which useTopHeight then measures.
+const toppedBarHeight = `calc(8px + env(safe-area-inset-top) + max(32px, ${size.controlMd}) + 4px + max(40px, ${size.controlMd}) + 1px)`;
+
 const s = stylex.create({
   container: {
     containerType: "inline-size",
@@ -875,9 +989,12 @@ const s = stylex.create({
     backgroundColor: color.surfaceSunken,
   },
   // Under a bar that spans the shell, the sidebar sticks below it.
+  // useTopHeight measures the bar; until it has, the bar is taken to be as
+  // tall as Ivy draws it, so the sidebar does not change height as the page
+  // hydrates.
   sidebarUnderTop: {
-    top: "var(--ivy-shell-top, 0px)",
-    maxHeight: "calc(100dvh - var(--ivy-shell-top, 0px))",
+    top: `var(--ivy-shell-top, ${toppedBarHeight})`,
+    maxHeight: `calc(100dvh - var(--ivy-shell-top, ${toppedBarHeight}))`,
   },
   // The brand sits level with the top bar.
   sidebarBrand: {

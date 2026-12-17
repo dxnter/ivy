@@ -3,7 +3,9 @@ title: BarChart
 description: Values compared across categories as bars on one scale, standing up or lying along rows.
 ---
 
-import { BarChart, formatNumber } from "@dxnter/charts";
+import { BarChart, numberFormat } from "@dxnter/charts";
+
+export const number = numberFormat({ maximumFractionDigits: 2 }, "en-US");
 
 export const signups = [
   { month: "Jan", count: 412 },
@@ -78,7 +80,7 @@ export const juneOrders = [
 }));
 
 export const dollars = (value) =>
-  `${value < 0 ? "−" : ""}$${formatNumber(Math.abs(value))}`;
+  `${value < 0 ? "−" : ""}$${number(Math.abs(value))}`;
 
 <Example layout="fill">
   <BarChart
@@ -88,6 +90,7 @@ export const dollars = (value) =>
     x="month"
     xLabel="Month"
     series={[{ key: "count", label: "Sign-ups" }]}
+    locale="en-US"
   />
 </Example>
 
@@ -107,6 +110,7 @@ const signups = [
   x="month"
   xLabel="Month"
   series={[{ key: "count", label: "Sign-ups" }]}
+  locale="en-US"
 />;
 ```
 
@@ -138,6 +142,7 @@ total, and the readout adds the total.
     x="day"
     xLabel="Day"
     series={ticketSeries}
+    locale="en-US"
   />
   <BarChart
     title="Paying seats by plan"
@@ -147,6 +152,7 @@ total, and the readout adds the total.
     xLabel="Quarter"
     series={planSeries}
     stacked
+    locale="en-US"
   />
 </Example>
 
@@ -160,6 +166,7 @@ total, and the readout adds the total.
     { key: "opened", label: "Opened" },
     { key: "closed", label: "Closed" },
   ]}
+  locale="en-US"
 />
 <BarChart
   title="Paying seats by plan"
@@ -172,6 +179,7 @@ total, and the readout adds the total.
     { key: "business", label: "Business" },
   ]}
   stacked
+  locale="en-US"
 />
 ```
 
@@ -196,6 +204,7 @@ before: May reads "$8,640" and "up 12% from $7,710".
     previous="before"
     previousLabel="2025"
     format={dollars}
+    locale="en-US"
   />
 </Example>
 
@@ -215,7 +224,8 @@ const revenue = [
   series={[{ key: "sales", label: "2026" }]}
   previous="before"
   previousLabel="2025"
-  format={(value) => `$${formatNumber(value)}`}
+  format={(value) => `$${number(value)}`}
+  locale="en-US"
 />;
 ```
 
@@ -244,6 +254,7 @@ ahead.
     previous="before"
     previousLabel="May"
     future={12}
+    locale="en-US"
   />
 </Example>
 
@@ -259,6 +270,7 @@ ahead.
   previous="before"
   previousLabel="May"
   future={12}
+  locale="en-US"
 />
 ```
 
@@ -277,6 +289,7 @@ are cut to fit with an ellipsis.
     x="page"
     xLabel="Page"
     series={[{ key: "views", label: "Views" }]}
+    locale="en-US"
   />
 </Example>
 
@@ -289,6 +302,7 @@ are cut to fit with an ellipsis.
   x="page"
   xLabel="Page"
   series={[{ key: "views", label: "Views" }]}
+  locale="en-US"
 />
 ```
 
@@ -317,6 +331,7 @@ the zero line.
     series={[{ key: "net", label: "Net" }]}
     format={dollars}
     height={180}
+    locale="en-US"
   />
 </Example>
 
@@ -327,7 +342,8 @@ the zero line.
   x="month"
   xLabel="Month"
   series={[{ key: "net", label: "Net" }]}
-  format={(value) => `${value < 0 ? "−" : ""}$${formatNumber(Math.abs(value))}`}
+  format={(value) => `${value < 0 ? "−" : ""}$${number(Math.abs(value))}`}
+  locale="en-US"
 />
 ```
 
@@ -363,6 +379,7 @@ The selected reading returns when the pointer leaves.
     series={[{ key: "count", label: "Sign-ups" }]}
     state="loading"
     height={120}
+    locale="en-US"
   />
   <BarChart
     title="Sign-ups, none yet"
@@ -371,6 +388,7 @@ The selected reading returns when the pointer leaves.
     series={[{ key: "count", label: "Sign-ups" }]}
     emptyMessage="No sign-ups yet."
     height={120}
+    locale="en-US"
   />
   <BarChart
     title="Sign-ups, failed"
@@ -380,6 +398,7 @@ The selected reading returns when the pointer leaves.
     state="error"
     errorMessage="Could not load sign-ups."
     height={120}
+    locale="en-US"
   />
 </Example>
 

@@ -16,8 +16,10 @@ import {
   useRef,
   useState,
 } from "react";
-import type { ReactNode, RefObject } from "react";
+import type { ReactElement, ReactNode, RefObject } from "react";
 import { createPortal } from "react-dom";
+import { hydrateRoot } from "react-dom/client";
+import { renderToString } from "react-dom/server";
 import {
   afterEach,
   beforeEach,
@@ -295,6 +297,34 @@ describe("AppShell", () => {
     expect(viewport?.contains(within(sidebar).getByText("Northwind"))).toBe(
       false,
     );
+  });
+
+  it("hydrates its menu button and opens the sheet beside it, returning focus to it", async () => {
+    const node = (
+      <AppShell brand="Northwind" nav={nav}>
+        Page
+      </AppShell>
+    );
+    const container = document.createElement("div");
+    container.innerHTML = renderToString(node);
+    document.body.append(container);
+    const served = container.querySelector("button");
+    expect(served?.getAttribute("aria-haspopup")).toBe("dialog");
+    expect(served?.getAttribute("aria-expanded")).toBe("false");
+    expect(await hydrate(container, node)).toEqual([]);
+    const button = screen.getByRole("button", { name: "Open navigation" });
+    // The sheet loads beside the button, which stays the element the
+    // server drew.
+    expect(button).toBe(served);
+    fireEvent.click(button);
+    const sheet = await screen.findByRole("dialog", { name: "Main" });
+    expect(container.querySelector("button")).toBe(button);
+    expect(button.getAttribute("aria-expanded")).toBe("true");
+    expect(button.getAttribute("aria-controls")).toBe(sheet.id);
+    expect(button.hasAttribute("data-popup-open")).toBe(true);
+    fireEvent.keyDown(sheet, { key: "Escape" });
+    await waitFor(() => expect(document.activeElement).toBe(button));
+    expect(button.getAttribute("aria-expanded")).toBe("false");
   });
 
   it("opens the navigation in a sheet from the menu button", async () => {
@@ -708,12 +738,16 @@ describe("AppShell", () => {
         Page
       </AppShell>,
     );
-    fireEvent.focus(
-      within(sidebarOf()).getByRole("link", { name: "Projects 4" }),
+    // Focused before the tooltip's module has loaded, which it then opens.
+    act(() =>
+      within(sidebarOf()).getByRole("link", { name: "Projects 4" }).focus(),
     );
     expect(
       await screen.findByText("Projects", { selector: "div" }),
     ).toBeTruthy();
+    expect(document.activeElement).toBe(
+      within(sidebarOf()).getByRole("link", { name: "Projects 4" }),
+    );
   });
 
   it("follows a controlled collapsed value", () => {
@@ -1959,6 +1993,66 @@ function Inbox({ stacked = false }: { stacked?: boolean }) {
 }
 
 describe("SplitView", () => {
+  // A page rendered on a server hydrates with the default width, which is
+  // all the server knows, then takes the width the browser stored.
+  it("hydrates with the default width, then takes the stored one", async () => {
+    containerWidth(1000);
+    const node = (
+      <SplitView storageKey="test-split" list="Files" detail="Preview" />
+    );
+    const unstored = renderToString(node);
+    window.localStorage.setItem("test-split", JSON.stringify({ size: 400 }));
+    onTestFinished(() => window.localStorage.removeItem("test-split"));
+    const html = renderToString(node);
+    expect(html).toBe(unstored);
+    const container = document.createElement("div");
+    container.innerHTML = html;
+    document.body.append(container);
+    const errors = await hydrate(container, node);
+    expect(errors).toEqual([]);
+    expect(
+      within(container).getByRole("separator").getAttribute("aria-valuenow"),
+    ).toBe("40");
+  });
+
+  // A server cannot measure the view, so it draws the splitter and the back
+  // button both, and a container query stacks the view on a phone. Once
+  // measured, the view keeps only the parts of the layout that fits.
+  it("draws both layouts on a server, then keeps the one that fits", async () => {
+    containerWidth(390);
+    const node = (
+      <SplitView detailOpen onBack={vi.fn()} list="Files" detail="Preview" />
+    );
+    const container = document.createElement("div");
+    container.innerHTML = renderToString(node);
+    document.body.append(container);
+    const view = within(container);
+    expect(view.getByRole("separator")).toBeTruthy();
+    expect(view.getByRole("button", { name: "Back" })).toBeTruthy();
+    expect(view.getByRole("region", { name: "List" }).hidden).toBe(false);
+    const errors = await hydrate(container, node);
+    expect(errors).toEqual([]);
+    expect(view.queryByRole("separator")).toBeNull();
+    expect(view.getByRole("button", { name: "Back" })).toBeTruthy();
+    expect(container.querySelector("section")?.hidden).toBe(true);
+  });
+
+  it("starts from the stored width when it mounts in the browser", () => {
+    containerWidth(1000);
+    window.localStorage.setItem(
+      "test-split",
+      JSON.stringify({ size: 300, collapsed: false }),
+    );
+    onTestFinished(() => window.localStorage.removeItem("test-split"));
+    render(<SplitView storageKey="test-split" list="Files" detail="Preview" />);
+    const splitter = screen.getByRole("separator");
+    expect(splitter.getAttribute("aria-valuenow")).toBe("30");
+    fireEvent.keyDown(splitter, { key: "ArrowRight" });
+    expect(window.localStorage.getItem("test-split")).toBe(
+      JSON.stringify({ size: 316, collapsed: false }),
+    );
+  });
+
   it("lets the list occupy a closed detail without losing focus or the chosen width", () => {
     containerWidth(1000);
     const view = (open: boolean) => (
@@ -2143,3 +2237,27 @@ const classesOf = (style: stylex.StyleXStyles) =>
 const rowFades = stylex.create({
   right: { maskImage: "linear-gradient(to left, transparent, black 32px)" },
 });
+
+/** Hydrates server HTML, collecting what React reports. */
+async function hydrate(container: HTMLElement, node: ReactElement) {
+  const errors: Array<unknown> = [];
+  const consoleError = vi
+    .spyOn(console, "error")
+    .mockImplementation((...args: Array<unknown>) => {
+      errors.push(args);
+    });
+  try {
+    await act(async () => {
+      const root = hydrateRoot(container, node, {
+        onRecoverableError: (error) => errors.push(error),
+      });
+      onTestFinished(() => {
+        act(() => root.unmount());
+        container.remove();
+      });
+    });
+  } finally {
+    consoleError.mockRestore();
+  }
+  return errors;
+}

@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 
 import { chartColor, ink } from "./color.ts";
 import type { ChartColor } from "./color.ts";
-import { formatNumber } from "./format.ts";
+import { numberIn } from "./format.ts";
 import type { Formatter } from "./format.ts";
 import { ChartFrame } from "./frame.tsx";
 import type { ChartBaseProps } from "./frame.tsx";
@@ -19,6 +19,11 @@ export interface DotMatrixProps extends ChartBaseProps {
   values: ReadonlyArray<ReadonlyArray<number | null>>;
   /** How values are written. */
   format?: Formatter;
+  /**
+   * A BCP 47 tag for the values it writes where `format` is left out.
+   * Defaults to the runtime's.
+   */
+  locale?: string;
   /** Names a cell in the readout and to screen readers. Defaults to "row, column". */
   describe?: (row: number, column: number) => string;
   /**
@@ -55,7 +60,8 @@ export function DotMatrix({
   rows,
   columns,
   values,
-  format = formatNumber,
+  locale,
+  format = numberIn(locale),
   describe,
   every,
   showTick,

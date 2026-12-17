@@ -68,6 +68,13 @@ describe("formatFileSize", () => {
     expect(formatFileSize(820_000, "en-US")).toBe("820 kB");
     expect(formatFileSize(4_230_000, "en-US")).toBe("4.2 MB");
   });
+
+  it("keeps each locale and unit apart when it reuses a format", () => {
+    expect(formatFileSize(4_230_000, "de-DE")).toBe("4,2 MB");
+    expect(formatFileSize(4_230_000, "en-US")).toBe("4.2 MB");
+    expect(formatFileSize(1, "en-US")).toBe("1 byte");
+    expect(formatFileSize(820_000, "en-US")).toBe("820 kB");
+  });
 });
 
 describe("checkFiles", () => {

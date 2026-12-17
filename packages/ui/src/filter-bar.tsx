@@ -1,7 +1,13 @@
 "use client";
 
 import * as stylex from "@stylexjs/stylex";
-import { useId, useLayoutEffect, useRef, useState } from "react";
+import {
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import type { ReactNode } from "react";
 
 import { Button } from "./button.tsx";
@@ -42,12 +48,13 @@ import {
   MenuSeparator,
   MenuSubmenu,
 } from "./menu.tsx";
+import { narrowQuery, watchNarrow } from "./narrow.ts";
 import type { Option } from "./options.ts";
 import { Popover } from "./popover.tsx";
 import { SearchField } from "./search-field.tsx";
 import { Segment, SegmentedControl } from "./segmented-control.tsx";
 import { Select } from "./select.tsx";
-import { Sheet, useNarrow } from "./sheet.tsx";
+import { Sheet } from "./sheet.tsx";
 import { color, radius, size as sizes, text } from "./tokens.stylex.ts";
 import { useControlled } from "./use-controlled.ts";
 import { visuallyHidden } from "./visually-hidden.ts";
@@ -187,6 +194,20 @@ const defaultResultLabel = (count: number, total: number | undefined) =>
     : `${count.toLocaleString()} of ${plural(total, "result")}`;
 
 /**
+ * Whether the screen is phone-narrow, as useNarrow says, or null on a
+ * server and while hydrating. Until it is known the bar draws both layouts
+ * and CSS shows the one for the screen, so a page rendered on a server is
+ * laid out for a phone from its first frame.
+ */
+function useNarrowOnceKnown(): boolean | null {
+  return useSyncExternalStore(
+    watchNarrow,
+    () => window.matchMedia?.(narrowQuery).matches ?? false,
+    () => null,
+  );
+}
+
+/**
  * Search, filters and sort above a list or table. Filters are tokens, each
  * a field, how it applies and its values, all editable in place: add one
  * from the Filter menu, change its operator from its middle, its values
@@ -218,9 +239,9 @@ export function FilterBar({
     ...(onValueChange === undefined ? {} : { onValueChange }),
   });
   const { state } = controls;
-  const narrow = useNarrow();
+  const narrow = useNarrowOnceKnown();
   const [sheetOpen, setSheetOpen] = useState(false);
-  if (!narrow && sheetOpen) {
+  if (narrow === false && sheetOpen) {
     setSheetOpen(false);
   }
   const [displayOpen, setDisplayOpen] = useState(false);
@@ -369,7 +390,7 @@ export function FilterBar({
       const reset = (
         <Button
           variant="ghost"
-          size={narrow ? "md" : "sm"}
+          size={narrow === true ? "md" : "sm"}
           disabled={!changed}
           onClick={() => onDisplayChange?.(displayOptions.initial)}
         >
@@ -470,11 +491,13 @@ export function FilterBar({
               </ChipGroup>
             </div>
           )}
-          {!narrow && <div {...stylex.props(s.displayFooter)}>{reset}</div>}
+          {narrow !== true && (
+            <div {...stylex.props(s.displayFooter)}>{reset}</div>
+          )}
         </div>
       );
       // On a phone the options come up in a sheet, as the filters do.
-      return narrow ? (
+      const sheet = (
         <Sheet
           side="bottom"
           open={displayOpen}
@@ -492,7 +515,8 @@ export function FilterBar({
         >
           {panel}
         </Sheet>
-      ) : (
+      );
+      const popover = (
         <Popover
           title="Display"
           trigger={trigger}
@@ -501,6 +525,16 @@ export function FilterBar({
         >
           {panel}
         </Popover>
+      );
+      return (
+        <>
+          <span {...stylex.props(s.narrowOnly)}>
+            {narrow !== false && sheet}
+          </span>
+          <span {...stylex.props(s.wideOnly)}>
+            {narrow !== true && popover}
+          </span>
+        </>
       );
     })();
 
@@ -613,7 +647,7 @@ export function FilterBar({
 
   // On a phone the sheet has Reset and the search its own clear button.
   const hasAny =
-    !narrow && (controls.activeCount > 0 || state.query.trim() !== "");
+    narrow !== true && (controls.activeCount > 0 || state.query.trim() !== "");
 
   const sheetFields = (
     <div {...stylex.props(s.sheetFields)}>
@@ -696,62 +730,70 @@ export function FilterBar({
             {...(resultCount !== undefined
               ? { "aria-describedby": statusId }
               : {})}
-            xstyle={[s.search, narrow && s.searchFull]}
+            xstyle={s.search}
           />
         )}
-        {narrow ? (
-          <Sheet
-            side="bottom"
-            open={sheetOpen}
-            onOpenChange={setSheetOpen}
-            title="Filters"
-            trigger={
-              <Button variant="secondary" size="sm" icon={iconListFilter}>
-                {controls.activeCount > 0
-                  ? `Filters (${controls.activeCount})`
-                  : "Filters"}
-              </Button>
-            }
-            footer={
-              <div {...stylex.props(s.sheetFooter)}>
-                <Button
-                  variant="ghost"
-                  onClick={() => controls.setState({ ...state, filters: [] })}
-                  disabled={controls.activeCount === 0}
-                >
-                  Reset
+        <span {...stylex.props(s.narrowOnly)}>
+          {narrow !== false && (
+            <Sheet
+              side="bottom"
+              open={sheetOpen}
+              onOpenChange={setSheetOpen}
+              title="Filters"
+              trigger={
+                <Button variant="secondary" size="sm" icon={iconListFilter}>
+                  {controls.activeCount > 0
+                    ? `Filters (${controls.activeCount})`
+                    : "Filters"}
                 </Button>
-                <Button variant="primary" onClick={() => setSheetOpen(false)}>
-                  {resultCount === undefined
-                    ? "Done"
-                    : `Show ${plural(resultCount, "result")}`}
-                </Button>
-              </div>
-            }
-          >
-            {sheetFields}
-          </Sheet>
-        ) : (
-          addMenu
-        )}
+              }
+              footer={
+                <div {...stylex.props(s.sheetFooter)}>
+                  <Button
+                    variant="ghost"
+                    onClick={() => controls.setState({ ...state, filters: [] })}
+                    disabled={controls.activeCount === 0}
+                  >
+                    Reset
+                  </Button>
+                  <Button variant="primary" onClick={() => setSheetOpen(false)}>
+                    {resultCount === undefined
+                      ? "Done"
+                      : `Show ${plural(resultCount, "result")}`}
+                  </Button>
+                </div>
+              }
+            >
+              {sheetFields}
+            </Sheet>
+          )}
+        </span>
+        <span {...stylex.props(s.wideOnly)}>{narrow !== true && addMenu}</span>
         {sortMenu}
         {displayMenu}
         {actions != null && <span {...stylex.props(s.actions)}>{actions}</span>}
       </div>
-      {(!narrow && state.filters.length > 0) || status || hasAny ? (
-        <div {...stylex.props(s.tokens)}>
-          {!narrow && state.filters.map(token)}
-          {hasAny && (
-            <Button variant="ghost" size="sm" onClick={controls.clear}>
-              Clear all
-            </Button>
-          )}
+      {(narrow !== true && state.filters.length > 0) || status || hasAny ? (
+        // Without a status line the row holds nothing on a phone.
+        <div {...stylex.props(s.tokens, !status && s.wideRow)}>
+          <span {...stylex.props(s.wideOnly)}>
+            {narrow !== true && state.filters.map(token)}
+            {hasAny && (
+              <Button variant="ghost" size="sm" onClick={controls.clear}>
+                Clear all
+              </Button>
+            )}
+          </span>
           {status}
         </div>
       ) : null}
     </div>
   );
 }
+
+// narrow.ts's narrowQuery, the width useNarrow reports, written out for
+// StyleX.
+const narrowMedia = "@media (max-width: 639px)";
 
 const s = stylex.create({
   root: { display: "flex", flexDirection: "column", gap: 8, minWidth: 0 },
@@ -762,12 +804,17 @@ const s = stylex.create({
     gap: 8,
     minWidth: 0,
   },
+  // On a phone the search takes a row of its own.
   search: {
     flexGrow: 1,
-    flexBasis: 220,
-    maxWidth: { default: 360, [media.coarse]: "none" },
+    flexBasis: { default: 220, [narrowMedia]: "100%" },
+    maxWidth: { default: 360, [media.coarse]: "none", [narrowMedia]: "none" },
   },
-  searchFull: { flexBasis: "100%", maxWidth: "none" },
+  // Only one of each pair is drawn once the screen's width is known; while
+  // a page rendered on a server hydrates, both are, and these show one.
+  narrowOnly: { display: { default: "none", [narrowMedia]: "contents" } },
+  wideOnly: { display: { default: "contents", [narrowMedia]: "none" } },
+  wideRow: { display: { default: "flex", [narrowMedia]: "none" } },
   actions: {
     display: "flex",
     alignItems: "center",

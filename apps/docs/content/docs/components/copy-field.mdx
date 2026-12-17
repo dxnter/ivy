@@ -75,6 +75,12 @@ share, as phones can. It opens the system's share sheet with the value as a
 link, under that title, so a phone can send it straight to a message. Where
 the browser cannot share, as on most desktops, the button does not show.
 
+A page rendered on a server cannot know whether the browser shares. It
+draws the button, and CSS shows it where
+[`platformScript`](/components/kbd#shortcuts-in-a-rendered-page) marked the page before it
+painted, so the button is there from the first frame or not at all.
+Without the script, the button appears once the page has loaded.
+
 ## Sizes
 
 <Example layout="stack">

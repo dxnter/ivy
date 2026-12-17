@@ -700,6 +700,7 @@ export function Board<T>({
               </div>
             )}
           </DragOverlay>,
+          // oxlint-disable-next-line dxnter/no-browser-state-in-render -- read only once mounted, after hydration, so the server never renders the portal
           portal ?? document.body,
         )}
     </DndContext>

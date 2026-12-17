@@ -132,6 +132,22 @@ plot and in the readout, and never draw a missing stretch as quiet.
   a list with a mark, title, detail and time per event. Instants that do sit
   on a scale stay `annotations` on a trend.
 
+## Time zones
+
+A chart of times, TrendChart, TrendComparison or SmallMultiples, writes its
+default times in the zone its `timeZone` names. Without one it writes the
+reader's zone, which a page rendered on a server or at build cannot use: the
+request does not carry the zone, and a page built ahead of time has no
+request at all. So such a page writes UTC, the browser's first render writes
+UTC too so that React hydrates without a mismatch, and the render after it
+rewrites every time in the reader's zone. That default stays, since an app
+that renders only in the browser writes the reader's zone from the first
+render. `ivy/chart-time-zone`, in `@dxnter/config`'s `recommended` preset,
+flags a chart of times with no `timeZone`, so an app names the zone its times
+belong in, `"UTC"`, a fixed zone, or one the server knows, and its times read
+the same from the first paint
+([0030](0030-nothing-moves-after-first-paint.md)).
+
 ## Touch and keyboard
 
 - A tap reads a mark. A horizontal drag scrubs along bars, a series' points

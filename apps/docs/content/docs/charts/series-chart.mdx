@@ -3,7 +3,13 @@ title: SeriesChart
 description: Values over a run of categories or times, as lines or areas, on one scale.
 ---
 
-import { SeriesChart, formatNumber, formatPercent } from "@dxnter/charts";
+import { SeriesChart, numberFormat } from "@dxnter/charts";
+
+export const number = numberFormat({ maximumFractionDigits: 2 }, "en-US");
+export const percent = numberFormat(
+  { style: "percent", maximumFractionDigits: 0 },
+  "en-US",
+);
 
 export const orders = [
   { month: "Jan", web: 1240, app: 860, phone: 210 },
@@ -66,7 +72,7 @@ export const seatPrice = [
   { month: "Aug", price: 18 },
 ];
 
-export const gigabytes = (value) => `${formatNumber(value)} GB`;
+export const gigabytes = (value) => `${number(value)} GB`;
 
 <Example layout="fill">
   <SeriesChart
@@ -76,6 +82,7 @@ export const gigabytes = (value) => `${formatNumber(value)} GB`;
     x="month"
     xLabel="Month"
     series={channels}
+    locale="en-US"
   />
 </Example>
 
@@ -101,6 +108,7 @@ const orders = [
     { key: "app", label: "App" },
     { key: "phone", label: "Phone" },
   ]}
+  locale="en-US"
 />;
 ```
 
@@ -138,6 +146,7 @@ runs to the largest total.
     series={kinds}
     format={gigabytes}
     describe={(week) => `Week of ${week}`}
+    locale="en-US"
   />
 </Example>
 
@@ -155,8 +164,9 @@ runs to the largest total.
     { key: "backups", label: "Backups" },
     { key: "logs", label: "Logs" },
   ]}
-  format={(value) => `${formatNumber(value)} GB`}
+  format={(value) => `${number(value)} GB`}
   describe={(week) => `Week of ${week}`}
+  locale="en-US"
 />
 ```
 
@@ -180,8 +190,9 @@ straight slope from point to point.
     xLabel="Month"
     series={[{ key: "price", label: "Price" }]}
     curve="step"
-    format={(value) => `$${formatNumber(value)}`}
+    format={(value) => `$${number(value)}`}
     height={160}
+    locale="en-US"
   />
 </Example>
 
@@ -194,8 +205,9 @@ straight slope from point to point.
   xLabel="Month"
   series={[{ key: "price", label: "Price" }]}
   curve="step"
-  format={(value) => `$${formatNumber(value)}`}
+  format={(value) => `$${number(value)}`}
   height={160}
+  locale="en-US"
 />
 ```
 
@@ -222,9 +234,10 @@ is not drawn as reaching it.
     x="month"
     xLabel="Month"
     series={[{ key: "kept", label: "Kept" }]}
-    format={formatPercent}
+    format={percent}
     domain={[0, 1]}
     height={160}
+    locale="en-US"
   />
 </Example>
 
@@ -235,9 +248,10 @@ is not drawn as reaching it.
   x="month"
   xLabel="Month"
   series={[{ key: "kept", label: "Kept" }]}
-  format={formatPercent}
+  format={percent}
   domain={[0, 1]}
   height={160}
+  locale="en-US"
 />
 ```
 
@@ -254,6 +268,7 @@ Values below zero take the scale below zero with them; zero stays on it.
     xLabel="Month"
     series={[{ key: "net", label: "Net seats" }]}
     height={160}
+    locale="en-US"
   />
 </Example>
 
@@ -267,6 +282,7 @@ Values below zero take the scale below zero with them; zero stays on it.
     series={channels}
     state="loading"
     height={120}
+    locale="en-US"
   />
   <SeriesChart
     title="Orders, no data"
@@ -275,6 +291,7 @@ Values below zero take the scale below zero with them; zero stays on it.
     series={channels}
     emptyMessage="No orders yet."
     height={120}
+    locale="en-US"
   />
   <SeriesChart
     title="Orders, failed"
@@ -284,6 +301,7 @@ Values below zero take the scale below zero with them; zero stays on it.
     state="error"
     errorMessage="Could not load orders."
     height={120}
+    locale="en-US"
   />
 </Example>
 

@@ -32,11 +32,14 @@
     ".": "./src/index.ts",
     "./base.css": "./src/base.css",
     "./fonts": "./src/fonts.ts",
+    "./fonts/ibm-plex-sans-latin.woff2": "./src/fonts/ibm-plex-sans-latin.woff2",
+    "./fonts/geist-mono-latin.woff2": "./src/fonts/geist-mono-latin.woff2",
     "./icons": "./src/icon-set.ts",
     "./syntax-theme": "./src/syntax-theme.ts",
     "./media.stylex": "./src/media.stylex.ts",
     "./tokens.css": "./src/tokens.css",
     "./tokens.stylex": "./src/tokens.stylex.ts",
+    "./vite": "./src/vite.ts",
     "./kotlin/IvyTokens.kt": "./kotlin/IvyTokens.kt",
     "./package.json": "./package.json"
   },
@@ -51,6 +54,8 @@
         "types": "./dist/fonts.d.ts",
         "default": "./dist/fonts.js"
       },
+      "./fonts/ibm-plex-sans-latin.woff2": "./dist/fonts/ibm-plex-sans-latin.woff2",
+      "./fonts/geist-mono-latin.woff2": "./dist/fonts/geist-mono-latin.woff2",
       "./icons": {
         "types": "./dist/icon-set.d.ts",
         "default": "./dist/icon-set.js"
@@ -68,13 +73,17 @@
         "types": "./dist/tokens.stylex.d.ts",
         "default": "./dist/tokens.stylex.js"
       },
+      "./vite": {
+        "types": "./dist/vite.d.ts",
+        "default": "./dist/vite.js"
+      },
       "./kotlin/IvyTokens.kt": "./kotlin/IvyTokens.kt",
       "./package.json": "./package.json"
     },
     "access": "public"
   },
   "scripts": {
-    "build": "rm -rf dist && tsc -p tsconfig.build.json && cp src/base.css src/fonts.css src/tokens.css dist/",
+    "build": "rm -rf dist && tsc -p tsconfig.build.json && cp src/base.css src/fonts.css src/tokens.css dist/ && cp -RL src/fonts dist/",
     "tokens": "node scripts/tokens.ts",
     "icons": "node scripts/icons.ts",
     "typecheck": "tsc --noEmit",
@@ -105,7 +114,17 @@
   },
   "peerDependencies": {
     "@stylexjs/stylex": "^0.19.2",
+    "@stylexjs/unplugin": "^0.19.2",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "vite": "^8.0.0"
+  },
+  "peerDependenciesMeta": {
+    "@stylexjs/unplugin": {
+      "optional": true
+    },
+    "vite": {
+      "optional": true
+    }
   }
 }

@@ -60,6 +60,7 @@ export const formatDate = dateFormat(
     description="Last 90 days"
     rows={services}
     formatDate={formatDate}
+    locale="en-US"
   />
 </Example>
 
@@ -94,6 +95,7 @@ const services = [
     { weekday: "short", month: "short", day: "numeric", year: "numeric" },
     "en-US",
   )}
+  locale="en-US"
 />;
 ```
 
@@ -149,6 +151,7 @@ Each mark is three times as wide.
     rows={services}
     days={30}
     formatDate={formatDate}
+    locale="en-US"
   />
 </Example>
 
@@ -159,6 +162,7 @@ Each mark is three times as wide.
   rows={services}
   days={30}
   formatDate={formatDate}
+  locale="en-US"
 />
 ```
 
@@ -181,23 +185,27 @@ day.
     title="Service status, loading"
     rows={services}
     state="loading"
+    locale="en-US"
   />
   <StatusHistory
     title="Service status, none yet"
     rows={[]}
     emptyMessage="No services are tracked yet."
+    locale="en-US"
   />
   <StatusHistory
     title="Service status, failed"
     rows={services}
     state="error"
     errorMessage="Could not load service status."
+    locale="en-US"
   />
   <StatusHistory
     title="Checkout, one row"
     rows={services.slice(0, 1)}
     days={30}
     formatDate={formatDate}
+    locale="en-US"
   />
   <StatusHistory
     title="Exports, no readings"
@@ -212,6 +220,7 @@ day.
     ]}
     days={30}
     formatDate={formatDate}
+    locale="en-US"
   />
 </Example>
 

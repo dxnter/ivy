@@ -55,6 +55,38 @@ export function CodeBlock({
 // The reader's package manager, kept across pages and visits.
 const storageKey = "ivy-docs:";
 const changeEvent = "ivy-docs:storage";
+const packageManagers = ["pnpm", "npm", "yarn", "bun"];
+
+/**
+ * Runs in the head before the page paints: marks the document with the
+ * package manager the reader chose, so a prerendered page shows that tab
+ * from its first frame, before it hydrates and reads the choice itself.
+ */
+export const packageManagerScript = `try{var m=localStorage.getItem(${JSON.stringify(`${storageKey}package-manager`)});if(${JSON.stringify(packageManagers)}.indexOf(m)>0)document.documentElement.dataset.packageManager=m}catch(e){}`;
+
+// Until the page hydrates, React's markup shows pnpm's tab. These rules show
+// the chosen manager's instead, as the tabs will once they read the choice,
+// so the command does not change under the reader. Every panel is in the
+// markup for them to show.
+const unhydrated = packageManagers
+  .slice(1)
+  .map(
+    (
+      manager,
+    ) => `html[data-package-manager="${manager}"] [data-package-tabs="unhydrated"] [role="tab"] {
+  color: var(--ivy-text-secondary);
+}
+html[data-package-manager="${manager}"] [data-package-tabs="unhydrated"] [role="tab"][data-package-manager="${manager}"] {
+  color: var(--ivy-text-primary);
+}
+html[data-package-manager="${manager}"] [data-package-tabs="unhydrated"] [role="tabpanel"]:not(:has([data-package-manager="${manager}"])) {
+  display: none;
+}
+html[data-package-manager="${manager}"] [data-package-tabs="unhydrated"] [role="tabpanel"]:has([data-package-manager="${manager}"]) {
+  display: block;
+}`,
+  )
+  .join("\n");
 
 function subscribe(onChange: () => void) {
   window.addEventListener(changeEvent, onChange);
@@ -64,6 +96,16 @@ function subscribe(onChange: () => void) {
     window.removeEventListener("storage", onChange);
   };
 }
+
+const noSubscription = () => () => {};
+
+/** Whether this render runs in the browser after hydration. */
+const useHydrated = () =>
+  useSyncExternalStore(
+    noSubscription,
+    () => true,
+    () => false,
+  );
 
 function usePersisted(id: string | undefined, fallback: string) {
   const stored = useSyncExternalStore(
@@ -95,11 +137,13 @@ export function CodeBlockTabs({
   children: ReactNode;
 }) {
   // Ivy is installed with pnpm in its own docs, unless the reader picks another.
+  const packages = groupId === "package-manager";
   const [value, setValue] = usePersisted(
     groupId,
-    groupId === "package-manager" ? "pnpm" : defaultValue,
+    packages ? "pnpm" : defaultValue,
   );
-  return (
+  const hydrated = useHydrated();
+  const tabs = (
     <Tabs
       size="sm"
       value={value}
@@ -110,10 +154,27 @@ export function CodeBlockTabs({
       }}
       xstyle={s.tabs}
     >
-      <Framed value>{children}</Framed>
+      <Framed value>
+        <PackageTabs value={packages}>{children}</PackageTabs>
+      </Framed>
     </Tabs>
   );
+  return packages ? (
+    <div
+      data-package-tabs={hydrated ? "hydrated" : "unhydrated"}
+      {...stylex.props(s.contents)}
+    >
+      <style dangerouslySetInnerHTML={{ __html: unhydrated }} />
+      {tabs}
+    </div>
+  ) : (
+    tabs
+  );
 }
+
+/** True inside tabs of package managers, whose panels all stay in the
+ * markup. */
+const PackageTabs = createContext(false);
 
 export function CodeBlockTabsList({ children }: { children: ReactNode }) {
   return <TabList xstyle={s.list}>{children}</TabList>;
@@ -126,7 +187,12 @@ export function CodeBlockTabsTrigger({
   value: string;
   children: ReactNode;
 }) {
-  return <Tab value={value}>{children}</Tab>;
+  const packages = use(PackageTabs);
+  return (
+    <Tab value={value} {...(packages ? { "data-package-manager": value } : {})}>
+      {children}
+    </Tab>
+  );
 }
 
 export function CodeBlockTab({
@@ -136,10 +202,18 @@ export function CodeBlockTab({
   value: string;
   children: ReactNode;
 }) {
-  return <TabPanel value={value}>{children}</TabPanel>;
+  const packages = use(PackageTabs);
+  return packages ? (
+    <TabPanel value={value} keepMounted>
+      <div data-package-manager={value}>{children}</div>
+    </TabPanel>
+  ) : (
+    <TabPanel value={value}>{children}</TabPanel>
+  );
 }
 
 const s = stylex.create({
+  contents: { display: "contents" },
   block: { marginBlock: space[4] },
   framed: {
     marginBlock: 0,

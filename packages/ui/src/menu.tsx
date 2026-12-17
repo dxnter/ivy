@@ -11,9 +11,9 @@ import type { IconSlot } from "./icon.tsx";
 import { useRenderLink } from "./link.tsx";
 import type { RenderLink } from "./link.tsx";
 import { media } from "./media.stylex.ts";
+import { usePhone } from "./narrow.ts";
 import { overlay } from "./overlay.ts";
 import { offstage, popup } from "./popup.ts";
-import { usePhone } from "./sheet.tsx";
 import { usePortalContainer } from "./theme-scope.tsx";
 import { color, motion, radius, shadow, text } from "./tokens.stylex.ts";
 

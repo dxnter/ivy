@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 
 import { chartColor, slotAt } from "./color.ts";
 import type { ChartColor } from "./color.ts";
-import { formatPercent } from "./format.ts";
+import { percentIn } from "./format.ts";
 import type { Formatter } from "./format.ts";
 import { useMarks } from "./interaction.ts";
 import { Legend } from "./legend.tsx";
@@ -68,6 +68,11 @@ export interface MeterProps {
   max?: number;
   /** How the reading is written. Defaults to its share of `max` as a percentage. */
   format?: Formatter;
+  /**
+   * A BCP 47 tag for the percentage it writes where `format` is left out.
+   * Defaults to the runtime's.
+   */
+  locale?: string;
   /**
    * The reading as written at the track's end, where it needs more than
    * `format` says, such as "1.1 / 3.5 GiB". Defaults to `format(value)`.
@@ -155,6 +160,7 @@ export function Meter({
   bands,
   max = 1,
   format,
+  locale,
   reading,
   unavailable = "Unavailable",
   description,
@@ -188,7 +194,8 @@ export function Meter({
   const whole = max > 0 ? max : 1;
   const share = (at: number) => Math.min(1, Math.max(0, at / whole));
   const percent = (at: number) => `${share(at) * 100}%`;
-  const write = format ?? ((at: number) => formatPercent(at / whole));
+  const formatShare = percentIn(locale);
+  const write = format ?? ((at: number) => formatShare(at / whole));
   const known = finite(value);
   const level = status ?? meterStatus(value, { warning, critical });
   const fill =

@@ -349,7 +349,9 @@ status line with the count of records left. Each token is a field, how it
 applies and its values, all editable in place: the operator changes from its
 middle, the values from a searchable list, and a button removes it. On a
 phone the tokens fold into a Filters button that opens a sheet with every
-field, a Reset and a Show results.
+field, a Reset and a Show results. A page rendered on a server draws both
+layouts and a media query shows the one for the screen, under 640px wide as
+`useNarrow` reports, so a phone sees its layout from the first frame.
 
 Use it when a list has more than one way to narrow it. A single choice among
 a few views is a [ChipGroup](/components/chips) or a

@@ -134,3 +134,18 @@ Update `@dxnter/config`, `oxlint`, `oxfmt` and `tsrs` together, then read
 `node_modules/@dxnter/config/CHANGELOG.md` for every version between the old
 one and the new. Apply what it says to change in the repository's configs,
 then run steps 5 to 7 on the new findings.
+
+One rule holds only for some repositories. `dxnter/no-browser-state-in-render`
+guards against a server's render and the browser's first render differing,
+which cannot happen in an app that renders only in the browser: `createRoot`
+and no server rendering or prerendering anywhere. Confirm that from the
+entry points and build config, then turn the rule off for that app's
+source in one override whose comment says so, rather than suppressing each
+line. Anywhere a page is prerendered or rendered on a server, fix each
+finding as its message says.
+
+`ivy/chart-time-zone` asks each chart of times for a `timeZone`. Pass the
+zone the times belong in: `"UTC"` for fixtures and logs, a fixed zone for
+times of one place, or a zone the server already knows, such as the
+account's. Do not read the reader's zone from the browser to pass it; that
+differs between server and browser just as the default does.

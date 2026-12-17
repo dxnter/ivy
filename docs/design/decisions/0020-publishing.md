@@ -29,6 +29,9 @@ The bundler settings are a few lines in each package's README rather than a
 helper such as `@dxnter/ui/vite`. A helper earns its place when a second
 bundler, or a change to those settings, has to reach every app.
 
+Superseded on this point by [0029](0029-bundle-size.md): Rolldown's lazy
+barrel was such a change, and the settings now ship as `@dxnter/ui/vite`.
+
 ## Changesets selects one version for CI to publish
 
 - Changesets versions the three packages as one fixed group: an app runs

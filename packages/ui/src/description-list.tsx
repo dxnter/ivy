@@ -1,7 +1,7 @@
 "use client";
 
 import * as stylex from "@stylexjs/stylex";
-import { createContext, useContext, useRef, useState } from "react";
+import { createContext, useContext, useMemo, useRef, useState } from "react";
 import type { ComponentProps, ReactNode } from "react";
 
 import { IconButton } from "./button.tsx";
@@ -94,8 +94,12 @@ export function DescriptionList({
         ? `${labelWidth}px`
         : labelWidth;
   const wideColumns = Math.max(1, Math.floor(columns));
+  const look = useMemo(
+    () => ({ horizontal, inline, size, divided }),
+    [horizontal, inline, size, divided],
+  );
   return (
-    <LookContext value={{ horizontal, inline, size, divided }}>
+    <LookContext value={look}>
       <div {...stylex.props(s.container, xstyle)}>
         <dl
           {...props}

@@ -34,6 +34,7 @@ export const quarters = ["Q1 2026", "Q2 2026"];
     data={categories}
     axes={quarters}
     format={dollars}
+    locale="en-US"
   />
 </Example>
 
@@ -56,6 +57,7 @@ const dollars = numberFormat(
   ]}
   axes={["Q1 2026", "Q2 2026"]}
   format={dollars}
+  locale="en-US"
 />;
 ```
 
@@ -92,6 +94,7 @@ and `null` draws every line alike.
     axes={quarters}
     format={dollars}
     emphasis="Water filters"
+    locale="en-US"
   />
 </Example>
 
@@ -103,6 +106,7 @@ and `null` draws every line alike.
   axes={["Q1 2026", "Q2 2026"]}
   format={dollars}
   emphasis="Water filters"
+  locale="en-US"
 />
 ```
 
@@ -121,6 +125,7 @@ bad. With an emphasized line, the other lines keep their tone and fade.
     axes={quarters}
     format={dollars}
     tone
+    locale="en-US"
   />
 </Example>
 
@@ -132,6 +137,7 @@ bad. With an emphasized line, the other lines keep their tone and fade.
   axes={["Q1 2026", "Q2 2026"]}
   format={dollars}
   tone
+  locale="en-US"
 />
 ```
 
@@ -145,6 +151,7 @@ bad. With an emphasized line, the other lines keep their tone and fade.
         data={categories}
         axes={quarters}
         format={dollars}
+        locale="en-US"
       />
     </div>
   </Do>
@@ -156,6 +163,7 @@ bad. With an emphasized line, the other lines keep their tone and fade.
         axes={quarters}
         format={dollars}
         emphasis={null}
+        locale="en-US"
       />
     </div>
   </Dont>
@@ -169,12 +177,14 @@ bad. With an emphasized line, the other lines keep their tone and fade.
     data={categories}
     axes={quarters}
     state="loading"
+    locale="en-US"
   />
   <SlopeChart
     title="Sales by category, none yet"
     data={[]}
     axes={quarters}
     emptyMessage="No sales have been recorded yet."
+    locale="en-US"
   />
   <SlopeChart
     title="Sales by category, failed"
@@ -182,6 +192,7 @@ bad. With an emphasized line, the other lines keep their tone and fade.
     axes={quarters}
     state="error"
     errorMessage="Could not load sales."
+    locale="en-US"
   />
 </Example>
 

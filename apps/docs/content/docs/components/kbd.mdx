@@ -3,7 +3,7 @@ title: Kbd
 description: A key or key combination, such as ⌘K.
 ---
 
-import { Button, Kbd, Tooltip, formatShortcut } from "@dxnter/ui";
+import { Button, Kbd, ShortcutKeys, Tooltip, formatShortcut } from "@dxnter/ui";
 
 export function Keys({ shortcut, apple }) {
   return (
@@ -89,6 +89,52 @@ In a tooltip, pass the formatted keys as its `shortcut`:
 </Tooltip>
 ```
 
+## Shortcuts in a rendered page
+
+`formatShortcut` without its second argument reads the platform from the
+browser, so a page rendered ahead of time, on a server or at build time,
+cannot know it. Call it that way only in what renders after the page loads,
+such as a menu, a dialog or a tooltip. For a hint that is in the page from
+the start, use ShortcutKeys. It draws both spellings in the same place and
+shows the one for the reader's platform, so the keys are right in the first
+frame and never change:
+
+<Example>
+  <ShortcutKeys shortcut="$mod+K" />
+  <ShortcutKeys shortcut="$mod+shift+K" />
+</Example>
+
+```tsx
+import { ShortcutKeys } from "@dxnter/ui";
+
+<ShortcutKeys shortcut="$mod+K" />;
+```
+
+ShortcutKeys shows Ctrl until the page marks its platform. Run
+`platformScript` in the document's head, before the body, so the marks are
+set before the first paint. It sets attributes on the `<html>` element,
+which then needs `suppressHydrationWarning`:
+
+- `data-ivy-platform`, `"apple"` on Apple devices and `"other"` elsewhere,
+  which ShortcutKeys reads.
+- `data-ivy-share` where the browser can open a share sheet, which
+  [CopyField](/components/copy-field#share) reads to show its Share button
+  from the first frame.
+
+```tsx title="app/root.tsx"
+import { platformScript } from "@dxnter/ui";
+
+<html lang="en" suppressHydrationWarning>
+  <head>
+    <script dangerouslySetInnerHTML={{ __html: platformScript }} />
+  </head>
+  …
+</html>;
+```
+
+ShortcutKeys takes the width of the wider spelling, with the keys at its
+end, so the space around it is the same on every platform.
+
 ## Accessibility
 
 Kbd is a `<kbd>`, read as its text. A symbol may be read by its name or not
@@ -102,6 +148,13 @@ at all, so give a Kbd that holds only symbols an `aria-label` in words:
 A control with a shortcut also says so with `aria-keyshortcuts`;
 `ariaShortcut("$mod+K")` writes the value, "Meta+K" or "Control+K".
 
+ShortcutKeys is drawn for sight. Where it stands beside a control, mark it
+`aria-hidden="true"` and give the control `aria-keyshortcuts`.
+
 ## Props
 
 <Props name="KbdProps" />
+
+### ShortcutKeys
+
+<Props name="ShortcutKeysProps" />

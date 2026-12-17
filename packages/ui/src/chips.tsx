@@ -8,6 +8,7 @@ import {
   isValidElement,
   useContext,
   useLayoutEffect,
+  useMemo,
   useRef,
 } from "react";
 import type {
@@ -276,23 +277,29 @@ export function ChipList({
     String(current),
   );
 
-  const context: ListContextValue = {
-    removing: (chip, from) => {
-      const list = row.ref.current;
-      if (list === null) {
-        return;
-      }
-      const item = itemOf(list, chip);
-      if (item === null) {
-        return;
-      }
-      pending.current = {
-        item,
-        index: Array.prototype.indexOf.call(list.children, item),
-        slot: Math.max(0, focusablesIn(item).indexOf(from)),
-      };
-    },
-  };
+  // Reads only refs, so one object serves every render and no chip
+  // re-renders for it.
+  const { ref: listRef } = row;
+  const context = useMemo<ListContextValue>(
+    () => ({
+      removing: (chip, from) => {
+        const list = listRef.current;
+        if (list === null) {
+          return;
+        }
+        const item = itemOf(list, chip);
+        if (item === null) {
+          return;
+        }
+        pending.current = {
+          item,
+          index: Array.prototype.indexOf.call(list.children, item),
+          slot: Math.max(0, focusablesIn(item).indexOf(from)),
+        };
+      },
+    }),
+    [listRef],
+  );
 
   // After a removal renders, focus the chip now in the removed one's place,
   // on the same control (its remove button, say), so removing several in a

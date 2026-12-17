@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex";
 import { useState } from "react";
 
 import { chartColor } from "./color.ts";
-import { formatNumber, formatPercent } from "./format.ts";
+import { numberIn, percentIn } from "./format.ts";
 import type { Formatter } from "./format.ts";
 import { ChartFrame } from "./frame.tsx";
 import type { ChartBaseProps } from "./frame.tsx";
@@ -27,6 +27,11 @@ export interface FlameGraphProps extends ChartBaseProps {
   /** The denominator of every percentage, independent of plot width. */
   relativeTo?: "total" | "focus";
   format?: Formatter;
+  /**
+   * A BCP 47 tag for the shares it writes, and the values where `format`
+   * is left out. Defaults to the runtime's.
+   */
+  locale?: string;
 }
 
 interface Frame {
@@ -90,11 +95,13 @@ export function FlameGraph({
   path,
   onPathChange,
   relativeTo = "total",
-  format = formatNumber,
+  locale,
+  format = numberIn(locale),
   state = "ready",
   summary,
   ...props
 }: FlameGraphProps) {
+  const formatShare = percentIn(locale);
   const root = aggregate(data);
   const [local, setLocal] = useState<Array<string>>([]);
   const trail = [root];
@@ -130,7 +137,7 @@ export function FlameGraph({
   const marks = useMarks({ keys: cells.map((c) => c.node.key) });
   const active = cells.find((c) => c.node.key === marks.active)?.node;
   const unit = relativeTo === "focus" ? focus.inclusive : root.inclusive;
-  const share = (node: Frame) => formatPercent(node.inclusive / unit);
+  const share = (node: Frame) => formatShare(node.inclusive / unit);
   const describe = (node: Frame) =>
     [
       format(node.inclusive) + " inclusive",

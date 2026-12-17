@@ -290,8 +290,9 @@ widths, before any app is rebuilt:
 ## Distribution
 
 Settled in [0020](decisions/0020-publishing.md): the packages build to `dist/`
-with their StyleX left for the app's compiler, and each package's README
-carries the settings a Vite app needs. Installing the earlier kit into a Next
+with their StyleX left for the app's compiler. A Vite app takes its settings
+from the `ivy()` helper in `@dxnter/ui/vite`, so a change to them reaches every
+app with an upgrade ([0029](decisions/0029-bundle-size.md)). Installing the earlier kit into a Next
 app taught three more that still apply there:
 
 1. **A Next app needs two settings**: `transpilePackages` for the package, and

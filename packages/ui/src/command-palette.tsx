@@ -83,6 +83,45 @@ export interface Command {
 /** A command's place in the text a person typed, for highlighting. */
 export type MatchRange = readonly [start: number, end: number];
 
+/** What a query is compared with: itself in lower case, and its word starts. */
+interface Matcher {
+  q: string;
+  wordPattern: RegExp;
+}
+
+// Typing matches one query against every command's label, keywords and
+// subtitle, so the matcher is built once per query, not once per text.
+let lastMatcher: Matcher | undefined;
+
+function matcherFor(query: string): Matcher {
+  const q = query.trim().toLowerCase();
+  if (lastMatcher?.q !== q) {
+    lastMatcher = {
+      q,
+      wordPattern: new RegExp(
+        `(^|[\\s\\-_/.])${q.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`)}`,
+      ),
+    };
+  }
+  return lastMatcher;
+}
+
+// The words of each text, for initials, kept across keystrokes. Labels,
+// keywords and subtitles are few; the cache starts over past a limit.
+const wordCache = new Map<string, Array<RegExpExecArray>>();
+
+function wordsOf(text: string): Array<RegExpExecArray> {
+  let words = wordCache.get(text);
+  if (!words) {
+    if (wordCache.size >= 2000) {
+      wordCache.clear();
+    }
+    words = [...text.matchAll(/[a-z0-9]+/g)];
+    wordCache.set(text, words);
+  }
+  return words;
+}
+
 /**
  * How well `query` matches `text`, and where: an exact match scores
  * highest, then a prefix, the start of a word, the initials of the words,
@@ -93,7 +132,7 @@ export function matchText(
   query: string,
   text: string,
 ): { score: number; ranges: Array<MatchRange> } | null {
-  const q = query.trim().toLowerCase();
+  const { q, wordPattern } = matcherFor(query);
   const t = text.toLowerCase();
   if (q === "") {
     return { score: 0, ranges: [] };
@@ -104,15 +143,13 @@ export function matchText(
   if (t.startsWith(q)) {
     return { score: 900 - (t.length - q.length), ranges: [[0, q.length]] };
   }
-  const wordStart = new RegExp(
-    `(^|[\\s\\-_/.])${q.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`)}`,
-  ).exec(t);
+  const wordStart = wordPattern.exec(t);
   if (wordStart) {
     const start = wordStart.index + (wordStart[1]?.length ?? 0);
     return { score: 800 - start, ranges: [[start, start + q.length]] };
   }
   // Initials: "np" finds "New project".
-  const words = [...t.matchAll(/[a-z0-9]+/g)];
+  const words = wordsOf(t);
   if (q.length > 1 && q.length <= words.length) {
     const initials = words.map((w) => w[0][0]).join("");
     const at = initials.indexOf(q);

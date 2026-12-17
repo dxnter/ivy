@@ -55,12 +55,18 @@ these changes:
 - The `jsx-a11y` rules a screen reader or keyboard user would notice, from
   `anchor-has-content` to `tabindex-no-positive`.
 - `import/no-cycle`, `react/no-array-index-key`, `typescript/no-deprecated`
-  and `vitest/no-disabled-tests` are added.
+  and `vitest/no-disabled-tests` are added, and
+  `react/jsx-no-constructed-context-values`, which flags a context
+  provider's `value` built afresh on every render.
 - `eqeqeq` allows `== null`. `@nkzw/no-instanceof` is off, since
   `instanceof` is how DOM nodes, errors and dates are told apart.
   `quality/no-conditional-empty-object-spread` is off, since under
   `exactOptionalPropertyTypes` a conditional spread is how an object leaves a
   property out.
+- [`dxnter/no-browser-state-in-render`](/config/no-browser-state-in-render)
+  flags a component or hook that reads `window`, storage or the like, or
+  makes a value such as `Date.now()`, while it renders, so a prerendered
+  page and the first client render would differ.
 - An async function may be a JSX event handler; `no-floating-promises` still
   catches a promise it drops.
 - Tests may assert types and keep helpers beside the test that uses them.
@@ -79,13 +85,16 @@ cannot enforce itself:
 | [`ivy/color-literal`](/config/color-literal)             | A hex color or color function in a string           | No      |
 | [`ivy/hover-behind-media`](/config/hover-behind-media)   | A StyleX `:hover` style not behind `media.hover`    | No      |
 | [`ivy/transition-all`](/config/transition-all)           | A transition of `all`                               | No      |
+| [`ivy/image-size`](/config/image-size)                   | A picture without a size before it loads            | No      |
+| [`ivy/chart-time-zone`](/config/chart-time-zone)         | A chart of times without a `timeZone`               | No      |
 | [`ivy/xstyle-null-default`](/config/xstyle-null-default) | A `default: null` in a style passed as `xstyle`     | No      |
 | [`ivy/no-raw-element`](/config/no-raw-element)           | An element `@dxnter/ui` has a component for         | No      |
 | [`ivy/could-not`](/config/could-not)                     | A failure not written as "Could not …"              | No      |
 | [`ivy/ampersand`](/config/ampersand)                     | A standalone `&` in visible text, a name or a label | Yes     |
 | [`ivy/ellipsis`](/config/ellipsis)                       | Three periods where `…` belongs                     | Yes     |
 
-[`dxnter/require-suppression-reason`](/config/require-suppression-reason) is
+[`dxnter/require-suppression-reason`](/config/require-suppression-reason) and
+[`dxnter/no-browser-state-in-render`](/config/no-browser-state-in-render) are
 in both presets.
 
 ### Optional rules

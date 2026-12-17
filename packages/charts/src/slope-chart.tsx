@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 
 import { truncate } from "./cartesian.tsx";
 import { chartColor, ink } from "./color.ts";
-import { formatNumber, formatPercent, signed } from "./format.ts";
+import { numberIn, percentIn, signed } from "./format.ts";
 import type { Formatter } from "./format.ts";
 import { ChartFrame } from "./frame.tsx";
 import type { ChartBaseProps } from "./frame.tsx";
@@ -43,6 +43,11 @@ export interface SlopeChartProps extends ChartBaseProps {
   tone?: boolean;
   /** Formats values beside the axes, in the readout and the table. */
   format?: Formatter;
+  /**
+   * A BCP 47 tag for the percentage changes it writes, and the values
+   * where `format` is left out. Defaults to the runtime's.
+   */
+  locale?: string;
   /** The plot's height in pixels. Defaults to room for every label. */
   height?: number;
   /** The readout while nothing is inspected. Defaults to the emphasized change, or how many rose and fell. */
@@ -110,8 +115,6 @@ function toSegment(
   return Math.hypot(px - (ax + along * dx), py - (ay + along * dy));
 }
 
-const changeFormat = signed(formatPercent);
-
 const change = (item: SlopeDatum) => item.after - item.before;
 
 // The room the longest label takes, with a gap to the axis.
@@ -132,7 +135,8 @@ export function SlopeChart({
   axes,
   emphasis = "largest",
   tone = false,
-  format = formatNumber,
+  locale,
+  format = numberIn(locale),
   height,
   idle,
   state = "ready",
@@ -140,6 +144,7 @@ export function SlopeChart({
   ...frame
 }: SlopeChartProps) {
   const instructions = useId();
+  const changeFormat = signed(percentIn(locale));
   const items = data.filter(
     (item) => Number.isFinite(item.before) && Number.isFinite(item.after),
   );

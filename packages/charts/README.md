@@ -17,13 +17,8 @@ Set up `@dxnter/ui` first, as its README describes. Then:
 pnpm add @dxnter/charts
 ```
 
-and pre-bundle Recharts for Vite's dev server beside Base UI:
-
-```ts
-optimizeDeps: {
-  include: ["@dxnter/ui > @base-ui/react", "@dxnter/charts > recharts"],
-},
-```
+`ivy()` from `@dxnter/ui/vite` finds the package and pre-bundles Recharts
+for Vite's dev server beside Base UI, so the Vite config needs no change.
 
 ## Use
 

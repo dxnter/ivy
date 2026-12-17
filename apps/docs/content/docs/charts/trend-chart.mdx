@@ -6,10 +6,15 @@ description: One reading over time, with what explains it.
 import {
   TrendChart,
   TrendComparison,
-  formatDay,
-  formatNumber,
+  dateFormat,
   numberFormat,
 } from "@dxnter/charts";
+
+export const formatDate = dateFormat(
+  { month: "short", day: "numeric", timeZone: "UTC" },
+  "en-US",
+);
+export const number = numberFormat({ maximumFractionDigits: 2 }, "en-US");
 
 export const day = 86_400_000;
 export const march = Date.UTC(2026, 2, 1, 12);
@@ -36,10 +41,10 @@ export const marks = [
   { start: at(17), end: at(18), label: "Slow checkout" },
 ];
 
-export const ms = (value) => `${formatNumber(value)} ms`;
+export const ms = (value) => `${number(value)} ms`;
 
 export const gib = 1024 ** 3;
-export const tenths = numberFormat({ maximumFractionDigits: 1 });
+export const tenths = numberFormat({ maximumFractionDigits: 1 }, "en-US");
 export const storageGiB = [
   2.1,
   2.2,
@@ -67,7 +72,7 @@ export const storage = storageGiB.map((value, i) => [
   value === null ? null : Math.round(value * gib),
 ]);
 export const formatStorage = (value) => `${tenths(value / gib)} GiB`;
-export const formatStorageAxis = (value) => `${formatNumber(value / gib)} GiB`;
+export const formatStorageAxis = (value) => `${number(value / gib)} GiB`;
 
 export const requestsActual = [
   41, 43, 42, 45, 47, 46, 44, 48, 50, 49, 52, 54, 53, 51, 55, 57, 58, 56, 60,
@@ -142,13 +147,22 @@ export const plans = [
     description="95th percentile, daily, March 2026"
     points={responseTime}
     format={ms}
-    formatTime={formatDay}
+    formatTime={formatDate}
+    locale="en-US"
+    timeZone="UTC"
   />
 </Example>
 
 ```tsx
-import { TrendChart, formatDay, formatNumber } from "@dxnter/charts";
+import { TrendChart, dateFormat, numberFormat } from "@dxnter/charts";
 import type { TrendPoint } from "@dxnter/charts";
+
+// Days and numbers written the same at build time and in every browser.
+const formatDate = dateFormat(
+  { month: "short", day: "numeric", timeZone: "UTC" },
+  "en-US",
+);
+const number = numberFormat({ maximumFractionDigits: 2 }, "en-US");
 
 // [epoch milliseconds, value], in time order; null is a gap.
 const responseTime: Array<TrendPoint> = [
@@ -161,8 +175,10 @@ const responseTime: Array<TrendPoint> = [
   title="Response time"
   description="95th percentile, daily, March 2026"
   points={responseTime}
-  format={(value) => `${formatNumber(value)} ms`}
-  formatTime={formatDay}
+  format={(value) => `${number(value)} ms`}
+  formatTime={formatDate}
+  locale="en-US"
+  timeZone="UTC"
 />;
 ```
 
@@ -180,8 +196,18 @@ Each point is a `TrendPoint`, a pair of epoch milliseconds and a value.
 `format` writes the readings everywhere: axis, readout and table.
 `formatTime` writes an inspected time and defaults to a day and a time;
 `formatTick` writes the time axis and defaults to days over a window longer
-than a day, else times of day. Pass `formatDay` for daily readings, as
-here, so the readout does not name an hour.
+than a day, else times of day. Pass a formatter of days alone for daily
+readings, as here, so the readout does not name an hour.
+
+The default times are written in the runtime's locale and the reader's time
+zone, which a server cannot know. `locale` and `timeZone` set them: pass
+both for a page rendered on a server or at build, as this site is, so the
+times read the same from the first paint. Without `timeZone`, a page
+rendered ahead of time writes its times in UTC until it hydrates, then in
+the reader's zone. A `formatTime` or `formatTick` of your own carries its
+own locale and zone, as `formatDate` does here. The
+[`ivy/chart-time-zone`](/config/chart-time-zone) lint rule flags a chart
+without a `timeZone`.
 
 ## Period before
 
@@ -197,7 +223,9 @@ the readout, which reads it beside the line at the inspected time.
     previous={fourWeeksBefore}
     previousLabel="Four weeks before"
     format={ms}
-    formatTime={formatDay}
+    formatTime={formatDate}
+    locale="en-US"
+    timeZone="UTC"
   />
 </Example>
 
@@ -209,7 +237,9 @@ the readout, which reads it beside the line at the inspected time.
   previous={fourWeeksBefore}
   previousLabel="Four weeks before"
   format={ms}
-  formatTime={formatDay}
+  formatTime={formatDate}
+  locale="en-US"
+  timeZone="UTC"
 />
 ```
 
@@ -225,7 +255,9 @@ such as the fastest and slowest region. The readout reads it as a range.
     points={responseTime}
     band={spread}
     format={ms}
-    formatTime={formatDay}
+    formatTime={formatDate}
+    locale="en-US"
+    timeZone="UTC"
   />
 </Example>
 
@@ -241,7 +273,9 @@ const spread: Array<TrendBand> = [
   points={responseTime}
   band={spread}
   format={ms}
-  formatTime={formatDay}
+  formatTime={formatDate}
+  locale="en-US"
+  timeZone="UTC"
 />;
 ```
 
@@ -264,7 +298,9 @@ column of their own, and the resting reading stays on the latest real one.
     forecast={{ from: at(19) }}
     threshold={{ value: 70000, label: "Plan limit" }}
     format={thousands}
-    formatTime={formatDay}
+    formatTime={formatDate}
+    locale="en-US"
+    timeZone="UTC"
   />
 </Example>
 
@@ -279,7 +315,9 @@ column of their own, and the resting reading stays on the latest real one.
   forecast={{ from: Date.UTC(2026, 2, 20, 12) }}
   threshold={{ value: 70000, label: "Plan limit" }}
   format={(value) => `${tenths(value / 1000)}K`}
-  formatTime={formatDay}
+  formatTime={formatDate}
+  locale="en-US"
+  timeZone="UTC"
 />
 ```
 
@@ -305,7 +343,9 @@ names the time.
     points={responseTime}
     since={{ at: lastVisit }}
     format={ms}
-    formatTime={formatDay}
+    formatTime={formatDate}
+    locale="en-US"
+    timeZone="UTC"
   />
 </Example>
 
@@ -316,7 +356,9 @@ names the time.
   points={responseTime}
   since={{ at: Date.UTC(2026, 2, 21, 9) }}
   format={ms}
-  formatTime={formatDay}
+  formatTime={formatDate}
+  locale="en-US"
+  timeZone="UTC"
 />
 ```
 
@@ -346,7 +388,9 @@ instants in the key. The readout names any mark at the inspected time.
     annotations={marks}
     annotationKey="Release"
     format={ms}
-    formatTime={formatDay}
+    formatTime={formatDate}
+    locale="en-US"
+    timeZone="UTC"
   />
 </Example>
 
@@ -361,7 +405,9 @@ instants in the key. The readout names any mark at the inspected time.
   ]}
   annotationKey="Release"
   format={ms}
-  formatTime={formatDay}
+  formatTime={formatDate}
+  locale="en-US"
+  timeZone="UTC"
 />
 ```
 
@@ -390,23 +436,27 @@ the least the scale reaches, so a quiet window is not drawn as loud.
     formatAxis={formatStorageAxis}
     unit={1024 ** 3}
     markGaps
-    formatTime={formatDay}
+    formatTime={formatDate}
+    locale="en-US"
+    timeZone="UTC"
   />
 </Example>
 
 ```tsx
 const gib = 1024 ** 3;
-const tenths = numberFormat({ maximumFractionDigits: 1 });
+const tenths = numberFormat({ maximumFractionDigits: 1 }, "en-US");
 
 <TrendChart
   title="Storage used"
   description="Daily. No readings from March 8 to 10."
   points={storage}
   format={(value) => `${tenths(value / gib)} GiB`}
-  formatAxis={(value) => `${formatNumber(value / gib)} GiB`}
+  formatAxis={(value) => `${number(value / gib)} GiB`}
   unit={gib}
   markGaps
-  formatTime={formatDay}
+  formatTime={formatDate}
+  locale="en-US"
+  timeZone="UTC"
 />;
 ```
 
@@ -432,7 +482,9 @@ the scale falls back to a decade under its least top rather than failing.
     points={waits}
     scale="log"
     format={ms}
-    formatTime={formatDay}
+    formatTime={formatDate}
+    locale="en-US"
+    timeZone="UTC"
   />
 </Example>
 
@@ -443,7 +495,9 @@ the scale falls back to a decade under its least top rather than failing.
   points={waits}
   scale="log"
   format={ms}
-  formatTime={formatDay}
+  formatTime={formatDate}
+  locale="en-US"
+  timeZone="UTC"
 />
 ```
 
@@ -460,6 +514,8 @@ A fixed window keeps charts side by side on one time axis.
   points={responseTime}
   window={[Date.UTC(2026, 2, 1), Date.UTC(2026, 3, 1)]}
   format={ms}
+  locale="en-US"
+  timeZone="UTC"
 />
 ```
 
@@ -493,6 +549,8 @@ function Readings() {
     window: range,
     onWindowChange: setRange,
     format: ms,
+    locale: "en-US",
+    timeZone: "UTC",
   };
   return (
     <>
@@ -534,13 +592,21 @@ latest reading of each while nothing is inspected.
     title="Sign-ups by plan"
     description="Daily, first two weeks of March"
     series={plans}
-    format={formatNumber}
-    formatTime={formatDay}
+    format={number}
+    formatTime={formatDate}
+    locale="en-US"
+    timeZone="UTC"
   />
 </Example>
 
 ```tsx
-import { TrendComparison, formatDay, formatNumber } from "@dxnter/charts";
+import { TrendComparison, dateFormat, numberFormat } from "@dxnter/charts";
+
+const formatDate = dateFormat(
+  { month: "short", day: "numeric", timeZone: "UTC" },
+  "en-US",
+);
+const number = numberFormat({ maximumFractionDigits: 2 }, "en-US");
 
 <TrendComparison
   title="Sign-ups by plan"
@@ -550,8 +616,10 @@ import { TrendComparison, formatDay, formatNumber } from "@dxnter/charts";
     { name: "Team", points: team },
     { name: "Business", points: business },
   ]}
-  format={formatNumber}
-  formatTime={formatDay}
+  format={number}
+  formatTime={formatDate}
+  locale="en-US"
+  timeZone="UTC"
 />;
 ```
 
@@ -569,8 +637,10 @@ switch this example to Phone to see it.
     description="Daily, first two weeks of March"
     series={channels}
     labels="end"
-    format={formatNumber}
-    formatTime={formatDay}
+    format={number}
+    formatTime={formatDate}
+    locale="en-US"
+    timeZone="UTC"
   />
 </Example>
 
@@ -584,8 +654,10 @@ switch this example to Phone to see it.
     { name: "Partner", points: partner },
   ]}
   labels="end"
-  format={formatNumber}
-  formatTime={formatDay}
+  format={number}
+  formatTime={formatDate}
+  locale="en-US"
+  timeZone="UTC"
 />
 ```
 
@@ -599,8 +671,10 @@ value.
     description="Stacked, so the top line is every sign-up"
     series={plans}
     stacked
-    format={formatNumber}
-    formatTime={formatDay}
+    format={number}
+    formatTime={formatDate}
+    locale="en-US"
+    timeZone="UTC"
   />
 </Example>
 
@@ -622,6 +696,8 @@ option on this page except `points`, `color`, `band`, `previous`,
     format={ms}
     state="loading"
     height={120}
+    locale="en-US"
+    timeZone="UTC"
   />
   <TrendChart
     title="Response time, no readings"
@@ -629,6 +705,8 @@ option on this page except `points`, `color`, `band`, `previous`,
     format={ms}
     emptyMessage="No requests yet."
     height={120}
+    locale="en-US"
+    timeZone="UTC"
   />
   <TrendChart
     title="Response time, failed"
@@ -637,13 +715,17 @@ option on this page except `points`, `color`, `band`, `previous`,
     state="error"
     errorMessage="Could not load response times."
     height={120}
+    locale="en-US"
+    timeZone="UTC"
   />
   <TrendChart
     title="Response time, one reading"
     points={[[at(0), 212]]}
     format={ms}
-    formatTime={formatDay}
+    formatTime={formatDate}
     height={120}
+    locale="en-US"
+    timeZone="UTC"
   />
   <TrendChart
     title="Storage used, sensor unreachable"
@@ -655,8 +737,10 @@ option on this page except `points`, `color`, `band`, `previous`,
     unit={1024 ** 3}
     markGaps
     stale
-    formatTime={formatDay}
+    formatTime={formatDate}
     height={120}
+    locale="en-US"
+    timeZone="UTC"
   />
 </Example>
 

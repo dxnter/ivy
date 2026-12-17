@@ -22,7 +22,7 @@ import {
   useCategoryInspection,
 } from "./cartesian.tsx";
 import { chartColor, ink } from "./color.ts";
-import { formatNumber, signed } from "./format.ts";
+import { numberIn, signed } from "./format.ts";
 import type { Formatter } from "./format.ts";
 import { ChartFrame } from "./frame.tsx";
 import type { ChartBaseProps } from "./frame.tsx";
@@ -44,6 +44,11 @@ export interface DivergingBarChartProps extends ChartBaseProps {
   data: ReadonlyArray<DivergingDatum>;
   /** How changes are written. Defaults to signed numbers: +12, −4. */
   format?: Formatter;
+  /**
+   * A BCP 47 tag for the values it writes where `format` is left out.
+   * Defaults to the runtime's.
+   */
+  locale?: string;
   /**
    * What the readout says after the inspected row's change, in place of
    * its label and detail: "Pears: 31% of the harvest, up from 24%". Takes
@@ -102,7 +107,8 @@ function divergingScale([low, high]: readonly [number, number]) {
  */
 export function DivergingBarChart({
   data,
-  format = signed(formatNumber),
+  locale,
+  format = signed(numberIn(locale)),
   describe,
   domain,
   names = { rise: "Rose", fall: "Fell" },

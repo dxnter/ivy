@@ -48,11 +48,14 @@ with these changes:
   `tsc` does.
 - **A suppression must say why and must still suppress something.** See
   [Exceptions](#exceptions).
+- **Hydration:** [`dxnter/no-browser-state-in-render`](#dxnterno-browser-state-in-render)
+  catches a render that a server cannot reproduce.
 - **Accessibility:** the `jsx-a11y` rules a screen reader or keyboard user
   would notice. `prefer-tag-over-role` stays off: what it flags is a live
   region, an SVG mark or a composite widget, where the element it names is
   the wrong one.
-- **Also added:** `import/no-cycle`, `react/no-array-index-key`,
+- **Also added:** `import/no-cycle`,
+  `react/jsx-no-constructed-context-values`, `react/no-array-index-key`,
   `typescript/no-deprecated` and `vitest/no-disabled-tests`.
 - **Relaxed:** `eqeqeq` allows `== null`; `@nkzw/no-instanceof` is off, since
   `instanceof` is how DOM nodes, errors and dates are told apart;
@@ -183,6 +186,24 @@ sits above the attribute.
 A suppression without a reason after `--`. The reason is what tells the next
 reader, often an agent, that the exception was meant and why it is right.
 
+## Rendering
+
+### `dxnter/no-browser-state-in-render`
+
+A component or hook that reads the browser while it renders: a property of
+`window`, `document`, `navigator`, `location`, `screen`, `localStorage` or
+`sessionStorage`, `matchMedia()`, or a bare `innerWidth`, `innerHeight` or
+`devicePixelRatio`, in its body or in a `useState`, `useReducer`,
+`useMemo` or `useRef` initializer. In those initializers it also flags
+`Date.now()`, `new Date()`, `Math.random()`, `performance.now()` and
+`crypto.randomUUID()` where `react/purity` does not. It follows one call
+into a function of the same file. A server or a prerender cannot read any
+of these, so the page it renders and the first render in the browser
+differ. Read the value with `useSyncExternalStore` and a server snapshot,
+or in an effect; use `useId` for an id. A `typeof window` check does not
+exempt a read. An app that never renders on a server turns the rule off
+in an override, with the reason.
+
 ## Interface rules
 
 ### `ivy/color-literal`
@@ -243,6 +264,25 @@ backgroundColor: {
 
 A `:hover` that repeats its `default`, to cancel an inherited hover, is
 allowed.
+
+### `ivy/image-size`
+
+An `Image` from `@dxnter/ui` with neither `height` nor `aspectRatio`, or an
+`<img>` without both `width` and `height`. A picture without a size takes no
+room until it arrives, then moves the content around it. A StyleX style in
+the same file that sizes an `<img>` counts; a picture inside a `*Media`
+component, given as a component's `media`, or returned by `renderImage`
+is sized by its frame. Tests are exempt.
+
+### `ivy/chart-time-zone`
+
+A `TrendChart`, `TrendComparison` or `SmallMultiples` from `@dxnter/charts`
+with no `timeZone`. Without one, a page rendered on a server or at build
+writes the chart's times in UTC, then rewrites them in the reader's zone
+once it hydrates. Name the zone: `"UTC"`, a fixed zone, or one the server
+knows. A chart that spreads props, or whose own `formatTime` (and
+`formatTick`, on the trend charts) write every time it shows, is left
+alone.
 
 ### `ivy/xstyle-null-default`
 

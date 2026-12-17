@@ -6,8 +6,9 @@ import { useRef } from "react";
 import type { ReactElement, ReactNode } from "react";
 
 import { CalendarFill } from "./calendar.tsx";
+import { usePhone } from "./narrow.ts";
 import { offstage, popup } from "./popup.ts";
-import { Sheet, usePhone } from "./sheet.tsx";
+import { Sheet } from "./sheet.tsx";
 import { usePortalContainer } from "./theme-scope.tsx";
 import { OutsideToolbar } from "./toolbar.tsx";
 

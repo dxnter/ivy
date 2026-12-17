@@ -21,11 +21,10 @@ export const commits = Array.from({ length: 175 }, (_, i) => {
   return { date: at.toISOString().slice(0, 10), value };
 }).filter((entry) => entry.value > 0);
 
-export const weekdayDate = dateFormat({
-  weekday: "long",
-  month: "long",
-  day: "numeric",
-});
+export const weekdayDate = dateFormat(
+  { weekday: "long", month: "long", day: "numeric" },
+  "en-US",
+);
 
 <Example layout="fill">
   <CalendarHeatmap
@@ -33,6 +32,7 @@ export const weekdayDate = dateFormat({
     description="Per day, January to June 2026"
     data={commits}
     range={["2026-01-05", "2026-06-28"]}
+    locale="en-US"
   />
 </Example>
 
@@ -50,6 +50,7 @@ const commits = [
   description="Per day, January to June 2026"
   data={commits}
   range={["2026-01-05", "2026-06-28"]}
+  locale="en-US"
 />;
 ```
 
@@ -88,15 +89,15 @@ formatter with no `timeZone` writes the right day wherever the reader is.
     weekStart={0}
     formatDate={weekdayDate}
     format={(value) => `${value} commits`}
+    locale="en-US"
   />
 </Example>
 
 ```tsx
-const weekdayDate = dateFormat({
-  weekday: "long",
-  month: "long",
-  day: "numeric",
-});
+const weekdayDate = dateFormat(
+  { weekday: "long", month: "long", day: "numeric" },
+  "en-US",
+);
 
 <CalendarHeatmap
   title="Commits"
@@ -106,23 +107,31 @@ const weekdayDate = dateFormat({
   weekStart={0}
   formatDate={weekdayDate}
   format={(value) => `${value} commits`}
+  locale="en-US"
 />;
 ```
 
 ## States
 
 <Example layout="fill">
-  <CalendarHeatmap title="Commits, loading" data={commits} state="loading" />
+  <CalendarHeatmap
+    title="Commits, loading"
+    data={commits}
+    state="loading"
+    locale="en-US"
+  />
   <CalendarHeatmap
     title="Commits, none yet"
     data={[]}
     emptyMessage="No commits in this range."
+    locale="en-US"
   />
   <CalendarHeatmap
     title="Commits, failed"
     data={commits}
     state="error"
     errorMessage="Could not load commits."
+    locale="en-US"
   />
 </Example>
 

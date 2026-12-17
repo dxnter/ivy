@@ -12,11 +12,10 @@ export const channels = [
   { label: "Partners", value: 95 },
 ];
 
-export const dollars = numberFormat({
-  style: "currency",
-  currency: "USD",
-  maximumFractionDigits: 0,
-});
+export const dollars = numberFormat(
+  { style: "currency", currency: "USD", maximumFractionDigits: 0 },
+  "en-US",
+);
 
 export const budget = [
   { label: "Payroll", value: 18400 },
@@ -32,6 +31,7 @@ export const budget = [
     description="March 2026"
     data={channels}
     totalLabel="Orders"
+    locale="en-US"
   />
 </Example>
 
@@ -48,6 +48,7 @@ import { DonutChart } from "@dxnter/charts";
     { label: "Partners", value: 95 },
   ]}
   totalLabel="Orders"
+  locale="en-US"
 />;
 ```
 
@@ -78,6 +79,7 @@ narrower, it goes beneath.
     format={dollars}
     totalLabel="Spent"
     size={120}
+    locale="en-US"
   />
 </Example>
 
@@ -92,13 +94,13 @@ narrower, it goes beneath.
     { label: "Travel", value: 980 },
     { label: "Unplanned", value: 620, color: "other" },
   ]}
-  format={numberFormat({
-    style: "currency",
-    currency: "USD",
-    maximumFractionDigits: 0,
-  })}
+  format={numberFormat(
+    { style: "currency", currency: "USD", maximumFractionDigits: 0 },
+    "en-US",
+  )}
   totalLabel="Spent"
   size={120}
+  locale="en-US"
 />
 ```
 
@@ -110,6 +112,7 @@ narrower, it goes beneath.
     data={channels}
     state="loading"
     size={96}
+    locale="en-US"
   />
   <DonutChart
     title="Orders by channel, none yet"
@@ -119,6 +122,7 @@ narrower, it goes beneath.
     ]}
     emptyMessage="No orders this month."
     size={96}
+    locale="en-US"
   />
   <DonutChart
     title="Orders by channel, failed"
@@ -126,6 +130,7 @@ narrower, it goes beneath.
     state="error"
     errorMessage="Could not load orders."
     size={96}
+    locale="en-US"
   />
   <DonutChart
     title="Orders by channel, a negative part"
@@ -134,6 +139,7 @@ narrower, it goes beneath.
       { label: "Refunds", value: -60 },
     ]}
     size={96}
+    locale="en-US"
   />
 </Example>
 

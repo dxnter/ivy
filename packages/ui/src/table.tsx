@@ -6,6 +6,7 @@ import {
   useContext,
   useEffect,
   useId,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -158,16 +159,20 @@ export function Table({
   const box = useRef<HTMLDivElement>(null);
   const needsFocus = useNeedsFocus(box);
   const named = caption != null || props["aria-label"] !== undefined;
+  // Every cell reads this, so a new object on each render would re-render
+  // every cell whenever the table does.
+  const look = useMemo<Look>(
+    () => ({
+      density,
+      surface,
+      stickyHeader,
+      stickyFirstColumn,
+      section: "body",
+    }),
+    [density, surface, stickyHeader, stickyFirstColumn],
+  );
   return (
-    <LookContext.Provider
-      value={{
-        density,
-        surface,
-        stickyHeader,
-        stickyFirstColumn,
-        section: "body",
-      }}
-    >
+    <LookContext.Provider value={look}>
       <div
         ref={box}
         // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a box that scrolls with nothing focusable in it takes focus, so a keyboard can scroll it (WCAG 2.1.1)
@@ -208,12 +213,9 @@ function Section({
   section: Look["section"];
   children: ReactNode;
 }) {
-  const look = useContext(LookContext);
-  return (
-    <LookContext.Provider value={{ ...look, section }}>
-      {children}
-    </LookContext.Provider>
-  );
+  const outer = useContext(LookContext);
+  const look = useMemo(() => ({ ...outer, section }), [outer, section]);
+  return <LookContext.Provider value={look}>{children}</LookContext.Provider>;
 }
 
 type SectionProps<T extends "thead" | "tbody" | "tfoot"> = Omit<

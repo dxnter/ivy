@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 
 import { chartColor, ink, slotAt } from "./color.ts";
 import type { ChartColor } from "./color.ts";
-import { formatNumber, formatPercent } from "./format.ts";
+import { numberIn, percentIn } from "./format.ts";
 import type { Formatter } from "./format.ts";
 import { ChartFrame } from "./frame.tsx";
 import type { ChartBaseProps } from "./frame.tsx";
@@ -24,6 +24,11 @@ export interface TreemapProps extends ChartBaseProps {
   data: ReadonlyArray<TreemapDatum>;
   /** How values are written. */
   format?: Formatter;
+  /**
+   * A BCP 47 tag for the shares it writes, and the values where `format`
+   * is left out. Defaults to the runtime's.
+   */
+  locale?: string;
   /**
    * The plot's height.
    * @default 240
@@ -129,7 +134,8 @@ export function squarify(
  */
 export function Treemap({
   data,
-  format = formatNumber,
+  locale,
+  format = numberIn(locale),
   height = 240,
   idle,
   minShare = 0,
@@ -138,6 +144,7 @@ export function Treemap({
   summary,
   ...frame
 }: TreemapProps) {
+  const formatShare = percentIn(locale);
   const sorted = data
     .filter((item) => Number.isFinite(item.value) && item.value > 0)
     .toSorted((a, b) => b.value - a.value);
@@ -160,7 +167,7 @@ export function Treemap({
       ? `${item.label} (${grouped} parts)`
       : item.label;
   const marks = useMarks({ keys: parts.map((item) => item.label) });
-  const share = (value: number) => formatPercent(total ? value / total : 0);
+  const share = (value: number) => formatShare(total ? value / total : 0);
   const active = parts.find((item) => item.label === marks.active);
   const resolved = state === "ready" && total === 0 ? "empty" : state;
   return (

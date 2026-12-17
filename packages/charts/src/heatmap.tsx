@@ -2,7 +2,7 @@ import { color, text } from "@dxnter/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 
 import { ink, rampColor } from "./color.ts";
-import { formatNumber } from "./format.ts";
+import { numberIn } from "./format.ts";
 import type { Formatter } from "./format.ts";
 import { ChartFrame } from "./frame.tsx";
 import type { ChartBaseProps } from "./frame.tsx";
@@ -20,6 +20,11 @@ export interface HeatmapProps extends ChartBaseProps {
   /** One row per category, in the supplied order. Zero is observed, null is missing. */
   values: ReadonlyArray<ReadonlyArray<number | null>>;
   format?: Formatter;
+  /**
+   * A BCP 47 tag for the values it writes where `format` is left out.
+   * Defaults to the runtime's.
+   */
+  locale?: string;
 }
 
 const rampSteps = [1, 2, 3, 4, 5] as const;
@@ -54,7 +59,8 @@ export function Heatmap({
   rows,
   columns,
   values,
-  format = formatNumber,
+  locale,
+  format = numberIn(locale),
   state = "ready",
   summary,
   ...frame

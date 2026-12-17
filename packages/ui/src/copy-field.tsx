@@ -47,6 +47,9 @@ export interface CopyFieldProps {
 
 const subscribeNothing = () => () => {};
 const canShare = () => typeof navigator.share === "function";
+// Unknown on a server and while hydrating, when the button is drawn and CSS
+// shows it where platformScript marked the browser able to share.
+const shareUnknown = () => null;
 
 /**
  * A value to hand on, such as an invite link: shown in a quiet box that can
@@ -68,7 +71,11 @@ export function CopyField({
   const toast = useToast();
   const { hidden } = usePrivacy();
   const [manual, setManual] = useState(false);
-  const sharing = useSyncExternalStore(subscribeNothing, canShare, () => false);
+  const sharing = useSyncExternalStore(
+    subscribeNothing,
+    canShare,
+    shareUnknown,
+  );
   const { copy, pending, copied } = useCopy({
     onCopied: () => {
       setManual(false);
@@ -103,16 +110,18 @@ export function CopyField({
         <Masked>{manual ? value : (children ?? value)}</Masked>
       </span>
       <span {...stylex.props(s.actions)}>
-        {!hidden && sharing && shareTitle !== undefined && (
-          <Button
-            size="sm"
-            variant="ghost"
-            icon={iconShare}
-            aria-label={`Share ${label}`}
-            onClick={share}
-          >
-            Share
-          </Button>
+        {!hidden && sharing !== false && shareTitle !== undefined && (
+          <span {...stylex.props(sharing === null ? s.shareMarked : s.share)}>
+            <Button
+              size="sm"
+              variant="ghost"
+              icon={iconShare}
+              aria-label={`Share ${label}`}
+              onClick={share}
+            >
+              Share
+            </Button>
+          </span>
         )}
         <Button
           size="sm"
@@ -172,6 +181,12 @@ const s = stylex.create({
   layer: { gridArea: "1 / 1" },
   invisible: { visibility: "hidden" },
   actions: { display: "flex", flexShrink: 0, gap: 2 },
+  share: { display: "contents" },
+  // Shown where platformScript set data-ivy-share on <html>, before the
+  // page painted.
+  shareMarked: {
+    display: { default: "none", ":where([data-ivy-share] *)": "contents" },
+  },
 });
 
 const boxSizes = stylex.create({

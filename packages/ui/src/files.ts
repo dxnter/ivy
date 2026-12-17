@@ -234,21 +234,45 @@ export function describeRules(rules: FileRules, locale?: string): string {
   return hint.charAt(0).toUpperCase() + hint.slice(1);
 }
 
+const sizeUnits = ["byte", "kilobyte", "megabyte", "gigabyte"] as const;
+
+// A list of uploads formats every row's size and percent on each progress
+// event, so each formatter is built once per locale and kept.
+const numberFormats = new Map<string, Intl.NumberFormat>();
+
+function numberFormat(
+  locale: string | undefined,
+  key: string,
+  options: Intl.NumberFormatOptions,
+): Intl.NumberFormat {
+  const id = `${locale ?? ""}|${key}`;
+  let format = numberFormats.get(id);
+  if (!format) {
+    format = new Intl.NumberFormat(locale, options);
+    numberFormats.set(id, format);
+  }
+  return format;
+}
+
 /** A size as people read it: 820 kB, 4.2 MB. Decimal, as Finder counts. */
 export function formatFileSize(bytes: number, locale?: string): string {
-  const units = ["byte", "kilobyte", "megabyte", "gigabyte"] as const;
   let value = bytes;
   let unit = 0;
-  while (value >= 1000 && unit < units.length - 1) {
+  while (value >= 1000 && unit < sizeUnits.length - 1) {
     value /= 1000;
     unit += 1;
   }
-  return new Intl.NumberFormat(locale, {
+  return numberFormat(locale, sizeUnits[unit] ?? "byte", {
     style: "unit",
-    unit: units[unit],
+    unit: sizeUnits[unit],
     unitDisplay: unit === 0 ? "long" : "short",
     maximumFractionDigits: unit < 2 ? 0 : 1,
   }).format(value);
+}
+
+/** A fraction from 0 to 1 as a percent, such as an upload's progress. */
+export function formatPercent(fraction: number, locale?: string): string {
+  return numberFormat(locale, "percent", { style: "percent" }).format(fraction);
 }
 
 const defaultMessages: Record<

@@ -3,7 +3,12 @@ title: DivergingBarChart
 description: Changes either side of zero, rises one way and falls the other.
 ---
 
-import { DivergingBarChart, formatPercent, signed } from "@dxnter/charts";
+import { DivergingBarChart, signed, numberFormat } from "@dxnter/charts";
+
+export const percent = numberFormat(
+  { style: "percent", maximumFractionDigits: 0 },
+  "en-US",
+);
 
 export const share = [
   { label: "Team", value: 0.06, detail: "38% now, 32% before" },
@@ -34,12 +39,18 @@ export const visitsBefore = [
     title="Share of sign-ups by plan"
     description="Points against last quarter"
     data={share}
-    format={signed(formatPercent)}
+    format={signed(percent)}
+    locale="en-US"
   />
 </Example>
 
 ```tsx
-import { DivergingBarChart, formatPercent, signed } from "@dxnter/charts";
+import { DivergingBarChart, signed, numberFormat } from "@dxnter/charts";
+
+const percent = numberFormat(
+  { style: "percent", maximumFractionDigits: 0 },
+  "en-US",
+);
 
 <DivergingBarChart
   title="Share of sign-ups by plan"
@@ -51,7 +62,8 @@ import { DivergingBarChart, formatPercent, signed } from "@dxnter/charts";
     { label: "Free", value: -0.04, detail: "31% now, 35% before" },
     { label: "Starter", value: -0.06, detail: "8% now, 14% before" },
   ]}
-  format={signed(formatPercent)}
+  format={signed(percent)}
+  locale="en-US"
 />;
 ```
 
@@ -85,6 +97,7 @@ that reads in full.
     data={visits}
     names={{ rise: "More visits", fall: "Fewer visits" }}
     describe={(row) => `${row.label}: ${row.detail}, against last month`}
+    locale="en-US"
   />
 </Example>
 
@@ -95,6 +108,7 @@ that reads in full.
   data={visits}
   names={{ rise: "More visits", fall: "Fewer visits" }}
   describe={(row) => `${row.label}: ${row.detail}, against last month`}
+  locale="en-US"
 />
 ```
 
@@ -109,18 +123,20 @@ zero. Give charts side by side one `domain` so their bars compare.
     data={visits}
     domain={[-2000, 2000]}
     height={150}
+    locale="en-US"
   />
   <DivergingBarChart
     title="Visits by section, last month"
     data={visitsBefore}
     domain={[-2000, 2000]}
     height={150}
+    locale="en-US"
   />
 </Example>
 
 ```tsx
-<DivergingBarChart title="This month" data={visits} domain={[-2000, 2000]} />
-<DivergingBarChart title="Last month" data={visitsBefore} domain={[-2000, 2000]} />
+<DivergingBarChart title="This month" data={visits} domain={[-2000, 2000]} locale="en-US" />
+<DivergingBarChart title="Last month" data={visitsBefore} domain={[-2000, 2000]} locale="en-US" />
 ```
 
 ## States
@@ -131,12 +147,14 @@ zero. Give charts side by side one `domain` so their bars compare.
     data={visits}
     state="loading"
     height={120}
+    locale="en-US"
   />
   <DivergingBarChart
     title="Visits by section, no change"
     data={[]}
     emptyMessage="Nothing to compare yet."
     height={120}
+    locale="en-US"
   />
   <DivergingBarChart
     title="Visits by section, failed"
@@ -144,6 +162,7 @@ zero. Give charts side by side one `domain` so their bars compare.
     state="error"
     errorMessage="Could not load visits."
     height={120}
+    locale="en-US"
   />
 </Example>
 

@@ -3,7 +3,7 @@ import { color } from "@dxnter/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { useState } from "react";
 
-import { formatNumber } from "./format.ts";
+import { numberIn } from "./format.ts";
 import type { Formatter } from "./format.ts";
 import { ChartFrame } from "./frame.tsx";
 import type { ChartBaseProps } from "./frame.tsx";
@@ -41,6 +41,11 @@ export interface RangeHistogramProps extends ChartBaseProps {
   /** Formats values in the readout, the thumbs' names and the axis. */
   format?: Formatter;
   /**
+   * A BCP 47 tag for the values and counts it writes where `format` and
+   * `countLabel` are left out. Defaults to the runtime's.
+   */
+  locale?: string;
+  /**
    * Writes how many samples the range keeps out of all of them, after the
    * range in the readout: "214 of 1,032 orders".
    * @default "214 of 1,032"
@@ -59,8 +64,11 @@ const axisHeight = 14;
 // Arithmetic on round steps leaves float residue.
 const tidy = (value: number) => Number(value.toPrecision(12));
 
-const defaultCount = (kept: number, total: number) =>
-  `${formatNumber(kept)} of ${formatNumber(total)}`;
+/** The default `countLabel`, its counts written in a locale. */
+const countIn = (locale: string | undefined) => {
+  const count = numberIn(locale);
+  return (kept: number, total: number) => `${count(kept)} of ${count(total)}`;
+};
 
 /**
  * A two-thumb range drawn under the samples' own histogram, such as a
@@ -76,8 +84,9 @@ export function RangeHistogram({
   min,
   max,
   step,
-  format = formatNumber,
-  countLabel = defaultCount,
+  locale,
+  format = numberIn(locale),
+  countLabel = countIn(locale),
   state = "ready",
   summary,
   ...frame

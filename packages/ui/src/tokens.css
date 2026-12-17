@@ -227,8 +227,8 @@
   --ivy-motion-enter: 160ms;
   --ivy-motion-panel: 240ms;
   --ivy-motion-ease: cubic-bezier(0.2, 0, 0, 1);
-  --ivy-font-sans: "IBM Plex Sans Variable", "IBM Plex Sans Fallback", system-ui, sans-serif;
-  --ivy-font-mono: "Geist Mono Variable", ui-monospace, monospace;
+  --ivy-font-sans: "IBM Plex Sans Variable", "IBM Plex Sans Fallback", "IBM Plex Sans Fallback Roboto", "IBM Plex Sans Fallback DejaVu", system-ui, sans-serif;
+  --ivy-font-mono: "Geist Mono Variable", "Geist Mono Fallback", "Geist Mono Fallback Consolas", "Geist Mono Fallback Courier", ui-monospace, monospace;
   --ivy-tracking-heading: -0.015em;
   --ivy-control-sm: 28px;
   --ivy-control-md: 32px;
@@ -290,4 +290,16 @@
 
 [dir="rtl"] {
   --ivy-dir: -1;
+}
+
+/* The reader's platform, as platformScript marks it before the page paints:
+   ShortcutKeys shows the spelling of a shortcut that is visible here. */
+:root {
+  --ivy-keys-apple: hidden;
+  --ivy-keys-other: visible;
+}
+
+[data-ivy-platform="apple"] {
+  --ivy-keys-apple: visible;
+  --ivy-keys-other: hidden;
 }

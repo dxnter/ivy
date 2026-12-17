@@ -9,12 +9,12 @@ import { use, useEffect, useState } from "react";
 import type { ReactNode } from "react";
 
 import { DocsShell } from "../components/docs-shell.tsx";
-import type { SearchEntry } from "../components/docs-shell.tsx";
 import { mdxComponents } from "../components/mdx.tsx";
 import { TableOfContents } from "../components/toc.tsx";
 import { updatedOn } from "../lib/history.server.ts";
 import { areasOf, sidebarOf } from "../lib/navigation.ts";
-import { docsClient, source } from "../lib/source.ts";
+import { searchIndex, source } from "../lib/source.server.ts";
+import { docsClient } from "../lib/source.ts";
 import type { Route } from "./+types/page.ts";
 
 const repository = "https://github.com/dxnter/ivy/blob/main";
@@ -41,6 +41,10 @@ const sourceFiles = new Map([
   [
     "config/require-suppression-reason",
     "packages/config/src/plugins/dxnter/rules/require-suppression-reason.ts",
+  ],
+  [
+    "config/no-browser-state-in-render",
+    "packages/config/src/plugins/dxnter/rules/no-browser-state-in-render.ts",
   ],
 ]);
 
@@ -74,7 +78,7 @@ function packageOf(slugs: ReadonlyArray<string>) {
   return null;
 }
 
-export function loader({ params }: Route.LoaderArgs) {
+export async function loader({ params }: Route.LoaderArgs) {
   const slugs = (params["*"] ?? "").split("/").filter((slug) => slug !== "");
   const page = source.getPage(slugs);
   if (page === undefined) {
@@ -92,17 +96,12 @@ export function loader({ params }: Route.LoaderArgs) {
         };
   const everything = sidebarOf(tree, page.url);
   const { areas, sidebar: nav } = areasOf(everything, page.url);
-  const sectionOf = new Map(
-    everything.flatMap((section) =>
-      section.items.map((entry) => [entry.href, section.label ?? ""]),
-    ),
-  );
-  const search: Array<SearchEntry> = source.getPages().map((entry) => ({
-    title: entry.data.title,
-    description: entry.data.description ?? null,
-    href: entry.url,
-    section: sectionOf.get(entry.url) ?? "",
-  }));
+  const index = await searchIndex();
+  // The dev server has no file to serve the index from, so there it goes
+  // into the page.
+  const search = import.meta.env.DEV
+    ? `data:application/json,${encodeURIComponent(index.body)}`
+    : index.href;
   return {
     path: page.path,
     title: page.data.title,

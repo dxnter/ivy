@@ -8,10 +8,11 @@ import type { ComponentProps, ReactElement, ReactNode } from "react";
 import { IconButton } from "./button.tsx";
 import { useKeepClear } from "./clearance.ts";
 import { iconX } from "./icon-set.ts";
+import { useNarrow } from "./narrow.ts";
 import { CloseOverMedia, mediaClose, OverlayMedia } from "./overlay-media.tsx";
 import { dialogWidth, overlay } from "./overlay.ts";
 import { offstage } from "./popup.ts";
-import { Sheet, useNarrow } from "./sheet.tsx";
+import { Sheet } from "./sheet.tsx";
 import { PortalContainer, usePortalContainer } from "./theme-scope.tsx";
 import { OutsideToolbar } from "./toolbar.tsx";
 

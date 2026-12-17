@@ -1,7 +1,7 @@
 import { color, text } from "@dxnter/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 
-import { formatNumber, formatPercent } from "./format.ts";
+import { numberIn, percentIn } from "./format.ts";
 import type { Formatter } from "./format.ts";
 import { ChartFrame } from "./frame.tsx";
 import type { ChartBaseProps } from "./frame.tsx";
@@ -17,6 +17,11 @@ export interface HistogramProps extends ChartBaseProps {
   target?: number;
   /** Formats values and boundaries in the original unit. */
   format?: Formatter;
+  /**
+   * A BCP 47 tag for the shares it writes, and the values where `format`
+   * is left out. Defaults to the runtime's.
+   */
+  locale?: string;
 }
 
 /**
@@ -53,11 +58,13 @@ export function Histogram({
   samples,
   edges,
   target,
-  format = formatNumber,
+  locale,
+  format = numberIn(locale),
   state = "ready",
   summary,
   ...frame
 }: HistogramProps) {
+  const formatShare = percentIn(locale);
   const sorted = samples
     .filter(
       (value): value is number => value !== null && Number.isFinite(value),
@@ -96,7 +103,7 @@ export function Histogram({
     target === undefined
       ? null
       : sorted.filter((sample) => sample > target).length;
-  const detail = `Median ${format(median)} · ${total} samples${missing ? ` · ${missing} missing` : ""}${above !== null && target !== undefined ? ` · ${above} (${formatPercent(above / total)}) above ${format(target)}` : ""}`;
+  const detail = `Median ${format(median)} · ${total} samples${missing ? ` · ${missing} missing` : ""}${above !== null && target !== undefined ? ` · ${above} (${formatShare(above / total)}) above ${format(target)}` : ""}`;
   const bins: Array<{
     key: string;
     interval: string;
@@ -115,8 +122,8 @@ export function Histogram({
         key: String(low),
         interval,
         count,
-        share: formatPercent(count / total),
-        cumulative: formatPercent(running / total),
+        share: formatShare(count / total),
+        cumulative: formatShare(running / total),
       });
     }
   }

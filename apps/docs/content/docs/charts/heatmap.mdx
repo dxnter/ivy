@@ -25,6 +25,7 @@ export const values = [
     rows={rows}
     columns={columns}
     values={values}
+    locale="en-US"
   />
 </Example>
 
@@ -45,6 +46,7 @@ import { Heatmap } from "@dxnter/charts";
     [4, 0],
     [null, 12],
   ]}
+  locale="en-US"
 />;
 ```
 
@@ -67,6 +69,7 @@ Names stay in view while the hours scroll. Open the table for a vertical list of
         hour < 7 ? 0 : ((hour + 5) * (i + 4)) % 23,
       ),
     )}
+    locale="en-US"
   />
 </Example>
 
@@ -78,6 +81,7 @@ Names stay in view while the hours scroll. Open the table for a vertical list of
     rows={rows}
     columns={columns}
     values={rows.map(() => columns.map(() => 0))}
+    locale="en-US"
   />
   <Heatmap
     title="Loading visits"
@@ -85,18 +89,21 @@ Names stay in view while the hours scroll. Open the table for a vertical list of
     columns={columns}
     values={[]}
     state="loading"
+    locale="en-US"
   />
   <Heatmap
     title="No readings"
     rows={rows}
     columns={columns}
     values={rows.map(() => columns.map(() => null))}
+    locale="en-US"
   />
   <Heatmap
     title="Incomplete matrix"
     rows={rows}
     columns={columns}
     values={[[1]]}
+    locale="en-US"
   />
 </Example>
 

@@ -7,7 +7,7 @@ import { axisWidth, overhang } from "./cartesian.tsx";
 import type { Datum } from "./cartesian.tsx";
 import { chartColor, ink, slotAt } from "./color.ts";
 import type { DataSlot } from "./color.ts";
-import { formatNumber, numberFormat } from "./format.ts";
+import { numberFormat, numberIn } from "./format.ts";
 import type { Formatter } from "./format.ts";
 import { ChartFrame } from "./frame.tsx";
 import type { ChartBaseProps } from "./frame.tsx";
@@ -70,6 +70,12 @@ export interface ScatterChartProps extends ChartBaseProps {
   /** How sizes are written in the readout and the table. */
   formatSize?: Formatter;
   /**
+   * A BCP 47 tag for the correlation coefficient, and the values where
+   * `formatX`, `formatY` or `formatSize` is left out. Defaults to the
+   * runtime's.
+   */
+  locale?: string;
+  /**
    * The plot's height in pixels.
    * @default 240
    */
@@ -130,10 +136,10 @@ export function leastSquares(
 const finite = (value: unknown): value is number =>
   typeof value === "number" && Number.isFinite(value);
 
-const formatR = numberFormat({
+const rOptions: Intl.NumberFormatOptions = {
   minimumFractionDigits: 2,
   maximumFractionDigits: 2,
-});
+};
 
 /** Round ends around values, one either side of a value that never varies. */
 function spanOf(values: ReadonlyArray<number>, intervals: number): Scale {
@@ -175,9 +181,10 @@ export function ScatterChart({
   describe,
   label,
   trend = false,
-  formatX = formatNumber,
-  formatY = formatNumber,
-  formatSize = formatNumber,
+  locale,
+  formatX = numberIn(locale),
+  formatY = numberIn(locale),
+  formatSize = numberIn(locale),
   height = 240,
   idle,
   state = "ready",
@@ -309,7 +316,7 @@ export function ScatterChart({
     ].join(" · ");
   const resolved = state === "ready" && !points.length ? "empty" : state;
   const omitted = data.length - points.length;
-  const r = fit ? formatR(fit.r) : null;
+  const r = fit ? numberFormat(rOptions, locale)(fit.r) : null;
   const keyItems: Array<LegendItem> = [
     ...(groups.length > 1
       ? groups.map((name, i) => ({

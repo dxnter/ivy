@@ -7,7 +7,9 @@ import {
   createContext,
   isValidElement,
   useContext,
+  useId,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -25,7 +27,7 @@ import { iconChevronDown } from "./icon-set.ts";
 import { Icon, renderIcon } from "./icon.tsx";
 import type { IconSlot } from "./icon.tsx";
 import { media } from "./media.stylex.ts";
-import { Menu, MenuRadioGroup, MenuRadioItem } from "./menu.tsx";
+import { onDemand, useStandIn } from "./on-demand.ts";
 import { reveal as revealItem } from "./scroll-row.ts";
 import { segmented, segmentedSize } from "./segmented.ts";
 import { motion, color, radius, text } from "./tokens.stylex.ts";
@@ -106,10 +108,12 @@ export function Tabs({
   const controlled: unknown = value;
   const [own, setOwn] = useState<unknown>(initial ?? 0);
   const selected = controlled === undefined ? own : controlled;
+  const look = useMemo(
+    () => ({ variant, size, stretch, vertical, overflow, selected }),
+    [variant, size, stretch, vertical, overflow, selected],
+  );
   return (
-    <LookContext.Provider
-      value={{ variant, size, stretch, vertical, overflow, selected }}
-    >
+    <LookContext.Provider value={look}>
       <BaseTabs.Root
         {...props}
         {...(value === undefined ? {} : { value })}
@@ -233,6 +237,9 @@ const rowKeys = (event: KeyboardEvent<HTMLElement>) => {
   };
 };
 
+/** The More menu, loaded once the page is idle or on its first press. */
+const foldedTabsMenu = onDemand(() => import("./folded-tabs-menu.tsx"));
+
 /**
  * A row that keeps the tabs that fit and folds the rest, from the end, into
  * a More menu. Every tab stays mounted, so Base UI keeps its panel and its
@@ -270,6 +277,8 @@ function FoldingTabList({
   const openIndex = items.findIndex((item) => item.props.value === selected);
   const openFolded = openIndex >= visible;
   const openItem = openFolded ? items[openIndex] : undefined;
+  const menu = useStandIn(foldedTabsMenu, folded.length > 0);
+  const triggerId = useId();
 
   useLayoutEffect(() => {
     restore.current?.focus({ preventScroll: true });
@@ -409,6 +418,38 @@ function FoldingTabList({
     }
   };
 
+  // The More button's own props, the same on its stand-in and on the menu's
+  // trigger.
+  const trigger = {
+    // One stop for the row: the trigger takes it only while the open tab is
+    // folded into its menu.
+    tabIndex: openFolded ? 0 : -1,
+    onKeyDown: fromTrigger,
+    ...stylex.props(
+      s.tab,
+      underline ? underlineTab[size] : segmentedSize[size],
+      openFolded && s.active,
+      focus.ring,
+    ),
+    children: (
+      <>
+        {openItem ? (
+          // Named for the folded tab that is open, while its label stays
+          // "More", so the trigger keeps its width.
+          <>
+            <span aria-hidden="true">More</span>
+            <span {...stylex.props(visuallyHidden.text)}>
+              More, {openItem.props.children}
+            </span>
+          </>
+        ) : (
+          "More"
+        )}
+        <Icon icon={iconChevronDown} size="sm" />
+      </>
+    ),
+  };
+
   return (
     <div ref={frame} {...stylex.props(s.foldFrame)}>
       <div
@@ -453,61 +494,48 @@ function FoldingTabList({
           inert={folded.length === 0}
           {...stylex.props(s.moreSlot, folded.length === 0 && s.moreIdle)}
         >
-          <Menu
-            align="end"
-            trigger={
-              <button
-                type="button"
-                // One stop for the row: the trigger takes it only while the
-                // open tab is folded into its menu.
-                tabIndex={openFolded ? 0 : -1}
-                onKeyDown={fromTrigger}
-                {...stylex.props(
-                  s.tab,
-                  underline ? underlineTab[size] : segmentedSize[size],
-                  openFolded && s.active,
-                  focus.ring,
-                )}
-              >
-                {openItem ? (
-                  // Named for the folded tab that is open, while its label
-                  // stays "More", so the trigger keeps its width.
-                  <>
-                    <span aria-hidden="true">More</span>
-                    <span {...stylex.props(visuallyHidden.text)}>
-                      More, {openItem.props.children}
-                    </span>
-                  </>
-                ) : (
-                  "More"
-                )}
-                <Icon icon={iconChevronDown} size="sm" />
-              </button>
-            }
-          >
-            <MenuRadioGroup
+          {menu.module === undefined ? (
+            // Until the menu's module loads, a button with its trigger's
+            // markup stands in for the trigger.
+            <button
+              type="button"
+              {...trigger}
+              {...menu.standIn}
+              onKeyDown={(event) => {
+                fromTrigger(event);
+                menu.standIn.onKeyDown(event);
+              }}
+              aria-haspopup="menu"
+              aria-expanded={false}
+              id={triggerId}
+            />
+          ) : (
+            <menu.module.FoldedTabsMenu
+              trigger={
+                <button
+                  type="button"
+                  {...trigger}
+                  ref={menu.trigger}
+                  id={triggerId}
+                />
+              }
+              tabs={folded.map((item, offset) => ({
+                key: item.key,
+                index: visible + offset,
+                label: item.props.children,
+                count: item.props.count,
+                disabled: item.props.disabled ?? false,
+              }))}
               value={openFolded ? openIndex : null}
-              onValueChange={(chosen: number) => {
+              onChoose={(chosen) => {
                 // The folded tab opens itself, through Base UI, as a click on
                 // it would.
                 if (list.current) {
                   tabsIn(list.current)[chosen]?.click();
                 }
               }}
-            >
-              {folded.map((item, offset) => (
-                <MenuRadioItem
-                  key={item.key}
-                  value={visible + offset}
-                  closeOnClick
-                  disabled={item.props.disabled ?? false}
-                  shortcut={item.props.count}
-                >
-                  {item.props.children}
-                </MenuRadioItem>
-              ))}
-            </MenuRadioGroup>
-          </Menu>
+            />
+          )}
         </div>
       </div>
     </div>
