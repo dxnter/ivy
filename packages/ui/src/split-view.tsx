@@ -3,10 +3,13 @@
 import * as stylex from "@stylexjs/stylex";
 import {
   createContext,
+  useCallback,
   useContext,
   useEffect,
   useId,
+  useInsertionEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -438,14 +441,40 @@ export function SplitView({
   const detailHidden = listOnly || (stacked && !detailOpen);
   const percent = (value: number) =>
     width ? Math.round((value / width) * 100) : 0;
-  const context: SplitViewState = {
-    stacked,
-    collapsed: !listOnly && collapsed,
-    setCollapsed,
-    size: shown,
-    setSize,
-    detailOpen,
-  };
+  // The context hands out setters that keep their identity and call the
+  // latest render's, so the value changes only when the state it reports
+  // does, not on every render of the view.
+  const setters = useRef({ setSize, setCollapsed });
+  useInsertionEffect(() => {
+    setters.current = { setSize, setCollapsed };
+  });
+  const setContextSize = useCallback(
+    (next: number) => setters.current.setSize(next),
+    [],
+  );
+  const setContextCollapsed = useCallback(
+    (next: boolean) => setters.current.setCollapsed(next),
+    [],
+  );
+  const contextCollapsed = !listOnly && collapsed;
+  const context = useMemo<SplitViewState>(
+    () => ({
+      stacked,
+      collapsed: contextCollapsed,
+      setCollapsed: setContextCollapsed,
+      size: shown,
+      setSize: setContextSize,
+      detailOpen,
+    }),
+    [
+      stacked,
+      contextCollapsed,
+      setContextCollapsed,
+      shown,
+      setContextSize,
+      detailOpen,
+    ],
+  );
 
   const listElement = (
     <section

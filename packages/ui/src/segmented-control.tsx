@@ -6,6 +6,7 @@ import {
   createContext,
   useContext,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -108,8 +109,12 @@ export function SegmentedControl({
     return () => observer.disconnect();
   }, []);
 
+  const look = useMemo(
+    () => ({ size, stretch, unplaced: !placed }),
+    [size, stretch, placed],
+  );
   return (
-    <LookContext value={{ size, stretch, unplaced: !placed }}>
+    <LookContext value={look}>
       <RadioGroup
         ref={root}
         aria-label={label}

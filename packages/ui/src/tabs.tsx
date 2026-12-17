@@ -8,6 +8,7 @@ import {
   isValidElement,
   useContext,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -106,10 +107,12 @@ export function Tabs({
   const controlled: unknown = value;
   const [own, setOwn] = useState<unknown>(initial ?? 0);
   const selected = controlled === undefined ? own : controlled;
+  const look = useMemo(
+    () => ({ variant, size, stretch, vertical, overflow, selected }),
+    [variant, size, stretch, vertical, overflow, selected],
+  );
   return (
-    <LookContext.Provider
-      value={{ variant, size, stretch, vertical, overflow, selected }}
-    >
+    <LookContext.Provider value={look}>
       <BaseTabs.Root
         {...props}
         {...(value === undefined ? {} : { value })}
