@@ -37,6 +37,7 @@
     "./media.stylex": "./src/media.stylex.ts",
     "./tokens.css": "./src/tokens.css",
     "./tokens.stylex": "./src/tokens.stylex.ts",
+    "./vite": "./src/vite.ts",
     "./kotlin/IvyTokens.kt": "./kotlin/IvyTokens.kt",
     "./package.json": "./package.json"
   },
@@ -67,6 +68,10 @@
       "./tokens.stylex": {
         "types": "./dist/tokens.stylex.d.ts",
         "default": "./dist/tokens.stylex.js"
+      },
+      "./vite": {
+        "types": "./dist/vite.d.ts",
+        "default": "./dist/vite.js"
       },
       "./kotlin/IvyTokens.kt": "./kotlin/IvyTokens.kt",
       "./package.json": "./package.json"
@@ -105,7 +110,17 @@
   },
   "peerDependencies": {
     "@stylexjs/stylex": "^0.19.2",
+    "@stylexjs/unplugin": "^0.19.2",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "vite": "^8.0.0"
+  },
+  "peerDependenciesMeta": {
+    "@stylexjs/unplugin": {
+      "optional": true
+    },
+    "vite": {
+      "optional": true
+    }
   }
 }

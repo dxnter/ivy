@@ -1,17 +1,13 @@
+import { ivy } from "@dxnter/ui/vite";
 import { reactRouter } from "@react-router/dev/vite";
-import { unplugin as stylex } from "@stylexjs/unplugin";
 import { defineConfig } from "vite";
 
 import { mdx } from "./lib/mdx.ts";
 
 export default defineConfig({
-  // oxlint-disable-next-line typescript/no-unsafe-assignment -- @stylexjs/unplugin declares its Vite plugin as returning any.
   plugins: [
     mdx(),
-    stylex.vite({
-      useCSSLayers: true,
-      runtimeInjection: false,
-      unstable_moduleResolution: { type: "commonJS" },
+    ivy({
       // The client build emits a stylesheet per route module; every page
       // links the root's, so the StyleX rules go there.
       cssInjectionTarget: (fileName: string) =>

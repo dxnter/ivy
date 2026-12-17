@@ -13,65 +13,60 @@ Ivy's tokens, themes and components for React, built on
 
 ```sh
 pnpm add @dxnter/ui @stylexjs/stylex react react-dom
-pnpm add -D @stylexjs/unplugin
+pnpm add -D @stylexjs/unplugin vite
 ```
 
 ## Compile its styles
 
 The package ships its `stylex.create` and `defineVars` calls uncompiled, so
 the app's StyleX compiler builds them into one stylesheet with the app's own
-styles. In Vite:
+styles. In Vite 8, `@dxnter/ui/vite` sets that up:
 
 ```ts
-import { unplugin as stylex } from "@stylexjs/unplugin";
+import { ivy } from "@dxnter/ui/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 
 export default defineConfig({
-  plugins: [
-    stylex.vite({
-      useCSSLayers: true,
-      runtimeInjection: false,
-      unstable_moduleResolution: { type: "commonJS" },
-    }),
-    react(),
-  ],
-  optimizeDeps: { include: ["@dxnter/ui > @base-ui/react"] },
+  plugins: [ivy(), react()],
 });
 ```
 
-The StyleX plugin finds `@dxnter/ui` through its peer dependency on StyleX and
-keeps it out of the dev server's dependency pre-bundling, so its styles
-compile. The `include` pre-bundles Base UI in its place, since some of Base
-UI's own dependencies are CommonJS.
+`ivy()` returns StyleX's plugin with Ivy's settings and a plugin for the rest
+of the config:
+
+- It pre-bundles Base UI for the dev server, and Recharts when the app has
+  `@dxnter/charts`. The StyleX plugin keeps `@dxnter/ui` out of pre-bundling
+  so its styles compile, and some of Base UI's own dependencies are CommonJS.
+- It turns on Rolldown's lazy barrel, so a build compiles only the modules of
+  `@dxnter/ui` that the app imports. StyleX writes the styles of every module
+  it compiles, so without it every app ships the CSS of every component.
+- It inlines Ivy's packages for Vitest, so their styles compile in tests.
+
+Options passed to `ivy()` go to StyleX's plugin, after Ivy's own. An app on
+React Router passes `cssInjectionTarget`, as
+[Installation](https://ivy.foster.sh/installation#with-react-router) shows.
+
+Import components by name. An `import * as` from `@dxnter/ui`, or an
+`export * from "@dxnter/ui"` in the app, makes every export used, so the build
+compiles every module and the app ships the CSS of every component.
 
 ## Test with Vitest
 
-A test that renders Ivy's components needs the same StyleX plugin, and
-Vitest runs packages in `node_modules` without the plugins unless they are
-inlined:
+A test that renders Ivy's components needs the same plugins:
 
 ```ts
-import { unplugin as stylex } from "@stylexjs/unplugin";
+import { ivy } from "@dxnter/ui/vite";
 import { defineConfig } from "vitest/config";
 
 export default defineConfig({
-  plugins: [
-    stylex.vite({
-      useCSSLayers: true,
-      runtimeInjection: false,
-      unstable_moduleResolution: { type: "commonJS" },
-    }),
-  ],
-  test: {
-    environment: "happy-dom",
-    server: { deps: { inline: [/@dxnter\/ui/] } },
-  },
+  plugins: [ivy()],
+  test: { environment: "happy-dom" },
 });
 ```
 
-Without the `inline`, the first test fails with "Unexpected
-'stylex.defineConsts' call at runtime".
+Without them, the first test fails with "Unexpected 'stylex.defineConsts'
+call at runtime".
 
 ## Import the CSS and fonts
 

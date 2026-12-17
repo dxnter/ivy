@@ -49,13 +49,8 @@ add the package:
 npm install @dxnter/charts
 ```
 
-and pre-bundle Recharts for Vite's dev server beside Base UI:
-
-```ts title="vite.config.ts"
-optimizeDeps: {
-  include: ["@dxnter/ui > @base-ui/react", "@dxnter/charts > recharts"],
-},
-```
+`ivy()` from `@dxnter/ui/vite` finds the package and pre-bundles Recharts
+for Vite's dev server beside Base UI, so the Vite config needs no change.
 
 `@dxnter/ui`, `@stylexjs/stylex`, `react` and `react-dom` are peer
 dependencies, and the package releases with `@dxnter/ui`.

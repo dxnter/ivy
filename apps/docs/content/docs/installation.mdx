@@ -5,71 +5,72 @@ description: Install @dxnter/ui, compile its styles with the app's StyleX, impor
 
 `@dxnter/ui` ships its StyleX uncompiled, so the app's own StyleX compiler
 builds Ivy's styles and the app's into one stylesheet. Setting up an app
-takes four steps: install the packages, add the StyleX plugin, import the
+takes four steps: install the packages, add Ivy's Vite plugins, import the
 CSS and fonts once, and wrap the app in the providers it uses.
 
 ## Install
 
 ```npm
 npm install @dxnter/ui @stylexjs/stylex react react-dom
-npm install -D @stylexjs/unplugin
+npm install -D @stylexjs/unplugin vite
 ```
 
-`@dxnter/ui` needs React 19.3.1 or later and StyleX 0.19.2 or later. Before 1.0, any
-minor version may break; pin the version and read the changelog when you
-move it.
+`@dxnter/ui` needs React 19.3.1 or later, StyleX 0.19.2 or later and
+Vite 8. Before 1.0, any minor version may break; pin the version and read
+the changelog when you move it.
 
 ## Compile its styles
 
-In Vite, add StyleX's plugin before React's:
+In Vite, add `ivy()` from `@dxnter/ui/vite` before React's plugin:
 
 ```ts title="vite.config.ts"
-import { unplugin as stylex } from "@stylexjs/unplugin";
+import { ivy } from "@dxnter/ui/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 
 export default defineConfig({
-  plugins: [
-    stylex.vite({
-      useCSSLayers: true,
-      runtimeInjection: false,
-      unstable_moduleResolution: { type: "commonJS" },
-    }),
-    react(),
-  ],
-  optimizeDeps: { include: ["@dxnter/ui > @base-ui/react"] },
+  plugins: [ivy(), react()],
 });
 ```
 
-The StyleX plugin finds `@dxnter/ui` through its peer dependency on StyleX
-and keeps it out of the dev server's dependency pre-bundling, so its styles
-compile. The `include` pre-bundles Base UI in its place, since some of Base
-UI's own dependencies are CommonJS.
+`ivy()` returns StyleX's plugin with Ivy's settings and a plugin for the
+rest of the config, so a change to those settings reaches the app with the
+next version of `@dxnter/ui`:
+
+| Setting                                         | What it does                                                                                                                                                                            |
+| ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| StyleX with CSS layers                          | Compiles Ivy's styles and the app's into one stylesheet, in cascade layers.                                                                                                             |
+| `optimizeDeps.include`                          | Pre-bundles Base UI for the dev server, and Recharts when the app has `@dxnter/charts`. StyleX keeps `@dxnter/ui` out of pre-bundling, and some of Base UI's dependencies are CommonJS. |
+| `build.rolldownOptions.experimental.lazyBarrel` | Compiles only the modules of `@dxnter/ui` the app imports. StyleX writes the styles of every module it compiles, so without it every app ships the CSS of every component.              |
+| `test.server.deps.inline`                       | Compiles Ivy's packages in Vitest, where a test that renders a component otherwise fails with "Unexpected 'stylex.defineConsts' call at runtime".                                       |
+
+Options passed to `ivy()` go to StyleX's plugin, after Ivy's own.
+
+Import components by name. An `import * as` from `@dxnter/ui`, or an
+`export * from "@dxnter/ui"` in the app, makes every export used, so the
+build compiles every module and the app ships the CSS of every
+component.
 
 ### With React Router
 
-An app on React Router's framework mode puts the StyleX plugin before
+An app on React Router's framework mode puts `ivy()` before
 `reactRouter()`. Its client build writes a stylesheet per route module, so
 `cssInjectionTarget` sends StyleX's rules to the root's, which every page
 links. This site uses the same settings:
 
 ```ts title="vite.config.ts"
+import { ivy } from "@dxnter/ui/vite";
 import { reactRouter } from "@react-router/dev/vite";
-import { unplugin as stylex } from "@stylexjs/unplugin";
 import { defineConfig } from "vite";
 
 export default defineConfig({
   plugins: [
-    stylex.vite({
-      useCSSLayers: true,
-      runtimeInjection: false,
-      unstable_moduleResolution: { type: "commonJS" },
+    ivy({
       cssInjectionTarget: (fileName: string) =>
         /(?:^|\/)root-[\w-]+\.css$/.test(fileName),
     }),
     reactRouter(),
   ],
-  optimizeDeps: { include: ["@dxnter/ui > @base-ui/react"] },
 });
 ```
 
@@ -189,16 +190,8 @@ Recharts. Set up `@dxnter/ui` first, then:
 npm install @dxnter/charts
 ```
 
-and pre-bundle Recharts for Vite's dev server beside Base UI:
-
-```ts title="vite.config.ts"
-optimizeDeps: {
-  include: [
-    "@dxnter/ui > @base-ui/react",
-    "@dxnter/charts > recharts", // [!code ++]
-  ],
-},
-```
+`ivy()` finds it and pre-bundles Recharts for Vite's dev server beside
+Base UI, so the Vite config needs no change.
 
 ## Lint and format
 
