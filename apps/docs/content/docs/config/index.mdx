@@ -192,8 +192,10 @@ export default defineConfig({
 
 `format` keeps Oxfmt's defaults, which match Prettier's, and wraps at 80
 columns with imports sorted. Oxfmt formats JSON, CSS, Markdown and YAML as
-well as code, and reads `.gitignore`. A repository runs both tools,
-formatting first:
+well as code, and reads `.gitignore`. It skips every `CHANGELOG.md`:
+Changesets writes those, and Oxfmt would otherwise rewrite their spacing
+after each release, failing `oxfmt --check` on the release commit. A
+repository runs both tools, formatting first:
 
 ```json title="package.json"
 {
