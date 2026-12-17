@@ -70,5 +70,18 @@ export default defineConfig({
         "ivy/transition-all": "off",
       },
     },
+    {
+      // The workbench is client-only: createRoot renders it, and nothing
+      // renders it on a server, so its first render cannot mismatch.
+      // board.tsx reads document.body only once mounted, after hydration,
+      // and sortable.tsx reads reduced motion into a drag sensor's options,
+      // which render nothing; each awaits a suppression on its line.
+      files: [
+        "apps/site/**",
+        "packages/ui/src/board.tsx",
+        "packages/ui/src/sortable.tsx",
+      ],
+      rules: { "dxnter/no-browser-state-in-render": "off" },
+    },
   ],
 });

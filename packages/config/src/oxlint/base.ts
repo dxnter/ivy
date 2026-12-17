@@ -66,6 +66,7 @@ export const base: Preset = {
 
     // Additions.
 
+    "dxnter/no-browser-state-in-render": "error",
     "dxnter/require-suppression-reason": "error",
     "import/no-cycle": "error",
     // A provider's value built in render is a new object every time, so

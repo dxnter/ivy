@@ -48,6 +48,8 @@ with these changes:
   `tsc` does.
 - **A suppression must say why and must still suppress something.** See
   [Exceptions](#exceptions).
+- **Hydration:** [`dxnter/no-browser-state-in-render`](#dxnterno-browser-state-in-render)
+  catches a render that a server cannot reproduce.
 - **Accessibility:** the `jsx-a11y` rules a screen reader or keyboard user
   would notice. `prefer-tag-over-role` stays off: what it flags is a live
   region, an SVG mark or a composite widget, where the element it names is
@@ -183,6 +185,24 @@ sits above the attribute.
 
 A suppression without a reason after `--`. The reason is what tells the next
 reader, often an agent, that the exception was meant and why it is right.
+
+## Rendering
+
+### `dxnter/no-browser-state-in-render`
+
+A component or hook that reads the browser while it renders: a property of
+`window`, `document`, `navigator`, `location`, `screen`, `localStorage` or
+`sessionStorage`, `matchMedia()`, or a bare `innerWidth`, `innerHeight` or
+`devicePixelRatio`, in its body or in a `useState`, `useReducer`,
+`useMemo` or `useRef` initializer. In those initializers it also flags
+`Date.now()`, `new Date()`, `Math.random()`, `performance.now()` and
+`crypto.randomUUID()` where `react/purity` does not. It follows one call
+into a function of the same file. A server or a prerender cannot read any
+of these, so the page it renders and the first render in the browser
+differ. Read the value with `useSyncExternalStore` and a server snapshot,
+or in an effect; use `useId` for an id. A `typeof window` check does not
+exempt a read. An app that never renders on a server turns the rule off
+in an override, with the reason.
 
 ## Interface rules
 

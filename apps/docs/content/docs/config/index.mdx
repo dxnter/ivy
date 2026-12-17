@@ -63,6 +63,10 @@ these changes:
   `quality/no-conditional-empty-object-spread` is off, since under
   `exactOptionalPropertyTypes` a conditional spread is how an object leaves a
   property out.
+- [`dxnter/no-browser-state-in-render`](/config/no-browser-state-in-render)
+  flags a component or hook that reads `window`, storage or the like, or
+  makes a value such as `Date.now()`, while it renders, so a prerendered
+  page and the first client render would differ.
 - An async function may be a JSX event handler; `no-floating-promises` still
   catches a promise it drops.
 - Tests may assert types and keep helpers beside the test that uses them.
@@ -87,7 +91,8 @@ cannot enforce itself:
 | [`ivy/ampersand`](/config/ampersand)                     | A standalone `&` in visible text, a name or a label | Yes     |
 | [`ivy/ellipsis`](/config/ellipsis)                       | Three periods where `…` belongs                     | Yes     |
 
-[`dxnter/require-suppression-reason`](/config/require-suppression-reason) is
+[`dxnter/require-suppression-reason`](/config/require-suppression-reason) and
+[`dxnter/no-browser-state-in-render`](/config/no-browser-state-in-render) are
 in both presets.
 
 ### Optional rules

@@ -14,6 +14,7 @@
     "ellipsis",
     "no-direct-font",
     "require-suppression-reason",
+    "no-browser-state-in-render",
     "---Optional rules---",
     "no-test-sleep",
     "require-fetch-signal",
