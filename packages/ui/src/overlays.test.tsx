@@ -1680,6 +1680,21 @@ describe("matchText", () => {
   it("treats regular expression characters as text", () => {
     expect(matchText("c++", "Learn c++ basics")).not.toBeNull();
   });
+
+  it("matches each query on its own as the query changes", () => {
+    expect(matchText("pl", "Open planner")?.ranges).toEqual([[5, 7]]);
+    expect(matchText("op", "Open planner")?.ranges).toEqual([[0, 2]]);
+    expect(matchText(" OP ", "Open planner")?.ranges).toEqual([[0, 2]]);
+    expect(matchText("pj", "New project")?.ranges).toEqual([
+      [4, 5],
+      [7, 8],
+    ]);
+    expect(matchText("np", "New project")?.ranges).toEqual([
+      [0, 1],
+      [4, 5],
+    ]);
+    expect(matchText("nx", "Open planner")).toBeNull();
+  });
 });
 
 describe("shortcuts", () => {

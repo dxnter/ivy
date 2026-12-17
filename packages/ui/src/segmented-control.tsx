@@ -164,10 +164,13 @@ function placeThumb(element: HTMLElement | null): boolean {
     style.setProperty("--segment-width", "0px");
     return false;
   }
-  style.setProperty("--segment-left", `${chosen.offsetLeft}px`);
-  style.setProperty("--segment-top", `${chosen.offsetTop}px`);
-  style.setProperty("--segment-width", `${chosen.offsetWidth}px`);
-  style.setProperty("--segment-height", `${chosen.offsetHeight}px`);
+  // Every read before any write: a read after a write makes the browser
+  // lay the page out again, once per property.
+  const { offsetLeft, offsetTop, offsetWidth, offsetHeight } = chosen;
+  style.setProperty("--segment-left", `${offsetLeft}px`);
+  style.setProperty("--segment-top", `${offsetTop}px`);
+  style.setProperty("--segment-width", `${offsetWidth}px`);
+  style.setProperty("--segment-height", `${offsetHeight}px`);
   return true;
 }
 

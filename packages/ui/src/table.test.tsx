@@ -515,6 +515,22 @@ describe("Pagination", () => {
     expect(screen.getByText("Page 2 of 16")).toBeTruthy();
   });
 
+  it("formats its numbers in a locale it is given later", () => {
+    const view = (locale: string) => (
+      <Pagination
+        count={2400}
+        pageSize={1000}
+        defaultPage={2}
+        showSummary
+        locale={locale}
+      />
+    );
+    const { rerender } = render(view("en-US"));
+    expect(screen.getByText("1,001–2,000 of 2,400")).toBeTruthy();
+    rerender(view("de-DE"));
+    expect(screen.getByText("1.001–2.000 of 2.400")).toBeTruthy();
+  });
+
   it("makes pages links through the router", () => {
     const navigate = vi.fn();
     render(

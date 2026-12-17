@@ -11,7 +11,12 @@ import {
 import type { ComponentProps, ReactNode } from "react";
 
 import { Button, IconButton } from "./button.tsx";
-import { fileType, formatFileSize, useObjectUrl } from "./files.ts";
+import {
+  fileType,
+  formatFileSize,
+  formatPercent,
+  useObjectUrl,
+} from "./files.ts";
 import {
   iconCircleAlert,
   iconCircleCheck,
@@ -446,10 +451,7 @@ export function FileRow({
   const picture = typeof preview === "string" ? preview : objectUrl;
   const renderLink = useRenderLink(ownRenderLink);
   const failed = status === "error";
-  const percent =
-    progress === null
-      ? null
-      : new Intl.NumberFormat(locale, { style: "percent" }).format(progress);
+  const percent = progress === null ? null : formatPercent(progress, locale);
 
   const meta: Array<ReactNode> = [];
   if (bytes !== undefined) {

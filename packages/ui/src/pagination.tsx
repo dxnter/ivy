@@ -1,6 +1,7 @@
 "use client";
 
 import * as stylex from "@stylexjs/stylex";
+import { useMemo } from "react";
 import type { MouseEvent, ReactNode } from "react";
 
 import { focus } from "./focus.ts";
@@ -253,7 +254,7 @@ export function Pagination({
   const renderLink = useRenderLink(ownRenderLink);
   const state = usePagination({ ...options, count: count ?? 0 });
   const cursor = variant === "cursor" || count === undefined;
-  const numbers = new Intl.NumberFormat(locale);
+  const numbers = useMemo(() => new Intl.NumberFormat(locale), [locale]);
   const {
     nav = "Pagination",
     previous = "Previous",
