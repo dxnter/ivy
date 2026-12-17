@@ -111,9 +111,15 @@ import { ShortcutKeys } from "@dxnter/ui";
 ```
 
 ShortcutKeys shows Ctrl until the page marks its platform. Run
-`platformScript` in the document's head, before the body, so the mark is set
-before the first paint. It sets `data-ivy-platform` on the `<html>` element,
+`platformScript` in the document's head, before the body, so the marks are
+set before the first paint. It sets attributes on the `<html>` element,
 which then needs `suppressHydrationWarning`:
+
+- `data-ivy-platform`, `"apple"` on Apple devices and `"other"` elsewhere,
+  which ShortcutKeys reads.
+- `data-ivy-share` where the browser can open a share sheet, which
+  [CopyField](/components/copy-field#share) reads to show its Share button
+  from the first frame.
 
 ```tsx title="app/root.tsx"
 import { platformScript } from "@dxnter/ui";

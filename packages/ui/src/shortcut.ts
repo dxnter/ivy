@@ -36,14 +36,16 @@ export function isApplePlatform(): boolean {
 }
 
 /**
- * A script for the page's head that marks the document with the reader's
- * platform before it paints: `data-ivy-platform="apple"` on Apple devices,
- * `"other"` elsewhere. ShortcutKeys reads it, so a page rendered on a server
- * shows ⌘ or Ctrl from its first frame and never swaps one for the other.
- * Render it inline, as `<script dangerouslySetInnerHTML={{ __html:
- * platformScript }} />`, before the body.
+ * A script for the page's head that marks the document with what only the
+ * browser knows, before it paints. `data-ivy-platform` is `"apple"` on Apple
+ * devices and `"other"` elsewhere: ShortcutKeys reads it, so a page rendered
+ * on a server shows ⌘ or Ctrl from its first frame and never swaps one for
+ * the other. `data-ivy-share` is set where the browser can open a share
+ * sheet: CopyField reads it, so its Share button is there from the first
+ * frame or not at all. Render it inline, as `<script
+ * dangerouslySetInnerHTML={{ __html: platformScript }} />`, before the body.
  */
-export const platformScript = `try{var n=navigator,p=(n.userAgentData&&n.userAgentData.platform)||n.platform||n.userAgent;document.documentElement.setAttribute("data-ivy-platform",/${applePattern}/i.test(p)?"apple":"other")}catch(e){}`;
+export const platformScript = `try{var n=navigator,d=document.documentElement,p=(n.userAgentData&&n.userAgentData.platform)||n.platform||n.userAgent;d.setAttribute("data-ivy-platform",/${applePattern}/i.test(p)?"apple":"other");if(typeof n.share=="function")d.setAttribute("data-ivy-share","")}catch(e){}`;
 
 function parse(shortcut: string, apple = isApplePlatform()): Parsed {
   const parts = shortcut.split("+").map((part) => part.trim());
