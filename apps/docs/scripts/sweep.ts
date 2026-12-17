@@ -20,10 +20,11 @@
 // Then it loads the pages at stabilityPages again, fresh each time, and
 // fails when text moves after the first frame:
 // - the hydration check notes every visible text element once the HTML is
-//   parsed, before React hydrates, and fails when one changes its words or
-//   moves more than a pixel or goes away by the time the page settles; on
-//   macOS and Windows, on a phone, and with a theme and a package manager
-//   stored;
+//   parsed, before React hydrates, and fails when one changes its words,
+//   moves more than a pixel down or across, or goes away by the time the
+//   page settles, or when text outside a chart appears; on macOS and
+//   Windows, on a phone, and with a theme and a package manager stored, and
+//   on a phone alone at phoneStabilityPages;
 // - the font check loads each page with its web faces blocked and with
 //   them, with lines held to their breaks, and fails when text sits more
 //   than a pixel apart between the two, or when the page's text runs more
@@ -1469,6 +1470,17 @@ export const stabilityPages = [
   "/charts/trend-chart",
 ];
 
+// Components that lay out differently on a phone, checked on a phone alone
+// to keep the sweep short: FilterBar folds its filters into a sheet,
+// SplitView stacks its panes, CopyField shows Share where the browser can
+// share, and a horizontal Card keeps room for its picture.
+export const phoneStabilityPages = [
+  "/components/filter-bar",
+  "/components/split-view",
+  "/components/copy-field",
+  "/components/card",
+];
+
 /** Browsers as a page sees them: the user agent and the platform its
  * scripts read, so the shortcut hints and the platform mark follow. */
 const agents = {
@@ -1527,10 +1539,12 @@ const phone = { width: 390, height: 844, mobile: true };
 
 /** The loads the hydration check runs: macOS, where shortcuts read ⌘,
  * Windows, a phone, and a reader who chose a theme and a package manager. */
+const phoneLoad: Load = { name: "android", agent: "android", ...phone };
+
 const hydrationLoads: Array<Load> = [
   { name: "mac", agent: "mac", ...desktop },
   { name: "windows", agent: "windows", ...desktop },
-  { name: "android", agent: "android", ...phone },
+  phoneLoad,
   {
     name: "stored",
     agent: "mac",
@@ -1563,6 +1577,12 @@ export const widthTolerance = 0.01;
 export interface Placed {
   text: string;
   top: number;
+  /** From the start of the page, in the hydration check; absent in the font
+   * check, which compares lines held to their breaks. */
+  left?: number;
+  /** Drawn inside an `<svg>`, as a chart's marks and labels are, or
+   * visually hidden, read by a screen reader alone. */
+  quiet?: boolean;
   where: string;
 }
 
@@ -1571,6 +1591,7 @@ export interface Placed {
 export interface Followed extends Placed {
   textNow: string | null;
   topNow: number | null;
+  leftNow?: number | null;
 }
 
 // Runs before the page's own scripts. Once the HTML is parsed, before any
@@ -1593,19 +1614,24 @@ const textProbe = String.raw`(() => {
       const text = own(element);
       if (!text || !visible(element)) continue;
       const box = element.getBoundingClientRect();
-      found.push({ element, text, top: Math.round((box.top + scrollY) * 10) / 10 });
+      found.push({ element, text, top: Math.round((box.top + scrollY) * 10) / 10, left: Math.round((box.left + scrollX) * 10) / 10 });
     }
     return found;
   };
   const probe = (window.__ivyLoad = { first: [], styled: false });
-  probe.placed = () => read().map(({ element, text, top }) => ({ text, top, where: where(element, text) }));
-  probe.followed = () => probe.first.map(({ element, text, top }) => {
+  const quiet = (element) => {
+    const box = element.getBoundingClientRect();
+    return element.closest("svg") !== null || box.width <= 1 || box.height <= 1;
+  };
+  probe.placed = () => read().map(({ element, text, top, left }) => ({ text, top, left, quiet: quiet(element), where: where(element, text) }));
+  probe.followed = () => probe.first.map(({ element, text, top, left }) => {
     const shown = element.isConnected && visible(element);
     const box = element.getBoundingClientRect();
     return {
-      text, top, where: where(element, text),
+      text, top, left, where: where(element, text),
       textNow: shown ? own(element) : null,
       topNow: shown ? Math.round((box.top + scrollY) * 10) / 10 : null,
+      leftNow: shown ? Math.round((box.left + scrollX) * 10) / 10 : null,
     };
   });
   document.addEventListener("readystatechange", () => {
@@ -1618,9 +1644,24 @@ const textProbe = String.raw`(() => {
 const describeMove = (from: number, to: number) =>
   `${Math.abs(to - from)}px ${to > from ? "down" : "up"}`;
 
-/** What moved, changed its words or went away between the first frame and
- * the settled page. An element React replaced counts as gone unless the
- * settled page shows the same words at the same height, in `now`. */
+/** How far an element moved sideways, when both places are known. */
+const sideways = (item: Followed) =>
+  item.left === undefined || item.leftNow === undefined || item.leftNow === null
+    ? 0
+    : item.leftNow - item.left;
+
+const describeShift = (item: Followed) => {
+  const down = (item.topNow ?? item.top) - item.top;
+  const across = sideways(item);
+  return Math.abs(down) > 1
+    ? describeMove(item.top, item.topNow ?? item.top)
+    : `${Math.round(Math.abs(across) * 10) / 10}px ${across > 0 ? "right" : "left"}`;
+};
+
+/** What moved, down or across, changed its words or went away between the
+ * first frame and the settled page. An element React replaced counts as gone
+ * unless the settled page shows the same words at the same height, in
+ * `now`. */
 export function hydrationProblems(
   seen: ReadonlyArray<Followed>,
   now: ReadonlyArray<Placed>,
@@ -1640,7 +1681,21 @@ export function hydrationProblems(
     (item) =>
       item.textNow === item.text &&
       item.topNow !== null &&
-      Math.abs(item.topNow - item.top) > 1,
+      (Math.abs(item.topNow - item.top) > 1 || Math.abs(sideways(item)) > 1),
+  );
+  // Text the first frame did not have, where nothing seen settled. A chart
+  // reserves its box from the first frame and draws in it once measured, so
+  // text in an svg may appear, as may text no one sees.
+  const appeared = now.filter(
+    (item) =>
+      item.quiet !== true &&
+      !seen.some(
+        (other) =>
+          (other.textNow === item.text &&
+            other.topNow !== null &&
+            Math.abs(other.topNow - item.top) <= 1) ||
+          (other.text === item.text && Math.abs(other.top - item.top) <= 1),
+      ),
   );
   const problems: Array<string> = [];
   if (gone.length > 0) {
@@ -1666,10 +1721,16 @@ export function hydrationProblems(
       `${moved.length} text ${moved.length === 1 ? "element moves" : "elements move"} after the first frame: ` +
         moved
           .slice(0, 3)
-          .map(
-            (item) =>
-              `${item.where} ${describeMove(item.top, item.topNow ?? item.top)}`,
-          )
+          .map((item) => `${item.where} ${describeShift(item)}`)
+          .join("; "),
+    );
+  }
+  if (appeared.length > 0) {
+    problems.push(
+      `${appeared.length} text ${appeared.length === 1 ? "element appears" : "elements appear"} after the first frame: ` +
+        appeared
+          .slice(0, 3)
+          .map((item) => item.where)
           .join("; "),
     );
   }
@@ -2025,12 +2086,23 @@ async function sweep(
         }
       }),
     );
-    const checks = stabilityPages.flatMap((page) => [
-      ...hydrationLoads.map((load) => ({ page, load, check: checkHydration })),
-      ...fontLoads.map((load) => ({ page, load, check: checkFonts })),
-    ]);
+    const checks = [
+      ...stabilityPages.flatMap((page) => [
+        ...hydrationLoads.map((load) => ({
+          page,
+          load,
+          check: checkHydration,
+        })),
+        ...fontLoads.map((load) => ({ page, load, check: checkFonts })),
+      ]),
+      ...phoneStabilityPages.map((page) => ({
+        page,
+        load: phoneLoad,
+        check: checkHydration,
+      })),
+    ];
     console.log(
-      `Chrome: ${checks.length} load checks across ${stabilityPages.length} pages.`,
+      `Chrome: ${checks.length} load checks across ${stabilityPages.length + phoneStabilityPages.length} pages.`,
     );
     next = 0;
     await Promise.all(
@@ -2160,7 +2232,7 @@ async function main(): Promise<number> {
       throw new Error(`Missing interaction page: ${page}`);
     }
   }
-  for (const page of stabilityPages) {
+  for (const page of [...stabilityPages, ...phoneStabilityPages]) {
     if (!issues.has(page)) {
       throw new Error(`Missing load-check page: ${page}`);
     }
