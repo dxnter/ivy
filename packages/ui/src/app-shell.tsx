@@ -9,6 +9,7 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
 } from "react";
 import type { ReactNode, RefObject } from "react";
 
@@ -27,7 +28,7 @@ import { useScrollRow } from "./scroll-row.ts";
 import { Sheet } from "./sheet.tsx";
 import { createLayerStack, LayerStackContext } from "./stack-page.tsx";
 import { TabBar } from "./tab-bar.tsx";
-import { color, radius, text } from "./tokens.stylex.ts";
+import { color, radius, size, text } from "./tokens.stylex.ts";
 import { Tooltip } from "./tooltip.tsx";
 import { useControlled } from "./use-controlled.ts";
 import { visuallyHidden } from "./visually-hidden.ts";
@@ -490,6 +491,7 @@ export function AppShell({
                   />
                 </div>
               </ScrollArea>
+              <RevealBeforeHydration />
               {collapsible && (
                 // At the same place in the sidebar and the rail, so it stays
                 // under the pointer as the sidebar folds.
@@ -640,6 +642,33 @@ function useCurrentInView(nav: Navigation) {
     }
   }, [current]);
   return viewport;
+}
+
+const noSubscription = () => () => {};
+
+// The same as revealCurrent, as a script that runs where the server put it,
+// right after the sidebar's links: the current link is in view from the
+// first frame, before React hydrates, and revealCurrent then finds it there
+// and moves nothing.
+const revealScript = `(function(){var s=document.currentScript,r=s&&s.previousElementSibling,l=r&&r.querySelector('[aria-current="page"]');for(var b=l&&l.parentElement;b&&b!==r.parentElement;b=b.parentElement){var o=getComputedStyle(b).overflowY;if((o==="auto"||o==="scroll")&&b.scrollHeight>b.clientHeight){var x=b.getBoundingClientRect(),y=l.getBoundingClientRect();if(y.top<x.top||y.bottom>x.bottom)b.scrollTop+=y.top+y.height/2-(x.top+x.height/2);return}}})()`;
+
+/**
+ * Renders revealScript in a page rendered on a server, and on the client
+ * only while it hydrates, so that its element matches; a script React adds
+ * itself never runs.
+ */
+function RevealBeforeHydration() {
+  const hydrating = useSyncExternalStore(
+    noSubscription,
+    () => false,
+    () => true,
+  );
+  return hydrating ? (
+    <script
+      dangerouslySetInnerHTML={{ __html: revealScript }}
+      suppressHydrationWarning
+    />
+  ) : null;
 }
 
 /**
@@ -831,6 +860,12 @@ function NavList({
 const wideHeader = "@container ivy-shell (min-width: 600px)";
 const wideSidebar = "@container ivy-shell (min-width: 860px)";
 
+// The height of a bar with areas where the sidebar shows: its top padding,
+// a row of brand and actions as tall as the brand link or a control, the
+// gap, the row of area tabs, and its rule. Actions taller than a control
+// make it taller, which useTopHeight then measures.
+const toppedBarHeight = `calc(8px + env(safe-area-inset-top) + max(32px, ${size.controlMd}) + 4px + max(40px, ${size.controlMd}) + 1px)`;
+
 const s = stylex.create({
   container: {
     containerType: "inline-size",
@@ -875,9 +910,12 @@ const s = stylex.create({
     backgroundColor: color.surfaceSunken,
   },
   // Under a bar that spans the shell, the sidebar sticks below it.
+  // useTopHeight measures the bar; until it has, the bar is taken to be as
+  // tall as Ivy draws it, so the sidebar does not change height as the page
+  // hydrates.
   sidebarUnderTop: {
-    top: "var(--ivy-shell-top, 0px)",
-    maxHeight: "calc(100dvh - var(--ivy-shell-top, 0px))",
+    top: `var(--ivy-shell-top, ${toppedBarHeight})`,
+    maxHeight: `calc(100dvh - var(--ivy-shell-top, ${toppedBarHeight}))`,
   },
   // The brand sits level with the top bar.
   sidebarBrand: {
