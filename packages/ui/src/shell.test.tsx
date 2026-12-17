@@ -2011,6 +2011,28 @@ describe("SplitView", () => {
     ).toBe("40");
   });
 
+  // A server cannot measure the view, so it draws the splitter and the back
+  // button both, and a container query stacks the view on a phone. Once
+  // measured, the view keeps only the parts of the layout that fits.
+  it("draws both layouts on a server, then keeps the one that fits", async () => {
+    containerWidth(390);
+    const node = (
+      <SplitView detailOpen onBack={vi.fn()} list="Files" detail="Preview" />
+    );
+    const container = document.createElement("div");
+    container.innerHTML = renderToString(node);
+    document.body.append(container);
+    const view = within(container);
+    expect(view.getByRole("separator")).toBeTruthy();
+    expect(view.getByRole("button", { name: "Back" })).toBeTruthy();
+    expect(view.getByRole("region", { name: "List" }).hidden).toBe(false);
+    const errors = await hydrate(container, node);
+    expect(errors).toEqual([]);
+    expect(view.queryByRole("separator")).toBeNull();
+    expect(view.getByRole("button", { name: "Back" })).toBeTruthy();
+    expect(container.querySelector("section")?.hidden).toBe(true);
+  });
+
   it("starts from the stored width when it mounts in the browser", () => {
     containerWidth(1000);
     window.localStorage.setItem(

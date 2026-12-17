@@ -248,6 +248,12 @@ item opens the detail and moves focus into it; Back calls `onBack`, where
 the choice is cleared, and returns to the list with its scroll position
 kept and focus on the row that opened the detail.
 
+A page rendered on a server cannot measure the view, so it draws the parts
+of both layouts and a container query shows one's, stacked under 640px. A
+phone sees the stacked view from the first frame. With another `stackBelow`
+the query cannot follow it, and the view lays out side by side until the
+page has loaded and measured it.
+
 A view that can stack needs `detailOpen` and `onBack` together. Without
 them it shows the detail with no way back to the list. `backLabel` changes
 the button's words, and `hideBackButton` leaves it out for one in the

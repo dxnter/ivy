@@ -158,6 +158,9 @@ export interface SplitViewProps {
   xstyle?: stylex.StyleXStyles;
 }
 
+/** The default stackBelow, the width stackedQuery stacks at. */
+const cssStackBelow = 640;
+
 const keyStep = 16;
 const bigStep = 64;
 
@@ -231,7 +234,7 @@ export function SplitView({
   collapsed: collapsedProp,
   defaultCollapsed = false,
   onCollapsedChange,
-  stackBelow = 640,
+  stackBelow = cssStackBelow,
   side = "start",
   storageKey,
   resizeLabel = "Resize list",
@@ -277,6 +280,11 @@ export function SplitView({
   }, []);
 
   const stacked = width !== null && width < stackBelow;
+  // Until the view is measured, on a server and while hydrating, a container
+  // query stacks it at the default width: both layouts' parts are drawn and
+  // CSS shows one's. A view stacking below another width lays out side by
+  // side until it is measured.
+  const unmeasured = width === null && stackBelow === cssStackBelow;
   const listOnly = hideDetailWhenClosed && !detailOpen;
   const upper = Math.max(
     minSize,
@@ -456,8 +464,26 @@ export function SplitView({
     setDragging(false);
   };
 
-  const listHidden = stacked ? detailOpen : !listOnly && collapsed;
-  const detailHidden = listOnly || (stacked && !detailOpen);
+  // Each pane is hidden stacked or side by side; unmeasured, the attribute
+  // hides it in both and CSS in one.
+  const listStackedHidden = detailOpen;
+  const listSideHidden = !listOnly && collapsed;
+  const detailStackedHidden = listOnly || !detailOpen;
+  const detailSideHidden = listOnly;
+  const hiddenIn = (stackedHidden: boolean, sideHidden: boolean) => {
+    if (unmeasured) {
+      return stackedHidden && sideHidden;
+    }
+    return stacked ? stackedHidden : sideHidden;
+  };
+  const hiddenBy = (stackedHidden: boolean, sideHidden: boolean) =>
+    unmeasured && stackedHidden !== sideHidden
+      ? stackedHidden
+        ? s.stackedHidden
+        : s.sideHidden
+      : null;
+  const listHidden = hiddenIn(listStackedHidden, listSideHidden);
+  const detailHidden = hiddenIn(detailStackedHidden, detailSideHidden);
   const percent = (value: number) =>
     width ? Math.round((value / width) * 100) : 0;
   // The context hands out setters that keep their identity and call the
@@ -495,6 +521,19 @@ export function SplitView({
     ],
   );
 
+  const listWidth = () => {
+    if (stacked || listOnly) {
+      return s.fill;
+    }
+    if (unmeasured) {
+      // `shown`, with the view's width as the CSS sees it.
+      return s.listWidthUnmeasured(
+        `min(max(${minSize}px, min(${maxSize}px, 100% - ${minDetailSize}px)), ${Math.max(minSize, size)}px)`,
+      );
+    }
+    return s.listWidth(shown);
+  };
+
   const listElement = (
     <section
       key="list"
@@ -520,7 +559,8 @@ export function SplitView({
       {...stylex.props(
         s.pane,
         s.list,
-        stacked || listOnly ? s.fill : s.listWidth(shown),
+        listWidth(),
+        hiddenBy(listStackedHidden, listSideHidden),
       )}
     >
       {list}
@@ -550,7 +590,11 @@ export function SplitView({
         setCollapsed(false);
         setSize(defaultSize);
       }}
-      {...stylex.props(s.splitter, stylex.defaultMarker())}
+      {...stylex.props(
+        s.splitter,
+        unmeasured && s.stackedHidden,
+        stylex.defaultMarker(),
+      )}
     >
       <span
         aria-hidden="true"
@@ -560,7 +604,11 @@ export function SplitView({
   );
   // Folded, with no splitter to bring it back, the list still needs an edge.
   const edge = !stacked && !listOnly && !resizable && !collapsed && (
-    <span key="edge" aria-hidden="true" {...stylex.props(s.edge)} />
+    <span
+      key="edge"
+      aria-hidden="true"
+      {...stylex.props(s.edge, unmeasured && s.stackedHidden)}
+    />
   );
 
   const detailElement = (
@@ -570,10 +618,14 @@ export function SplitView({
       aria-label={detailLabel}
       tabIndex={-1}
       hidden={detailHidden}
-      {...stylex.props(s.pane, s.detail)}
+      {...stylex.props(
+        s.pane,
+        s.detail,
+        hiddenBy(detailStackedHidden, detailSideHidden),
+      )}
     >
-      {stacked && onBack && !hideBackButton && (
-        <div {...stylex.props(s.backRow)}>
+      {(stacked || unmeasured) && onBack && !hideBackButton && (
+        <div {...stylex.props(s.backRow, unmeasured && s.sideHidden)}>
           <Button
             variant="ghost"
             size="sm"
@@ -606,6 +658,9 @@ export function SplitView({
   );
 }
 
+// Narrower than cssStackBelow, as `width < stackBelow` decides once measured.
+const stackedQuery = "@container ivy-split-view (width < 640px)";
+
 const s = stylex.create({
   root: {
     display: "flex",
@@ -613,7 +668,17 @@ const s = stylex.create({
     height: "100%",
     minWidth: 0,
     minHeight: 0,
+    containerType: "inline-size",
+    containerName: "ivy-split-view",
   },
+  // Until the view is measured: hidden stacked, or hidden side by side.
+  stackedHidden: { display: { default: null, [stackedQuery]: "none" } },
+  // The panes and the back row are blocks.
+  sideHidden: { display: { default: "none", [stackedQuery]: "block" } },
+  listWidthUnmeasured: (width: string) => ({
+    width: { default: width, [stackedQuery]: "100%" },
+    flexGrow: { default: null, [stackedQuery]: 1 },
+  }),
   dragging: { cursor: "col-resize", userSelect: "none" },
   pane: {
     boxSizing: "border-box",
