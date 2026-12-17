@@ -1,6 +1,9 @@
 import { recommended } from "@dxnter/config/oxlint";
 import { defineConfig } from "oxlint";
 
+const overlay =
+  "A primitive loads an overlay only on demand, with import() of a module of its own, so apps that never open it do not ship it.";
+
 export default defineConfig({
   extends: [recommended],
   env: recommended.env,
@@ -22,6 +25,36 @@ export default defineConfig({
       // faces Ivy does not ship.
       files: ["packages/ui/src/fonts.ts", "apps/site/**"],
       rules: { "ivy/no-direct-font": "off" },
+    },
+    {
+      // The primitives most components and apps build on stay free of
+      // overlays. Through one runtime import every app that draws a Button
+      // shipped Base UI's tooltip and Floating UI, as did each of the dozens
+      // of modules that import button.tsx (decision 0029). An overlay a
+      // primitive needs at times loads on demand, as Button's hold hint
+      // does; importing an overlay's types stays allowed.
+      files: [
+        "packages/ui/src/{avatar,badge,button,callout,card,checkbox}.tsx",
+        "packages/ui/src/{empty-state,field,icon,image,input,kbd,link}.tsx",
+        "packages/ui/src/{pressable,progress,radio,scroll-area}.tsx",
+        "packages/ui/src/{separator,skeleton,spinner,status-glyph}.tsx",
+        "packages/ui/src/{switch,table,textarea,toggle-group,toolbar}.tsx",
+      ],
+      rules: {
+        "dxnter/restricted-runtime-imports": [
+          "error",
+          {
+            modules: {
+              "./dialog.tsx": overlay,
+              "./menu.tsx": overlay,
+              "./popover.tsx": overlay,
+              "./sheet.tsx": overlay,
+              "./toast.tsx": overlay,
+              "./tooltip.tsx": overlay,
+            },
+          },
+        ],
+      },
     },
     {
       // The interface rules and their tests hold the patterns they look
