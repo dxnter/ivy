@@ -107,12 +107,14 @@ const grams = (value: number) =>
 const weekday = dateFormat({
   weekday: "short",
   hour: "numeric",
+  timeZone: "UTC",
 });
 const shortDay = dateFormat({
   month: "short",
   day: "numeric",
+  timeZone: "UTC",
 });
-const clock = dateFormat({ hour: "numeric" });
+const clock = dateFormat({ hour: "numeric", timeZone: "UTC" });
 const bushels = (value: number) => `${formatNumber(value)} bu`;
 // Both diverging charts read on one scale, wide enough for either.
 const hour = 3_600_000;
@@ -391,6 +393,7 @@ export function ChartsPage() {
         <Themes>
           <div {...stylex.props(s.stack)}>
             <TrendChart
+              timeZone="UTC"
               title="River level"
               description="Meters at the town gauge, hourly"
               points={riverLevel}
@@ -404,6 +407,7 @@ export function ChartsPage() {
               formatTime={weekday}
             />
             <TrendComparison
+              timeZone="UTC"
               title="Bikes docked"
               description="Three docks, hourly"
               series={docked}
@@ -411,6 +415,7 @@ export function ChartsPage() {
               formatTime={weekday}
             />
             <TrendComparison
+              timeZone="UTC"
               title="Bikes docked, all docks"
               description="Stacked, so the top line is the total"
               stacked
@@ -429,6 +434,7 @@ export function ChartsPage() {
         <Themes>
           <div {...stylex.props(s.stack)}>
             <TrendChart
+              timeZone="UTC"
               title="Cold store"
               description="Bytes in use, hourly. The sensor was quiet on Tuesday."
               points={coldStore}
@@ -448,6 +454,7 @@ export function ChartsPage() {
               formatTime={weekday}
             />
             <TrendChart
+              timeZone="UTC"
               title="Cold store, sensor unreachable"
               description="The last six hours are missing; the line is the last kept."
               points={coldStoreStale}
@@ -459,6 +466,7 @@ export function ChartsPage() {
               formatTime={weekday}
             />
             <TrendChart
+              timeZone="UTC"
               title="River level"
               hideTitle
               points={riverLevel}
@@ -570,7 +578,12 @@ export function ChartsPage() {
         <div {...stylex.props(s.panel)}>
           <div {...stylex.props(s.quarters)}>
             <Demo title="Small multiples, empty">
-              <SmallMultiples label="Daily high" rows={[]} format={degrees} />
+              <SmallMultiples
+                label="Daily high"
+                rows={[]}
+                format={degrees}
+                timeZone="UTC"
+              />
             </Demo>
             <Demo title="Range rows, empty">
               <RangeRows
@@ -611,6 +624,7 @@ export function ChartsPage() {
             <DivergingBarChart title="Against last year" data={harvestChange} />
             <DonutChart title="Plot" data={plot} size={120} />
             <TrendChart
+              timeZone="UTC"
               title="River level"
               points={riverLevel}
               format={meters}
@@ -690,6 +704,7 @@ function everyChart(state: ChartState): Array<ReactNode> {
       height={120}
     />,
     <TrendChart
+      timeZone="UTC"
       key={`trend-${state}`}
       title={label("Trend")}
       state={state}
@@ -698,6 +713,7 @@ function everyChart(state: ChartState): Array<ReactNode> {
       height={120}
     />,
     <TrendComparison
+      timeZone="UTC"
       key={`comparison-${state}`}
       title={label("Trend comparison")}
       state={state}
@@ -927,6 +943,7 @@ function LinkedReadings() {
         }
       />
       <TrendComparison
+        timeZone="UTC"
         title="Gauge comparison"
         format={meters}
         formatTime={weekday}
