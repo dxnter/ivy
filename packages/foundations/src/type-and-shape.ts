@@ -6,8 +6,10 @@
 export const faces = {
   ibmPlexSans: {
     label: "IBM Plex Sans",
+    // The fallbacks are sized to Plex in @dxnter/ui's fonts.css, so text
+    // does not move when Plex arrives.
     stack:
-      '"IBM Plex Sans Variable", "IBM Plex Sans Fallback", system-ui, sans-serif',
+      '"IBM Plex Sans Variable", "IBM Plex Sans Fallback", "IBM Plex Sans Fallback Roboto", "IBM Plex Sans Fallback DejaVu", system-ui, sans-serif',
     tracking: "-0.015em",
   },
   geist: {
@@ -30,7 +32,8 @@ export const faces = {
 export const monos = {
   geistMono: {
     label: "Geist Mono",
-    stack: '"Geist Mono Variable", ui-monospace, monospace',
+    stack:
+      '"Geist Mono Variable", "Geist Mono Fallback", "Geist Mono Fallback Consolas", "Geist Mono Fallback Courier", ui-monospace, monospace',
   },
   jetbrains: {
     label: "JetBrains Mono",

@@ -78,10 +78,25 @@ import "@dxnter/ui/tokens.css";
 import "@dxnter/ui/base.css";
 ```
 
-`fonts` self-hosts IBM Plex Sans and Geist Mono, and declares a fallback for
-Plex that takes the same room, so text does not move when the face arrives.
-To have the face before the first frame, preload its Latin file
-(`ibm-plex-sans-latin-wght-normal`) from the page's head. `tokens.css` defines the tokens as
+`fonts` self-hosts IBM Plex Sans and Geist Mono, and declares fallbacks for
+both that take the same room: Arial, Roboto or DejaVu Sans sized to Plex, and
+Menlo, Consolas or Courier New sized to Geist Mono, so text does not move
+when a face arrives. To have the faces before the first frame, preload their
+Latin files from the page's head. The package exports both by path, and
+they are the files `fonts` loads, so a preload is not a second download:
+
+```tsx
+import plexLatin from "@dxnter/ui/fonts/ibm-plex-sans-latin.woff2?url";
+import monoLatin from "@dxnter/ui/fonts/geist-mono-latin.woff2?url";
+
+// In the document's <head>; crossOrigin is required for a font preload.
+<link rel="preload" href={plexLatin} as="font" type="font/woff2" crossOrigin="" />
+<link rel="preload" href={monoLatin} as="font" type="font/woff2" crossOrigin="" />
+```
+
+`?url` asks Vite for the file's URL; another bundler has its own way to
+import an asset as a URL. Preload Geist Mono only on pages that show code.
+`tokens.css` defines the tokens as
 CSS custom properties for light and dark, following the system theme.
 `base.css` sets the page's text and canvas and the behavior of touch screens
 and installed apps, in a cascade layer the app's own rules override.

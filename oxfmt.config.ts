@@ -11,5 +11,7 @@ export default defineConfig({
     "**/CHANGELOG.md",
     // Generated from the color engine by `pnpm --filter @dxnter/ui tokens`.
     "packages/ui/src/tokens.css",
+    // Generated from font metrics by `node scripts/fonts.ts` in packages/ui.
+    "packages/ui/src/fonts.css",
   ],
 });
