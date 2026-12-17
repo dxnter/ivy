@@ -152,6 +152,8 @@ interface Read {
   name: string;
   impure: boolean;
   fn: FunctionNode | null;
+  // The hook a function such as `Date.now` was handed to, uncalled.
+  passedTo?: string;
 }
 
 /** Whether a read is reported where it runs, leaving react/purity's own. */
@@ -177,6 +179,8 @@ export const noBrowserStateInRender = defineRule({
         "{{helper}}() reads {{name}}, and calling it during render makes a prerendered or server-rendered page differ from the first client render: the value flips after hydration, or React reports a mismatch. Read it with useSyncExternalStore and a server snapshot, or in an effect.",
       impure:
         "{{name}} returns a new value on each call, and calling it during render makes a prerendered or server-rendered page differ from the first client render: the value flips after hydration, or React reports a mismatch. Use useId for an id; make any other value with useSyncExternalStore and a server snapshot, or in an effect.",
+      impurePassed:
+        "{{hook}} calls {{name}} during render, and it returns a new value on each call, so a prerendered or server-rendered page differs from the first client render: the value flips after hydration, or React reports a mismatch. Use useId for an id; make any other value with useSyncExternalStore and a server snapshot, or in an effect.",
       impureVia:
         "{{helper}}() calls {{name}}, which returns a new value on each call, and calling it during render makes a prerendered or server-rendered page differ from the first client render: the value flips after hydration, or React reports a mismatch. Use useId for an id; make any other value with useSyncExternalStore and a server snapshot, or in an effect.",
     },
@@ -274,12 +278,25 @@ export const noBrowserStateInRender = defineRule({
           return;
         }
         const name = `${object.name}.${member(node) ?? ""}`;
-        if (
-          impureCalls.has(name) &&
-          node.parent.type === "CallExpression" &&
-          node.parent.callee === node
-        ) {
-          record(node.parent, `${name}()`, true);
+        const { parent } = node;
+        if (!impureCalls.has(name) || parent.type !== "CallExpression") {
+          return;
+        }
+        if (parent.callee === node) {
+          record(parent, `${name}()`, true);
+          return;
+        }
+        // Handed to a hook that calls it during render, as
+        // `useState(Date.now)`, which react/purity does not see.
+        const hook = hookName(parent) ?? "";
+        if (parent.arguments[initializerCallbacks.get(hook) ?? -1] === node) {
+          reads.push({
+            node,
+            name,
+            impure: true,
+            fn: enclosingFunction(node),
+            passedTo: hook,
+          });
         }
       },
       Identifier(node) {
@@ -351,6 +368,16 @@ export const noBrowserStateInRender = defineRule({
       },
       "Program:exit"() {
         for (const read of reads) {
+          if (read.passedTo !== undefined) {
+            if (isRenderer(read.fn)) {
+              context.report({
+                node: read.node,
+                messageId: "impurePassed",
+                data: { hook: read.passedTo, name: read.name },
+              });
+            }
+            continue;
+          }
           const where = phase(read.node, read.fn);
           if (where !== undefined && allowed(read, where)) {
             context.report({
@@ -379,11 +406,12 @@ export const noBrowserStateInRender = defineRule({
           }
           // react/purity does not follow a call, so a helper's impure call
           // counts in any initializer; in the body it is left alone.
+          const inHelper = reads.filter(
+            (read) => read.fn === call.helper && read.passedTo === undefined,
+          );
           const found =
-            reads.find((read) => read.fn === call.helper && !read.impure) ??
-            (where === "render"
-              ? undefined
-              : reads.find((read) => read.fn === call.helper));
+            inHelper.find((read) => !read.impure) ??
+            (where === "render" ? undefined : inHelper[0]);
           if (found) {
             context.report({
               node: call.node,

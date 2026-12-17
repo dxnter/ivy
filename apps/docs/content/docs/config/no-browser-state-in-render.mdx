@@ -61,10 +61,11 @@ and inside a hook, a function named `use…`. It flags:
   calls while rendering: the initializers of `useState`, `useReducer` and
   `useMemo`, and the first value of `useRef`.
 - `Date.now()`, `new Date()` with no arguments, `Math.random()`,
-  `performance.now()` and `crypto.randomUUID()` in those initializers.
-  `react/purity`, in the same preset, flags all but `crypto.randomUUID()`
-  in the body, in `useMemo` and in a hook's first value, so this rule leaves
-  those to it.
+  `performance.now()` and `crypto.randomUUID()` in those initializers, and
+  the same functions handed to `useState`, `useReducer` or `useMemo`
+  uncalled, as `useState(Date.now)`. `react/purity`, in the same preset,
+  flags the calls but `crypto.randomUUID()` in the body, in `useMemo` and
+  in a hook's first value, so this rule leaves those to it.
 - A call to a function declared in the same file that does either, one call
   deep, as `readStored` above.
 
@@ -86,6 +87,8 @@ The rule takes no options.
 ## What it does not catch
 
 - A function imported from another file, or one called two levels down.
+  Oxlint checks each file on its own, so the rule cannot see what an
+  imported function reads.
 - A read inside a callback the component runs during render, such as
   `items.map(() => window.innerWidth)`.
 - A class component.

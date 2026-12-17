@@ -80,6 +80,8 @@ new RuleTester().run("no-browser-state-in-render", noBrowserStateInRender, {
     function Clock() { const now = stamp(); return <p>{now}</p>; }`,
     // A date of a given time is the same everywhere.
     `function Day() { const [day] = useState(() => new Date(2026, 0, 5)); return <p>{String(day)}</p>; }`,
+    // A function handed to a hook that does not call it in render.
+    `function Clock() { const tick = useCallback(Date.now, []); return <Button onClick={tick} />; }`,
     // Types are not reads.
     `function useSize(): typeof innerWidth { return 0; }`,
   ].map((code) => ({ ...jsx, code })),
@@ -230,6 +232,30 @@ new RuleTester().run("no-browser-state-in-render", noBrowserStateInRender, {
         {
           messageId: "impureVia",
           data: { helper: "stamp", name: "Date.now()" },
+        },
+      ],
+    },
+    // The same functions handed to a hook uncalled, which React calls
+    // during render.
+    {
+      code: `function Clock() {
+        const [now] = useState(Date.now);
+        const [seed] = useReducer(reduce, null, Math.random);
+        const key = useMemo(crypto.randomUUID, []);
+        return <p key={key}>{now + seed}</p>;
+      }`,
+      errors: [
+        {
+          messageId: "impurePassed",
+          data: { hook: "useState", name: "Date.now" },
+        },
+        {
+          messageId: "impurePassed",
+          data: { hook: "useReducer", name: "Math.random" },
+        },
+        {
+          messageId: "impurePassed",
+          data: { hook: "useMemo", name: "crypto.randomUUID" },
         },
       ],
     },
