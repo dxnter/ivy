@@ -119,6 +119,16 @@ describe("AppSwitcher", () => {
     expect(notes.querySelector("svg")).toBeNull();
   });
 
+  it("opens on the first arrow key, focus moving into the menu", async () => {
+    render(<AppSwitcher apps={apps} />);
+    const trigger = screen.getByRole("button", { name: "Apps" });
+    expect(trigger.getAttribute("aria-haspopup")).toBe("menu");
+    trigger.focus();
+    fireEvent.keyDown(trigger, { key: "ArrowDown" });
+    const recipes = await screen.findByRole("menuitem", { name: "Recipes" });
+    await waitFor(() => expect(document.activeElement).toBe(recipes));
+  });
+
   it("sets groups apart under their headings", async () => {
     render(
       <AppSwitcher

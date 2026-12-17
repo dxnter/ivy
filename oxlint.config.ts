@@ -34,14 +34,15 @@ export default defineConfig({
       // primitive needs at times loads on demand, as Button's hold hint
       // does; importing an overlay's types stays allowed. So do the
       // components an app draws on most pages, whose overlays most visits
-      // never open: PageHeader's and Tabs' More menus.
+      // never open: PageHeader's and Tabs' More menus, AppSwitcher's menu
+      // and AccountMenu's menu and sheet.
       files: [
         "packages/ui/src/{avatar,badge,button,callout,card,checkbox}.tsx",
         "packages/ui/src/{empty-state,field,icon,image,input,kbd,link}.tsx",
         "packages/ui/src/{pressable,progress,radio,scroll-area}.tsx",
         "packages/ui/src/{separator,skeleton,spinner,status-glyph}.tsx",
         "packages/ui/src/{switch,table,textarea,toggle-group,toolbar}.tsx",
-        "packages/ui/src/{page-header,tabs}.tsx",
+        "packages/ui/src/{account-menu,app-switcher,page-header,tabs}.tsx",
       ],
       rules: {
         "dxnter/restricted-runtime-imports": [

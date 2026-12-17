@@ -1,17 +1,13 @@
 "use client";
 
 import * as stylex from "@stylexjs/stylex";
-import { Fragment, useState } from "react";
+import { useId, useState } from "react";
 
-import { AppMark, appMarkSizes } from "./app-mark.tsx";
 import type { AppMarkArt } from "./app-mark.tsx";
 import { Button } from "./button.tsx";
-import { iconCheck, iconLayoutGrid } from "./icon-set.ts";
-import { Icon } from "./icon.tsx";
+import { iconLayoutGrid } from "./icon-set.ts";
 import type { RenderLink } from "./link.tsx";
-import { Menu, MenuGroup, MenuLinkItem, MenuSeparator } from "./menu.tsx";
-import { Skeleton } from "./skeleton.tsx";
-import { color } from "./tokens.stylex.ts";
+import { onDemand, useStandIn } from "./on-demand.ts";
 
 // The header's menu of sibling apps: where to go. Rows rather than a grid,
 // so a name of any length stays readable and the arrow keys move as the
@@ -71,8 +67,8 @@ const isGrouped = (
   return first !== undefined && "apps" in first;
 };
 
-/** A row's tile: the launcher's, at a menu row's size. */
-const rowMark = "md" as const;
+/** The menu, loaded once the page is idle or on the switcher's first press. */
+const appSwitcherMenu = onDemand(() => import("./app-switcher-menu.tsx"));
 
 /**
  * A menu of the apps a person can move between, behind a grid icon and
@@ -91,70 +87,48 @@ export function AppSwitcher({
   const groups: ReadonlyArray<AppSwitcherGroup> = isGrouped(apps)
     ? apps
     : [{ apps }];
-  const trigger = (
-    <Button variant="ghost" icon={iconLayoutGrid} xstyle={s.trigger}>
-      <span {...stylex.props(s.triggerLabel)}>{label}</span>
-    </Button>
-  );
-  // One placeholder row after the apps already listed, or three for a list
-  // that has none yet.
-  const listed = groups.some((group) => group.apps.length > 0);
-  const pending = Array.from({ length: listed ? 1 : 3 }, (_, index) => (
-    <span key={index} aria-hidden="true" {...stylex.props(s.pending)}>
-      <Skeleton
-        shape="block"
-        width={appMarkSizes[rowMark]}
-        height={appMarkSizes[rowMark]}
-      />
-      <Skeleton shape="text" width={index % 2 === 0 ? 96 : 72} />
-    </span>
-  ));
+  const menu = useStandIn(appSwitcherMenu);
+  const triggerId = useId();
+  if (menu.module === undefined) {
+    // Until the menu's module loads, a button with its trigger's markup
+    // stands in for the trigger.
+    return (
+      <Button
+        variant="ghost"
+        icon={iconLayoutGrid}
+        xstyle={s.trigger}
+        {...menu.standIn}
+        aria-haspopup="menu"
+        aria-expanded={false}
+        id={triggerId}
+      >
+        <span {...stylex.props(s.triggerLabel)}>{label}</span>
+      </Button>
+    );
+  }
   return (
-    <Menu
+    <menu.module.AppSwitcherMenu
+      trigger={
+        <Button
+          ref={menu.trigger}
+          variant="ghost"
+          icon={iconLayoutGrid}
+          xstyle={s.trigger}
+          id={triggerId}
+        >
+          <span {...stylex.props(s.triggerLabel)}>{label}</span>
+        </Button>
+      }
       open={open}
       onOpenChange={(next) => {
         setOpen(next);
         onOpenChange?.(next);
       }}
-      trigger={trigger}
-      align="end"
-      xstyle={[s.menu, xstyle]}
-    >
-      {groups.map((group, index) => (
-        // oxlint-disable-next-line react/no-array-index-key -- groups are given in order
-        <Fragment key={index}>
-          {index > 0 && <MenuSeparator />}
-          <MenuGroup
-            label={group.label}
-            {...(loading && index === groups.length - 1
-              ? { "aria-busy": true }
-              : {})}
-          >
-            {group.apps.map((app) => (
-              <MenuLinkItem
-                key={app.href}
-                href={app.href}
-                icon={
-                  <AppMark name={app.name} mark={app.mark} size={rowMark} />
-                }
-                {...(renderLink === undefined ? {} : { renderLink })}
-                {...(app.current
-                  ? {
-                      "aria-current": "page" as const,
-                      shortcut: (
-                        <Icon icon={iconCheck} size="md" xstyle={s.check} />
-                      ),
-                    }
-                  : {})}
-              >
-                {app.name}
-              </MenuLinkItem>
-            ))}
-            {loading && index === groups.length - 1 && pending}
-          </MenuGroup>
-        </Fragment>
-      ))}
-    </Menu>
+      groups={groups}
+      loading={loading}
+      renderLink={renderLink}
+      xstyle={xstyle}
+    />
   );
 }
 
@@ -191,14 +165,5 @@ const s = stylex.create({
       [narrowShell]: "inset(50%)",
     },
     whiteSpace: "nowrap",
-  },
-  menu: { minWidth: 220, maxWidth: "min(320px, calc(100vw - 32px))" },
-  check: { color: color.accentText },
-  pending: {
-    display: "flex",
-    alignItems: "center",
-    gap: 8,
-    paddingBlock: 4,
-    paddingInline: 8,
   },
 });
