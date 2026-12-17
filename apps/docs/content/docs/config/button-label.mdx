@@ -1,0 +1,64 @@
+---
+title: ivy/button-label
+description: A Button that holds several parts, where Pressable belongs.
+---
+
+`Button` lays out one label on one line. It never wraps, never shrinks and
+keeps a fixed height, so a row of separate parts inside it, such as a time
+beside a message, cannot clip where its box ends. The parts run past the
+button's edge, and the page grows a horizontal scrollbar. `Pressable` is the
+button for that content: it takes its width from where it sits, and its
+`xstyle` lays the parts out so a long one can shrink and end in an ellipsis.
+
+The rule flags a `Button` from `@dxnter/ui` that holds two or more parts. A
+part is an element with content of its own, or a fragment. These sit in the
+label's line and are not parts:
+
+- text and expressions, such as `{saving ? "Saving…" : "Save"}`;
+- a self-closing mark, such as a logo `<img />` or a trailing `<Icon />`;
+- a `Badge`, `Kbd` or `ShortcutKeys` from `@dxnter/ui`.
+
+```tsx
+// Flagged
+<Button onClick={open}>
+  <span>9:41 AM</span>
+  <span {...stylex.props(s.clip)}>Watered the tomatoes</span>
+</Button>
+
+// Fine
+<Pressable onClick={open} xstyle={s.row}>
+  <span>9:41 AM</span>
+  <span {...stylex.props(s.clip)}>Watered the tomatoes</span>
+</Pressable>
+<Button icon={iconPlus}>Add bed</Button>
+<Button>
+  <span>Search</span>
+  <ShortcutKeys shortcut="$mod+K" />
+</Button>
+```
+
+Lay out a `Pressable` row with `display: "flex"` and `whiteSpace: "nowrap"`,
+and give the part that may be long `minWidth: 0` with an ellipsis. Pass a
+leading icon through `Button`'s `icon` prop rather than as a child.
+
+The rule takes no options.
+
+## What it does not catch
+
+- Parts passed in as one expression, as in `<Button>{parts}</Button>`.
+- A `Button` imported under another path, or wrapped in a component of the
+  app's own.
+
+## Suppressing it
+
+Mark a deliberate exception on the line before it, with the reason after
+`--`:
+
+```tsx
+// oxlint-disable-next-line ivy/button-label -- The two parts are one short label set in two weights
+```
+
+## Presets
+
+`recommended` turns the rule on as an error. `base` leaves it off: without
+`@dxnter/ui` there is no `Button` to check.

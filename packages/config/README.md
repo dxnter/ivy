@@ -252,6 +252,15 @@ A JSX element in lower case where `@dxnter/ui` exports a component for it:
 [page](https://ivy.foster.sh/config/no-raw-element). The message names the
 component. A hidden input is allowed.
 
+### `ivy/button-label`
+
+A `Button` from `@dxnter/ui` that holds two or more parts: elements with
+content of their own, such as a time beside a message. A `Button` keeps one
+label on one line and never shrinks, so the parts run past its edge; use
+`Pressable` and lay them out with its `xstyle`. Text, self-closing marks
+(a logo, a trailing icon) and a `Badge`, `Kbd` or `ShortcutKeys` are not
+parts. See its [page](https://ivy.foster.sh/config/button-label).
+
 ### `ivy/hover-behind-media`
 
 A StyleX `:hover` style that is not behind `media.hover`. A phone fakes
