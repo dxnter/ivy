@@ -1,10 +1,12 @@
-import { copyFile, writeFile } from "node:fs/promises";
+import { copyFile, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 
 import type { Config } from "@react-router/dev/config";
 import { runnerImport } from "vite";
 
 import type { docsLlms, searchIndex, source } from "./app/lib/source.server.ts";
+import { pageChunksFile } from "./lib/build-output.ts";
+import type { PageChunks } from "./lib/build-output.ts";
 import { mdx } from "./lib/mdx.ts";
 
 type Pages = {
@@ -56,5 +58,41 @@ export default {
     // The search index the palette fetches, at the address the pages give.
     const index = await pages.searchIndex();
     await writeFile(path.join(client, index.href), index.body);
+
+    // Each page's HTML preloads the scripts of its own content, which the
+    // route imports only once it runs, beside the route's own.
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- lib/build-output.ts writes this file as PageChunks in the same build.
+    const chunks = JSON.parse(
+      await readFile(path.join(client, pageChunksFile), "utf8"),
+    ) as PageChunks;
+    await rm(path.join(client, path.dirname(pageChunksFile)), {
+      recursive: true,
+    });
+    for (const page of pages.source.getPages()) {
+      const files = chunks[page.path];
+      if (files === undefined) {
+        throw new Error(`No chunk for ${page.path}`);
+      }
+      const htmlFile = path.join(client, page.url, "index.html");
+      const html = await readFile(htmlFile, "utf8");
+      const have = new Set(
+        [...html.matchAll(/<link rel="modulepreload" href="([^"]+)"/g)].map(
+          (link) => link[1],
+        ),
+      );
+      const links = files
+        .map((file) => `/${file}`)
+        .filter((href) => !have.has(href))
+        .map((href) => `<link rel="modulepreload" href="${href}"/>`)
+        .join("");
+      // At the end of the head, after the stylesheets: the page cannot
+      // paint before they arrive, and these are needed only after the
+      // route's scripts have run.
+      const at = html.indexOf("</head>");
+      if (at === -1) {
+        throw new Error(`No </head> in ${htmlFile}`);
+      }
+      await writeFile(htmlFile, html.slice(0, at) + links + html.slice(at));
+    }
   },
 } satisfies Config;
