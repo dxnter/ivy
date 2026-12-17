@@ -1,6 +1,5 @@
 ---
 "@dxnter/ui": minor
-"@dxnter/foundations": patch
 ---
 
 Pages built on Ivy no longer move or change their text after the first paint.
