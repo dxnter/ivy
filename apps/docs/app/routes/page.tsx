@@ -42,6 +42,10 @@ const sourceFiles = new Map([
     "config/require-suppression-reason",
     "packages/config/src/plugins/dxnter/rules/require-suppression-reason.ts",
   ],
+  [
+    "config/no-browser-state-in-render",
+    "packages/config/src/plugins/dxnter/rules/no-browser-state-in-render.ts",
+  ],
 ]);
 
 /** The package a page documents, and the file its subject is defined in. */
