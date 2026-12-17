@@ -2,7 +2,10 @@
 
 import * as stylex from "@stylexjs/stylex";
 import {
+  Children,
   createContext,
+  Fragment,
+  isValidElement,
   useContext,
   useEffect,
   useId,
@@ -43,6 +46,42 @@ interface MediaRoom {
 }
 
 const CardContext = createContext<CardContextValue | null>(null);
+
+/** CardMedia's width on a horizontal card when it sets none. */
+const mediaWidth = 112;
+
+interface Parts {
+  media: MediaRoom | null;
+  titled: boolean;
+}
+
+/**
+ * What a card's own children say about it before they render: a CardMedia's
+ * room and whether a CardHeader names the card. Read while rendering, so a
+ * page rendered on a server has them in its first frame. A part inside a
+ * component of the app's own is not seen here; it tells the card once it
+ * mounts.
+ */
+function partsAmong(
+  children: ReactNode,
+  found: Parts = { media: null, titled: false },
+): Parts {
+  Children.forEach(children, (child) => {
+    // A fragment's props are its children; CardMedia's are its own.
+    if (!isValidElement<Partial<CardMediaProps>>(child)) {
+      return;
+    }
+    if (child.type === Fragment) {
+      partsAmong(child.props.children, found);
+    } else if (child.type === CardMedia && found.media === null) {
+      const { width = mediaWidth, inset = false } = child.props;
+      found.media = { width, inset };
+    } else if (child.type === CardHeader) {
+      found.titled = true;
+    }
+  });
+  return found;
+}
 
 function useCard(part: string): CardContextValue {
   const card = useContext(CardContext);
@@ -129,17 +168,19 @@ export function Card({
     }),
     [padding, horizontal, disabled, titleId],
   );
+  const seen = partsAmong(children);
   const named =
-    titled && (Element === "article" || Element === "section")
+    (seen.titled || titled) && (Element === "article" || Element === "section")
       ? { "aria-labelledby": titleId }
       : {};
   // A horizontal card keeps room at its start for the media, which is
   // drawn there at the card's full height.
+  const shown = seen.media ?? media;
   const room =
-    horizontal && media !== null
+    horizontal && shown !== null
       ? s.mediaRoom(
-          media.inset ? media.width + pad[padding] : media.width,
-          media.inset ? media.width + 2 * pad[padding] : media.width,
+          shown.inset ? shown.width + pad[padding] : shown.width,
+          shown.inset ? shown.width + 2 * pad[padding] : shown.width,
         )
       : null;
   return (
@@ -301,7 +342,7 @@ export interface CardMediaProps {
 export function CardMedia({
   children,
   aspectRatio = "16 / 9",
-  width = 112,
+  width = mediaWidth,
   inset = false,
   xstyle,
 }: CardMediaProps) {

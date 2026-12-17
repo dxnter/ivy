@@ -22,7 +22,7 @@ import { Board } from "./board.tsx";
 import type { BoardColumn, BoardMove } from "./board.tsx";
 import { Button } from "./button.tsx";
 import { Callout } from "./callout.tsx";
-import { Card, CardBody, CardHeader, CardLink } from "./card.tsx";
+import { Card, CardBody, CardHeader, CardLink, CardMedia } from "./card.tsx";
 import { CodeBlock } from "./code-block.tsx";
 import { DescriptionItem, DescriptionList } from "./description-list.tsx";
 import { useDragScroll } from "./drag-scroll.ts";
@@ -1556,6 +1556,49 @@ describe("Card", () => {
     );
     expect(screen.getByRole("article").hasAttribute("aria-labelledby")).toBe(
       false,
+    );
+  });
+
+  // Its name and a horizontal picture's room come from its own children
+  // while it renders, so a server draws them and hydrating changes nothing.
+  it("renders its name and its picture's room on a server", async () => {
+    const node = (
+      <Card as="article" orientation="horizontal">
+        <CardHeader title="North bed" />
+        <CardMedia inset width={72}>
+          <span>Picture</span>
+        </CardMedia>
+      </Card>
+    );
+    const html = renderToString(node);
+    expect(html).toContain("aria-labelledby");
+    const { errors, container } = await hydrate(node, html);
+    expect(errors).toEqual([]);
+    expect(container.innerHTML).toBe(html);
+    expect(screen.getByRole("article", { name: "North bed" })).toBeTruthy();
+  });
+
+  it("finds a picture inside a component of its own once it mounts", async () => {
+    function Picture() {
+      return (
+        <CardMedia>
+          <span>Picture</span>
+        </CardMedia>
+      );
+    }
+    const node = (
+      <Card orientation="horizontal">
+        <CardHeader title="North bed" />
+        <Picture />
+      </Card>
+    );
+    const html = renderToString(node);
+    const server = document.createElement("div");
+    server.innerHTML = html;
+    expect(server.firstElementChild?.hasAttribute("style")).toBe(false);
+    const { container } = await hydrate(node, html);
+    expect(container.firstElementChild?.getAttribute("style")).toContain(
+      "112px",
     );
   });
 
