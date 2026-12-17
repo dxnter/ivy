@@ -13,6 +13,7 @@ import type {
 
 import { assignRef } from "./assign-ref.ts";
 import { focus } from "./focus.ts";
+import type { HoldHint } from "./hold-hint.tsx";
 import { renderIcon } from "./icon.tsx";
 import type { IconSize, IconSlot } from "./icon.tsx";
 import { useRenderLink } from "./link.tsx";
@@ -22,7 +23,6 @@ import { haptic } from "./press.ts";
 import { Spinner } from "./spinner.tsx";
 import { motion, color, radius, size, text } from "./tokens.stylex.ts";
 import { ToolbarContext } from "./toolbar.tsx";
-import { Tooltip } from "./tooltip.tsx";
 
 type Size = "sm" | "md" | "lg" | "xl";
 
@@ -300,7 +300,67 @@ function useHold(duration: number | null) {
     return false;
   };
   const ref = (node: HTMLButtonElement | null) => assignRef(button, node);
-  return { ref, phase, hint, handlers, pass };
+  return { ref, button, phase, hint, handlers, pass };
+}
+
+/** The hint's component once its module has loaded, shared by every button. */
+let hintComponent: typeof HoldHint | undefined;
+let loadingHoldHint: Promise<void> | undefined;
+
+/**
+ * Loads the module that draws a hold's hint, once. It holds Base UI's
+ * tooltip, which an app that never holds a button need not download. A
+ * failed load is tried again on the next call; the button works without it.
+ */
+function loadHoldHint(): Promise<void> {
+  loadingHoldHint ??= import("./hold-hint.tsx").then(
+    (module) => {
+      hintComponent = module.HoldHint;
+    },
+    () => {
+      loadingHoldHint = undefined;
+    },
+  );
+  return loadingHoldHint;
+}
+
+/** Runs `run` once the browser is idle, or soon after where it cannot say. */
+function whenIdle(run: () => void): () => void {
+  if (typeof window.requestIdleCallback === "function") {
+    const handle = window.requestIdleCallback(run, { timeout: 2000 });
+    return () => window.cancelIdleCallback(handle);
+  }
+  const handle = setTimeout(run, 200);
+  return () => clearTimeout(handle);
+}
+
+/**
+ * The hint's component for a held button, or undefined until its module has
+ * loaded. Loading starts once the page is idle after the button mounts, and
+ * at once on `prepare`, which the button calls on its first press, focus or
+ * key, so the hint is there before a tap ends. It is undefined on the server
+ * and on the first render in the browser, so hydration finds the same tree.
+ */
+function useHoldHint(enabled: boolean) {
+  const [loaded, setLoaded] = useState(false);
+  const prepare = () => {
+    if (!loaded) {
+      void loadHoldHint().then(() => setLoaded(hintComponent !== undefined));
+    }
+  };
+  useEffect(() => {
+    if (!enabled) {
+      return;
+    }
+    if (hintComponent !== undefined) {
+      void loadHoldHint().then(() => setLoaded(true));
+      return;
+    }
+    return whenIdle(() => {
+      void loadHoldHint().then(() => setLoaded(hintComponent !== undefined));
+    });
+  }, [enabled]);
+  return { Hint: loaded ? hintComponent : undefined, prepare };
 }
 
 /**
@@ -331,6 +391,7 @@ export function Button(props: ButtonProps) {
         : rest.hold
       : null;
   const holding = useHold(inert ? null : holdFor);
+  const holdHintPopup = useHoldHint(holdFor !== null);
   const hintId = useId();
   const look = stylex.props(
     s.base,
@@ -415,8 +476,9 @@ export function Button(props: ButtonProps) {
     typeof children === "string" ? children : native["aria-label"],
   );
   // The hold's handlers run after the button's own, and its ref beside any
-  // the button was given.
+  // the button was given. A first press, focus or key also loads the hint.
   const { handlers } = holding;
+  const { Hint, prepare } = holdHintPopup;
   const held =
     holdFor === null
       ? native
@@ -426,15 +488,22 @@ export function Button(props: ButtonProps) {
             holding.ref(node);
             assignRef(native.ref, node);
           },
-          onPointerDown: both(native.onPointerDown, handlers.onPointerDown),
+          onPointerDown: both(native.onPointerDown, (event) => {
+            prepare();
+            handlers.onPointerDown(event);
+          }),
           onPointerUp: both(native.onPointerUp, handlers.onPointerUp),
           onPointerLeave: both(native.onPointerLeave, handlers.onPointerLeave),
           onPointerCancel: both(
             native.onPointerCancel,
             handlers.onPointerCancel,
           ),
-          onKeyDown: both(native.onKeyDown, handlers.onKeyDown),
+          onKeyDown: both(native.onKeyDown, (event) => {
+            prepare();
+            handlers.onKeyDown(event);
+          }),
           onKeyUp: both(native.onKeyUp, handlers.onKeyUp),
+          onFocus: both(native.onFocus, prepare),
           onBlur: both(native.onBlur, handlers.onBlur),
           onContextMenu: both(native.onContextMenu, handlers.onContextMenu),
           onClick: (
@@ -476,14 +545,17 @@ export function Button(props: ButtonProps) {
   ) : (
     button
   );
-  // The hint after a tap, above the button where a finger does not cover
-  // it. It opens only when told to, never on hover.
+  // The hint after a tap sits beside the button rather than around it, so
+  // the button is the same element before the hint's module loads and after.
   return holdFor === null ? (
     placed
   ) : (
-    <Tooltip content={hint} open={holding.hint}>
+    <>
       {placed}
-    </Tooltip>
+      {Hint !== undefined && (
+        <Hint anchor={holding.button} content={hint} open={holding.hint} />
+      )}
+    </>
   );
 }
 

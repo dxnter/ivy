@@ -120,7 +120,7 @@ describe("Button with hold", () => {
     expect(hints()).toHaveLength(0);
   });
 
-  it("cancels when let go early, and a tap shows the hint", () => {
+  it("cancels when let go early, and a tap shows the hint", async () => {
     vi.useFakeTimers();
     const onClick = vi.fn();
     render(
@@ -143,6 +143,8 @@ describe("Button with hold", () => {
       isPrimary: true,
     });
     fireEvent.click(button);
+    // The press started loading the hint's module.
+    await act(() => vi.dynamicImportSettled());
     act(() => {
       vi.advanceTimersByTime(1000);
     });
