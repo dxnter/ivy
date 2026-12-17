@@ -1,4 +1,4 @@
-import { copyFile, readFile, rm, writeFile } from "node:fs/promises";
+import { copyFile, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 
 import type { Config } from "@react-router/dev/config";
@@ -22,6 +22,40 @@ const loadPages = async () =>
       plugins: [mdx()],
     })
   ).module;
+
+/**
+ * Removes the server build's stylesheet from the browser's assets. React
+ * Router copies the server build's assets there, and with them the
+ * stylesheet the server build wrote, unminified, which no page links: the
+ * pages link the client build's. The build fails if a file of the site
+ * names it, rather than leave that file pointing at nothing.
+ */
+async function removeServerStylesheet(client: string) {
+  const assets = path.join(client, "assets");
+  const unused = (await readdir(assets)).filter((file) =>
+    /^server-build-[\w-]+\.css$/.test(file),
+  );
+  if (unused.length === 0) {
+    return;
+  }
+  const files = await readdir(client, { recursive: true, withFileTypes: true });
+  for (const file of files) {
+    if (!file.isFile() || !/\.(?:html|data|js|css)$/.test(file.name)) {
+      continue;
+    }
+    const where = path.join(file.parentPath, file.name);
+    const text = await readFile(where, "utf8");
+    const named = unused.find((name) => text.includes(name));
+    if (named !== undefined) {
+      throw new Error(
+        `${path.relative(client, where)} names ${named}, the server build's stylesheet, which no page should load`,
+      );
+    }
+  }
+  for (const name of unused) {
+    await rm(path.join(assets, name));
+  }
+}
 
 // The site is static: every page, and the Markdown agents read, is rendered
 // at build time and served as files.
@@ -94,5 +128,7 @@ export default {
       }
       await writeFile(htmlFile, html.slice(0, at) + links + html.slice(at));
     }
+
+    await removeServerStylesheet(client);
   },
 } satisfies Config;
