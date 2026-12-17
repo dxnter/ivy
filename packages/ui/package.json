@@ -19,6 +19,7 @@
   "files": [
     "dist",
     "kotlin",
+    "CHANGELOG.md",
     "THIRD_PARTY_NOTICES.md",
     "README.md"
   ],
