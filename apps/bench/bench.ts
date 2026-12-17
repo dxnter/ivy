@@ -5,8 +5,10 @@
 //   pnpm bench                  print each scenario's JavaScript and CSS
 //   pnpm bench button dialog    only the scenarios named
 //   pnpm bench --check          fail when a scenario is over its budget in
-//                               budgets.ts, or its JavaScript uses a StyleX
-//                               class its CSS does not define
+//                               budgets.ts, its JavaScript or CSS uses a
+//                               StyleX class or keyframes its CSS does not
+//                               define, or its CSS differs from that of a
+//                               scenario in sameCss below
 //   pnpm bench --update         rewrite budgets.ts a little above the sizes
 //                               measured
 //   pnpm bench --from <dir>     measure the tarballs in <dir> instead, such
@@ -41,6 +43,17 @@ import type { Budget } from "./budgets.ts";
 
 const budgetOf = new Map<string, Budget>(Object.entries(budgets));
 
+/**
+ * Scenarios that render the same components as another, imported another
+ * way, and must ship the same CSS. A namespace import or an app's
+ * `export *` uses every export of @dxnter/ui, so a stylesheet that held the
+ * rules of every module the build compiled would hold all of Ivy's.
+ */
+const sameCss = new Map([
+  ["button-namespace", "button"],
+  ["button-reexport", "button"],
+]);
+
 const run = promisify(execFile);
 const here = import.meta.dirname;
 const repo = join(here, "..", "..");
@@ -62,8 +75,13 @@ interface Size {
   lazyGz: number;
   css: number;
   cssGz: number;
-  /** StyleX classes the JavaScript names that the CSS does not define. */
+  /**
+   * StyleX classes the JavaScript names, and StyleX keyframes the
+   * JavaScript or CSS names, that the CSS does not define.
+   */
   missing: Array<string>;
+  /** The stylesheets' text, in file name order. */
+  cssText: string;
 }
 
 const print = (line: string) => process.stdout.write(`${line}\n`);
@@ -178,12 +196,15 @@ async function build(name: string, helper: boolean): Promise<Size> {
   return measure(out);
 }
 
-/** StyleX's atomic class names in a file's string literals. */
+/** StyleX's keyframes names, which end in -B. */
+const keyframesName = /\b(x[a-z0-9]{4,9}-B)\b/g;
+
+/** StyleX's atomic class and keyframes names in a file's string literals. */
 function classNames(text: string): Set<string> {
   const names = new Set<string>();
   for (const [, literal = ""] of text.matchAll(/["'`]([^"'`]*)["'`]/g)) {
     for (const token of literal.split(/\s+/)) {
-      if (/^x[a-z0-9]{4,9}$/.test(token)) {
+      if (/^x[a-z0-9]{4,9}(?:-B)?$/.test(token)) {
         names.add(token);
       }
     }
@@ -219,11 +240,12 @@ function measure(out: string): Size {
     css: 0,
     cssGz: 0,
     missing: [],
+    cssText: "",
   };
   const used = new Set<string>();
   const defined = new Set<string>();
   const assets = join(out, "assets");
-  for (const file of readdirSync(assets)) {
+  for (const file of readdirSync(assets).toSorted()) {
     const bytes = readFileSync(join(assets, file));
     if (file.endsWith(".js")) {
       if (initial.has(`assets/${file}`)) {
@@ -238,9 +260,17 @@ function measure(out: string): Size {
     } else if (file.endsWith(".css")) {
       size.css += bytes.length;
       size.cssGz += gz(bytes);
-      for (const [, name = ""] of bytes
-        .toString()
-        .matchAll(/\.(x[a-z0-9]{4,9})\b/g)) {
+      const text = bytes.toString();
+      size.cssText += text;
+      for (const [, name = ""] of text.matchAll(/\.(x[a-z0-9]{4,9})\b/g)) {
+        defined.add(name);
+      }
+      for (const [, name = ""] of text.matchAll(keyframesName)) {
+        used.add(name);
+      }
+      for (const [, name = ""] of text.matchAll(
+        /@keyframes\s+(x[a-z0-9]{4,9}-B)\b/g,
+      )) {
         defined.add(name);
       }
     }
@@ -381,7 +411,10 @@ async function main() {
     return;
   }
 
+  // A scenario is a .tsx file at the top of scenarios/; the modules some of
+  // them import live in folders beside them.
   const all = readdirSync(join(here, "scenarios"))
+    .filter((file) => file.endsWith(".tsx"))
     .map((file) => file.replace(/\.tsx$/, ""))
     .filter((name) => name !== "mount");
   const order = [...budgetOf.keys()];
@@ -403,7 +436,7 @@ async function main() {
   const sizes = new Map(results.map(({ name, size }) => [name, size]));
 
   const problems: Array<string> = [];
-  const widths = [14, 8, 8, 8, 8, 8, 10];
+  const widths = [16, 8, 8, 8, 8, 8, 10];
   print(
     row(
       ["Scenario", "JS", "JS gz", "Lazy gz", "CSS", "CSS gz", "Budget"],
@@ -431,7 +464,14 @@ async function main() {
     }
     if (size.missing.length > 0) {
       problems.push(
-        `${name}: its CSS lacks ${size.missing.length} StyleX classes its JS uses: ${size.missing.slice(0, 8).join(" ")}`,
+        `${name}: its CSS lacks ${size.missing.length} StyleX names its JS or CSS uses: ${size.missing.slice(0, 8).join(" ")}`,
+      );
+    }
+    const twin = sameCss.get(name);
+    const twinSize = twin === undefined ? undefined : sizes.get(twin);
+    if (twinSize !== undefined && twinSize.cssText !== size.cssText) {
+      problems.push(
+        `${name}: its CSS differs from ${String(twin)}'s, which renders the same components (${kib(size.cssGz)} against ${kib(twinSize.cssGz)} KiB gzipped)`,
       );
     }
     print(
