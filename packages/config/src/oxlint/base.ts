@@ -5,7 +5,7 @@ import type { Preset } from "./preset.ts";
 // A test directory holds a suite's fixtures, servers and helpers beside its
 // tests, and they are test code as much as the files named for a test.
 const testDirectories = ["**/test/**", "**/tests/**", "**/e2e/**"];
-const tests = [
+export const tests = [
   "**/*.{test,spec}.{ts,tsx,mts,cts,js,jsx,mjs,cjs}",
   "**/__tests__/**",
   ...testDirectories,

@@ -7,6 +7,7 @@ import { colorLiteral } from "./rules/color-literal.ts";
 import { couldNot } from "./rules/could-not.ts";
 import { ellipsis } from "./rules/ellipsis.ts";
 import { hoverBehindMedia } from "./rules/hover-behind-media.ts";
+import { imageSize } from "./rules/image-size.ts";
 import { noDirectFont } from "./rules/no-direct-font.ts";
 import { noDirectViewTransition } from "./rules/no-direct-view-transition.ts";
 import { noRawElement } from "./rules/no-raw-element.ts";
@@ -23,6 +24,7 @@ export default definePlugin({
     "could-not": couldNot,
     ellipsis,
     "hover-behind-media": hoverBehindMedia,
+    "image-size": imageSize,
     "no-raw-element": noRawElement,
     "transition-all": transitionAll,
     "xstyle-null-default": xstyleNullDefault,

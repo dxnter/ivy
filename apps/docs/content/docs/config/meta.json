@@ -6,6 +6,7 @@
     "---Default rules---",
     "color-literal",
     "hover-behind-media",
+    "image-size",
     "transition-all",
     "xstyle-null-default",
     "no-raw-element",

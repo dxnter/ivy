@@ -265,6 +265,15 @@ backgroundColor: {
 A `:hover` that repeats its `default`, to cancel an inherited hover, is
 allowed.
 
+### `ivy/image-size`
+
+An `Image` from `@dxnter/ui` with neither `height` nor `aspectRatio`, or an
+`<img>` without both `width` and `height`. A picture without a size takes no
+room until it arrives, then moves the content around it. A StyleX style in
+the same file that sizes an `<img>` counts; a picture inside a `*Media`
+component, given as a component's `media`, or returned by `renderImage`
+is sized by its frame. Tests are exempt.
+
 ### `ivy/xstyle-null-default`
 
 A `default: null` in a StyleX style the same file passes to a component as
