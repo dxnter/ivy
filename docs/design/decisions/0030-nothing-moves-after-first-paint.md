@@ -82,10 +82,12 @@ connection in the fallback for the whole visit.
 A few parts still change after hydration. A SplitView with a `stackBelow`
 other than the default lays out side by side until it is measured, since a
 container query cannot read the prop. A `CardMedia` or `CardHeader` inside
-a component of the app's own reaches its card only once mounted. A few
-charts do too: LaneChart's height can change by a row once measured,
-StatusHistory and CalendarHeatmap add their caption after hydration, and a
-chart without `timeZone` rewrites its times from UTC to the reader's zone.
+a component of the app's own reaches its card only once mounted. A chart
+of times without `timeZone` rewrites its times from UTC to the reader's
+zone, which a prerendered page cannot know; `ivy/chart-time-zone` has an
+app name the zone instead (decision 0016). LaneChart holds the height of
+each width range it can reach, and StatusHistory and CalendarHeatmap hold
+their caption, so all three are final at first paint.
 
 ## Consequences
 
