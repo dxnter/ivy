@@ -98,6 +98,7 @@ jobs:
       # JavaScript and CSS budgets in apps/bench/budgets.ts.
       - run: pnpm bench --check
       - run: pnpm --filter docs build
+      - run: node apps/docs/scripts/budget.ts
       # Group the live examples for Chrome. Check links on every docs page
       # and exercise the interactive docs and the 404 in the same run.
       - run: pnpm --filter site exec vite build --mode sweep
