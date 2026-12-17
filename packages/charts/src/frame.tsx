@@ -91,11 +91,14 @@ export interface ChartFrameProps extends ChartBaseProps {
    * until it is measured, as in a page rendered on a server, so the frame
    * first renders each part for every span between breakpoints and a
    * container query shows the one that fits: nothing below the chart moves
-   * when the width is known. A caption is held hidden until then, since its
-   * words can depend on the exact width. Without breakpoints, a function
-   * legend shows once the plot is measured.
+   * and no words change when the width is known. A caption that counts
+   * what fits needs a breakpoint at every width where its count changes.
+   * Without breakpoints, a function legend shows once the plot is measured.
+   *
+   * Or a function that returns them, for a chart where finding them takes
+   * work: the frame calls it only until the plot is measured.
    */
-  breakpoints?: ReadonlyArray<number>;
+  breakpoints?: ReadonlyArray<number> | (() => ReadonlyArray<number>);
   /**
    * The plot's height as a CSS length of its width, written with `100cqi`,
    * for a `height` function that changes at too many widths to list as
@@ -150,7 +153,11 @@ export function ChartFrame({
   // every span between breakpoints and chosen by container queries. Once
   // measured, the frame renders each part at the width alone.
   const spans =
-    width > 0 || breakpoints === undefined ? undefined : spansOf(breakpoints);
+    width > 0 || breakpoints === undefined
+      ? undefined
+      : spansOf(
+          typeof breakpoints === "function" ? breakpoints() : breakpoints,
+        );
   const held = width === 0 && (spans !== undefined || heightRule !== undefined);
   const heightAt = (at: number) =>
     typeof height === "function" ? height(at) : height;
@@ -198,7 +205,7 @@ export function ChartFrame({
           (item, index) =>
             item != null && (
               <span key={spanKey(index)} data-frame-span={spanKey(index)}>
-                <span {...stylex.props(s.description, s.unseen)}>{item}</span>
+                <span {...stylex.props(s.description)}>{item}</span>
               </span>
             ),
         )}
@@ -409,7 +416,6 @@ const s = stylex.create({
   empty: { color: color.textMuted },
   error: { color: color.dangerText, borderColor: color.dangerStroke },
   held: { minHeight: text.bodyLeading },
-  unseen: { visibility: "hidden" },
   hidden: {
     position: "absolute",
     width: 1,

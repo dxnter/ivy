@@ -269,8 +269,11 @@ export function StatusHistory({
           ? `Latest ${shownFor(width)} days shown. Uptime and the table cover all ${count}.`
           : null
       }
-      // Below this width not every day fits, and the caption says so.
-      breakpoints={[leastPitch * count - 1]}
+      // Below the last of these widths not every day fits, and the caption
+      // counts the days that do: one more at each.
+      breakpoints={() =>
+        Array.from({ length: count }, (_, i) => leastPitch * (i + 1) - 1)
+      }
       legend={<StatusKey />}
       readout={
         activeLine && activeCell ? (

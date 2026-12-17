@@ -205,8 +205,14 @@ export function CalendarHeatmap({
       // heightFor in CSS, of the plot's width: the same whole-pixel pitch,
       // so the plot holds its height before it is measured.
       heightRule={`calc(${monthRow}px + 7 * clamp(${smallest}px, round(down, (100cqi - ${labelColumn}px) / ${Math.max(1, weeks)}, 1px), ${largest}px))`}
-      // Below this width not every week fits, and the caption says so.
-      breakpoints={[labelColumn + smallest * weeks]}
+      // Below the last of these widths not every week fits, and the caption
+      // counts the weeks that do: one more at each.
+      breakpoints={() =>
+        Array.from(
+          { length: weeks },
+          (_, i) => labelColumn + smallest * (i + 1),
+        )
+      }
       summary={
         summary ??
         (valid

@@ -1,4 +1,5 @@
-import { act, fireEvent, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import type { RenderResult } from "@testing-library/react";
 import type { ReactElement } from "react";
 import { hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
@@ -6,9 +7,11 @@ import { vi } from "vitest";
 
 // happy-dom lays nothing out, so every element measures zero. Charts draw to
 // the width a ResizeObserver reports; this one reports a fixed width at once,
-// the width of a chart at a quarter of a desktop screen.
+// the width of a chart at a quarter of a desktop screen, unless renderAt
+// asks for another.
 
 export const testWidth = 480;
+let observedWidth = testWidth;
 
 class FixedResizeObserver {
   readonly #callback: ResizeObserverCallback;
@@ -16,10 +19,10 @@ class FixedResizeObserver {
     this.#callback = callback;
   }
   observe(target: Element) {
-    const size = { inlineSize: testWidth, blockSize: 0 };
+    const size = { inlineSize: observedWidth, blockSize: 0 };
     const entry: ResizeObserverEntry = {
       target,
-      contentRect: new DOMRectReadOnly(0, 0, testWidth, 0),
+      contentRect: new DOMRectReadOnly(0, 0, observedWidth, 0),
       borderBoxSize: [size],
       contentBoxSize: [size],
       devicePixelContentBoxSize: [size],
@@ -70,6 +73,16 @@ export function hydrate(element: ReactElement) {
       container.remove();
     },
   };
+}
+
+/** Renders an element in a container `width` pixels wide. */
+export function renderAt(width: number, element: ReactElement): RenderResult {
+  observedWidth = width;
+  try {
+    return render(element);
+  } finally {
+    observedWidth = testWidth;
+  }
 }
 
 /** Server markup as a document fragment, to query. */

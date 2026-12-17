@@ -189,8 +189,9 @@ describe("ChartFrame before it is measured", () => {
       legend={(width) =>
         width < 300 ? <Legend items={[{ label: "North", color: 1 }]} /> : null
       }
+      description="By region"
       caption={(width) =>
-        width > 0 && width < 300 ? `Latest ${width} days shown.` : null
+        width > 0 && width < 300 ? "Latest 30 days shown." : null
       }
       breakpoints={[299.5]}
     >
@@ -213,9 +214,12 @@ describe("ChartFrame before it is measured", () => {
     expect(page.querySelector('[aria-label="Legend"]')?.textContent).toBe(
       "North",
     );
-    // The caption holds its line but waits for the width to say it.
-    expect(page.querySelector("figcaption")?.textContent).toContain(
-      "Latest 299 days shown.",
+    // The narrow caption shows from the first frame, as the description
+    // does: its words are the same across its span.
+    const caption = page.querySelector("[data-frame-span] span");
+    expect(caption?.textContent).toBe("Latest 30 days shown.");
+    expect(caption?.className).toBe(
+      page.querySelector("figcaption > span:nth-child(2)")?.className,
     );
     expect(page.querySelector('[data-testid="plot"]')).toBeNull();
   });
@@ -238,6 +242,32 @@ describe("ChartFrame before it is measured", () => {
     expect(container.querySelector("[data-frame-span]")).toBeNull();
     expect(container.querySelector('[aria-label="Legend"]')).toBeNull();
     expect(container.querySelector('[data-testid="plot"]')).not.toBeNull();
+    unmount();
+  });
+
+  it("asks for breakpoints given as a function only until it is measured", () => {
+    let asked = 0;
+    const element = (
+      <ChartFrame
+        title="Orders"
+        height={(width) => (width < 300 ? 160 : 120)}
+        breakpoints={() => {
+          asked += 1;
+          return [300];
+        }}
+      >
+        {() => null}
+      </ChartFrame>
+    );
+    const page = parsed(renderToString(element));
+    expect(page.querySelector("style")?.textContent).toContain(
+      "@container (width >= 300px)",
+    );
+    const { errors, unmount } = hydrate(element);
+    expect(errors).toEqual([]);
+    // The server's render, and the browser's render that hydrates it: none
+    // once the width is known.
+    expect(asked).toBe(3);
     unmount();
   });
 

@@ -34,7 +34,13 @@ import { SlopeChart, spread } from "./slope-chart.tsx";
 import { SmallMultiples } from "./small-multiples.tsx";
 import { Sparkline } from "./sparkline.tsx";
 import { StatusHistory } from "./status-history.tsx";
-import { chartTable, hydrate, parsed, testWidth } from "./test-setup.ts";
+import {
+  chartTable,
+  hydrate,
+  parsed,
+  renderAt,
+  testWidth,
+} from "./test-setup.ts";
 import { squarify, Treemap } from "./treemap.tsx";
 import { TrendChart, TrendComparison } from "./trend-chart.tsx";
 import { WaterfallChart } from "./waterfall-chart.tsx";
@@ -3147,6 +3153,132 @@ describe("a chart rendered on a server", () => {
     expect(page.querySelector("style")?.textContent).toContain(
       "height:calc(18px + 7 * clamp(12px, round(down, (100cqi - 30px) / 12, 1px), 18px))!important",
     );
+  });
+
+  /** The spans a server's markup holds, each with its caption and height. */
+  const heldSpans = (html: string) => {
+    const page = parsed(html);
+    const style = page.querySelector("style")?.textContent ?? "";
+    return [
+      ...style.matchAll(
+        /@container \(width >= (\d+)px\)(?: and \(width < (\d+)px\))?\{\[data-frame-span="([^"]+)"\]\{[^}]*\}(?:\[data-frame-plot="[^"]+"\]\{height:([\d.]+)px!important\})?\}/g,
+      ),
+    ].map(([, from, to, key, height]) => ({
+      from: Number(from),
+      to: to === undefined ? Infinity : Number(to),
+      caption:
+        page.querySelector(`figcaption [data-frame-span="${key}"]`)
+          ?.textContent ?? null,
+      height: height === undefined ? null : Number(height),
+    }));
+  };
+  const heldAt = (spans: ReturnType<typeof heldSpans>, width: number) =>
+    spans.find((span) => width >= span.from && width < span.to);
+  const captionOf = (container: HTMLElement) =>
+    container.querySelector("figcaption")?.lastElementChild?.textContent ??
+    null;
+
+  it("writes a status history's caption at every width from the first frame", () => {
+    const days = Array.from({ length: 90 }, (_, i) => ({
+      date: new Date(Date.UTC(2026, 0, 1 + i)).toISOString().slice(0, 10),
+      state: "up" as const,
+    }));
+    const element = (
+      <StatusHistory
+        title="Uptime"
+        rows={[{ label: "Checkout", days }]}
+        locale="en-US"
+      />
+    );
+    const spans = heldSpans(renderToString(element));
+    for (const width of [120, 200, 201, 202, 268, 269, 270, 480]) {
+      const { container, unmount } = renderAt(width, element);
+      const caption = captionOf(container);
+      // A caption at the width is the one held for it; with every day
+      // shown, there is none.
+      expect(heldAt(spans, width)?.caption ?? null).toBe(
+        caption?.startsWith("Latest") ? caption : null,
+      );
+      unmount();
+    }
+    expect(heldAt(spans, 200)?.caption).toBe(
+      "Latest 67 days shown. Uptime and the table cover all 90.",
+    );
+  });
+
+  it("writes a calendar's caption at every width from the first frame", () => {
+    const element = (
+      <CalendarHeatmap
+        title="Orders"
+        data={[
+          { date: "2026-01-05", value: 3 },
+          { date: "2026-06-28", value: 5 },
+        ]}
+        locale="en-US"
+      />
+    );
+    const spans = heldSpans(renderToString(element));
+    for (const width of [150, 233, 234, 390, 341, 342, 400]) {
+      const { container, unmount } = renderAt(width, element);
+      const caption = captionOf(container);
+      expect(heldAt(spans, width)?.caption ?? null).toBe(
+        caption?.startsWith("Latest") ? caption : null,
+      );
+      unmount();
+    }
+  });
+
+  it("holds a lane chart's height at every width, however its items pack", () => {
+    // Short tasks a day or two apart, and milestones close together: at
+    // narrow widths they meet and take more rows.
+    const items = [
+      ...Array.from({ length: 12 }, (_, i) => ({
+        id: `task-${i}`,
+        lane: i % 2 ? "build" : "design",
+        start: `2026-03-${String(2 + i * 2).padStart(2, "0")}`,
+        end: `2026-03-${String(2 + i * 2).padStart(2, "0")}`,
+      })),
+      {
+        id: "beta",
+        lane: "build",
+        start: "2026-03-20T08:00",
+        kind: "milestone",
+      },
+      {
+        id: "launch",
+        lane: "build",
+        start: "2026-03-20T20:00",
+        kind: "milestone",
+      },
+    ] as const;
+    const element = (
+      <LaneChart
+        title="Plan"
+        lanes={[
+          { id: "design", label: "Design" },
+          { id: "build", label: "Build" },
+        ]}
+        items={items}
+        locale="en-US"
+      />
+    );
+    const spans = heldSpans(renderToString(element));
+    const heights = new Set<number | null>();
+    for (let width = 160; width <= 1400; width += 9) {
+      const { container, unmount } = renderAt(width, element);
+      const drawn = Number(
+        container.querySelector("svg[width]")?.getAttribute("height"),
+      );
+      const held = heldAt(spans, width)?.height;
+      expect(held).toBe(drawn);
+      if (width >= 480) {
+        heights.add(held ?? null);
+      }
+      unmount();
+    }
+    // Above the width where the labels move beside their lanes, the rows
+    // still change: one held height there would be wrong somewhere.
+    expect(heights.size).toBeGreaterThan(1);
   });
 });
 
