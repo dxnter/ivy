@@ -95,9 +95,11 @@ export interface SheetProps extends Pick<
   children?: ReactNode;
 }
 
-const narrowQuery = "(max-width: 639px)";
+/** Under 640px wide, the phone width useNarrow reports. A component that
+ * draws its phone layout in CSS uses this query, so the two agree. */
+export const narrowQuery = "(max-width: 639px)";
 
-function watchNarrow(change: () => void) {
+export function watchNarrow(change: () => void) {
   const query = window.matchMedia?.(narrowQuery);
   query?.addEventListener("change", change);
   return () => query?.removeEventListener("change", change);

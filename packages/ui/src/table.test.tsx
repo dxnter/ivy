@@ -1,4 +1,5 @@
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -7,7 +8,9 @@ import {
   within,
 } from "@testing-library/react";
 import { useState } from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { hydrateRoot } from "react-dom/client";
+import { renderToString } from "react-dom/server";
+import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
 import { DataTable } from "./data-table.tsx";
 import type { Column } from "./data-table.tsx";
@@ -900,6 +903,49 @@ describe("FilterBar", () => {
   it("has no Display button without display options", () => {
     render(<FilterBar fields={filterFields} />);
     expect(screen.queryByRole("button", { name: /Display/ })).toBeNull();
+  });
+
+  // A server cannot know the screen's width, so it draws the phone's Filters
+  // button and the wide bar's Filter menu and tokens, and CSS shows one.
+  // Once hydrated, the bar keeps only the layout for the screen.
+  it("draws both layouts on a server, then keeps the one for the screen", async () => {
+    const node = (
+      <FilterBar
+        fields={filterFields}
+        defaultValue={twoStatuses}
+        resultCount={2}
+      />
+    );
+    const container = document.createElement("div");
+    container.innerHTML = renderToString(node);
+    document.body.append(container);
+    const page = within(container);
+    expect(page.getByRole("button", { name: "Filters (1)" })).toBeTruthy();
+    expect(page.getByRole("button", { name: "Filter" })).toBeTruthy();
+    expect(page.getByRole("group", { name: "Status filter" })).toBeTruthy();
+    const errors: Array<unknown> = [];
+    const consoleError = vi
+      .spyOn(console, "error")
+      .mockImplementation((...args: Array<unknown>) => {
+        errors.push(args);
+      });
+    try {
+      await act(async () => {
+        const root = hydrateRoot(container, node, {
+          onRecoverableError: (error) => errors.push(error),
+        });
+        onTestFinished(() => {
+          act(() => root.unmount());
+          container.remove();
+        });
+      });
+    } finally {
+      consoleError.mockRestore();
+    }
+    expect(errors).toEqual([]);
+    expect(page.queryByRole("button", { name: "Filters (1)" })).toBeNull();
+    expect(page.getByRole("button", { name: "Filter" })).toBeTruthy();
+    expect(page.getByRole("group", { name: "Status filter" })).toBeTruthy();
   });
 });
 
