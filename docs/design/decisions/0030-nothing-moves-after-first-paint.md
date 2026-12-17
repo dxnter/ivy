@@ -16,15 +16,33 @@ Together they made every page settle visibly.
 ## How each kind of change is avoided
 
 - **What only the browser knows is decided before the first paint, by a
-  script in the head.** The theme, the platform (`platformScript`, which
-  sets `data-ivy-platform`) and the docs' stored package manager each set an
+  script in the head.** The theme, the platform and whether the browser can
+  share (`platformScript`, which sets `data-ivy-platform` and
+  `data-ivy-share`) and the docs' stored package manager each set an
   attribute on `<html>` before the body is parsed. CSS reads the attribute;
   React reads the same value after hydration and draws the same thing.
 - **What depends on the platform is drawn both ways and CSS shows one.**
   `ShortcutKeys` renders the Apple and the other spelling in one grid cell,
   so its box is the same either way and the hidden spelling is never read.
   `formatShortcut` without its platform argument stays for what renders
-  after load: menus, dialogs, tooltips.
+  after load: menus, dialogs, tooltips. CopyField draws its Share button on
+  the server, shown only where `data-ivy-share` is set; once hydrated it
+  keeps the button where the browser can share. Without the script the
+  button appears after hydration, as before.
+- **What depends on a width is drawn both ways until it is known, and a
+  query shows one.** FilterBar draws the phone's Filters and Display
+  buttons beside the wide bar's menus and tokens, and a media query at
+  `useNarrow`'s width shows one set. SplitView draws its splitter and its
+  back button, and a container query stacks it below the default 640px. A
+  hidden copy is `display: none`, out of the accessibility tree and the tab
+  order, and each copy has its own ids. Once hydrated, or measured, each
+  keeps only the layout that applies, so an app rendered in the browser
+  alone never draws both.
+- **What a part tells its parent is read while rendering.** A Card reads a
+  `CardMedia` and a `CardHeader` among its own children, so a horizontal
+  card's room for the picture and an article's name are in the server's
+  HTML. A part inside a component of the app's own still tells the card
+  once it mounts.
 - **What a script measures has a CSS default equal to the measurement.**
   AppShell's sidebar sits under a bar whose height it measures; the CSS
   default for `--ivy-shell-top` is that height, computed from the same
@@ -55,17 +73,19 @@ A fallback face matches its web face's height exactly but its width only on
 average: over a page of text the two differ by up to half a percent. A line
 that ends within that much of its box breaks a word earlier in one face than
 in the other, and the text under it moves a line. Preloading makes the swap
-rare; it cannot make it impossible without `font-display: optional`, which
-would keep a first-time reader on a slow connection in the fallback for the
-whole visit. That trade is left open.
+rare; only `font-display: optional` could make it impossible. The faces
+stay `font-display: swap`. With the fallbacks matched by weight, nothing the
+sweep measured moved when the web faces arrived, and a line near its edge
+re-wraps only rarely; `optional` would keep a first-time reader on a slow
+connection in the fallback for the whole visit.
 
-Some components still learn something only in the browser and change after
-hydration: a horizontal CardMedia's room, FilterBar's phone layout, and
-CopyField's share button. Each needs a different structure to be drawn
-right from the server, and stays open. So do a few charts: LaneChart's
-height can change by a row once measured, StatusHistory and CalendarHeatmap
-add their caption after hydration, and a chart without `timeZone` rewrites
-its times from UTC to the reader's zone.
+A few parts still change after hydration. A SplitView with a `stackBelow`
+other than the default lays out side by side until it is measured, since a
+container query cannot read the prop. A `CardMedia` or `CardHeader` inside
+a component of the app's own reaches its card only once mounted. A few
+charts do too: LaneChart's height can change by a row once measured,
+StatusHistory and CalendarHeatmap add their caption after hydration, and a
+chart without `timeZone` rewrites its times from UTC to the reader's zone.
 
 ## Consequences
 
@@ -73,12 +93,16 @@ its times from UTC to the reader's zone.
   `suppressHydrationWarning` to `<html>`, and preloads the Latin files of
   the faces its first screen uses.
 - The docs sweep enforces this on a set of pages. It notes every visible
-  text element before React runs and fails when one moves more than a pixel,
-  changes its words or disappears by the time the page settles, on macOS,
-  Windows and a phone and with stored settings. It loads each page with the
-  web faces blocked and with them, with lines held to their breaks, and
-  fails when text sits more than a pixel apart, or when a page's text runs
-  more than 1% wider or narrower in a fallback than in its web face.
+  text element before React runs and fails when one moves more than a pixel
+  down or across, changes its words or disappears by the time the page
+  settles, or when visible text outside a chart appears that the first
+  frame did not have, on macOS, Windows and a phone and with stored
+  settings. The pages of FilterBar, SplitView, CopyField and Card, whose
+  layouts change on a phone, are checked on a phone alone. It loads the
+  others with the web faces blocked and with them, with lines held to their
+  breaks, and fails when text sits more than a pixel apart, or when a
+  page's text runs more than 1% wider or narrower in a fallback than in its
+  web face.
 - A new fallback face or a change to a web face regenerates `fonts.css`
   from the script; a test fails when the CSS and the script disagree or a
   token names a face the CSS does not declare.
