@@ -38,9 +38,13 @@ of the config:
 - It pre-bundles Base UI for the dev server, and Recharts when the app has
   `@dxnter/charts`. The StyleX plugin keeps `@dxnter/ui` out of pre-bundling
   so its styles compile, and some of Base UI's own dependencies are CommonJS.
+- In a build, it limits StyleX's stylesheet to the styles of the modules the
+  bundle keeps code from, and of every `.stylex.*` file. StyleX on its own
+  writes the styles of every module it compiles, including those tree
+  shaking removes, so an app would ship the CSS of components it never
+  renders.
 - It turns on Rolldown's lazy barrel, so a build compiles only the modules of
-  `@dxnter/ui` that the app imports. StyleX writes the styles of every module
-  it compiles, so without it every app ships the CSS of every component.
+  `@dxnter/ui` that the app imports, which keeps the build fast.
 - It inlines Ivy's packages for Vitest, so their styles compile in tests.
 
 Options passed to `ivy()` go to StyleX's plugin, after Ivy's own. An app on
@@ -48,8 +52,9 @@ React Router passes `cssInjectionTarget`, as
 [Installation](https://ivy.foster.sh/installation#with-react-router) shows.
 
 Import components by name. An `import * as` from `@dxnter/ui`, or an
-`export * from "@dxnter/ui"` in the app, makes every export used, so the build
-compiles every module and the app ships the CSS of every component.
+`export * from "@dxnter/ui"` in the app, ships the same CSS and JavaScript,
+but makes every export used, so the build compiles every module of Ivy and
+takes longer.
 
 ## Test with Vitest
 
