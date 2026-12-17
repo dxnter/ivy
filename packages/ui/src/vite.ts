@@ -112,6 +112,12 @@ function rulesInOutput(
       kept.set(id, named);
     }
   }
+  // StyleX's compiler cannot write a stylesheet of constants alone, which
+  // hold no CSS, and fails the build. An output that keeps no rule with CSS,
+  // such as an app that draws only a DialogClose, gets no stylesheet.
+  if (![...kept.values()].flat().some(([, css]) => css.ltr !== "")) {
+    return new Map();
+  }
   // Back in the store's order, which StyleX keeps among rules of equal
   // priority.
   return new Map(

@@ -3,7 +3,11 @@ import { beforeEach, describe, expect, it } from "vitest";
 
 import { ivy } from "./vite.ts";
 
-type Rule = [string, { ltr: string; rtl: null }, number];
+type Rule = [
+  string,
+  { ltr: string; rtl: null; constKey?: string; constVal?: string },
+  number,
+];
 
 /** The parts of a build's output the filter and StyleX's plugin read. */
 type Output =
@@ -120,6 +124,22 @@ describe("ivy()", () => {
     });
     expect(css).toContain("@keyframes xfade-B");
     expect(css).not.toContain("xspin-B");
+  });
+
+  it("writes no stylesheet when the rules it keeps are constants alone", () => {
+    const hover = "@media (hover: hover)";
+    store.set("/app/media.stylex.ts", [
+      [
+        "xhover",
+        { constKey: "xhover", constVal: hover, ltr: "", rtl: null },
+        0,
+      ],
+    ]);
+    const css = build(plugin, {
+      loaded: ["/app/dropped.tsx", "/app/media.stylex.ts"],
+      rendered: [],
+    });
+    expect(css).toBe("");
   });
 
   it("gives the store back every rule after it writes", () => {
