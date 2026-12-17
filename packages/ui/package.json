@@ -35,6 +35,7 @@
     "./fonts/ibm-plex-sans-latin.woff2": "./src/fonts/ibm-plex-sans-latin-wght-normal.woff2",
     "./fonts/geist-mono-latin.woff2": "./src/fonts/geist-mono-latin-wght-normal.woff2",
     "./icons": "./src/icon-set.ts",
+    "./platform-script": "./src/platform-script.ts",
     "./syntax-theme": "./src/syntax-theme.ts",
     "./media.stylex": "./src/media.stylex.ts",
     "./tokens.css": "./src/tokens.css",
@@ -59,6 +60,10 @@
       "./icons": {
         "types": "./dist/icon-set.d.ts",
         "default": "./dist/icon-set.js"
+      },
+      "./platform-script": {
+        "types": "./dist/platform-script.d.ts",
+        "default": "./dist/platform-script.js"
       },
       "./syntax-theme": {
         "types": "./dist/syntax-theme.d.ts",

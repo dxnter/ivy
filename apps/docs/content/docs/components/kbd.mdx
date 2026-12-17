@@ -132,6 +132,30 @@ import { platformScript } from "@dxnter/ui";
 </html>;
 ```
 
+An app whose page is an `index.html` imports the script from
+`@dxnter/ui/platform-script`, which loads without StyleX, and has Vite write
+it into the head:
+
+```ts title="vite.config.ts"
+import { platformScript } from "@dxnter/ui/platform-script";
+import { ivy } from "@dxnter/ui/vite";
+import react from "@vitejs/plugin-react";
+import { defineConfig } from "vite";
+
+export default defineConfig({
+  plugins: [
+    ivy(),
+    react(),
+    {
+      name: "platform-script",
+      transformIndexHtml: () => [
+        { tag: "script", children: platformScript, injectTo: "head-prepend" },
+      ],
+    },
+  ],
+});
+```
+
 ShortcutKeys takes the width of the wider spelling, with the keys at its
 end, so the space around it is the same on every platform.
 

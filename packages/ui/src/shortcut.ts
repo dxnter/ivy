@@ -2,6 +2,8 @@
 
 import { useEffect, useEffectEvent } from "react";
 
+import { applePattern } from "./platform-script.ts";
+
 // Keyboard shortcuts written once for every platform: "$mod+K" is Command+K
 // on a Mac and Control+K elsewhere. Keys are joined with "+"; the last is
 // the key itself, by its `KeyboardEvent.key` name ("K", "Enter", "/").
@@ -16,11 +18,6 @@ interface Parsed {
   key: string;
 }
 
-// Apple's platforms as navigator names them: "macOS" and "iOS" from
-// userAgentData, "MacIntel", "iPhone" and "iPad" from platform, and
-// "Mac OS X" in a user agent.
-const applePattern = "mac|iphone|ipad|ipod|^ios$";
-
 /** Whether this is an Apple platform, where $mod is Command. Reads
  * `navigator`: false on a server. */
 export function isApplePlatform(): boolean {
@@ -34,18 +31,6 @@ export function isApplePlatform(): boolean {
     hints?.platform || navigator.platform || navigator.userAgent,
   );
 }
-
-/**
- * A script for the page's head that marks the document with what only the
- * browser knows, before it paints. `data-ivy-platform` is `"apple"` on Apple
- * devices and `"other"` elsewhere: ShortcutKeys reads it, so a page rendered
- * on a server shows ⌘ or Ctrl from its first frame and never swaps one for
- * the other. `data-ivy-share` is set where the browser can open a share
- * sheet: CopyField reads it, so its Share button is there from the first
- * frame or not at all. Render it inline, as `<script
- * dangerouslySetInnerHTML={{ __html: platformScript }} />`, before the body.
- */
-export const platformScript = `try{var n=navigator,d=document.documentElement,p=(n.userAgentData&&n.userAgentData.platform)||n.platform||n.userAgent;d.setAttribute("data-ivy-platform",/${applePattern}/i.test(p)?"apple":"other");if(typeof n.share=="function")d.setAttribute("data-ivy-share","")}catch(e){}`;
 
 function parse(shortcut: string, apple = isApplePlatform()): Parsed {
   const parts = shortcut.split("+").map((part) => part.trim());
