@@ -89,7 +89,10 @@ const s = stylex.create({
     display: "inline-flex",
     alignItems: "center",
     justifyContent: "center",
-    verticalAlign: "middle",
+    // Where `middle` puts it with IBM Plex Sans, whose x-height is 0.516em,
+    // written as a length so the heading keeps its height while the
+    // fallback face, with a taller x-height, is showing.
+    verticalAlign: "calc(0.258em - 12px)",
     width: 24,
     height: 24,
     marginInlineStart: space[2],
