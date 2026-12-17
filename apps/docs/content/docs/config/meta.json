@@ -15,7 +15,6 @@
     "ampersand",
     "ellipsis",
     "no-direct-font",
-    "no-export-all",
     "require-suppression-reason",
     "no-browser-state-in-render",
     "---Optional rules---",

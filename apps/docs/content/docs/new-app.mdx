@@ -63,9 +63,10 @@ export default defineConfig({
 });
 ```
 
-Import Ivy's components by name. An `import * as` from `@dxnter/ui` or an
-`export * from "@dxnter/ui"` makes every export used, so the app ships the
-CSS of every component.
+Import Ivy's components by name. An `import * as` from `@dxnter/ui`, or an
+`export * from "@dxnter/ui"` in the app, ships the same CSS and JavaScript,
+but makes every export used, so the build compiles every module of Ivy and
+takes longer.
 
 ## Import the CSS and fonts
 
