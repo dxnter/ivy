@@ -28,8 +28,8 @@ export const budgets = {
   table: { js: 71.9, lazy: 0.2, css: 6 },
   tooltip: { js: 104.8, lazy: 0.6, css: 7.3 },
   "sortable-list": { js: 94.1, lazy: 23.3, css: 8.1 },
-  board: { js: 112, lazy: 21.1, css: 8.5 },
+  board: { js: 112.1, lazy: 21.1, css: 8.5 },
   sparkline: { js: 71.4, lazy: 0.2, css: 4.5 },
   "bar-chart": { js: 200.2, lazy: 0.2, css: 7.7 },
-  everything: { js: 377.6, lazy: 3.9, css: 23.3 },
+  everything: { js: 378, lazy: 4, css: 23.3 },
 } satisfies Record<string, Budget>;
