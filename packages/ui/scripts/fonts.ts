@@ -425,8 +425,15 @@ ${rules.join("\n\n")}
 `;
 }
 
-/** The path, in this package, of a face's Latin file. */
-export const latinFile = (face: WebFace) => `fonts/${face.file}-latin.woff2`;
+/** The path, in this package, of a face's Latin file. It has the name of
+ * @fontsource's file, which holds the same bytes: a bundler writes the two
+ * once, named after the one it meets first, so with one name the file an
+ * app's build writes is named the same whichever that is. */
+export const latinFile = (face: WebFace) =>
+  `fonts/${face.file}-latin-wght-normal.woff2`;
+
+/** The path a face's Latin file is exported at, for preloading. */
+export const latinExport = (face: WebFace) => `fonts/${face.file}-latin.woff2`;
 
 /** A face's Latin @font-face as @fontsource declares it, from this
  * package's copy of the file. */

@@ -32,8 +32,8 @@
     ".": "./src/index.ts",
     "./base.css": "./src/base.css",
     "./fonts": "./src/fonts.ts",
-    "./fonts/ibm-plex-sans-latin.woff2": "./src/fonts/ibm-plex-sans-latin.woff2",
-    "./fonts/geist-mono-latin.woff2": "./src/fonts/geist-mono-latin.woff2",
+    "./fonts/ibm-plex-sans-latin.woff2": "./src/fonts/ibm-plex-sans-latin-wght-normal.woff2",
+    "./fonts/geist-mono-latin.woff2": "./src/fonts/geist-mono-latin-wght-normal.woff2",
     "./icons": "./src/icon-set.ts",
     "./syntax-theme": "./src/syntax-theme.ts",
     "./media.stylex": "./src/media.stylex.ts",
@@ -54,8 +54,8 @@
         "types": "./dist/fonts.d.ts",
         "default": "./dist/fonts.js"
       },
-      "./fonts/ibm-plex-sans-latin.woff2": "./dist/fonts/ibm-plex-sans-latin.woff2",
-      "./fonts/geist-mono-latin.woff2": "./dist/fonts/geist-mono-latin.woff2",
+      "./fonts/ibm-plex-sans-latin.woff2": "./dist/fonts/ibm-plex-sans-latin-wght-normal.woff2",
+      "./fonts/geist-mono-latin.woff2": "./dist/fonts/geist-mono-latin-wght-normal.woff2",
       "./icons": {
         "types": "./dist/icon-set.d.ts",
         "default": "./dist/icon-set.js"

@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 import {
   cssPath,
   fontsCss,
+  latinExport,
   latinFile,
   readMetrics,
   webFaces,
@@ -81,9 +82,10 @@ describe("the Latin files", () => {
 
   for (const face of webFaces) {
     const path = latinFile(face);
-    it(`exports ${path} from source and from the build, and fonts.css loads it`, () => {
-      expect(manifest.exports[`./${path}`]).toBe(`./src/${path}`);
-      expect(manifest.publishConfig.exports[`./${path}`]).toBe(
+    const exported = latinExport(face);
+    it(`exports ${path} as ${exported} from source and from the build, and fonts.css loads it`, () => {
+      expect(manifest.exports[`./${exported}`]).toBe(`./src/${path}`);
+      expect(manifest.publishConfig.exports[`./${exported}`]).toBe(
         `./dist/${path}`,
       );
       expect(
