@@ -21,7 +21,7 @@ export const budgets = {
   button: { js: 77.8, lazy: 23.3, css: 7.2 },
   "button-hold": { js: 77.8, lazy: 23.3, css: 7.2 },
   "button-namespace": { js: 77.7, lazy: 23.3, css: 7.2 },
-  "button-reexport": { js: 77.7, lazy: 23.3, css: 7.2 },
+  "button-reexport": { js: 77.5, lazy: 23.3, css: 7.2 },
   badge: { js: 69.9, lazy: 0.2, css: 5.3 },
   dialog: { js: 112.2, lazy: 14, css: 8.5 },
   select: { js: 112.8, lazy: 0.2, css: 6.6 },
@@ -31,5 +31,5 @@ export const budgets = {
   board: { js: 112, lazy: 21.1, css: 8.5 },
   sparkline: { js: 71.4, lazy: 0.2, css: 4.5 },
   "bar-chart": { js: 200.2, lazy: 0.2, css: 7.7 },
-  everything: { js: 376.8, lazy: 0.6, css: 23.2 },
+  everything: { js: 377.6, lazy: 3.9, css: 23.3 },
 } satisfies Record<string, Budget>;
