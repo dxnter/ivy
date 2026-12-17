@@ -6,9 +6,10 @@ description: Re-export Ivy's components by name, not with export *, so an app's 
 `@dxnter/ui` and `@dxnter/charts` are each one entry that re-exports a
 module per component, and each module brings its component's StyleX CSS.
 When an app imports `Button`, a bundler that loads a barrel's modules
-lazily, as Rolldown does with the setting the `@dxnter/ui/vite` helper turns
-on, loads the module behind `Button` and leaves the rest. Its CSS then holds
-only the styles of the components the app uses.
+lazily, as Rolldown does with the setting the
+[`@dxnter/ui/vite` helper](/installation#compile-its-styles) turns on, loads
+the module behind `Button` and leaves the rest. Its CSS then holds only the
+styles of the components the app uses.
 
 `export * from "@dxnter/ui"` in an app's own module defeats that. The
 bundler can no longer tell which names the app needs from the entry, so it
