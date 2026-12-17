@@ -61,6 +61,18 @@ export default defineConfig({
       },
     },
     {
+      // A menu draws its own sheet on a phone, and asks narrow.ts whether it
+      // is on one. Importing sheet.tsx for that question loaded Base UI's
+      // drawer with every menu in an app split into chunks.
+      files: ["packages/ui/src/menu.tsx"],
+      rules: {
+        "dxnter/restricted-runtime-imports": [
+          "error",
+          { modules: { "./sheet.tsx": overlay } },
+        ],
+      },
+    },
+    {
       // AppShell loads its phone sheet on demand, as above, so every app
       // with a shell does not ship Base UI's drawer. Its sidebar's icon
       // rail names its items in tooltips, which it imports.

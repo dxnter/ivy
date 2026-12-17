@@ -48,12 +48,13 @@ import {
   MenuSeparator,
   MenuSubmenu,
 } from "./menu.tsx";
+import { narrowQuery, watchNarrow } from "./narrow.ts";
 import type { Option } from "./options.ts";
 import { Popover } from "./popover.tsx";
 import { SearchField } from "./search-field.tsx";
 import { Segment, SegmentedControl } from "./segmented-control.tsx";
 import { Select } from "./select.tsx";
-import { narrowQuery, Sheet, watchNarrow } from "./sheet.tsx";
+import { Sheet } from "./sheet.tsx";
 import { color, radius, size as sizes, text } from "./tokens.stylex.ts";
 import { useControlled } from "./use-controlled.ts";
 import { visuallyHidden } from "./visually-hidden.ts";
@@ -790,7 +791,7 @@ export function FilterBar({
   );
 }
 
-// sheet.tsx's narrowQuery, the width useNarrow reports, written out for
+// narrow.ts's narrowQuery, the width useNarrow reports, written out for
 // StyleX.
 const narrowMedia = "@media (max-width: 639px)";
 

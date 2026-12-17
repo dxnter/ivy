@@ -24,8 +24,9 @@ import {
   MenuLinkItem,
   MenuSeparator,
 } from "./menu.tsx";
+import { useNarrow } from "./narrow.ts";
 import { Pressable } from "./pressable.tsx";
-import { Sheet, useNarrow } from "./sheet.tsx";
+import { Sheet } from "./sheet.tsx";
 import { color, radius, text } from "./tokens.stylex.ts";
 import { visuallyHidden } from "./visually-hidden.ts";
 

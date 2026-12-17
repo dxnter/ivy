@@ -408,6 +408,7 @@ export {
   startNavigation,
   useScrollMemory,
 } from "./navigation.ts";
+export { useNarrow } from "./narrow.ts";
 export { NextAction, type NextActionProps } from "./next-action.tsx";
 export {
   NumberField,
@@ -494,7 +495,7 @@ export {
 export { SelectionBar, type SelectionBarProps } from "./selection-bar.tsx";
 export { Separator, type SeparatorProps } from "./separator.tsx";
 export { SettingRow, type SettingRowProps } from "./setting-row.tsx";
-export { Sheet, type SheetProps, useNarrow } from "./sheet.tsx";
+export { Sheet, type SheetProps } from "./sheet.tsx";
 export {
   ariaShortcut,
   formatShortcut,

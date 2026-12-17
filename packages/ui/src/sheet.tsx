@@ -2,13 +2,13 @@
 
 import { Drawer as BaseDrawer } from "@base-ui/react";
 import * as stylex from "@stylexjs/stylex";
-import { useSyncExternalStore } from "react";
 import type { ComponentProps, ReactElement, ReactNode } from "react";
 
 import { IconButton } from "./button.tsx";
 import { useKeepClear } from "./clearance.ts";
 import { iconX } from "./icon-set.ts";
 import { media } from "./media.stylex.ts";
+import { useNarrow } from "./narrow.ts";
 import { CloseOverMedia, mediaClose, OverlayMedia } from "./overlay-media.tsx";
 import { overlay } from "./overlay.ts";
 import { PortalContainer, usePortalContainer } from "./theme-scope.tsx";
@@ -93,52 +93,6 @@ export interface SheetProps extends Pick<
   container?: HTMLElement | null;
   xstyle?: stylex.StyleXStyles;
   children?: ReactNode;
-}
-
-/** Under 640px wide, the phone width useNarrow reports. A component that
- * draws its phone layout in CSS uses this query, so the two agree. */
-export const narrowQuery = "(max-width: 639px)";
-
-export function watchNarrow(change: () => void) {
-  const query = window.matchMedia?.(narrowQuery);
-  query?.addEventListener("change", change);
-  return () => query?.removeEventListener("change", change);
-}
-
-/**
- * Whether the screen is phone-narrow, under 640px wide: the one phone width
- * Ivy's components share. A right sheet comes up from the bottom, and an
- * AccountMenu opens a sheet in place of its dropdown. Use it for anything an
- * app changes on a phone that CSS alone cannot, so it agrees with them. It
- * is false on the server and in the first render that hydrates.
- */
-export function useNarrow() {
-  return useSyncExternalStore(
-    watchNarrow,
-    () => window.matchMedia?.(narrowQuery).matches ?? false,
-    () => false,
-  );
-}
-
-// A phone: a touch screen too narrow for a popover beside its control.
-const phoneQuery = "(pointer: coarse) and (max-width: 639px)";
-
-function watchPhone(change: () => void) {
-  const query = window.matchMedia?.(phoneQuery);
-  query?.addEventListener("change", change);
-  return () => query?.removeEventListener("change", change);
-}
-
-/**
- * Whether this is a phone: a coarse pointer on a screen under 640px wide.
- * The pickers' calendar and a menu open as a sheet from the bottom there.
- */
-export function usePhone() {
-  return useSyncExternalStore(
-    watchPhone,
-    () => window.matchMedia?.(phoneQuery).matches ?? false,
-    () => false,
-  );
 }
 
 /**

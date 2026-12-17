@@ -18,7 +18,7 @@ import { useToastClearance } from "./clearance.ts";
 import { iconEllipsis } from "./icon-set.ts";
 import { media } from "./media.stylex.ts";
 import { Menu, MenuItem } from "./menu.tsx";
-import { useNarrow } from "./sheet.tsx";
+import { useNarrow } from "./narrow.ts";
 import { Spinner } from "./spinner.tsx";
 import { color, motion, radius, shadow, text } from "./tokens.stylex.ts";
 import { visuallyHidden } from "./visually-hidden.ts";
