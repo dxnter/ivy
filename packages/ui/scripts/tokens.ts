@@ -103,6 +103,22 @@ const direction = `/* The reading direction: 1 left-to-right, -1 right-to-left. 
 }
 `;
 
+// Which spelling of a shortcut shows: ShortcutKeys draws both, ⌘ K and
+// Ctrl K, in one place, and these say which is visible. platformScript marks
+// an Apple device before the page paints, so the keys never change after.
+const platform = `/* The reader's platform, as platformScript marks it before the page paints:
+   ShortcutKeys shows the spelling of a shortcut that is visible here. */
+:root {
+  --ivy-keys-apple: hidden;
+  --ivy-keys-other: visible;
+}
+
+[data-ivy-platform="apple"] {
+  --ivy-keys-apple: visible;
+  --ivy-keys-other: hidden;
+}
+`;
+
 export function tokenFiles(): Record<"css" | "stylex" | "kotlin", string> {
   const hue = neutrals[chosen.neutral].spec.hue;
   const light = {
@@ -122,6 +138,7 @@ export function tokenFiles(): Record<"css" | "stylex" | "kotlin", string> {
       `@media (pointer: coarse) {\n  :root {\n${declarations(coarsePointerVars, "    ")}\n  }\n}\n`,
       `@media (prefers-reduced-motion: reduce) {\n  :root {\n    --ivy-motion-fast: 0s;\n    --ivy-motion-enter: 0s;\n    --ivy-motion-panel: 0s;\n  }\n}\n`,
       direction,
+      platform,
     ].join("\n"),
     stylex: `${header("//")}\n\nimport * as stylex from "@stylexjs/stylex";\n\n${stylexGroups(light, rest)}`,
     kotlin: kotlinTokens(light, dark, rest, {

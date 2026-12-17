@@ -16,13 +16,34 @@ interface Parsed {
   key: string;
 }
 
-/** Whether this is an Apple platform, where $mod is Command. */
+// Apple's platforms as navigator names them: "macOS" and "iOS" from
+// userAgentData, "MacIntel", "iPhone" and "iPad" from platform, and
+// "Mac OS X" in a user agent.
+const applePattern = "mac|iphone|ipad|ipod|^ios$";
+
+/** Whether this is an Apple platform, where $mod is Command. Reads
+ * `navigator`: false on a server. */
 export function isApplePlatform(): boolean {
   if (typeof navigator === "undefined") {
     return false;
   }
-  return /Mac|iPhone|iPad|iPod/.test(navigator.platform || navigator.userAgent);
+  const hints = (
+    navigator as Navigator & { userAgentData?: { platform?: string } }
+  ).userAgentData;
+  return new RegExp(applePattern, "i").test(
+    hints?.platform || navigator.platform || navigator.userAgent,
+  );
 }
+
+/**
+ * A script for the page's head that marks the document with the reader's
+ * platform before it paints: `data-ivy-platform="apple"` on Apple devices,
+ * `"other"` elsewhere. ShortcutKeys reads it, so a page rendered on a server
+ * shows ⌘ or Ctrl from its first frame and never swaps one for the other.
+ * Render it inline, as `<script dangerouslySetInnerHTML={{ __html:
+ * platformScript }} />`, before the body.
+ */
+export const platformScript = `try{var n=navigator,p=(n.userAgentData&&n.userAgentData.platform)||n.platform||n.userAgent;document.documentElement.setAttribute("data-ivy-platform",/${applePattern}/i.test(p)?"apple":"other")}catch(e){}`;
 
 function parse(shortcut: string, apple = isApplePlatform()): Parsed {
   const parts = shortcut.split("+").map((part) => part.trim());
@@ -102,6 +123,8 @@ const keyNames: ReadonlyMap<string, string> = new Map([
 /**
  * The keys of a shortcut as this platform writes them, one entry per key:
  * `["⌘", "K"]` on a Mac, `["Ctrl", "K"]` elsewhere. Render each in a Kbd.
+ * Without `apple` it asks `navigator`, which a server cannot: for keys in a
+ * page rendered on a server, use ShortcutKeys, which never changes them.
  */
 export function formatShortcut(
   shortcut: string,
@@ -122,7 +145,10 @@ export function formatShortcut(
   ];
 }
 
-/** The shortcut in words, for `aria-keyshortcuts`: "Meta+K" or "Control+K". */
+/**
+ * The shortcut in words, for `aria-keyshortcuts`: "Meta+K" or "Control+K".
+ * Without `apple` it asks `navigator`, as formatShortcut does.
+ */
 export function ariaShortcut(
   shortcut: string,
   apple = isApplePlatform(),

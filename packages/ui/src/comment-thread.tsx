@@ -27,12 +27,11 @@ import {
   iconTrash2,
 } from "./icon-set.ts";
 import { renderIcon } from "./icon.tsx";
-import { Kbd } from "./kbd.tsx";
+import { ShortcutKeys } from "./kbd.tsx";
 import { media } from "./media.stylex.ts";
 import { Menu, MenuItem } from "./menu.tsx";
 import { offstage, popup } from "./popup.ts";
 import { Pressable } from "./pressable.tsx";
-import { formatShortcut, isApplePlatform } from "./shortcut.ts";
 import { Skeleton } from "./skeleton.tsx";
 import { Textarea } from "./textarea.tsx";
 import { usePortalContainer } from "./theme-scope.tsx";
@@ -570,11 +569,6 @@ function CommentTime({ at, times }: { at: IsoInstant; times: Times }) {
   );
 }
 
-/** Whether the keyboard's command key is ⌘, once in the browser. */
-function useApple(): boolean {
-  return useSyncExternalStore(noSubscription, isApplePlatform, () => false);
-}
-
 function Composer({
   people,
   label,
@@ -594,7 +588,6 @@ function Composer({
   const [error, setError] = useState<ReactNode>(null);
   const field = useRef<HTMLTextAreaElement>(null);
   const errorId = useId();
-  const apple = useApple();
   const trimmed = draft.trim();
 
   const send = async () => {
@@ -671,11 +664,11 @@ function Composer({
         )}
         {onReply !== undefined && (
           <>
-            <span aria-hidden="true" {...stylex.props(s.hint)}>
-              {formatShortcut("$mod+Enter", apple).map((key) => (
-                <Kbd key={key}>{key}</Kbd>
-              ))}
-            </span>
+            <ShortcutKeys
+              shortcut="$mod+Enter"
+              aria-hidden="true"
+              xstyle={s.hint}
+            />
             <Button
               size="sm"
               variant="primary"
@@ -1038,8 +1031,7 @@ const s = stylex.create({
     ":empty": { display: "none" },
   },
   hint: {
-    display: { default: "inline-flex", [media.coarse]: "none" },
-    alignItems: "center",
+    display: { default: "inline-grid", [media.coarse]: "none" },
     gap: 2,
     marginInlineStart: "auto",
   },

@@ -291,3 +291,15 @@
 [dir="rtl"] {
   --ivy-dir: -1;
 }
+
+/* The reader's platform, as platformScript marks it before the page paints:
+   ShortcutKeys shows the spelling of a shortcut that is visible here. */
+:root {
+  --ivy-keys-apple: hidden;
+  --ivy-keys-other: visible;
+}
+
+[data-ivy-platform="apple"] {
+  --ivy-keys-apple: visible;
+  --ivy-keys-other: hidden;
+}

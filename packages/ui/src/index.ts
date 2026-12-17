@@ -328,7 +328,12 @@ export {
   whenScreenReady,
 } from "./installed.ts";
 export { JsonTree, type JsonTreeProps } from "./json-tree.tsx";
-export { Kbd, type KbdProps } from "./kbd.tsx";
+export {
+  Kbd,
+  type KbdProps,
+  ShortcutKeys,
+  type ShortcutKeysProps,
+} from "./kbd.tsx";
 export {
   Lightbox,
   type LightboxItem,
@@ -495,6 +500,7 @@ export {
   formatShortcut,
   isApplePlatform,
   matchShortcut,
+  platformScript,
   type ShortcutOptions,
   useShortcut,
 } from "./shortcut.ts";
