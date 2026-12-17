@@ -4,7 +4,9 @@ import * as stylex from "@stylexjs/stylex";
 import {
   Fragment,
   isValidElement,
+  useCallback,
   useEffect,
+  useId,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -23,9 +25,9 @@ import { useInstalledZoomLock, useThemeColor } from "./installed.ts";
 import { useRenderLink } from "./link.tsx";
 import type { RenderLink } from "./link.tsx";
 import { media } from "./media.stylex.ts";
+import { onDemand, useOnDemand } from "./on-demand.ts";
 import { ScrollArea } from "./scroll-area.tsx";
 import { useScrollRow } from "./scroll-row.ts";
-import { Sheet } from "./sheet.tsx";
 import { createLayerStack, LayerStackContext } from "./stack-page.tsx";
 import { TabBar } from "./tab-bar.tsx";
 import { color, radius, size, text } from "./tokens.stylex.ts";
@@ -235,6 +237,13 @@ export interface AppShellProps {
   children: ReactNode;
 }
 
+/**
+ * The narrow shell's navigation sheet, loaded once the page is idle or on
+ * the menu button's first press or focus: most visits never open it, and it
+ * holds Base UI's drawer.
+ */
+const shellSheet = onDemand(() => import("./shell-sheet.tsx"));
+
 type Presentation = Required<
   Pick<AppShellProps, "layout" | "phoneNav" | "phoneHeader">
 >;
@@ -346,46 +355,75 @@ export function AppShell({
   const sidebarViewport = useCurrentInView(nav);
   const top = useTopHeight(frame, topped);
 
+  // The menu button is drawn here, with the attributes a sheet's trigger
+  // has, and the sheet beside it once its module has loaded, so the button
+  // is the same element throughout. A press before then opens the sheet as
+  // soon as it arrives.
+  const sheet = useOnDemand(shellSheet, !tabs);
+  const menuTrigger = useRef<HTMLButtonElement>(null);
+  const menuTriggerId = useId();
+  const [sheetId, setSheetId] = useState<string>();
+  // The sheet's navigation, as it opens: its current page brought into
+  // view, and the sheet named as what the button controls.
+  const sheetNav = useCallback((nav: HTMLElement | null) => {
+    if (nav !== null) {
+      revealCurrent(nav);
+      setSheetId(nav.closest('[role="dialog"]')?.id || undefined);
+    }
+  }, []);
+  const SheetModule = sheet.module;
   const menuButton = (
-    <Sheet
-      side="left"
-      size="sm"
-      open={open}
-      onOpenChange={setOpen}
-      title={navLabel}
-      hideTitle
-      trigger={
-        <IconButton
-          label="Open navigation"
-          xstyle={[s.menuButton, sidebar && s.menuButtonSidebar]}
-          icon={iconMenu}
-        />
-      }
-    >
-      <div {...stylex.props(s.sheetBrand)}>{drawBrand("aside")}</div>
-      {sidebar && areas !== undefined && (
-        <nav aria-label={areasLabel} {...stylex.props(s.sheetAreas)}>
-          <NavList
-            nav={areas}
-            vertical
-            area
-            renderLink={renderLink}
-            onNavigate={() => setOpen(false)}
-          />
-        </nav>
+    <>
+      <IconButton
+        ref={menuTrigger}
+        data-base-ui-click-trigger=""
+        id={menuTriggerId}
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        {...(open ? { "aria-controls": sheetId, "data-popup-open": "" } : {})}
+        label="Open navigation"
+        xstyle={[s.menuButton, sidebar && s.menuButtonSidebar]}
+        icon={iconMenu}
+        onPointerDown={sheet.prepare}
+        onFocus={sheet.prepare}
+        onClick={() => {
+          sheet.prepare();
+          setOpen(true);
+        }}
+      />
+      {SheetModule !== undefined && (
+        <SheetModule.ShellSheet
+          trigger={menuTrigger}
+          open={open}
+          onOpenChange={setOpen}
+          title={navLabel}
+        >
+          <div {...stylex.props(s.sheetBrand)}>{drawBrand("aside")}</div>
+          {sidebar && areas !== undefined && (
+            <nav aria-label={areasLabel} {...stylex.props(s.sheetAreas)}>
+              <NavList
+                nav={areas}
+                vertical
+                area
+                renderLink={renderLink}
+                onNavigate={() => setOpen(false)}
+              />
+            </nav>
+          )}
+          <nav aria-label={navLabel} ref={sheetNav}>
+            <NavList
+              nav={nav}
+              vertical
+              renderLink={renderLink}
+              onNavigate={() => setOpen(false)}
+            />
+          </nav>
+          {sidebarFooter != null && (
+            <div {...stylex.props(s.sheetFooter)}>{sidebarFooter}</div>
+          )}
+        </SheetModule.ShellSheet>
       )}
-      <nav aria-label={navLabel} ref={revealOnOpen}>
-        <NavList
-          nav={nav}
-          vertical
-          renderLink={renderLink}
-          onNavigate={() => setOpen(false)}
-        />
-      </nav>
-      {sidebarFooter != null && (
-        <div {...stylex.props(s.sheetFooter)}>{sidebarFooter}</div>
-      )}
-    </Sheet>
+    </>
   );
 
   // With areas, the bar spans the shell above the sidebar: the brand and
@@ -704,13 +742,6 @@ function scrollerOf(el: Element): HTMLElement | null {
   }
   return null;
 }
-
-/** The sheet's navigation, as it opens: its current page brought into view. */
-const revealOnOpen = (nav: HTMLElement | null) => {
-  if (nav !== null) {
-    revealCurrent(nav);
-  }
-};
 
 /**
  * The first letter of a label, which stands in the rail for an item with no

@@ -299,6 +299,34 @@ describe("AppShell", () => {
     );
   });
 
+  it("hydrates its menu button and opens the sheet beside it, returning focus to it", async () => {
+    const node = (
+      <AppShell brand="Northwind" nav={nav}>
+        Page
+      </AppShell>
+    );
+    const container = document.createElement("div");
+    container.innerHTML = renderToString(node);
+    document.body.append(container);
+    const served = container.querySelector("button");
+    expect(served?.getAttribute("aria-haspopup")).toBe("dialog");
+    expect(served?.getAttribute("aria-expanded")).toBe("false");
+    expect(await hydrate(container, node)).toEqual([]);
+    const button = screen.getByRole("button", { name: "Open navigation" });
+    // The sheet loads beside the button, which stays the element the
+    // server drew.
+    expect(button).toBe(served);
+    fireEvent.click(button);
+    const sheet = await screen.findByRole("dialog", { name: "Main" });
+    expect(container.querySelector("button")).toBe(button);
+    expect(button.getAttribute("aria-expanded")).toBe("true");
+    expect(button.getAttribute("aria-controls")).toBe(sheet.id);
+    expect(button.hasAttribute("data-popup-open")).toBe(true);
+    fireEvent.keyDown(sheet, { key: "Escape" });
+    await waitFor(() => expect(document.activeElement).toBe(button));
+    expect(button.getAttribute("aria-expanded")).toBe("false");
+  });
+
   it("opens the navigation in a sheet from the menu button", async () => {
     render(
       <AppShell brand="Northwind" nav={nav}>
