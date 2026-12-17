@@ -74,8 +74,9 @@ export default defineConfig({
     },
     {
       // AppShell loads its phone sheet on demand, as above, so every app
-      // with a shell does not ship Base UI's drawer. Its sidebar's icon
-      // rail names its items in tooltips, which it imports.
+      // with a shell does not ship Base UI's drawer, and the tooltips that
+      // name its icon rail's items and fold toggle, so it does not ship
+      // Base UI's tooltip either.
       files: ["packages/ui/src/app-shell.tsx"],
       rules: {
         "dxnter/restricted-runtime-imports": [
@@ -87,6 +88,7 @@ export default defineConfig({
               "./popover.tsx": overlay,
               "./sheet.tsx": overlay,
               "./toast.tsx": overlay,
+              "./tooltip.tsx": overlay,
             },
           },
         ],

@@ -2,6 +2,7 @@
 
 import * as stylex from "@stylexjs/stylex";
 import {
+  cloneElement,
   Fragment,
   isValidElement,
   useCallback,
@@ -13,7 +14,13 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import type { ReactNode, RefObject } from "react";
+import type {
+  HTMLAttributes,
+  ReactElement,
+  ReactNode,
+  Ref,
+  RefObject,
+} from "react";
 
 import { Badge } from "./badge.tsx";
 import { IconButton } from "./button.tsx";
@@ -25,13 +32,12 @@ import { useInstalledZoomLock, useThemeColor } from "./installed.ts";
 import { useRenderLink } from "./link.tsx";
 import type { RenderLink } from "./link.tsx";
 import { media } from "./media.stylex.ts";
-import { onDemand, useOnDemand } from "./on-demand.ts";
+import { onDemand, useHintStandIn, useOnDemand } from "./on-demand.ts";
 import { ScrollArea } from "./scroll-area.tsx";
 import { useScrollRow } from "./scroll-row.ts";
 import { createLayerStack, LayerStackContext } from "./stack-page.tsx";
 import { TabBar } from "./tab-bar.tsx";
 import { color, radius, size, text } from "./tokens.stylex.ts";
-import { Tooltip } from "./tooltip.tsx";
 import { useControlled } from "./use-controlled.ts";
 import { visuallyHidden } from "./visually-hidden.ts";
 
@@ -243,6 +249,49 @@ export interface AppShellProps {
  * holds Base UI's drawer.
  */
 const shellSheet = onDemand(() => import("./shell-sheet.tsx"));
+
+/**
+ * The tooltips that name the rail's items and its fold toggle, loaded once
+ * the page is idle or on the first hover or focus of one: they hold Base
+ * UI's tooltip, which most visits never show.
+ */
+const railTooltip = onDemand(() => import("./rail-tooltip.tsx"));
+
+/** The props RailTip sets on the element it names. */
+type RailTriggerProps = HTMLAttributes<HTMLElement> & {
+  ref?: Ref<HTMLElement>;
+  "data-base-ui-tooltip-trigger"?: string;
+};
+
+/**
+ * A tooltip at the inline end of `children`, a rail item or the fold toggle.
+ * Until its module has loaded, `children` stands in for the tooltip's
+ * trigger with the trigger's markup, and a hover or keyboard focus on it is
+ * handed to the trigger once it is in place.
+ */
+function RailTip({
+  content,
+  children,
+}: {
+  content: ReactNode;
+  children: ReactElement<RailTriggerProps>;
+}) {
+  const id = useId();
+  const tip = useHintStandIn(railTooltip);
+  if (tip.module === undefined) {
+    return cloneElement(children, {
+      id,
+      "data-base-ui-tooltip-trigger": "",
+      ...tip.standIn,
+    });
+  }
+  const { RailTooltip } = tip.module;
+  return (
+    <RailTooltip content={content}>
+      {cloneElement(children, { ref: tip.trigger })}
+    </RailTooltip>
+  );
+}
 
 type Presentation = Required<
   Pick<AppShellProps, "layout" | "phoneNav" | "phoneHeader">
@@ -534,13 +583,13 @@ export function AppShell({
                 // At the same place in the sidebar and the rail, so it stays
                 // under the pointer as the sidebar folds.
                 <div {...stylex.props(s.railToggle)}>
-                  <Tooltip content={railLabel} side="inline-end">
+                  <RailTip content={railLabel}>
                     <IconButton
                       label={railLabel}
                       icon={iconPanelLeft}
                       onClick={toggleRail}
                     />
-                  </Tooltip>
+                  </RailTip>
                 </div>
               )}
               {sidebarFooter != null && !rail && (
@@ -798,9 +847,8 @@ function NavList({
         </>
       ),
     });
-    return isValidElement(element) ? (
-      <Tooltip
-        side="inline-end"
+    return isValidElement<RailTriggerProps>(element) ? (
+      <RailTip
         content={
           item.count == null ? (
             item.label
@@ -813,7 +861,7 @@ function NavList({
         }
       >
         {element}
-      </Tooltip>
+      </RailTip>
     ) : (
       element
     );

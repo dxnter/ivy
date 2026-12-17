@@ -738,12 +738,16 @@ describe("AppShell", () => {
         Page
       </AppShell>,
     );
-    fireEvent.focus(
-      within(sidebarOf()).getByRole("link", { name: "Projects 4" }),
+    // Focused before the tooltip's module has loaded, which it then opens.
+    act(() =>
+      within(sidebarOf()).getByRole("link", { name: "Projects 4" }).focus(),
     );
     expect(
       await screen.findByText("Projects", { selector: "div" }),
     ).toBeTruthy();
+    expect(document.activeElement).toBe(
+      within(sidebarOf()).getByRole("link", { name: "Projects 4" }),
+    );
   });
 
   it("follows a controlled collapsed value", () => {

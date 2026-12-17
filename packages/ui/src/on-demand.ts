@@ -118,6 +118,66 @@ function askAgain(trigger: HTMLElement, wanted: Wanted) {
 }
 
 /**
+ * Swaps a stand-in for an overlay's own trigger once the overlay's module
+ * has loaded, for useStandIn and useHintStandIn. Focus on the stand-in moves
+ * to the trigger, as it was shown, and the swap waits while a pointer is
+ * down on the stand-in, so a press is never cut in two. Effects a caller
+ * declares after this one run after focus has moved.
+ */
+function useSwap<M>(source: OnDemand<M>, enabled: boolean) {
+  const { module, prepare } = useOnDemand(source, enabled);
+  const [pressing, setPressing] = useState(false);
+  const standInNode = useRef<HTMLElement | null>(null);
+  const focus = useRef<{ visible: boolean } | null>(null);
+  const triggerNode = useRef<HTMLElement | null>(null);
+  const ready = pressing ? undefined : module;
+
+  useEffect(() => {
+    const trigger = triggerNode.current;
+    if (ready === undefined || trigger === null) {
+      return;
+    }
+    const focused = focus.current;
+    focus.current = null;
+    if (focused !== null) {
+      trigger.focus({ preventScroll: true, focusVisible: focused.visible });
+    }
+  }, [ready]);
+
+  const standInRef = (node: HTMLElement | null) => {
+    // Detached before it leaves the page: whether it held focus is read
+    // while it still can.
+    // A new ref on a render detaches and attaches the same node, which
+    // is not a swap.
+    const leaving = standInNode.current;
+    focus.current =
+      node === null && leaving !== null && leaving.matches(":focus")
+        ? { visible: leaving.matches(":focus-visible") }
+        : null;
+    standInNode.current = node;
+  };
+  const press = (event: ReactPointerEvent<HTMLElement>) => {
+    prepare();
+    if (!event.isPrimary) {
+      return;
+    }
+    setPressing(true);
+    const release = () => {
+      removeEventListener("pointerup", release, true);
+      removeEventListener("pointercancel", release, true);
+      // After the click the release makes, which the stand-in still gets.
+      setTimeout(() => setPressing(false));
+    };
+    addEventListener("pointerup", release, true);
+    addEventListener("pointercancel", release, true);
+  };
+  const trigger = (node: HTMLElement | null) => {
+    triggerNode.current = node;
+  };
+  return { ready, prepare, triggerNode, standInRef, press, trigger };
+}
+
+/**
  * A trigger for an overlay whose module loads on demand, where the overlay's
  * own trigger carries the overlay's behavior, as a menu's does: its keys, the
  * press that opens it on the way down, its focus guards and roles. That
@@ -135,59 +195,27 @@ function askAgain(trigger: HTMLElement, wanted: Wanted) {
  * trigger is hidden, nothing loads before the stand-in is used.
  */
 export function useStandIn<M>(source: OnDemand<M>, enabled = true) {
-  const { module, prepare } = useOnDemand(source, enabled);
-  const [pressing, setPressing] = useState(false);
+  const { ready, prepare, triggerNode, standInRef, press, trigger } = useSwap(
+    source,
+    enabled,
+  );
   const wanted = useRef<Wanted | null>(null);
-  const standInNode = useRef<HTMLElement | null>(null);
-  const focus = useRef<{ visible: boolean } | null>(null);
-  const triggerNode = useRef<HTMLElement | null>(null);
-  const ready = pressing ? undefined : module;
 
   useEffect(() => {
-    const trigger = triggerNode.current;
-    if (ready === undefined || trigger === null) {
+    const node = triggerNode.current;
+    if (ready === undefined || node === null) {
       return;
-    }
-    const focused = focus.current;
-    focus.current = null;
-    if (focused !== null) {
-      trigger.focus({ preventScroll: true, focusVisible: focused.visible });
     }
     const asked = wanted.current;
     wanted.current = null;
     if (asked !== null) {
-      askAgain(trigger, asked);
+      askAgain(node, asked);
     }
-  }, [ready]);
+  }, [ready, triggerNode]);
 
   const standIn = {
-    ref: (node: HTMLElement | null) => {
-      // Detached before it leaves the page: whether it held focus is read
-      // while it still can.
-      // A new ref on a render detaches and attaches the same node, which
-      // is not a swap.
-      const leaving = standInNode.current;
-      focus.current =
-        node === null && leaving !== null && leaving.matches(":focus")
-          ? { visible: leaving.matches(":focus-visible") }
-          : null;
-      standInNode.current = node;
-    },
-    onPointerDown: (event: ReactPointerEvent<HTMLElement>) => {
-      prepare();
-      if (!event.isPrimary) {
-        return;
-      }
-      setPressing(true);
-      const release = () => {
-        removeEventListener("pointerup", release, true);
-        removeEventListener("pointercancel", release, true);
-        // After the click the release makes, which the stand-in still gets.
-        setTimeout(() => setPressing(false));
-      };
-      addEventListener("pointerup", release, true);
-      addEventListener("pointercancel", release, true);
-    },
+    ref: standInRef,
+    onPointerDown: press,
     onFocus: prepare,
     onKeyDown: (event: ReactKeyboardEvent<HTMLElement>) => {
       prepare();
@@ -220,8 +248,80 @@ export function useStandIn<M>(source: OnDemand<M>, enabled = true) {
             };
     },
   };
-  const trigger = (node: HTMLElement | null) => {
-    triggerNode.current = node;
+  return { module: ready, standIn, trigger };
+}
+
+/**
+ * Tells a hint's own trigger of a mouse that rests on it, as the browser
+ * would once the mouse moved: it entered, and it moved. A browser tells an
+ * element that appears under a still mouse nothing until the mouse moves.
+ */
+function hoverAgain(trigger: HTMLElement, at: { x: number; y: number }) {
+  const where = { clientX: at.x, clientY: at.y };
+  trigger.dispatchEvent(new MouseEvent("mouseenter", where));
+  trigger.dispatchEvent(
+    new MouseEvent("mousemove", { ...where, bubbles: true, cancelable: true }),
+  );
+}
+
+/**
+ * A trigger for a hint whose module loads on demand, such as a tooltip,
+ * where the hint's own trigger carries its behavior: the delay a resting
+ * mouse waits, the keyboard focus that opens it at once, the press that
+ * cancels it. As with useStandIn, the element stands in with the same markup
+ * until the module has loaded, and is swapped for the trigger once it has.
+ *
+ * Spread `standIn` on the stand-in, and give the hint's own trigger
+ * `trigger` as its ref. Focus on the stand-in moves to the trigger, which
+ * shows a hint kept for keyboard focus as soon as it is in place. A mouse
+ * still on the stand-in when the module arrives is told to the trigger,
+ * which shows the hint after its delay, as for a mouse that has just
+ * arrived. A press on the stand-in cancels that, as a press cancels a hint
+ * not yet shown. Loading starts once the browser is idle, or on the first
+ * hover or focus.
+ */
+export function useHintStandIn<M>(source: OnDemand<M>, enabled = true) {
+  const { ready, prepare, triggerNode, standInRef, press, trigger } = useSwap(
+    source,
+    enabled,
+  );
+  const hover = useRef<{ x: number; y: number } | null>(null);
+
+  useEffect(() => {
+    const node = triggerNode.current;
+    if (ready === undefined || node === null) {
+      return;
+    }
+    const at = hover.current;
+    hover.current = null;
+    if (at !== null) {
+      hoverAgain(node, at);
+    }
+  }, [ready, triggerNode]);
+
+  const standIn = {
+    ref: standInRef,
+    onPointerEnter: (event: ReactPointerEvent<HTMLElement>) => {
+      prepare();
+      // A hint answers a mouse, never a finger.
+      hover.current =
+        event.pointerType === "mouse" || event.pointerType === "pen"
+          ? { x: event.clientX, y: event.clientY }
+          : null;
+    },
+    onPointerMove: (event: ReactPointerEvent<HTMLElement>) => {
+      if (hover.current !== null) {
+        hover.current = { x: event.clientX, y: event.clientY };
+      }
+    },
+    onPointerLeave: () => {
+      hover.current = null;
+    },
+    onPointerDown: (event: ReactPointerEvent<HTMLElement>) => {
+      hover.current = null;
+      press(event);
+    },
+    onFocus: prepare,
   };
   return { module: ready, standIn, trigger };
 }
