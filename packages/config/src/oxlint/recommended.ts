@@ -22,6 +22,7 @@ export const recommended: Preset = {
     // and `import/` as one rule, but not as one key.)
     "import-x/no-namespace": ["error", { ignore: ["@stylexjs/stylex"] }],
     "ivy/ampersand": "error",
+    "ivy/button-label": "error",
     "ivy/chart-time-zone": "error",
     "ivy/color-literal": "error",
     "ivy/could-not": "error",

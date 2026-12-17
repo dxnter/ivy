@@ -3,6 +3,7 @@
 import { definePlugin } from "@oxlint/plugins";
 
 import { ampersand } from "./rules/ampersand.ts";
+import { buttonLabel } from "./rules/button-label.ts";
 import { chartTimeZone } from "./rules/chart-time-zone.ts";
 import { colorLiteral } from "./rules/color-literal.ts";
 import { couldNot } from "./rules/could-not.ts";
@@ -21,6 +22,7 @@ export default definePlugin({
     "no-direct-font": noDirectFont,
     "no-direct-view-transition": noDirectViewTransition,
     ampersand,
+    "button-label": buttonLabel,
     "chart-time-zone": chartTimeZone,
     "color-literal": colorLiteral,
     "could-not": couldNot,

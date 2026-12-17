@@ -11,6 +11,7 @@
     "transition-all",
     "xstyle-null-default",
     "no-raw-element",
+    "button-label",
     "could-not",
     "ampersand",
     "ellipsis",
