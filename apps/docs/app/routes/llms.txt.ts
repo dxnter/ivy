@@ -1,4 +1,4 @@
-import { docsLlms } from "../lib/source.ts";
+import { docsLlms } from "../lib/source.server.ts";
 
 export async function loader() {
   return (

@@ -5,7 +5,7 @@ import { findPath } from "fumadocs-core/page-tree";
 import satori from "satori";
 
 import markSvg from "../../public/mark.svg?raw";
-import { source } from "../lib/source.ts";
+import { source } from "../lib/source.server.ts";
 import type { Route } from "./+types/og.ts";
 
 import tokensCss from "@dxnter/ui/tokens.css?raw";

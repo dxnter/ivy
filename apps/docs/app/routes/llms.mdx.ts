@@ -1,4 +1,4 @@
-import { docsLlms } from "../lib/source.ts";
+import { docsLlms } from "../lib/source.server.ts";
 import type { Route } from "./+types/llms.mdx.ts";
 
 export async function loader({ params }: Route.LoaderArgs) {

@@ -4,7 +4,7 @@ import path from "node:path";
 import type { Config } from "@react-router/dev/config";
 import { runnerImport } from "vite";
 
-import type { docsLlms, source } from "./app/lib/source.ts";
+import type { docsLlms, source } from "./app/lib/source.server.ts";
 import { mdx } from "./lib/mdx.ts";
 
 // The site is static: every page, and the Markdown agents read, is rendered
@@ -15,7 +15,7 @@ export default {
     // React Router loads this config without the app's Vite plugins.
     const pages = (
       await runnerImport<{ source: typeof source; docsLlms: typeof docsLlms }>(
-        "./app/lib/source.ts",
+        "./app/lib/source.server.ts",
         { plugins: [mdx()] },
       )
     ).module;

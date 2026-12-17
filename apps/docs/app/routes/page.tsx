@@ -14,7 +14,8 @@ import { mdxComponents } from "../components/mdx.tsx";
 import { TableOfContents } from "../components/toc.tsx";
 import { updatedOn } from "../lib/history.server.ts";
 import { areasOf, sidebarOf } from "../lib/navigation.ts";
-import { docsClient, source } from "../lib/source.ts";
+import { source } from "../lib/source.server.ts";
+import { docsClient } from "../lib/source.ts";
 import type { Route } from "./+types/page.ts";
 
 const repository = "https://github.com/dxnter/ivy/blob/main";
