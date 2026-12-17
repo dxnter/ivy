@@ -1,6 +1,6 @@
 {
   "name": "@dxnter/config",
-  "version": "0.20.0",
+  "version": "0.21.0",
   "description": "Oxlint, Oxfmt and TypeScript presets, and the rules that enforce Ivy's design system in apps built on @dxnter/ui.",
   "keywords": [
     "design-system",

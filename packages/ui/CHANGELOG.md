@@ -1,5 +1,51 @@
 # @dxnter/ui
 
+## 0.21.0
+
+### Minor Changes
+
+- 80a311f: Button no longer imports Tooltip. The hint a `hold` button shows after a tap loads on demand, once the page is idle or on the button's first press, focus or key, so an app that draws a Button ships about 25 KiB less gzipped JavaScript. The hint looks and behaves as before. The button's markup no longer carries the `id` and `data-base-ui-tooltip-trigger` attributes Base UI's tooltip trigger added.
+- 80a311f: Pages built on Ivy no longer move or change their text after the first paint.
+  
+  - `ShortcutKeys` draws a shortcut such as `"$mod+K"` in Kbd keys, ⌘ K on Apple devices and Ctrl K elsewhere, correct from the first frame of a server-rendered page. It needs `platformScript`, a new export to run in the document's head before the body, which marks `<html>` with `data-ivy-platform`. CommentThread's send hint uses it. `formatShortcut` and `ariaShortcut` are unchanged, and now also read the platform from `navigator.userAgentData`.
+  - `@dxnter/ui/fonts` declares fallback faces for Geist Mono (Menlo or DejaVu Sans Mono, Consolas, Courier New or Liberation Mono) and adds Roboto, DejaVu Sans and Liberation Sans for IBM Plex Sans, which is now matched by weight, so text keeps its place when either web face loads. `--ivy-font-sans` and `--ivy-font-mono` name them.
+  - `@dxnter/ui/fonts/ibm-plex-sans-latin.woff2` and `@dxnter/ui/fonts/geist-mono-latin.woff2` export the Latin files of the web faces, for preloading. The README's fonts section shows how.
+  - AppShell's sidebar under a top bar starts at the bar's height instead of jumping there, and the current sidebar link is scrolled into view before the page paints.
+  
+  To pick this up, an app adds to its root:
+  
+  ```tsx
+  import { platformScript } from "@dxnter/ui";
+  import plexLatin from "@dxnter/ui/fonts/ibm-plex-sans-latin.woff2?url";
+  
+  <html lang="en" suppressHydrationWarning>
+    <head>
+      <script dangerouslySetInnerHTML={{ __html: platformScript }} />
+      <link rel="preload" href={plexLatin} as="font" type="font/woff2" crossOrigin="" />
+    </head>
+  ```
+  
+  and preloads `geist-mono-latin.woff2` the same way on pages that show code. A server-rendered shortcut hint that calls `formatShortcut` without its second argument moves to `ShortcutKeys`.
+- 80a311f: Add `@dxnter/ui/vite`. Its `ivy()` returns StyleX's Vite plugin with Ivy's settings and a plugin that pre-bundles Base UI (and Recharts when the app has `@dxnter/charts`), inlines Ivy's packages for Vitest, and turns on Rolldown's lazy barrel, so a build compiles only the Ivy modules the app imports. An app that draws a Button now ships 6.7 KiB of gzipped CSS rather than the 21.8 KiB of every component. To move to it, replace the StyleX plugin and `optimizeDeps` in `vite.config.ts` with `plugins: [ivy(), react()]`; options passed to `ivy()` go to StyleX. It needs Vite 8. Import components by name: `import * as` or `export *` from `@dxnter/ui` uses every module and brings all the CSS back.
+
+### Patch Changes
+
+- 80a311f: Less work on each render, with the same output. `FileList` and `formatFileSize` reuse one number format per locale and unit instead of building one per row on every upload progress event, and `Pagination` builds its format once per locale. `CommandPalette` and `matchText` compile the search for a query once, not once for each command's label, keywords and subtitle, and keep each text's words between keystrokes. `SegmentedControl` measures the chosen option before it moves the thumb, so the browser lays the page out once instead of once per property.
+- 80a311f: FilterBar, SplitView, CopyField and Card now draw their final layout in the first frame of a page rendered on a server, instead of changing it when the page hydrates. An app rendered in the browser alone sees no change.
+  
+  - `platformScript` also sets `data-ivy-share` on `<html>` where the browser can open a share sheet. Keep it in your document's head, before the body, as for ShortcutKeys; an app that already has it needs nothing new.
+  - CopyField draws its Share button on the server and shows it where `data-ivy-share` is set, so on a phone it is there from the first frame. Without `platformScript`, it appears once the page has hydrated, as before.
+  - FilterBar draws both its phone and its wide layout until the page hydrates, and a media query under 640px wide, the width `useNarrow` reports, shows the one for the screen. After hydration it keeps only that one.
+  - SplitView stacks from the first frame with a container query when the view is under 640px wide, the default `stackBelow`. With another `stackBelow` it still lays out side by side until it is measured. The stored width from `storageKey` still applies after hydration.
+  - Card reads a `CardMedia` and a `CardHeader` among its own children while it renders, so a horizontal card keeps room for its picture, and an `article` or `section` has its name, in the server's HTML. Put `CardMedia` directly in the card; one inside a component of your own reaches the card only once it mounts.
+- 80a311f: Menus and sheets that start closed load when they are first wanted, so a page that draws them ships less JavaScript before it renders. AppShell's phone navigation sheet, the More menu of `ActionGroup` and `TabList`, the menu and phone sheet of `AccountMenu`, and the menu of `AppSwitcher` each load once the page is idle, or at once on the trigger's first press, focus or key. A press, click or arrow key made before the module arrives opens the menu or sheet as soon as it does. Each trigger renders the same markup as before, except that its `id` no longer starts with `base-ui-`, and nothing changes in how the components are used.
+- 80a311f: AppShell loads the tooltips of its icon rail when they are first wanted. The tooltips that name the rail's items and the button that folds the sidebar load once the page is idle, or at once on the first hover or keyboard focus of one, so a page with an AppShell ships about 27 KiB less gzipped JavaScript before it renders. A rail item focused from the keyboard before the module arrives shows its tooltip as soon as it does, and one the mouse rests on shows it after the usual delay. The tooltips look, sit and behave as before, and the rail renders the same markup, except that the `id` of each item and of the fold button no longer starts with `base-ui-`.
+  
+  Menu no longer imports Sheet to learn whether it is on a phone. An app split into chunks no longer loads Base UI's drawer with every menu, and an app's stylesheet no longer holds Sheet's rules because it draws a Menu, Breadcrumbs, ListRow or another component built on one.
+- 80a311f: `Table`, `SplitView`, `SegmentedControl`, `Tabs`, `ChipList` and `DescriptionList` hand their parts the same context value from one render to the next until something in it changes. Before, each render built a new one, so every cell of a `Table` re-rendered whenever the table did, and everything reading `useSplitView` re-rendered whenever the view did, as when a drag started or its container resized. `useSplitView`'s `setSize` and `setCollapsed` now keep their identity across renders and always act on the latest state.
+- 80a311f: A `PrivacyProvider` or `SplitView` with a `storageKey` now hydrates a server-rendered or prerendered page without a mismatch. Each read localStorage in its first render, which a server cannot do, so the page the browser received and the first render in the browser differed. Now a `PrivacyProvider` with a `storageKey` renders values hidden on the server and while the page hydrates, then shows them if the stored choice says so, so a value someone hid is never painted. A `SplitView` lays out at `defaultSize` and `defaultCollapsed` on the server and while the page hydrates, then takes the stored width and folding. Either one mounted after hydration, as on a client-side navigation, reads the stored choice in its first render, as before.
+- 80a311f: An app built with `ivy()` from `@dxnter/ui/vite` now ships only the styles of the components it renders, whatever its import style. StyleX's plugin wrote the styles of every module it compiled, including modules tree shaking removed, so an app that used `import * as` from `@dxnter/ui` or `export * from "@dxnter/ui"` shipped the CSS of every component, and every app shipped some styles of modules its components import but do not use. The helper now keeps only the rules of modules whose code is in the bundle, plus every `.stylex.*` file, and only those of the build writing them when one process runs several builds, such as React Router's client and server builds. A Button app's CSS drops from 7.3 to 6.8 KiB gzipped, and from 22.5 to 6.8 KiB with a namespace import. Nothing changes in development.
+
 ## 0.20.0
 
 ### Patch Changes
