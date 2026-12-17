@@ -1,5 +1,24 @@
 # @dxnter/ui
 
+## 0.21.1
+
+### Patch Changes
+
+- f069ac3: Each package now includes its `CHANGELOG.md`, so `node_modules/@dxnter/<package>/CHANGELOG.md` lists what changed in every version, as the `adopt-dxnter-config` skill expects when it upgrades an app.
+- 7d93e87: An app's build names the Latin files of IBM Plex Sans and Geist Mono as it did before 0.21.0, `ibm-plex-sans-latin-wght-normal-<hash>.woff2` and `geist-mono-latin-wght-normal-<hash>.woff2`. In 0.21.0 they could be written as `ibm-plex-sans-latin-<hash>.woff2` and `geist-mono-latin-<hash>.woff2` instead, since the files `@dxnter/ui/fonts` exports for preloading hold the same bytes as @fontsource's and a bundler writes the two once, under the name of the one it meets first. A build step that finds a face by @fontsource's file name, as a preload written before 0.21.0 may, works again. The export paths `@dxnter/ui/fonts/ibm-plex-sans-latin.woff2` and `@dxnter/ui/fonts/geist-mono-latin.woff2` are unchanged.
+- 6f30998: `platformScript` is also exported from `@dxnter/ui/platform-script`, a module with no imports that loads without StyleX, so a Vite config or a server can read it. The main entry still exports it. An app whose page is an `index.html` can have Vite write the script into the head:
+  
+  ```ts
+  import { platformScript } from "@dxnter/ui/platform-script";
+  
+  {
+    name: "platform-script",
+    transformIndexHtml: () => [
+      { tag: "script", children: platformScript, injectTo: "head-prepend" },
+    ],
+  }
+  ```
+
 ## 0.21.0
 
 ### Minor Changes

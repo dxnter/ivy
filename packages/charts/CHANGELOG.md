@@ -1,5 +1,12 @@
 # @dxnter/charts
 
+## 0.21.1
+
+### Patch Changes
+
+- f069ac3: Each package now includes its `CHANGELOG.md`, so `node_modules/@dxnter/<package>/CHANGELOG.md` lists what changed in every version, as the `adopt-dxnter-config` skill expects when it upgrades an app.
+- Updated `@dxnter/ui` to 0.21.1.
+
 ## 0.21.0
 
 ### Minor Changes
