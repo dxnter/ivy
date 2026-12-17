@@ -3,6 +3,7 @@
 import { definePlugin } from "@oxlint/plugins";
 
 import { ampersand } from "./rules/ampersand.ts";
+import { chartTimeZone } from "./rules/chart-time-zone.ts";
 import { colorLiteral } from "./rules/color-literal.ts";
 import { couldNot } from "./rules/could-not.ts";
 import { ellipsis } from "./rules/ellipsis.ts";
@@ -22,6 +23,7 @@ export default definePlugin({
     "no-direct-view-transition": noDirectViewTransition,
     "no-export-all": noExportAll,
     ampersand,
+    "chart-time-zone": chartTimeZone,
     "color-literal": colorLiteral,
     "could-not": couldNot,
     ellipsis,

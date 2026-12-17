@@ -205,7 +205,9 @@ both for a page rendered on a server or at build, as this site is, so the
 times read the same from the first paint. Without `timeZone`, a page
 rendered ahead of time writes its times in UTC until it hydrates, then in
 the reader's zone. A `formatTime` or `formatTick` of your own carries its
-own locale and zone, as `formatDate` does here.
+own locale and zone, as `formatDate` does here. The
+[`ivy/chart-time-zone`](/config/chart-time-zone) lint rule flags a chart
+without a `timeZone`.
 
 ## Period before
 

@@ -120,6 +120,9 @@ from the first paint:
 The props set only the chart's own defaults. A formatter you pass, such as
 `format` or `formatTime`, writes in the locale and zone it was made with.
 
+[`ivy/chart-time-zone`](/config/chart-time-zone), in `@dxnter/config`'s
+`recommended` preset, flags a chart of times without a `timeZone`.
+
 Formatters are cached by their options and locale, so making one inside a
 component is cheap. Making it once outside keeps the function the same
 between renders.

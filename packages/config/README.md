@@ -282,6 +282,16 @@ the same file that sizes an `<img>` counts; a picture inside a `*Media`
 component, given as a component's `media`, or returned by `renderImage`
 is sized by its frame. Tests are exempt.
 
+### `ivy/chart-time-zone`
+
+A `TrendChart`, `TrendComparison` or `SmallMultiples` from `@dxnter/charts`
+with no `timeZone`. Without one, a page rendered on a server or at build
+writes the chart's times in UTC, then rewrites them in the reader's zone
+once it hydrates. Name the zone: `"UTC"`, a fixed zone, or one the server
+knows. A chart that spreads props, or whose own `formatTime` (and
+`formatTick`, on the trend charts) write every time it shows, is left
+alone.
+
 ### `ivy/xstyle-null-default`
 
 A `default: null` in a StyleX style the same file passes to a component as

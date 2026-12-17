@@ -143,3 +143,9 @@ entry points and build config, then turn the rule off for that app's
 source in one override whose comment says so, rather than suppressing each
 line. Anywhere a page is prerendered or rendered on a server, fix each
 finding as its message says.
+
+`ivy/chart-time-zone` asks each chart of times for a `timeZone`. Pass the
+zone the times belong in: `"UTC"` for fixtures and logs, a fixed zone for
+times of one place, or a zone the server already knows, such as the
+account's. Do not read the reader's zone from the browser to pass it; that
+differs between server and browser just as the default does.

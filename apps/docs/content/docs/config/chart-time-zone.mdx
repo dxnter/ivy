@@ -1,0 +1,83 @@
+---
+title: ivy/chart-time-zone
+description: A chart of times names its time zone, so a prerendered page writes the same times its reader sees once it hydrates.
+---
+
+TrendChart, TrendComparison and SmallMultiples write times of day: on the
+time axis, in the readout and in the summary a screen reader hears. By
+default they write them in the reader's time zone, which a server cannot
+know. So a page rendered on a server or at build writes the times in UTC,
+the browser's first render does the same so that React can hydrate it, and
+the render after that rewrites every time in the reader's zone. A reader six
+hours behind UTC sees "6:00 PM" on the axis turn into "12:00 PM" a moment
+after the page appears.
+
+A chart cannot do better on its own: the zone is not in the request, and a
+page rendered at build has no request at all. The app knows which zone its
+times belong in, so it names it.
+
+```tsx
+import { TrendChart } from "@dxnter/charts";
+
+// Flagged
+<TrendChart title="Response time" points={points} format={ms} />
+
+// Fine
+<TrendChart title="Response time" points={points} format={ms} timeZone="UTC" />
+<TrendChart title="Response time" points={points} format={ms} timeZone={account.timeZone} />
+```
+
+Pass `"UTC"` for times that belong to no place, such as fixtures or server
+logs; a fixed zone such as `"Europe/Berlin"` for times of a place, such as
+a store's opening hours; or a zone the server knows, such as one stored with
+the reader's account.
+
+The rule flags a `TrendChart`, `TrendComparison` or `SmallMultiples`
+imported from `@dxnter/charts`, under any local name, that has no
+`timeZone`. It leaves alone:
+
+- An element that spreads props, which may carry the time zone.
+- A chart whose own formatters write every time it shows, so its
+  `timeZone` sets nothing: `formatTime` and `formatTick` on a
+  `TrendChart` or `TrendComparison`, and `formatTime` on a
+  `SmallMultiples`. Those formatters carry the zone they were made with.
+- A component of the same name that is not imported from `@dxnter/charts`.
+
+Charts of whole days, such as CalendarHeatmap and StatusHistory, write the
+same day on the server and in the browser without a zone, and LaneChart
+reads its times as wall-clock times with no zone, so the rule does not
+look at them.
+
+The rule takes no options.
+
+## What it does not catch
+
+- A spread that does not carry `timeZone`, such as the cursor props
+  `useChartCursor` returns.
+- A formatter of your own, passed as `formatTime` or `format`, that writes
+  times in the reader's zone.
+- A chart of times drawn by a component of your own that wraps one of
+  these charts and passes its props through.
+
+## Suppressing it
+
+Mark a deliberate exception on the line before it, with the reason after
+`--`:
+
+```tsx
+// oxlint-disable-next-line ivy/chart-time-zone -- drawn in a dialog that opens after the page loads
+<TrendChart title="Response time" points={points} format={ms} />
+```
+
+In JSX children the comment goes in braces, `{/* … */}`.
+
+A chart that first renders in the browser, after the page has hydrated,
+writes the reader's zone from its first render, so it does not change.
+That is the case for a suppression. Do not read the reader's zone in the
+browser to pass it as `timeZone`; that differs between the server and the
+browser just as the default does.
+
+## Presets
+
+`recommended` turns the rule on as an error. `base` leaves it off, since it
+names Ivy's charts.
