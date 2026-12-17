@@ -37,19 +37,20 @@ export default defineConfig({
 rest of the config, so a change to those settings reaches the app with the
 next version of `@dxnter/ui`:
 
-| Setting                                         | What it does                                                                                                                                                                            |
-| ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| StyleX with CSS layers                          | Compiles Ivy's styles and the app's into one stylesheet, in cascade layers.                                                                                                             |
-| `optimizeDeps.include`                          | Pre-bundles Base UI for the dev server, and Recharts when the app has `@dxnter/charts`. StyleX keeps `@dxnter/ui` out of pre-bundling, and some of Base UI's dependencies are CommonJS. |
-| `build.rolldownOptions.experimental.lazyBarrel` | Compiles only the modules of `@dxnter/ui` the app imports. StyleX writes the styles of every module it compiles, so without it every app ships the CSS of every component.              |
-| `test.server.deps.inline`                       | Compiles Ivy's packages in Vitest, where a test that renders a component otherwise fails with "Unexpected 'stylex.defineConsts' call at runtime".                                       |
+| Setting                                         | What it does                                                                                                                                                                                                  |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| StyleX with CSS layers                          | Compiles Ivy's styles and the app's into one stylesheet, in cascade layers.                                                                                                                                   |
+| `optimizeDeps.include`                          | Pre-bundles Base UI for the dev server, and Recharts when the app has `@dxnter/charts`. StyleX keeps `@dxnter/ui` out of pre-bundling, and some of Base UI's dependencies are CommonJS.                       |
+| A filter on StyleX's stylesheet                 | In a build, keeps the styles of the modules the bundle keeps code from, and of every `.stylex.*` file. StyleX on its own writes the styles of every module it compiles, including those tree shaking removes. |
+| `build.rolldownOptions.experimental.lazyBarrel` | Compiles only the modules of `@dxnter/ui` the app imports, which keeps the build fast.                                                                                                                        |
+| `test.server.deps.inline`                       | Compiles Ivy's packages in Vitest, where a test that renders a component otherwise fails with "Unexpected 'stylex.defineConsts' call at runtime".                                                             |
 
 Options passed to `ivy()` go to StyleX's plugin, after Ivy's own.
 
 Import components by name. An `import * as` from `@dxnter/ui`, or an
-`export * from "@dxnter/ui"` in the app, makes every export used, so the
-build compiles every module and the app ships the CSS of every
-component.
+`export * from "@dxnter/ui"` in the app, ships the same CSS and
+JavaScript, but makes every export used, so the build compiles every
+module of Ivy and takes longer.
 
 ### With React Router
 
