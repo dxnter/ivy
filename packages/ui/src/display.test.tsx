@@ -10,7 +10,10 @@ import {
   within,
 } from "@testing-library/react";
 import { useRef, useState } from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import type { ReactElement } from "react";
+import { hydrateRoot } from "react-dom/client";
+import { renderToString } from "react-dom/server";
+import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
 import { AvatarGroup } from "./avatar-group.tsx";
 import { Avatar, initials } from "./avatar.tsx";
@@ -2129,6 +2132,30 @@ describe("Masked", () => {
     window.localStorage.removeItem("test-privacy");
   });
 
+  // A page rendered on a server hydrates in a browser that may have stored
+  // either choice. Both render the values hidden, then the browser shows
+  // them if that was the choice, so a hidden value is never painted.
+  it.each([
+    ["shown", "$90"],
+    ["hidden", maskText],
+  ])(
+    "hydrates hidden, then follows a stored choice of %s",
+    async (choice, text) => {
+      window.localStorage.setItem("test-privacy", choice);
+      onTestFinished(() => window.localStorage.removeItem("test-privacy"));
+      const node = (
+        <PrivacyProvider storageKey="test-privacy">
+          <Masked>$90</Masked>
+        </PrivacyProvider>
+      );
+      const html = renderToString(node);
+      expect(html).not.toContain("$90");
+      const { errors, container } = await hydrate(node, html);
+      expect(errors).toEqual([]);
+      expect(container.textContent).toBe(text);
+    },
+  );
+
   it("shows values outside a provider", () => {
     render(<Masked>$5</Masked>);
     expect(screen.getByText("$5")).toBeTruthy();
@@ -2246,3 +2273,30 @@ it("keeps a trailing visual separate from row actions", () => {
   expect(screen.getByRole("button", { name: "Rain" })).toBeTruthy();
   expect(screen.getByRole("button", { name: "More" })).toBeTruthy();
 });
+
+/** Hydrates server HTML in a new container, collecting what React reports. */
+async function hydrate(node: ReactElement, html: string) {
+  const container = document.createElement("div");
+  container.innerHTML = html;
+  document.body.append(container);
+  const errors: Array<unknown> = [];
+  const consoleError = vi
+    .spyOn(console, "error")
+    .mockImplementation((...args: Array<unknown>) => {
+      errors.push(args);
+    });
+  try {
+    await act(async () => {
+      const root = hydrateRoot(container, node, {
+        onRecoverableError: (error) => errors.push(error),
+      });
+      onTestFinished(() => {
+        act(() => root.unmount());
+        container.remove();
+      });
+    });
+  } finally {
+    consoleError.mockRestore();
+  }
+  return { errors, container };
+}

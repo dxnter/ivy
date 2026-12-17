@@ -7,6 +7,7 @@ import {
   useContext,
   useMemo,
   useState,
+  useSyncExternalStore,
 } from "react";
 import type { ReactNode } from "react";
 
@@ -41,13 +42,17 @@ export interface PrivacyProviderProps {
   onHiddenChange?: (hidden: boolean) => void;
   /**
    * Remembers the choice in localStorage under this key, so values stay
-   * hidden across reloads. Off by default.
+   * hidden across reloads. Off by default. A page rendered on a server
+   * shows values hidden until the browser has read the choice.
    */
   storageKey?: string;
   /** A shortcut that hides and shows values, such as "$mod+shift+H". */
   shortcut?: string;
   children: ReactNode;
 }
+
+// The stored choice is read once, after hydration; nothing else changes it.
+const noSubscription = () => () => {};
 
 function readStored(key: string | undefined): boolean | undefined {
   if (!key || typeof window === "undefined") {
@@ -73,10 +78,18 @@ export function PrivacyProvider({
   shortcut,
   children,
 }: PrivacyProviderProps) {
-  // Reads the stored choice in the first render, so a value someone hid is
-  // never painted, even for a frame.
-  const [own, setOwn] = useState(() => readStored(storageKey) ?? defaultHidden);
-  const hidden = controlled ?? own;
+  // A page rendered on a server, and the browser while it hydrates that
+  // page, cannot know the stored choice, so with a storageKey they keep
+  // values hidden (null) until it is read: a value someone hid is never
+  // painted, even for a frame. A provider mounted later reads it at once.
+  const stored = useSyncExternalStore(
+    noSubscription,
+    () => readStored(storageKey),
+    () => (storageKey ? null : undefined),
+  );
+  const [own, setOwn] = useState<boolean>();
+  const hidden =
+    controlled ?? own ?? (stored === null ? true : (stored ?? defaultHidden));
   const setHidden = useCallback(
     (next: boolean) => {
       setOwn(next);

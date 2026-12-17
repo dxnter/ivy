@@ -12,6 +12,7 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
 } from "react";
 import type { KeyboardEvent, PointerEvent, ReactNode } from "react";
 
@@ -19,7 +20,6 @@ import { Button } from "./button.tsx";
 import { iconChevronLeft } from "./icon-set.ts";
 import { media } from "./media.stylex.ts";
 import { motion, color } from "./tokens.stylex.ts";
-import { useControlled } from "./use-controlled.ts";
 
 // A list beside the detail of what is chosen in it, as a mail app or a file
 // browser lays out. Between them is a window splitter after the WAI-ARIA
@@ -144,7 +144,11 @@ export interface SplitViewProps {
    * @default "start"
    */
   side?: "start" | "end";
-  /** Remembers the width and folding in localStorage under this key. */
+  /**
+   * Remembers the width and folding in localStorage under this key. A page
+   * rendered on a server lays out from the defaults until the browser has
+   * read them.
+   */
   storageKey?: string;
   /**
    * The splitter's name.
@@ -157,15 +161,25 @@ export interface SplitViewProps {
 const keyStep = 16;
 const bigStep = 64;
 
-function stored(key: string | undefined) {
-  if (!key || typeof window === "undefined") {
+// The stored layout is read once, after hydration; nothing else changes it.
+const noSubscription = () => () => {};
+
+function storedText(key: string | undefined): string | null {
+  if (!key) {
     return null;
   }
   try {
-    const raw = window.localStorage.getItem(key);
-    if (!raw) {
-      return null;
-    }
+    return window.localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function parseStored(raw: string | null) {
+  if (!raw) {
+    return null;
+  }
+  try {
     const value: unknown = JSON.parse(raw);
     if (typeof value !== "object" || value === null) {
       return null;
@@ -223,15 +237,20 @@ export function SplitView({
   resizeLabel = "Resize list",
   xstyle,
 }: SplitViewProps) {
-  const [saved] = useState(() => stored(storageKey));
-  const [size, setOwnSize] = useControlled(
-    sizeProp,
-    saved?.size ?? defaultSize,
+  // A page rendered on a server, and the browser while it hydrates that
+  // page, lay out from the defaults; the stored layout follows once the
+  // page is hydrated. A view mounted later starts from it.
+  const raw = useSyncExternalStore(
+    noSubscription,
+    () => storedText(storageKey),
+    () => null,
   );
-  const [collapsed, setOwnCollapsed] = useControlled(
-    collapsedProp,
-    saved?.collapsed ?? defaultCollapsed,
-  );
+  const saved = useMemo(() => parseStored(raw), [raw]);
+  const [ownSize, setOwnSize] = useState<number>();
+  const size = sizeProp ?? ownSize ?? saved?.size ?? defaultSize;
+  const [ownCollapsed, setOwnCollapsed] = useState<boolean>();
+  const collapsed =
+    collapsedProp ?? ownCollapsed ?? saved?.collapsed ?? defaultCollapsed;
   const root = useRef<HTMLDivElement>(null);
   const listPane = useRef<HTMLElement>(null);
   const detailPane = useRef<HTMLElement>(null);
