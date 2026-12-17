@@ -64,6 +64,7 @@ export function useDragSensors(coordinateGetter: KeyboardCoordinateGetter) {
     }),
     useSensor(KeyboardSensor, {
       coordinateGetter,
+      // oxlint-disable-next-line dxnter/no-browser-state-in-render -- a sensor option renders no markup, so the server and the first client render still match
       scrollBehavior: reducedMotion() ? "auto" : "smooth",
     }),
   );
