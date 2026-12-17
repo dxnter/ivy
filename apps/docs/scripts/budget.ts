@@ -20,9 +20,9 @@ const root = resolve(import.meta.dirname, "../build/client");
 // The budgets sit a little above what the site loads now, so that a change
 // that adds to every page, or makes one page much heavier, is a choice.
 /** The most the scripts all pages share may weigh, in gzip bytes. */
-const sharedBudget = 290 * 1024;
+const sharedBudget = 250 * 1024;
 /** The most one page's scripts may weigh, in gzip bytes. */
-const pageBudget = 450 * 1024;
+const pageBudget = 405 * 1024;
 
 /** Code that must stay out of the scripts every page loads. */
 const forbidden = [
