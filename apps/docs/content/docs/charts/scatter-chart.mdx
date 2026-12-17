@@ -45,6 +45,7 @@ export const stores = Array.from({ length: 30 }, (_, i) => {
     describe={(store) => store.name}
     label={(store) => (store.name === "Store 117" ? store.name : null)}
     trend
+    locale="en-US"
   />
 </Example>
 
@@ -75,6 +76,7 @@ const stores = [
   describe={(store) => store.name}
   label={(store) => (store.name === "Store 117" ? store.name : null)}
   trend
+  locale="en-US"
 />;
 ```
 
@@ -135,6 +137,7 @@ description; `sizeLabel` names it in the readout and the table.
     formatY={dollars}
     formatSize={whole}
     describe={(store) => store.name}
+    locale="en-US"
   />
 </Example>
 
@@ -153,6 +156,7 @@ description; `sizeLabel` names it in the readout and the table.
   formatY={dollars}
   formatSize={whole}
   describe={(store) => store.name}
+  locale="en-US"
 />
 ```
 
@@ -176,6 +180,7 @@ categories the rest share the reserved gray, so keep groups few.
     formatY={dollars}
     describe={(store) => store.name}
     trend
+    locale="en-US"
   />
 </Example>
 
@@ -193,6 +198,7 @@ categories the rest share the reserved gray, so keep groups few.
   formatY={dollars}
   describe={(store) => store.name}
   trend
+  locale="en-US"
 />
 ```
 
@@ -207,6 +213,7 @@ categories the rest share the reserved gray, so keep groups few.
     xLabel="Ad spend"
     yLabel="Revenue"
     state="loading"
+    locale="en-US"
   />
   <ScatterChart
     title="Ad spend and revenue, none yet"
@@ -216,6 +223,7 @@ categories the rest share the reserved gray, so keep groups few.
     xLabel="Ad spend"
     yLabel="Revenue"
     emptyMessage="No stores have reported yet."
+    locale="en-US"
   />
   <ScatterChart
     title="Ad spend and revenue, failed"
@@ -226,6 +234,7 @@ categories the rest share the reserved gray, so keep groups few.
     yLabel="Revenue"
     state="error"
     errorMessage="Could not load stores."
+    locale="en-US"
   />
   <ScatterChart
     title="Ad spend and revenue, one store"
@@ -238,6 +247,7 @@ categories the rest share the reserved gray, so keep groups few.
     formatY={dollars}
     describe={(store) => store.name}
     trend
+    locale="en-US"
   />
 </Example>
 

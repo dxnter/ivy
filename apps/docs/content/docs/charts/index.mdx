@@ -25,6 +25,7 @@ export const tickets = [
       { key: "closed", label: "Closed" },
     ]}
     idle="Point at a day, or tab to the chart and use the arrow keys."
+    locale="en-US"
   />
 </Example>
 
@@ -205,6 +206,27 @@ technology.
 while nothing is inspected. `announce` makes changes polite live-region
 updates; turn it on only when the keyboard moved the reading, since a
 pointer's would chatter.
+
+The plot's width is not known until the browser measures it, so a page
+rendered on a server or at build draws no plot, and the plot's box keeps
+its height. Where the legend, the caption or the height is a function of
+the width, `breakpoints` lists the widths at which it changes. Until the
+plot is measured, the frame renders each part for every span between
+breakpoints and a container query shows the one that fits, so nothing
+below the chart moves when the page hydrates. A height that changes at too
+many widths to list takes `heightRule` instead: the same height as a CSS
+length of the plot's width, written with `100cqi`.
+
+```tsx
+<ChartFrame
+  title="Orders by region"
+  height={(width) => (width < 480 ? 200 : 140)}
+  legend={(width) => (width < 480 ? <Legend items={regions} /> : null)}
+  breakpoints={[480]}
+>
+  {(width) => <svg width={width} height={width < 480 ? 200 : 140} />}
+</ChartFrame>
+```
 
 `useWidth` returns a ref and its element's content width in whole pixels,
 kept current by a `ResizeObserver`. Charts draw to the width they are

@@ -621,6 +621,10 @@ export function LaneChart({
       {...frame}
       state={frameState}
       height={(width) => layoutAt(width).height}
+      // The labels move above their lanes below this width, which is what
+      // changes the height most; how items pack into rows can still shift
+      // it by a row at a width far from this one.
+      breakpoints={[stackedBelow]}
       {...(error && state === "ready" ? { errorMessage: error } : {})}
       {...(frameState === "ready" ? { summary: summary ?? described } : {})}
       readout={

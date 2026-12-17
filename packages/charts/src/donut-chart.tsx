@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex";
 
 import { chartColor, ink, slotAt } from "./color.ts";
 import type { ChartColor } from "./color.ts";
-import { formatNumber, formatPercent } from "./format.ts";
+import { numberIn, percentIn } from "./format.ts";
 import type { Formatter } from "./format.ts";
 import { ChartFrame } from "./frame.tsx";
 import type { ChartBaseProps } from "./frame.tsx";
@@ -35,6 +35,11 @@ export interface DonutChartProps extends ChartBaseProps {
    * @default 160
    */
   size?: number;
+  /**
+   * A BCP 47 tag for the shares, and the values where `format` is left
+   * out. Defaults to the runtime's.
+   */
+  locale?: string;
 }
 
 const rowHeight = 28;
@@ -76,7 +81,8 @@ function arc(
  */
 export function DonutChart({
   data,
-  format = formatNumber,
+  locale,
+  format = numberIn(locale),
   totalLabel = "Total",
   size = 160,
   state = "ready",
@@ -95,8 +101,11 @@ export function DonutChart({
     : state === "ready" && total === 0
       ? "empty"
       : state;
-  const share = (value: number) => formatPercent(total ? value / total : 0);
-  const side = (width: number) => width >= size + 16 + listRoom;
+  const formatShare = percentIn(locale);
+  const share = (value: number) => formatShare(total ? value / total : 0);
+  // From this width the list sits beside the donut.
+  const sideFrom = size + 16 + listRoom;
+  const side = (width: number) => width >= sideFrom;
   const listHeight = Math.max(1, slices.length) * rowHeight;
   const active = slices.find((item) => item.label === marks.active);
   // Where each slice ends, clockwise from twelve o'clock.
@@ -125,6 +134,7 @@ export function DonutChart({
       height={(width) =>
         side(width) ? Math.max(size, listHeight) : size + 12 + listHeight
       }
+      breakpoints={[sideFrom]}
       summary={
         summary ??
         `Donut chart of ${slices.length} parts totaling ${format(total)}. ${slices.map((item) => `${item.label} ${share(item.value)}`).join(", ")}.`

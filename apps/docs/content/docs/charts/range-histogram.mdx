@@ -40,6 +40,7 @@ export function PriceFilter() {
         onValueChange={setRange}
         format={price}
         countLabel={ordersOf}
+        locale="en-US"
       />
       <Button onClick={() => setRange([0, 440])}>Reset</Button>
     </>
@@ -54,6 +55,7 @@ export function PriceFilter() {
     defaultValue={[60, 240]}
     format={price}
     countLabel={ordersOf}
+    locale="en-US"
   />
 </Example>
 
@@ -73,6 +75,7 @@ const whole = numberFormat({ maximumFractionDigits: 0 }, "en-US");
   defaultValue={[60, 240]}
   format={price}
   countLabel={(kept, total) => `${whole(kept)} of ${whole(total)} orders`}
+  locale="en-US"
 />;
 ```
 
@@ -115,6 +118,7 @@ ends at $400 keeps the orders above it too.
     step={10}
     format={price}
     countLabel={ordersOf}
+    locale="en-US"
   />
 </Example>
 
@@ -128,6 +132,7 @@ ends at $400 keeps the orders above it too.
   step={10}
   format={price}
   countLabel={(kept, total) => `${whole(kept)} of ${whole(total)} orders`}
+  locale="en-US"
 />
 ```
 
@@ -153,6 +158,7 @@ uncontrolled, the range starts at `defaultValue`, or the whole scale.
         defaultValue={[60, 240]}
         format={price}
         countLabel={ordersOf}
+        locale="en-US"
       />
     </div>
   </Do>
@@ -162,6 +168,7 @@ uncontrolled, the range starts at `defaultValue`, or the whole scale.
         title="Order total, bare numbers"
         samples={orders}
         defaultValue={[60, 240]}
+        locale="en-US"
       />
     </div>
   </Dont>
@@ -170,17 +177,24 @@ uncontrolled, the range starts at `defaultValue`, or the whole scale.
 ## States
 
 <Example layout="stack">
-  <RangeHistogram title="Order total, loading" samples={[]} state="loading" />
+  <RangeHistogram
+    title="Order total, loading"
+    samples={[]}
+    state="loading"
+    locale="en-US"
+  />
   <RangeHistogram
     title="Order total, none yet"
     samples={[]}
     emptyMessage="No orders in this period."
+    locale="en-US"
   />
   <RangeHistogram
     title="Order total, failed"
     samples={orders}
     state="error"
     errorMessage="Could not load orders."
+    locale="en-US"
   />
 </Example>
 

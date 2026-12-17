@@ -46,6 +46,7 @@ export const unordered = [3, 5, 0, 4, 1, 2].map((i) => services[i]);
     description="Milliseconds per request, December 8 to 14, 2026"
     data={services}
     format={ms}
+    locale="en-US"
   />
 </Example>
 
@@ -66,6 +67,7 @@ const ms = numberFormat(
     // …
   ]}
   format={ms}
+  locale="en-US"
 />;
 ```
 
@@ -101,6 +103,7 @@ outliers.
     data={services}
     format={ms}
     whiskers={Infinity}
+    locale="en-US"
   />
 </Example>
 
@@ -111,6 +114,7 @@ outliers.
   data={services}
   format={ms}
   whiskers={Infinity}
+  locale="en-US"
 />
 ```
 
@@ -119,12 +123,22 @@ outliers.
 <DoDont>
   <Do caption="Order the groups so the comparison reads down the list.">
     <div style={{ width: "100%" }}>
-      <BoxPlot title="Response time, by median" data={services} format={ms} />
+      <BoxPlot
+        title="Response time, by median"
+        data={services}
+        format={ms}
+        locale="en-US"
+      />
     </div>
   </Do>
   <Dont caption="Don’t leave many groups in an order that says nothing.">
     <div style={{ width: "100%" }}>
-      <BoxPlot title="Response time, unordered" data={unordered} format={ms} />
+      <BoxPlot
+        title="Response time, unordered"
+        data={unordered}
+        format={ms}
+        locale="en-US"
+      />
     </div>
   </Dont>
 </DoDont>
@@ -137,22 +151,26 @@ outliers.
     data={services}
     format={ms}
     state="loading"
+    locale="en-US"
   />
   <BoxPlot
     title="Response time, none yet"
     data={[]}
     emptyMessage="No requests have been recorded yet."
+    locale="en-US"
   />
   <BoxPlot
     title="Response time, failed"
     data={services}
     state="error"
     errorMessage="Could not load response times."
+    locale="en-US"
   />
   <BoxPlot
     title="Response time, a quiet service"
     data={[...services.slice(0, 2), { label: "Exports", samples: [] }]}
     format={ms}
+    locale="en-US"
   />
 </Example>
 

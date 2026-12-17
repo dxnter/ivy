@@ -3,9 +3,11 @@ title: Treemap
 description: Parts of one whole as tiles whose areas are their shares.
 ---
 
-import { Treemap, formatNumber } from "@dxnter/charts";
+import { Treemap, numberFormat } from "@dxnter/charts";
 
-export const gb = (value) => `${formatNumber(value)} GB`;
+export const number = numberFormat({ maximumFractionDigits: 2 }, "en-US");
+
+export const gb = (value) => `${number(value)} GB`;
 
 export const storage = [
   { label: "Videos", value: 412 },
@@ -32,11 +34,14 @@ export const workspaces = [
     description="Gigabytes, all workspaces"
     data={storage}
     format={gb}
+    locale="en-US"
   />
 </Example>
 
 ```tsx
-import { Treemap, formatNumber } from "@dxnter/charts";
+import { Treemap, numberFormat } from "@dxnter/charts";
+
+const number = numberFormat({ maximumFractionDigits: 2 }, "en-US");
 
 <Treemap
   title="Storage by kind"
@@ -50,7 +55,8 @@ import { Treemap, formatNumber } from "@dxnter/charts";
     { label: "Audio", value: 33 },
     { label: "Archives", value: 18 },
   ]}
-  format={(value) => `${formatNumber(value)} GB`}
+  format={(value) => `${number(value)} GB`}
+  locale="en-US"
 />;
 ```
 
@@ -83,6 +89,7 @@ tile, "Other" by default, and its readout counts the parts it holds.
     data={workspaces}
     format={gb}
     height={160}
+    locale="en-US"
   />
   <Treemap
     title="Storage by workspace"
@@ -92,6 +99,7 @@ tile, "Other" by default, and its readout counts the parts it holds.
     minShare={0.01}
     otherLabel="Smaller workspaces"
     height={160}
+    locale="en-US"
   />
 </Example>
 
@@ -100,10 +108,11 @@ tile, "Other" by default, and its readout counts the parts it holds.
   title="Storage by workspace"
   description="Parts under 1% grouped"
   data={workspaces}
-  format={(value) => `${formatNumber(value)} GB`}
+  format={(value) => `${number(value)} GB`}
   minShare={0.01}
   otherLabel="Smaller workspaces"
   height={160}
+  locale="en-US"
 />
 ```
 
@@ -129,12 +138,14 @@ const tiles = squarify([412, 238, 164, 71], 480, 240);
     data={storage}
     state="loading"
     height={120}
+    locale="en-US"
   />
   <Treemap
     title="Storage by kind, nothing stored"
     data={[]}
     emptyMessage="Nothing stored yet."
     height={120}
+    locale="en-US"
   />
   <Treemap
     title="Storage by kind, failed"
@@ -142,6 +153,7 @@ const tiles = squarify([412, 238, 164, 71], 480, 240);
     state="error"
     errorMessage="Could not load storage."
     height={120}
+    locale="en-US"
   />
 </Example>
 

@@ -16,7 +16,7 @@ export const stages = [
 ];
 
 <Example layout="fill">
-  <FlameGraph title="Minutes by stage" data={stages} />
+  <FlameGraph title="Minutes by stage" data={stages} locale="en-US" />
 </Example>
 
 Supply one path per observation, root first. Width represents weight.
@@ -34,9 +34,19 @@ array shows the whole graph.
 ## States
 
 <Example layout="fill">
-  <FlameGraph title="Loading stages" state="loading" data={stages} />
-  <FlameGraph title="No stages" data={[]} />
-  <FlameGraph title="Unavailable stages" state="error" data={stages} />
+  <FlameGraph
+    title="Loading stages"
+    state="loading"
+    data={stages}
+    locale="en-US"
+  />
+  <FlameGraph title="No stages" data={[]} locale="en-US" />
+  <FlameGraph
+    title="Unavailable stages"
+    state="error"
+    data={stages}
+    locale="en-US"
+  />
 </Example>
 
 Empty paths and weights that are zero, negative or nonfinite contribute

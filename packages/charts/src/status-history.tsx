@@ -57,6 +57,11 @@ export interface StatusHistoryProps extends ChartBaseProps {
    */
   formatDate?: DateFormatter;
   /**
+   * A BCP 47 tag for the dates and uptimes it writes by default. Defaults
+   * to the runtime's.
+   */
+  locale?: string;
+  /**
    * The readout while nothing is inspected.
    * @default "Select a day to read its state."
    */
@@ -111,17 +116,19 @@ const noonOf = (index: number) => {
   ).getTime();
 };
 
-const formatLongDate = dateFormat({
+// Days are written in the zone their noon was made in, the reader's, so
+// they read the same day on a server and in the browser.
+const longDate: Intl.DateTimeFormatOptions = {
   weekday: "short",
   month: "short",
   day: "numeric",
   year: "numeric",
-});
-const formatEnd = dateFormat({ month: "short", day: "numeric" });
-const formatShare = numberFormat({
+};
+const endDate: Intl.DateTimeFormatOptions = { month: "short", day: "numeric" };
+const share: Intl.NumberFormatOptions = {
   style: "percent",
   maximumFractionDigits: 2,
-});
+};
 
 const keyOf = (row: number, column: number) => `${row}:${column}`;
 
@@ -137,13 +144,15 @@ const nameOf = (state: StatusState | null) =>
 export function StatusHistory({
   rows,
   days: count = 90,
-  formatUptime = formatShare,
-  formatDate = formatLongDate,
+  locale,
+  formatUptime = numberFormat(share, locale),
+  formatDate = dateFormat(longDate, locale),
   idle = "Select a day to read its state.",
   state = "ready",
   summary,
   ...frame
 }: StatusHistoryProps) {
+  const formatEnd = dateFormat(endDate, locale);
   const dated = rows.flatMap((row) =>
     row.days.map((item) => dayOf(item.date)).filter(Number.isFinite),
   );
@@ -260,6 +269,8 @@ export function StatusHistory({
           ? `Latest ${shownFor(width)} days shown. Uptime and the table cover all ${count}.`
           : null
       }
+      // Below this width not every day fits, and the caption says so.
+      breakpoints={[leastPitch * count - 1]}
       legend={<StatusKey />}
       readout={
         activeLine && activeCell ? (

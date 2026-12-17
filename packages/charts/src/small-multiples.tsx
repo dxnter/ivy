@@ -6,9 +6,10 @@ import { useState } from "react";
 import type { ReactNode } from "react";
 
 import type { ChartColor } from "./color.ts";
-import { formatMoment } from "./format.ts";
+import { timesIn } from "./format.ts";
 import type { DateFormatter, Formatter } from "./format.ts";
 import { Sparkline } from "./sparkline.tsx";
+import { useTimeZone } from "./use-time-zone.ts";
 
 /** Whether a change is good news, which colors it. */
 export type Sentiment = "positive" | "negative" | "neutral";
@@ -50,8 +51,15 @@ export interface SmallMultiplesProps {
   rows: ReadonlyArray<SmallMultiple>;
   /** How readings are written. */
   format: Formatter;
-  /** How an inspected reading's time is written. */
+  /** How an inspected reading's time is written. Defaults to day and time. */
   formatTime?: DateFormatter;
+  /** A BCP 47 tag for the times it writes by default. Defaults to the runtime's. */
+  locale?: string;
+  /**
+   * The time zone its default times are written in, such as `"UTC"`.
+   * Defaults to the reader's.
+   */
+  timeZone?: string;
   /** The span every row is drawn across, epoch milliseconds. */
   timeRange?: readonly [number, number];
   /**
@@ -89,7 +97,9 @@ export function SmallMultiples({
   label,
   rows,
   format,
-  formatTime = formatMoment,
+  formatTime: formatTimeProp,
+  locale,
+  timeZone,
   timeRange,
   color: slot = 1,
   order = "given",
@@ -97,6 +107,8 @@ export function SmallMultiples({
   rule,
   emptyMessage = "Nothing to show yet.",
 }: SmallMultiplesProps) {
+  const zone = useTimeZone(timeZone);
+  const formatTime = formatTimeProp ?? timesIn(locale, zone).moment;
   const listed =
     order === "change"
       ? rows.toSorted(

@@ -18,7 +18,7 @@ import {
 } from "./cartesian.tsx";
 import type { Datum, Series } from "./cartesian.tsx";
 import { chartColor, ink, slotAt } from "./color.ts";
-import { formatNumber } from "./format.ts";
+import { numberIn } from "./format.ts";
 import type { Formatter } from "./format.ts";
 import { ChartFrame } from "./frame.tsx";
 import type { ChartBaseProps } from "./frame.tsx";
@@ -67,6 +67,11 @@ export interface SeriesChartProps extends ChartBaseProps {
   describe?: (value: string | number, index: number) => string;
   /** How values are written; a series' own `format` wins. */
   format?: Formatter;
+  /**
+   * A BCP 47 tag for the values it writes where `format` is left out.
+   * Defaults to the runtime's.
+   */
+  locale?: string;
   /** Fixes the value scale's ends, such as 0 to 1 for shares. */
   domain?: readonly [number, number];
   /** Smallest interval between linear value ticks. Use 1 for counts. */
@@ -116,7 +121,8 @@ export function SeriesChart({
   curve = "linear",
   formatX = String,
   describe,
-  format = formatNumber,
+  locale,
+  format = numberIn(locale),
   domain,
   minTickStep,
   height = 200,

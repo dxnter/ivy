@@ -5,9 +5,12 @@ description: Parts ranked by size, each a name and a value over a bar against th
 
 import { BarList, numberFormat } from "@dxnter/charts";
 
-export const tenths = numberFormat({ maximumFractionDigits: 1 });
+export const tenths = numberFormat({ maximumFractionDigits: 1 }, "en-US");
 export const gb = (value) => `${tenths(value)} GB`;
-export const dollars = numberFormat({ style: "currency", currency: "USD" });
+export const dollars = numberFormat(
+  { style: "currency", currency: "USD" },
+  "en-US",
+);
 
 export const folders = [
   {
@@ -58,7 +61,7 @@ export const budgets = [
 ```tsx
 import { BarList, numberFormat } from "@dxnter/charts";
 
-const tenths = numberFormat({ maximumFractionDigits: 1 });
+const tenths = numberFormat({ maximumFractionDigits: 1 }, "en-US");
 
 <BarList
   label="Space by folder"
@@ -104,7 +107,7 @@ default.
 </Example>
 
 ```tsx
-const dollars = numberFormat({ style: "currency", currency: "USD" });
+const dollars = numberFormat({ style: "currency", currency: "USD" }, "en-US");
 
 <BarList
   label="Bill by service"

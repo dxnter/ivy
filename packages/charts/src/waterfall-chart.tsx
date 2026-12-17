@@ -19,7 +19,7 @@ import {
   useCategoryInspection,
 } from "./cartesian.tsx";
 import { chartColor, ink } from "./color.ts";
-import { formatNumber, signed } from "./format.ts";
+import { numberIn, signed } from "./format.ts";
 import type { Formatter } from "./format.ts";
 import { ChartFrame } from "./frame.tsx";
 import type { ChartBaseProps } from "./frame.tsx";
@@ -77,6 +77,11 @@ export interface WaterfallChartProps extends ChartBaseProps {
   xLabel?: string;
   /** How values are written. Changes take it with their sign: +12, −4. */
   format?: Formatter;
+  /**
+   * A BCP 47 tag for the values it writes where `format` is left out.
+   * Defaults to the runtime's.
+   */
+  locale?: string;
   /** The plot's height in pixels. @default 200 */
   height?: number;
   /** The readout while nothing is inspected. Defaults to the net change. */
@@ -122,7 +127,8 @@ export function WaterfallChart({
   end = "total",
   endLabel = "End",
   xLabel = "Step",
-  format = formatNumber,
+  locale,
+  format = numberIn(locale),
   height = 200,
   idle,
   state = "ready",

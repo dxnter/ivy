@@ -3,9 +3,11 @@ title: Sankey
 description: Flows between stages, each band as wide as its value.
 ---
 
-import { Sankey, formatNumber } from "@dxnter/charts";
+import { Sankey, numberFormat } from "@dxnter/charts";
 
-export const thousands = (value) => `$${formatNumber(value)}K`;
+export const number = numberFormat({ maximumFractionDigits: 2 }, "en-US");
+
+export const thousands = (value) => `$${number(value)}K`;
 
 export const nodes = [
   { name: "Subscriptions" },
@@ -49,11 +51,14 @@ export const funnel = {
     nodes={nodes}
     links={links}
     format={thousands}
+    locale="en-US"
   />
 </Example>
 
 ```tsx
-import { Sankey, formatNumber } from "@dxnter/charts";
+import { Sankey, numberFormat } from "@dxnter/charts";
+
+const number = numberFormat({ maximumFractionDigits: 2 }, "en-US");
 
 <Sankey
   title="Where the money went"
@@ -75,7 +80,8 @@ import { Sankey, formatNumber } from "@dxnter/charts";
     { source: 2, target: 5, value: 70 },
     { source: 2, target: 6, value: 85 },
   ]}
-  format={(value) => `$${formatNumber(value)}K`}
+  format={(value) => `$${number(value)}K`}
+  locale="en-US"
 />;
 ```
 
@@ -109,6 +115,7 @@ what went on and what left.
     links={funnel.links}
     idle="Point at a stage or a band to read it."
     height={220}
+    locale="en-US"
   />
 </Example>
 
@@ -131,6 +138,7 @@ what went on and what left.
   ]}
   idle="Point at a stage or a band to read it."
   height={220}
+  locale="en-US"
 />
 ```
 
@@ -143,6 +151,7 @@ what went on and what left.
     links={links}
     state="loading"
     height={160}
+    locale="en-US"
   />
   <Sankey
     title="Where the money went, no flows"
@@ -150,6 +159,7 @@ what went on and what left.
     links={[]}
     emptyMessage="Nothing has been spent yet."
     height={160}
+    locale="en-US"
   />
   <Sankey
     title="Where the money went, failed"
@@ -158,6 +168,7 @@ what went on and what left.
     state="error"
     errorMessage="Could not load the budget."
     height={160}
+    locale="en-US"
   />
 </Example>
 

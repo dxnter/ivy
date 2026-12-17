@@ -3,7 +3,9 @@ title: CountStrip
 description: Counts over time as a compact strip of stacked columns, with no axis but its two ends.
 ---
 
-import { CountStrip, formatNumber } from "@dxnter/charts";
+import { CountStrip, numberFormat } from "@dxnter/charts";
+
+export const number = numberFormat({ maximumFractionDigits: 2 }, "en-US");
 
 export const clock = (minutes) => {
   const hour = Math.floor(minutes / 60);
@@ -52,13 +54,16 @@ export const ordersByDay = [
     x="period"
     parts={outcomes}
     describe={(period) => String(period)}
-    idle={`${formatNumber(total)} jobs this afternoon`}
+    idle={`${number(total)} jobs this afternoon`}
     ends={["1:00 PM", "Now"]}
+    locale="en-US"
   />
 </Example>
 
 ```tsx
-import { CountStrip, formatNumber } from "@dxnter/charts";
+import { CountStrip, numberFormat } from "@dxnter/charts";
+
+const number = numberFormat({ maximumFractionDigits: 2 }, "en-US");
 
 const jobs = [
   { period: "1:00 to 1:15 PM", done: 0, retried: 0, failed: 0 },
@@ -78,8 +83,9 @@ const jobs = [
     { key: "failed", label: "Failed", sentiment: "negative" },
   ]}
   describe={(period) => String(period)}
-  idle={`${formatNumber(total)} jobs this afternoon`}
+  idle={`${number(total)} jobs this afternoon`}
   ends={["1:00 PM", "Now"]}
+  locale="en-US"
 />;
 ```
 
@@ -117,6 +123,7 @@ a data `color` instead.
     describe={(day) => String(day)}
     ends={["Apr 6", "Apr 12"]}
     height={48}
+    locale="en-US"
   />
 </Example>
 
@@ -133,6 +140,7 @@ a data `color` instead.
   describe={(day) => String(day)}
   ends={["Apr 6", "Apr 12"]}
   height={48}
+  locale="en-US"
 />
 ```
 
@@ -155,6 +163,7 @@ An omitted category counts as zero. Pass `null` for a missing reading. Hatching 
     ]}
     parts={[{ key: "count", label: "Arrivals" }]}
     describe={(day) => String(day)}
+    locale="en-US"
   />
 </Example>
 
@@ -175,6 +184,7 @@ selection while each keeps its own readout.
     parts={outcomes}
     describe={(period) => String(period)}
     state="loading"
+    locale="en-US"
   />
   <CountStrip
     title="Jobs finished, none yet"
@@ -183,6 +193,7 @@ selection while each keeps its own readout.
     parts={outcomes}
     describe={(period) => String(period)}
     emptyMessage="No jobs have run yet."
+    locale="en-US"
   />
   <CountStrip
     title="Jobs finished, failed"
@@ -192,6 +203,7 @@ selection while each keeps its own readout.
     describe={(period) => String(period)}
     state="error"
     errorMessage="Could not load jobs."
+    locale="en-US"
   />
 </Example>
 

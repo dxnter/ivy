@@ -6,7 +6,7 @@ import type { SankeyLinkProps, SankeyNodeProps } from "recharts";
 import { truncate } from "./cartesian.tsx";
 import { chartColor, ink, slotAt } from "./color.ts";
 import type { ChartColor } from "./color.ts";
-import { formatNumber } from "./format.ts";
+import { numberIn } from "./format.ts";
 import type { Formatter } from "./format.ts";
 import { ChartFrame } from "./frame.tsx";
 import type { ChartBaseProps } from "./frame.tsx";
@@ -33,6 +33,11 @@ export interface SankeyProps extends ChartBaseProps {
   /** How values are written. */
   format?: Formatter;
   /**
+   * A BCP 47 tag for the values it writes where `format` is left out.
+   * Defaults to the runtime's.
+   */
+  locale?: string;
+  /**
    * The plot's height.
    * @default 280
    */
@@ -53,7 +58,8 @@ const characterWidth = 6.4;
 export function Sankey({
   nodes,
   links,
-  format = formatNumber,
+  locale,
+  format = numberIn(locale),
   height = 280,
   idle,
   state = "ready",

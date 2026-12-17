@@ -8,6 +8,7 @@ import {
   screen,
   within,
 } from "@testing-library/react";
+import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { BarChart } from "./bar-chart.tsx";
@@ -33,7 +34,7 @@ import { SlopeChart, spread } from "./slope-chart.tsx";
 import { SmallMultiples } from "./small-multiples.tsx";
 import { Sparkline } from "./sparkline.tsx";
 import { StatusHistory } from "./status-history.tsx";
-import { chartTable, testWidth } from "./test-setup.ts";
+import { chartTable, hydrate, parsed, testWidth } from "./test-setup.ts";
 import { squarify, Treemap } from "./treemap.tsx";
 import { TrendChart, TrendComparison } from "./trend-chart.tsx";
 import { WaterfallChart } from "./waterfall-chart.tsx";
@@ -3009,4 +3010,161 @@ it("normalizes a controlled flame graph to its focus and skips invalid weights",
     <FlameGraph title="Time" data={[{ frames: ["A"], value: Number.NaN }]} />,
   );
   expect(screen.getByText("Nothing to show yet.")).toBeTruthy();
+});
+
+describe("a chart rendered on a server", () => {
+  const start = Date.UTC(2026, 2, 4, 9);
+  const points = [12, 18, 15].map(
+    (value, i) => [start + i * 3_600_000, value] as const,
+  );
+  const latest = start + 2 * 3_600_000;
+  const moment = (timeZone?: string) =>
+    new Intl.DateTimeFormat("en-US", {
+      month: "short",
+      day: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+      ...(timeZone === undefined ? {} : { timeZone }),
+    }).format(latest);
+
+  it("writes times in UTC until it hydrates, then in the reader's zone", () => {
+    const { html, container, errors, unmount } = hydrate(
+      <TrendChart
+        title="Queue depth"
+        points={points}
+        format={format}
+        locale="en-US"
+      />,
+    );
+    // The server cannot know the reader's zone, and the browser's first
+    // render writes what the server wrote, so React finds no mismatch.
+    expect(parsed(html).querySelector("[aria-live]")?.textContent).toBe(
+      `15Latest, ${moment("UTC")}`,
+    );
+    expect(errors).toEqual([]);
+    expect(readout(container)).toBe(`15Latest, ${moment()}`);
+    unmount();
+  });
+
+  it("writes times in the zone it is given from the first render", () => {
+    const { html, container, errors, unmount } = hydrate(
+      <TrendChart
+        title="Queue depth"
+        points={points}
+        format={format}
+        locale="en-US"
+        timeZone="Asia/Tokyo"
+      />,
+    );
+    expect(parsed(html).querySelector("[aria-live]")?.textContent).toBe(
+      `15Latest, ${moment("Asia/Tokyo")}`,
+    );
+    expect(errors).toEqual([]);
+    expect(readout(container)).toBe(`15Latest, ${moment("Asia/Tokyo")}`);
+    unmount();
+  });
+
+  it("holds the key a narrow comparison needs, so nothing moves when it hydrates", () => {
+    const element = (
+      <TrendComparison
+        title="Queues"
+        series={[
+          { name: "Mail", points },
+          { name: "Jobs", points: points.map(([at, v]) => [at, v * 2]) },
+        ]}
+        labels="end"
+        format={format}
+        locale="en-US"
+        timeZone="UTC"
+      />
+    );
+    const { html, container, errors, unmount } = hydrate(element);
+    const page = parsed(html);
+    // Below the width where the names fit at the line ends, they are in
+    // the key; a container query shows it at those widths alone.
+    expect(page.querySelector('[aria-label="Legend"]')?.textContent).toBe(
+      "MailJobs",
+    );
+    expect(page.querySelector("style")?.textContent).toMatch(
+      /@container \(width >= 0px\) and \(width < \d+px\)/,
+    );
+    expect(errors).toEqual([]);
+    // Measured at 480 pixels, the names fit at the ends of the lines.
+    expect(container.querySelector('[aria-label="Legend"]')).toBeNull();
+    expect(container.querySelectorAll("g[data-label]")).toHaveLength(2);
+    unmount();
+  });
+
+  it("writes numbers, dates and captions the same on a server and in the browser", () => {
+    const days = Array.from({ length: 90 }, (_, i) => ({
+      date: new Date(Date.UTC(2026, 0, 1 + i)).toISOString().slice(0, 10),
+      state: "up" as const,
+    }));
+    for (const element of [
+      <StatusHistory
+        key="status"
+        title="Uptime"
+        rows={[{ label: "Checkout", days }]}
+        locale="en-US"
+      />,
+      <CalendarHeatmap
+        key="calendar"
+        title="Orders"
+        data={days.map((item, i) => ({ date: item.date, value: i * 140 }))}
+        locale="en-US"
+      />,
+      <DonutChart
+        key="donut"
+        title="Plans"
+        data={[
+          { label: "Team", value: 12_480 },
+          { label: "Solo", value: 4120 },
+        ]}
+        locale="en-US"
+      />,
+    ]) {
+      const { errors, unmount } = hydrate(element);
+      expect(errors).toEqual([]);
+      unmount();
+    }
+  });
+
+  it("holds the calendar's height with a rule of its width", () => {
+    const page = parsed(
+      renderToString(
+        <CalendarHeatmap
+          title="Orders"
+          data={[
+            { date: "2026-01-05", value: 3 },
+            { date: "2026-03-29", value: 5 },
+          ]}
+          locale="en-US"
+        />,
+      ),
+    );
+    // 12 weeks: the pitch is the plot's width less the weekday column over
+    // 12, in whole pixels, held between 12 and 18.
+    expect(page.querySelector("style")?.textContent).toContain(
+      "height:calc(18px + 7 * clamp(12px, round(down, (100cqi - 30px) / 12, 1px), 18px))!important",
+    );
+  });
+});
+
+describe("locale", () => {
+  it("writes a chart's default numbers and shares in the locale it is given", () => {
+    render(
+      <DonutChart
+        title="Plans"
+        data={[
+          { label: "Team", value: 12_480.5 },
+          { label: "Solo", value: 4120 },
+        ]}
+        locale="de-DE"
+      />,
+    );
+    const summary = screen.getByRole("figure").getAttribute("aria-describedby");
+    const text = document.getElementById(summary ?? "")?.textContent ?? "";
+    expect(text).toContain("16.600,5");
+    expect(text).toMatch(/Team 75\s?%/);
+  });
 });

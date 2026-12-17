@@ -47,6 +47,7 @@ export const edges = [0, 5, 10, 15, 20, 25, 30, 35, 40];
     samples={durations}
     edges={edges}
     target={18}
+    locale="en-US"
   />
 </Example>
 
@@ -58,6 +59,7 @@ import { Histogram } from "@dxnter/charts";
   samples={[0, 10, 10, 20]}
   edges={[0, 10, 20]}
   target={10}
+  locale="en-US"
 />;
 ```
 
@@ -72,13 +74,26 @@ A constant series still has an occupied interval. Missing samples stay out of th
     title="Constant readings"
     samples={[10, 10, 10]}
     edges={[0, 10, 20]}
+    locale="en-US"
   />
-  <Histogram title="Loading waits" state="loading" samples={[]} edges={edges} />
-  <Histogram title="No readings" samples={[null]} edges={edges} />
+  <Histogram
+    title="Loading waits"
+    state="loading"
+    samples={[]}
+    edges={edges}
+    locale="en-US"
+  />
+  <Histogram
+    title="No readings"
+    samples={[null]}
+    edges={edges}
+    locale="en-US"
+  />
   <Histogram
     title="Incomplete boundaries"
     samples={durations}
     edges={[0, 5, 10]}
+    locale="en-US"
   />
 </Example>
 

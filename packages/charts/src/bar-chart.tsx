@@ -21,7 +21,7 @@ import {
 } from "./cartesian.tsx";
 import type { Datum, Series } from "./cartesian.tsx";
 import { chartColor, ink, slotAt } from "./color.ts";
-import { formatNumber, formatPercent } from "./format.ts";
+import { numberIn, percentIn } from "./format.ts";
 import type { Formatter } from "./format.ts";
 import { ChartFrame } from "./frame.tsx";
 import type { ChartBaseProps } from "./frame.tsx";
@@ -66,6 +66,11 @@ export interface BarChartProps extends ChartBaseProps {
   describe?: (value: string | number, index: number) => string;
   /** How values are written; a series' own `format` wins. */
   format?: Formatter;
+  /**
+   * A BCP 47 tag for the percentage changes it writes, and the values
+   * where `format` is left out. Defaults to the runtime's.
+   */
+  locale?: string;
   /** Fixes the value scale's ends. */
   domain?: readonly [number, number];
   /** Smallest interval between linear value ticks. Use 1 for counts. */
@@ -118,15 +123,20 @@ const writeOrMissing = (value: number | null, format: Formatter) =>
   value === null ? "No value" : format(value);
 
 // How a value compares with the period before: "up 12% from 7,710".
-function comparison(now: number, before: number, format: Formatter): string {
+function comparison(
+  now: number,
+  before: number,
+  format: Formatter,
+  percent: Formatter,
+): string {
   if (before === 0) {
     return now === 0
       ? `level with ${format(0)}`
       : `${now > 0 ? "up" : "down"} from ${format(0)}`;
   }
   const ratio = (now - before) / Math.abs(before);
-  const change = formatPercent(Math.abs(ratio));
-  return change === formatPercent(0)
+  const change = percent(Math.abs(ratio));
+  return change === percent(0)
     ? `level with ${format(before)}`
     : `${ratio > 0 ? "up" : "down"} ${change} from ${format(before)}`;
 }
@@ -147,7 +157,8 @@ export function BarChart({
   stacked = false,
   formatX = String,
   describe,
-  format = formatNumber,
+  locale,
+  format = numberIn(locale),
   domain,
   minTickStep,
   height,
@@ -240,7 +251,9 @@ export function BarChart({
       return [`${previousLabel}: ${writePrior(prior)}`];
     }
     const now = only ? data[index]?.[only.key] : totals[index];
-    return finite(now) ? [comparison(now, prior, writePrior)] : [];
+    return finite(now)
+      ? [comparison(now, prior, writePrior, percentIn(locale))]
+      : [];
   };
   const readingAt = (index: number, announce: boolean) => {
     if (isFuture(index)) {

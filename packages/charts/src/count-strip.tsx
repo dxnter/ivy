@@ -7,7 +7,7 @@ import type { ReactNode } from "react";
 import type { Datum } from "./cartesian.tsx";
 import { chartColor } from "./color.ts";
 import type { ChartColor } from "./color.ts";
-import { formatNumber } from "./format.ts";
+import { numberIn } from "./format.ts";
 import type { Formatter } from "./format.ts";
 import { ChartFrame } from "./frame.tsx";
 import type { ChartBaseProps } from "./frame.tsx";
@@ -45,6 +45,11 @@ export interface CountStripProps extends ChartBaseProps {
   describe: (value: string | number, index: number) => string;
   /** How counts are written. Defaults to grouped thousands. */
   format?: Formatter;
+  /**
+   * A BCP 47 tag for the values it writes where `format` is left out.
+   * Defaults to the runtime's.
+   */
+  locale?: string;
   /** What the strip's two ends are, under it: a time and "Now". */
   ends?: readonly [ReactNode, ReactNode];
   /** The readout while nothing is inspected: a total, say. */
@@ -85,7 +90,8 @@ export function CountStrip({
   x,
   parts,
   describe,
-  format = formatNumber,
+  locale,
+  format = numberIn(locale),
   ends,
   idle,
   height = 64,

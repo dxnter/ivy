@@ -2,11 +2,15 @@ import { describe, expect, it } from "vitest";
 
 import {
   dateFormat,
+  formatClock,
   formatCompact,
+  formatDay,
+  formatMoment,
   formatNumber,
   formatPercent,
   numberFormat,
   signed,
+  timesIn,
 } from "./format.ts";
 import { logScale, position, roundScale, scaleFor } from "./scale.ts";
 
@@ -74,6 +78,44 @@ describe("dateFormat", () => {
 
   it("reads an invalid instant as a dash", () => {
     expect(day("not a date")).toBe("–");
+  });
+
+  it("writes in the time zone among its options", () => {
+    const clock = (timeZone: string) =>
+      dateFormat({ hour: "numeric", minute: "2-digit", timeZone }, "en-US");
+    const at = Date.UTC(2026, 2, 1, 6);
+    expect(clock("UTC")(at)).toMatch(/^6:00\sAM$/);
+    expect(clock("Asia/Tokyo")(at)).toMatch(/^3:00\sPM$/);
+  });
+
+  it("returns the same function for the same options and locale", () => {
+    expect(dateFormat({ month: "short" }, "en-US")).toBe(
+      dateFormat({ month: "short" }, "en-US"),
+    );
+    expect(numberFormat({}, "en-US")).toBe(numberFormat({}, "en-US"));
+    expect(numberFormat({}, "en-US")).not.toBe(numberFormat({}, "de-DE"));
+  });
+});
+
+describe("timesIn", () => {
+  it("writes a chart's days, clocks and moments in a locale and a zone", () => {
+    const at = Date.UTC(2026, 2, 1, 22, 5);
+    const utc = timesIn("en-US", "UTC");
+    expect(utc.day(at)).toBe("Mar 1");
+    expect(utc.clock(at)).toMatch(/^10:05\sPM$/);
+    expect(utc.moment(at)).toMatch(/^Mar 1, 10:05\sPM$/);
+    // Tokyo is nine hours ahead: the next morning.
+    const tokyo = timesIn("en-US", "Asia/Tokyo");
+    expect(tokyo.day(at)).toBe("Mar 2");
+    expect(tokyo.moment(at)).toMatch(/^Mar 2, 7:05\sAM$/);
+  });
+
+  it("writes the shared formatters' forms", () => {
+    const at = Date.UTC(2026, 2, 1, 22, 5);
+    const local = timesIn();
+    expect(local.day(at)).toBe(formatDay(at));
+    expect(local.clock(at)).toBe(formatClock(at));
+    expect(local.moment(at)).toBe(formatMoment(at));
   });
 });
 

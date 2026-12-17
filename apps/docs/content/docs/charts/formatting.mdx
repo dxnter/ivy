@@ -91,9 +91,34 @@ german(-1234.56); // "−1.234,6"
 A page rendered ahead of time, on a server or at build, writes its first
 text where it was rendered and then again in the browser. Where the two can
 differ, pass the locale, and for dates the time zone, so both write the
-same text. A [CalendarHeatmap](/charts/calendar-heatmap) hands its
-formatter noon of each day in the reader's zone, so a formatter with no
-`timeZone` writes the same day on the server and in the browser.
+same text. A [CalendarHeatmap](/charts/calendar-heatmap) or a
+[StatusHistory](/charts/status-history) hands its formatter noon of each
+day in the reader's zone, so a formatter with no `timeZone` writes the same
+day on the server and in the browser.
+
+A chart that writes numbers with its own default formatters, such as
+`formatNumber` where `format` is left out, or shares and changes as
+percentages, takes a `locale` prop for them. A chart that writes times,
+[TrendChart](/charts/trend-chart), `TrendComparison` and
+[SmallMultiples](/charts/small-multiples), also takes a `timeZone`. Left
+out, the time zone is the reader's, which a server cannot know: a page
+rendered ahead of time writes its times in UTC until it hydrates, then in
+the reader's zone, so the browser's first render matches the server's.
+Pass both for a page rendered ahead of time, so the text reads the same
+from the first paint:
+
+```tsx
+<TrendChart
+  title="Response time"
+  points={responseTime}
+  format={ms}
+  locale="en-US"
+  timeZone="UTC"
+/>
+```
+
+The props set only the chart's own defaults. A formatter you pass, such as
+`format` or `formatTime`, writes in the locale and zone it was made with.
 
 Formatters are cached by their options and locale, so making one inside a
 component is cheap. Making it once outside keeps the function the same

@@ -2,7 +2,7 @@ import { color, text } from "@dxnter/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import type { ReactNode } from "react";
 
-import { formatNumber, numberFormat } from "./format.ts";
+import { numberFormat, numberIn } from "./format.ts";
 import type { Formatter } from "./format.ts";
 import { ChartFrame } from "./frame.tsx";
 import type { ChartBaseProps } from "./frame.tsx";
@@ -23,6 +23,11 @@ export interface FunnelChartProps extends ChartBaseProps {
   /** How values are written. */
   format?: Formatter;
   /**
+   * A BCP 47 tag for the shares it writes, and the values where `format`
+   * is left out. Defaults to the runtime's.
+   */
+  locale?: string;
+  /**
    * The readout while nothing is inspected. Defaults to the share of the
    * first stage that reached the last: "9.7% of Visited reached Paid".
    */
@@ -38,12 +43,10 @@ const row = head + between + thickness;
 const gap = 10;
 
 /** Shares keep a decimal: a funnel's last stages are often under 10%. */
-const formatShare = numberFormat({
+const shareOptions: Intl.NumberFormatOptions = {
   style: "percent",
   maximumFractionDigits: 1,
-});
-
-const share = (value: number, of: number) => formatShare(value / of);
+};
 
 /**
  * Stages that each keep part of the one before, such as visits, sign-ups
@@ -55,12 +58,15 @@ const share = (value: number, of: number) => formatShare(value / of);
  */
 export function FunnelChart({
   stages,
-  format = formatNumber,
+  locale,
+  format = numberIn(locale),
   idle,
   state = "ready",
   summary,
   ...frame
 }: FunnelChartProps) {
+  const formatShare = numberFormat(shareOptions, locale);
+  const share = (value: number, of: number) => formatShare(value / of);
   const rows = stages.filter((stage) => Number.isFinite(stage.value));
   const invalid = rows.some((stage) => stage.value < 0);
   const keys = rows.map((_, index) => String(index));

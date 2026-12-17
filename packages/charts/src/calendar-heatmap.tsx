@@ -3,7 +3,7 @@ import { useId, useRef } from "react";
 import type { ReactNode } from "react";
 
 import { ink, rampColor } from "./color.ts";
-import { dateFormat, formatNumber } from "./format.ts";
+import { dateFormat, numberIn } from "./format.ts";
 import type { DateFormatter, Formatter } from "./format.ts";
 import { ChartFrame } from "./frame.tsx";
 import type { ChartBaseProps } from "./frame.tsx";
@@ -37,6 +37,11 @@ export interface CalendarHeatmapProps extends ChartBaseProps {
    * Defaults to weekday, month, day and year: "Wed, Mar 4, 2026".
    */
   formatDate?: DateFormatter;
+  /**
+   * A BCP 47 tag for the values, dates, months and weekdays it writes by
+   * default. Defaults to the runtime's.
+   */
+  locale?: string;
   /** The readout while nothing is inspected. Defaults to the total. */
   idle?: ReactNode;
 }
@@ -74,14 +79,20 @@ const noonOf = (index: number) => {
   ).getTime();
 };
 
-const formatLongDate = dateFormat({
+const longDate: Intl.DateTimeFormatOptions = {
   weekday: "short",
   month: "short",
   day: "numeric",
   year: "numeric",
-});
-const formatMonth = dateFormat({ month: "short", timeZone: "UTC" });
-const formatWeekday = dateFormat({ weekday: "short", timeZone: "UTC" });
+};
+const monthName: Intl.DateTimeFormatOptions = {
+  month: "short",
+  timeZone: "UTC",
+};
+const weekdayName: Intl.DateTimeFormatOptions = {
+  weekday: "short",
+  timeZone: "UTC",
+};
 
 /**
  * A reading for every day, as a calendar of weeks: a column a week, a row
@@ -92,15 +103,18 @@ const formatWeekday = dateFormat({ weekday: "short", timeZone: "UTC" });
 export function CalendarHeatmap({
   data,
   range,
-  format = formatNumber,
+  locale,
+  format = numberIn(locale),
   weekStart = 1,
-  formatDate = formatLongDate,
+  formatDate = dateFormat(longDate, locale),
   idle,
   state = "ready",
   summary,
   ...frame
 }: CalendarHeatmapProps) {
   const hatch = useId();
+  const formatMonth = dateFormat(monthName, locale);
+  const formatWeekday = dateFormat(weekdayName, locale);
   const readings = new Map<number, number>();
   for (const item of data) {
     const at = dayOf(item.date);
@@ -188,6 +202,11 @@ export function CalendarHeatmap({
       {...frame}
       state={resolved}
       height={heightFor}
+      // heightFor in CSS, of the plot's width: the same whole-pixel pitch,
+      // so the plot holds its height before it is measured.
+      heightRule={`calc(${monthRow}px + 7 * clamp(${smallest}px, round(down, (100cqi - ${labelColumn}px) / ${Math.max(1, weeks)}, 1px), ${largest}px))`}
+      // Below this width not every week fits, and the caption says so.
+      breakpoints={[labelColumn + smallest * weeks]}
       summary={
         summary ??
         (valid

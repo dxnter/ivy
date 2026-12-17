@@ -1,10 +1,11 @@
 import { cleanup, render, screen } from "@testing-library/react";
+import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { ChartFrame } from "./frame.tsx";
 import { Legend } from "./legend.tsx";
 import { Readout } from "./readout.tsx";
-import { chartTable, testWidth } from "./test-setup.ts";
+import { chartTable, hydrate, parsed, testWidth } from "./test-setup.ts";
 
 afterEach(cleanup);
 
@@ -175,6 +176,102 @@ describe("ChartFrame", () => {
     );
     const legend = screen.getByRole("list", { name: "Legend" });
     expect(legend.textContent).toBe("NorthSouth");
+  });
+});
+
+describe("ChartFrame before it is measured", () => {
+  // A legend that names the series below 300 pixels and is gone above,
+  // and a plot that is taller below.
+  const responsive = (
+    <ChartFrame
+      title="Orders"
+      height={(width) => (width < 300 ? 160 : 120)}
+      legend={(width) =>
+        width < 300 ? <Legend items={[{ label: "North", color: 1 }]} /> : null
+      }
+      caption={(width) =>
+        width > 0 && width < 300 ? `Latest ${width} days shown.` : null
+      }
+      breakpoints={[299.5]}
+    >
+      {() => <svg data-testid="plot" />}
+    </ChartFrame>
+  );
+
+  it("renders each span's parts on a server, for a container query to choose", () => {
+    const page = parsed(renderToString(responsive));
+    const style = page.querySelector("style")?.textContent ?? "";
+    // A breakpoint is the first whole width at or past it.
+    expect(style).toContain("@container (width >= 0px) and (width < 300px)");
+    expect(style).toContain("@container (width >= 300px)");
+    expect(style).toContain("height:160px!important");
+    expect(style).toContain("height:120px!important");
+    // The narrow legend is there, ready to show, so it does not push the
+    // page down when it hydrates; the wide span has none to hold.
+    const held = page.querySelectorAll("[data-frame-span]");
+    expect(held).toHaveLength(2);
+    expect(page.querySelector('[aria-label="Legend"]')?.textContent).toBe(
+      "North",
+    );
+    // The caption holds its line but waits for the width to say it.
+    expect(page.querySelector("figcaption")?.textContent).toContain(
+      "Latest 299 days shown.",
+    );
+    expect(page.querySelector('[data-testid="plot"]')).toBeNull();
+  });
+
+  it("reports a mismatch when hydrating, so its absence means something", () => {
+    let renders = 0;
+    function Count() {
+      renders += 1;
+      return <span>{renders}</span>;
+    }
+    const { errors, unmount } = hydrate(<Count />);
+    expect(errors.length).toBeGreaterThan(0);
+    unmount();
+  });
+
+  it("hydrates without a mismatch, then renders at the width alone", () => {
+    const { container, errors, unmount } = hydrate(responsive);
+    expect(errors).toEqual([]);
+    expect(container.querySelector("style")).toBeNull();
+    expect(container.querySelector("[data-frame-span]")).toBeNull();
+    expect(container.querySelector('[aria-label="Legend"]')).toBeNull();
+    expect(container.querySelector('[data-testid="plot"]')).not.toBeNull();
+    unmount();
+  });
+
+  it("holds a plot whose height follows its width with a CSS rule", () => {
+    const page = parsed(
+      renderToString(
+        <ChartFrame
+          title="Orders"
+          height={(width) => width / 4}
+          heightRule="calc(100cqi / 4)"
+        >
+          {() => null}
+        </ChartFrame>,
+      ),
+    );
+    expect(page.querySelector("style")?.textContent).toContain(
+      "{height:calc(100cqi / 4)!important}",
+    );
+  });
+
+  it("renders as it always has without breakpoints", () => {
+    const page = parsed(
+      renderToString(
+        <ChartFrame
+          title="Orders"
+          height={120}
+          legend={() => <Legend items={[{ label: "North", color: 1 }]} />}
+        >
+          {() => null}
+        </ChartFrame>,
+      ),
+    );
+    expect(page.querySelector("style")).toBeNull();
+    expect(page.querySelector('[aria-label="Legend"]')).toBeNull();
   });
 });
 

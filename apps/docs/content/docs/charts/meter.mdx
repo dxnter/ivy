@@ -5,12 +5,15 @@ description: A reading against the whole it is measured by, such as how full a d
 
 import { Meter, meterStatus, numberFormat } from "@dxnter/charts";
 
-export const tenths = numberFormat({ maximumFractionDigits: 1 });
+export const tenths = numberFormat({ maximumFractionDigits: 1 }, "en-US");
 export const gib = (value) => `${tenths(value)} GiB`;
 export const gb = (value) => `${tenths(value)} GB`;
-export const dollars = numberFormat({ style: "currency", currency: "USD" });
+export const dollars = numberFormat(
+  { style: "currency", currency: "USD" },
+  "en-US",
+);
 export const minutes = (value) => `${Math.round(value)} min`;
-export const whole = numberFormat({ maximumFractionDigits: 0 });
+export const whole = numberFormat({ maximumFractionDigits: 0 }, "en-US");
 export const credits = [
   { label: "Chat", value: 2300 },
   { label: "Agents", value: 1450 },
@@ -37,13 +40,14 @@ export const scores = [
     reading="1.1 / 3.5 GiB"
     warning={2.8}
     description="2.4 GiB free"
+    locale="en-US"
   />
 </Example>
 
 ```tsx
 import { Meter, numberFormat } from "@dxnter/charts";
 
-const tenths = numberFormat({ maximumFractionDigits: 1 });
+const tenths = numberFormat({ maximumFractionDigits: 1 }, "en-US");
 
 <Meter
   label="System disk"
@@ -53,6 +57,7 @@ const tenths = numberFormat({ maximumFractionDigits: 1 });
   reading="1.1 / 3.5 GiB"
   warning={2.8}
   description="2.4 GiB free"
+  locale="en-US"
 />;
 ```
 
@@ -83,6 +88,7 @@ something; a hairline on every track is noise.
     warning={0.8}
     critical={0.9}
     description="54% free"
+    locale="en-US"
   />
   <Meter
     label="Database volume"
@@ -90,6 +96,7 @@ something; a hairline on every track is noise.
     warning={0.8}
     critical={0.9}
     description="Past 80%. Archive old records within a week."
+    locale="en-US"
   />
   <Meter
     label="Log volume"
@@ -97,13 +104,14 @@ something; a hairline on every track is noise.
     warning={0.8}
     critical={0.9}
     description="Past 90%. Writes stop at 100%."
+    locale="en-US"
   />
 </Example>
 
 ```tsx
-<Meter label="Uploads volume" value={0.46} warning={0.8} critical={0.9} />
-<Meter label="Database volume" value={0.86} warning={0.8} critical={0.9} />
-<Meter label="Log volume" value={0.94} warning={0.8} critical={0.9} />
+<Meter label="Uploads volume" value={0.46} warning={0.8} critical={0.9} locale="en-US" />
+<Meter label="Database volume" value={0.86} warning={0.8} critical={0.9} locale="en-US" />
+<Meter label="Log volume" value={0.94} warning={0.8} critical={0.9} locale="en-US" />
 ```
 
 `status` overrides what the levels say, where the reading's status is
@@ -136,6 +144,7 @@ reading.
     marker={{ value: 38, label: "Usual length" }}
     status="warning"
     description="14 min over its usual 38 min"
+    locale="en-US"
   />
   <Meter
     label="Cloud spend, April"
@@ -146,6 +155,7 @@ reading.
     projected={{ value: 3420, label: "On track for" }}
     color={4}
     description="On track for $3,420.00 by the month's end"
+    locale="en-US"
   />
 </Example>
 
@@ -158,6 +168,7 @@ reading.
   marker={{ value: 38, label: "Usual length" }}
   status="warning"
   description="14 min over its usual 38 min"
+  locale="en-US"
 />
 <Meter
   label="Cloud spend, April"
@@ -168,6 +179,7 @@ reading.
   projected={{ value: 3420, label: "On track for" }}
   color={4}
   description="On track for $3,420.00 by the month's end"
+  locale="en-US"
 />
 ```
 
@@ -196,6 +208,7 @@ a tap does the same on a phone and holds until the next tap.
     warning={4000}
     projected={{ value: 4800, label: "On track for" }}
     description="Resets on May 1"
+    locale="en-US"
   />
   <Meter
     label="Shared drive"
@@ -204,6 +217,7 @@ a tap does the same on a phone and holds until the next tap.
     reading="69.4 of 100 GB"
     parts={kinds}
     size="sm"
+    locale="en-US"
   />
 </Example>
 
@@ -211,7 +225,7 @@ a tap does the same on a phone and holds until the next tap.
 <Meter
   label="Plan credits"
   max={5000}
-  format={numberFormat({ maximumFractionDigits: 0 })}
+  format={numberFormat({ maximumFractionDigits: 0 }, "en-US")}
   reading="4,150 of 5,000"
   parts={[
     { label: "Chat", value: 2300 },
@@ -221,6 +235,7 @@ a tap does the same on a phone and holds until the next tap.
   warning={4000}
   projected={{ value: 4800, label: "On track for" }}
   description="Resets on May 1"
+  locale="en-US"
 />
 ```
 
@@ -247,6 +262,7 @@ its own height. The range the reading falls in is named after the reading.
     bands={scores}
     marker={{ value: 4, label: "Target" }}
     description="From 212 replies this quarter"
+    locale="en-US"
   />
   <Meter
     label="Satisfaction, last quarter"
@@ -255,6 +271,7 @@ its own height. The range the reading falls in is named after the reading.
     format={tenths}
     bands={scores}
     size="sm"
+    locale="en-US"
   />
 </Example>
 
@@ -263,7 +280,7 @@ its own height. The range the reading falls in is named after the reading.
   label="Satisfaction"
   value={3.4}
   max={5}
-  format={numberFormat({ maximumFractionDigits: 1 })}
+  format={numberFormat({ maximumFractionDigits: 1 }, "en-US")}
   bands={[
     { to: 2.5, label: "Poor" },
     { to: 3.75, label: "Fair" },
@@ -271,6 +288,7 @@ its own height. The range the reading falls in is named after the reading.
   ]}
   marker={{ value: 4, label: "Target" }}
   description="From 212 replies this quarter"
+  locale="en-US"
 />
 ```
 
@@ -283,25 +301,44 @@ attention. A meter can take both, but most need only one.
 in a list or a dense card.
 
 <Example layout="stack">
-  <Meter label="Seats used" value={0.62} size="sm" />
-  <Meter label="Seats used" value={0.62} />
+  <Meter label="Seats used" value={0.62} size="sm" locale="en-US" />
+  <Meter label="Seats used" value={0.62} locale="en-US" />
 </Example>
 
 ## States
 
 <Example layout="stack">
-  <Meter label="Empty volume" value={0} warning={0.8} />
-  <Meter label="Full volume" value={1} warning={0.8} critical={0.9} />
-  <Meter label="Scratch volume" value={null} warning={0.8} />
+  <Meter label="Empty volume" value={0} warning={0.8} locale="en-US" />
+  <Meter
+    label="Full volume"
+    value={1}
+    warning={0.8}
+    critical={0.9}
+    locale="en-US"
+  />
+  <Meter label="Scratch volume" value={null} warning={0.8} locale="en-US" />
   <Meter
     label="Backup volume"
     value={null}
     unavailable="Not reporting"
     description="Last reading 3 hours ago"
+    locale="en-US"
   />
-  <Meter label="Plan credits" max={5000} parts={[]} />
-  <Meter label="Plan credits" value={null} max={5000} parts={credits} />
-  <Meter label="Satisfaction" value={null} max={5} bands={scores} />
+  <Meter label="Plan credits" max={5000} parts={[]} locale="en-US" />
+  <Meter
+    label="Plan credits"
+    value={null}
+    max={5000}
+    parts={credits}
+    locale="en-US"
+  />
+  <Meter
+    label="Satisfaction"
+    value={null}
+    max={5}
+    bands={scores}
+    locale="en-US"
+  />
 </Example>
 
 A null `value` is a reading that is unavailable: the track is empty, the
