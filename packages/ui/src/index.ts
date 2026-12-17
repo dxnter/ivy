@@ -501,10 +501,10 @@ export {
   formatShortcut,
   isApplePlatform,
   matchShortcut,
-  platformScript,
   type ShortcutOptions,
   useShortcut,
 } from "./shortcut.ts";
+export { platformScript } from "./platform-script.ts";
 export {
   ShortcutsDialog,
   type ShortcutsDialogProps,

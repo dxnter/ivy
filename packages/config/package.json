@@ -19,6 +19,7 @@
     "dist",
     "skills",
     "tsconfig.json",
+    "CHANGELOG.md",
     "README.md"
   ],
   "type": "module",

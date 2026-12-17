@@ -53,6 +53,7 @@ import {
   MenuRadioItem,
   MenuSeparator,
 } from "./menu.tsx";
+import { platformScript } from "./platform-script.ts";
 import { Popover } from "./popover.tsx";
 import { PreviewCard } from "./preview-card.tsx";
 import { PrivacyProvider } from "./privacy.tsx";
@@ -64,7 +65,6 @@ import {
   formatShortcut,
   isApplePlatform,
   matchShortcut,
-  platformScript,
   useShortcut,
 } from "./shortcut.ts";
 import { ShortcutsDialog } from "./shortcuts-dialog.tsx";
