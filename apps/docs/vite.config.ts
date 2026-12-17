@@ -2,6 +2,7 @@ import { ivy } from "@dxnter/ui/vite";
 import { reactRouter } from "@react-router/dev/vite";
 import { defineConfig } from "vite";
 
+import { buildOutput } from "./lib/build-output.ts";
 import { mdx } from "./lib/mdx.ts";
 
 export default defineConfig({
@@ -14,6 +15,7 @@ export default defineConfig({
         /(?:^|\/)root-[\w-]+\.css$/.test(fileName),
     }),
     reactRouter(),
+    buildOutput(),
   ],
   // @dxnter/ui is linked from the workspace; without this the dev server's
   // renderer and Ivy's components each load their own React.
