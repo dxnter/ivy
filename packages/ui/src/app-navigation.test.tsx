@@ -6,6 +6,7 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
+import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { AccountMenu } from "./account-menu.tsx";
@@ -159,6 +160,42 @@ describe("AppSwitcher", () => {
       ).container,
     );
     expect(plain.filter((name) => !trigger.includes(name))).toEqual([]);
+  });
+
+  it("reserves a loading row with the apps ahead of later groups", async () => {
+    render(
+      <AppSwitcher
+        apps={[
+          { label: "Apps", apps },
+          { label: "Admin", apps: [{ name: "Members", href: "/members/" }] },
+        ]}
+        loading
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Apps" }));
+    const group = await screen.findByRole("group", { name: "Apps" });
+    expect(group.getAttribute("aria-busy")).toBe("true");
+    expect(group.lastElementChild?.getAttribute("aria-hidden")).toBe("true");
+    expect(
+      screen.getByRole("group", { name: "Admin" }).hasAttribute("aria-busy"),
+    ).toBe(false);
+  });
+
+  it("keeps the last rows during exit even when the caller clears them on close", async () => {
+    function Switcher() {
+      const [open, setOpen] = useState(false);
+      return <AppSwitcher apps={open ? apps : []} onOpenChange={setOpen} />;
+    }
+    render(<Switcher />);
+    fireEvent.click(screen.getByRole("button", { name: "Apps" }));
+    const menu = await screen.findByRole("menu");
+    const row = within(menu).getByRole("menuitem", { name: "Notes" });
+    // Let the menu wait for the browser's animation frame before unmounting.
+    Object.defineProperty(menu, "getAnimations", { value: () => [] });
+    fireEvent.keyDown(menu, { key: "Escape" });
+    expect(menu.hasAttribute("data-ending-style")).toBe(true);
+    expect(menu.contains(row)).toBe(true);
+    await waitFor(() => expect(menu.isConnected).toBe(false));
   });
 
   it("tells the app as it opens and closes, and shows rows to come while loading", async () => {

@@ -289,6 +289,19 @@ function ItemBody({
   );
 }
 
+/** A loading row takes the same space as an item without joining keyboard navigation. */
+export function MenuItemPlaceholder({ children }: { children: ReactNode }) {
+  const sheet = useContext(InSheet);
+  return (
+    <span
+      aria-hidden="true"
+      {...stylex.props(popup.item, s.item, sheet && s.sheetItem)}
+    >
+      {children}
+    </span>
+  );
+}
+
 export interface MenuItemProps
   extends
     ItemLook,

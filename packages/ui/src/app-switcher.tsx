@@ -42,8 +42,8 @@ export interface AppSwitcherProps {
    */
   label?: string;
   /**
-   * Draws skeleton rows after the apps given so far and marks the list
-   * busy, while the app reads which apps to list.
+   * Draws skeleton rows after the apps in the first group and marks that
+   * group busy while the app reads which apps to list.
    */
   loading?: boolean;
   /**
