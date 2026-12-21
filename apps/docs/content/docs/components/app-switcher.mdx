@@ -112,8 +112,9 @@ app whose LinkProvider hands links to its router passes a plain `<a>` here:
 
 An app that reads its list from a server reads it only while the menu is
 open: `onOpenChange` reports each open and close, and `loading` draws
-skeleton rows after the apps given so far and marks the list busy. Open
-this one to see it.
+skeleton rows after the apps in the first group. Later groups keep their
+place as the first new app arrives. The menu keeps its rows through the
+closing animation even if the app clears its list on close.
 
 <Example>
   <Loading />
@@ -160,7 +161,7 @@ The trigger is a button named by `label`, "Apps" by default, on a phone as
 on a wide screen. The menu is a `menu`, each group a `group` named by its
 label, and each row a `menuitem` that is an `<a>`, named by the app's name;
 the tile beside it is hidden from assistive technology. The current row
-carries `aria-current="page"`. While loading, the last group is
+carries `aria-current="page"`. While loading, the first group is
 `aria-busy`.
 
 ### Keyboard
