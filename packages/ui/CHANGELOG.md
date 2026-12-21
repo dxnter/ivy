@@ -1,5 +1,11 @@
 # @dxnter/ui
 
+## 0.22.1
+
+### Patch Changes
+
+- 08a3ae2: AppSwitcher keeps its rows in place while closing. Its loading rows now match the size of a link and appear in the first group so later groups stay in place when an app arrives.
+
 ## 0.22.0
 
 No changes in this release.
