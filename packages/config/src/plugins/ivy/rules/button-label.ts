@@ -2,6 +2,7 @@ import { defineRule } from "@oxlint/plugins";
 import type { ESTree } from "@oxlint/plugins";
 
 import { docsUrl } from "../../docs.ts";
+import { binding } from "../../syntax.ts";
 
 /**
  * Components that sit beside a Button's label without being a part of their
@@ -24,8 +25,29 @@ export const buttonLabel = defineRule({
     schema: [],
   },
   create(context) {
-    // What each name imported from @dxnter/ui is called in this file.
-    const imported = new Map<string, string>();
+    const ivyName = (name: ESTree.JSXOpeningElement["name"]) => {
+      const local = name.type === "JSXMemberExpression" ? name.object : name;
+      if (local.type !== "JSXIdentifier") {
+        return undefined;
+      }
+      const definition = binding(context, local)?.defs[0];
+      if (
+        definition?.parent?.type !== "ImportDeclaration" ||
+        definition.parent.source.value !== "@dxnter/ui"
+      ) {
+        return undefined;
+      }
+      const { node } = definition;
+      if (name.type === "JSXMemberExpression") {
+        return node.type === "ImportNamespaceSpecifier"
+          ? name.property.name
+          : undefined;
+      }
+      return node.type === "ImportSpecifier" &&
+        node.imported.type === "Identifier"
+        ? node.imported.name
+        : undefined;
+    };
 
     /**
      * Whether a child is a part of its own: an element that holds content.
@@ -39,33 +61,12 @@ export const buttonLabel = defineRule({
       if (child.type !== "JSXElement" || child.openingElement.selfClosing) {
         return false;
       }
-      const { name } = child.openingElement;
-      return !(
-        name.type === "JSXIdentifier" &&
-        adornments.has(imported.get(name.name) ?? "")
-      );
+      return !adornments.has(ivyName(child.openingElement.name) ?? "");
     };
 
     return {
-      ImportDeclaration(node) {
-        if (node.source.value !== "@dxnter/ui") {
-          return;
-        }
-        for (const specifier of node.specifiers) {
-          if (
-            specifier.type === "ImportSpecifier" &&
-            specifier.imported.type === "Identifier"
-          ) {
-            imported.set(specifier.local.name, specifier.imported.name);
-          }
-        }
-      },
       JSXElement(node) {
-        const { name } = node.openingElement;
-        if (
-          name.type !== "JSXIdentifier" ||
-          imported.get(name.name) !== "Button"
-        ) {
+        if (ivyName(node.openingElement.name) !== "Button") {
           return;
         }
         const count = node.children.filter(isPart).length;

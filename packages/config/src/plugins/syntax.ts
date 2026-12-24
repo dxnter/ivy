@@ -20,7 +20,7 @@ export function member(node: ESTree.MemberExpression) {
 /** The nearest local definition. Ambient globals have no definition. */
 export function binding(
   context: Context,
-  node: Extract<ESTree.Node, { type: "Identifier" }>,
+  node: Extract<ESTree.Node, { type: "Identifier" | "JSXIdentifier" }>,
 ): Variable | undefined {
   for (
     let scope: Scope | null = context.sourceCode.getScope(node);

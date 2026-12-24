@@ -5,9 +5,22 @@ import { buttonLabel } from "./button-label.ts";
 const jsx = { languageOptions: { parserOptions: { lang: "tsx" } } } as const;
 const ui =
   'import { Badge, Button, Kbd, Pressable, ShortcutKeys } from "@dxnter/ui";\n';
+const namespace = 'import * as UI from "@dxnter/ui";\n';
 
 new RuleTester().run("button-label", buttonLabel, {
   valid: [
+    {
+      ...jsx,
+      code:
+        namespace +
+        "function view(UI) { return <UI.Button><span>A</span><span>B</span></UI.Button> }",
+    },
+    {
+      ...jsx,
+      code:
+        ui +
+        "function view(Button) { return <Button><span>A</span><span>B</span></Button> }",
+    },
     { ...jsx, code: ui + "const view = <Button>Save</Button>;" },
     {
       ...jsx,
@@ -35,6 +48,19 @@ new RuleTester().run("button-label", buttonLabel, {
         "const view = <Button><span>Next bed</span><Kbd>J</Kbd><Badge>2</Badge></Button>;",
     },
     {
+      ...jsx,
+      code:
+        namespace +
+        "const view = <UI.Button><span>Next bed</span><UI.Kbd>J</UI.Kbd><UI.Badge>2</UI.Badge></UI.Button>;",
+    },
+    {
+      ...jsx,
+      code:
+        ui +
+        namespace +
+        "const view = <Button><span>Next bed</span><UI.Kbd>J</UI.Kbd></Button>;",
+    },
+    {
       // A logo and a trailing icon are marks in the label's line.
       ...jsx,
       code:
@@ -48,6 +74,12 @@ new RuleTester().run("button-label", buttonLabel, {
         "const view = <Pressable><span>9:41 AM</span><span>Watered the tomatoes</span></Pressable>;",
     },
     {
+      ...jsx,
+      code:
+        'import * as UI from "other-kit";\n' +
+        "const view = <UI.Button><span>9:41 AM</span><span>Watered</span></UI.Button>;",
+    },
+    {
       // Another library's Button is not Ivy's.
       ...jsx,
       code:
@@ -56,6 +88,13 @@ new RuleTester().run("button-label", buttonLabel, {
     },
   ],
   invalid: [
+    {
+      ...jsx,
+      code:
+        namespace +
+        "const view = <UI.Button><span>9:41 AM</span><span>Watered</span><UI.Badge>Late</UI.Badge></UI.Button>;",
+      errors: [{ messageId: "parts", data: { count: "2" } }],
+    },
     {
       ...jsx,
       code:
