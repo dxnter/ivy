@@ -329,7 +329,7 @@ export function Slider<V extends SliderValue = number>({
     apply(next);
   };
   const commit = (raw: SliderValue) => {
-    const next = snapping ? (settled.current ?? snap(raw)) : raw;
+    const next = snapping ? settled.current : raw;
     settled.current = null;
     if (next === null || isDisabled()) {
       return;
@@ -420,25 +420,49 @@ export function Slider<V extends SliderValue = number>({
     return Math.min(max, Math.max(min, Number(snapped.toFixed(10))));
   };
 
+  // Page keys can leave the adjacent thumb between steps. Round the
+  // allowed interval inward on the same grid as valueAt. For uneven
+  // marks, snap checks the distance in stops instead.
+  const limitTouch = (at: number, index: number) => {
+    if (!range) {
+      return at;
+    }
+    const lower = values[index - 1] ?? -Infinity;
+    const upper = values[index + 1] ?? Infinity;
+    if (snapping) {
+      return Math.min(upper, Math.max(lower, at));
+    }
+    const gap = minStepsBetweenValues ?? 0;
+    const units = (value: number) =>
+      Number(((value - min) / trackStep).toFixed(10));
+    const low = min + (Math.ceil(units(lower)) + gap) * trackStep;
+    const high = min + (Math.floor(units(upper)) - gap) * trackStep;
+    return Number(Math.min(high, Math.max(low, at)).toFixed(10));
+  };
+
   // A horizontal slider shares a phone's screen with vertical scrolling.
   // Base UI moves the value the moment a finger lands on the track, so a
   // scroll that starts on the slider would change it. Here a touch on the
   // track waits: if it moves along the track it scrubs, if it is a tap it
   // lands on release, and if the page scrolls (the browser cancels the
   // pointer) nothing changes. A touch on a thumb goes to Base UI at once.
-  // Numeric steps have a fixed distance. For uneven marks snap checks
-  // the distance in stops instead.
-  const touchGap = snapping ? 0 : (minStepsBetweenValues ?? 0) * trackStep;
   const latest = useRef({
     values,
     change,
     commit,
     valueAt,
     isDisabled,
-    touchGap,
+    limitTouch,
   });
   useLayoutEffect(() => {
-    latest.current = { values, change, commit, valueAt, isDisabled, touchGap };
+    latest.current = {
+      values,
+      change,
+      commit,
+      valueAt,
+      isDisabled,
+      limitTouch,
+    };
   });
   useEffect(() => {
     const element = root.current;
@@ -466,14 +490,7 @@ export function Slider<V extends SliderValue = number>({
       const now = latest.current;
       const at = now.valueAt(event.clientX, event.clientY);
       const next = [...now.values];
-      const lower = next[gesture.thumb - 1] ?? Number.NEGATIVE_INFINITY;
-      const upper = next[gesture.thumb + 1] ?? Number.POSITIVE_INFINITY;
-      next[gesture.thumb] = Number(
-        Math.min(
-          upper - now.touchGap,
-          Math.max(lower + now.touchGap, at),
-        ).toFixed(10),
-      );
+      next[gesture.thumb] = now.limitTouch(at, gesture.thumb);
       const shaped: SliderValue = next.length > 1 ? next : (next[0] ?? at);
       gesture.moved = shaped;
       setTouchScrub(gesture.thumb);

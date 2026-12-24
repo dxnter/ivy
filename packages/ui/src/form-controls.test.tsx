@@ -801,6 +801,46 @@ describe("Slider", () => {
     expect(onValueCommitted).toHaveBeenLastCalledWith([30, 60]);
   });
 
+  it("keeps touch scrubs on step after a page key moves the other thumb", () => {
+    const onValueCommitted = vi.fn();
+    render(
+      <Slider
+        aria-label="Price"
+        step={4}
+        defaultValue={[0, 20]}
+        minStepsBetweenValues={2}
+        onValueCommitted={onValueCommitted}
+      />,
+    );
+    fireEvent.keyDown(thumb("Price, maximum"), { key: "PageUp" });
+    expect(onValueCommitted).toHaveBeenLastCalledWith([0, 30]);
+    const track = touchTrack();
+    const touch = { pointerType: "touch", pointerId: 4, clientY: 20 };
+    fireEvent.pointerDown(track, { ...touch, clientX: 10 });
+    fireEvent.pointerMove(track, { ...touch, clientX: 56 });
+    fireEvent.pointerUp(track, { ...touch, clientX: 56 });
+    expect(onValueCommitted).toHaveBeenLastCalledWith([20, 30]);
+  });
+
+  it("does not commit a nudge rejected by the mark gap", () => {
+    const onValueChange = vi.fn();
+    const onValueCommitted = vi.fn();
+    render(
+      <Slider
+        aria-label="Plan"
+        step="marks"
+        defaultValue={[25, 50]}
+        minStepsBetweenValues={1}
+        marks={storage}
+        onValueChange={onValueChange}
+        onValueCommitted={onValueCommitted}
+      />,
+    );
+    fireEvent.change(thumb("Plan, minimum"), { target: { value: "25.5" } });
+    expect(onValueChange).not.toHaveBeenCalled();
+    expect(onValueCommitted).not.toHaveBeenCalled();
+  });
+
   it("never commits a touch position rejected by the minimum mark gap", () => {
     const onValueChange = vi.fn();
     const onValueCommitted = vi.fn();
