@@ -997,6 +997,22 @@ describe("Sankey", () => {
 });
 
 describe("Sparkline", () => {
+  it("places opposite finite extremes on either side of zero", () => {
+    const values = [-Number.MAX_VALUE, 0, Number.MAX_VALUE];
+    const { container, rerender } = render(
+      <Sparkline label="Change" values={values} />,
+    );
+    expect(container.querySelector("path[stroke]")?.getAttribute("d")).toMatch(
+      / 38 L[^ ]+ 20 L[^ ]+ 2$/,
+    );
+    rerender(<Sparkline label="Change" variant="bar" values={values} />);
+    expect(
+      Array.from(container.querySelectorAll("rect"), (bar) =>
+        bar.getAttribute("height"),
+      ),
+    ).toEqual(["18", "0", "18"]);
+  });
+
   it("names itself and reports the reading the keyboard chooses", () => {
     const onInspect = vi.fn();
     render(
@@ -1117,6 +1133,35 @@ describe("TrendChart", () => {
   );
   const formatTime = (value: number | string | Date) =>
     new Date(value).toISOString().slice(11, 16);
+
+  it("does not pass invalid dates to a time formatter while empty", () => {
+    render(
+      <TrendChart
+        title="Queue depth"
+        points={[]}
+        format={format}
+        formatTime={formatTime}
+      />,
+    );
+    expect(screen.getByText("Nothing to show yet.")).toBeTruthy();
+  });
+
+  it("formats table times only when the table is open", () => {
+    const writeTime = vi.fn(formatTime);
+    render(
+      <TrendChart
+        title="Queue depth"
+        points={points}
+        format={format}
+        formatTime={writeTime}
+        formatTick={formatTime}
+      />,
+    );
+    const gap = start + 2 * 3_600_000;
+    expect(writeTime).not.toHaveBeenCalledWith(gap);
+    expect(chartTable().textContent).toContain("11:00No reading");
+    expect(writeTime).toHaveBeenCalledWith(gap);
+  });
 
   it("reads the latest reading until inspected, then the inspected one", () => {
     const { container } = render(

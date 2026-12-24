@@ -70,7 +70,10 @@ export function labelWidth(
   labels: ReadonlyArray<string>,
   [least, most]: readonly [number, number],
 ): number {
-  const longest = Math.max(0, ...labels.map((label) => label.length));
+  const longest = labels.reduce(
+    (width, label) => Math.max(width, label.length),
+    0,
+  );
   // The tick margin comes out of the axis width, so hold room for it too.
   return Math.min(
     most,

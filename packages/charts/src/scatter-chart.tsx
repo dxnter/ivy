@@ -15,7 +15,7 @@ import { useInspection } from "./interaction.ts";
 import { Legend } from "./legend.tsx";
 import type { LegendItem } from "./legend.tsx";
 import { Readout } from "./readout.tsx";
-import { position, roundScale } from "./scale.ts";
+import { extent, position, roundScale } from "./scale.ts";
 import type { Scale } from "./scale.ts";
 
 export interface ScatterChartProps extends ChartBaseProps {
@@ -142,19 +142,20 @@ const rOptions: Intl.NumberFormatOptions = {
 };
 
 /** Round ends around values, one either side of a value that never varies. */
-function spanOf(values: ReadonlyArray<number>, intervals: number): Scale {
-  if (!values.length) {
+function spanOf(
+  [low, high]: readonly [number, number],
+  intervals: number,
+): Scale {
+  if (low === Infinity) {
     return roundScale(0, 1, intervals);
   }
-  const low = Math.min(...values);
-  const high = Math.max(...values);
   return low === high
     ? roundScale(low - 1, high + 1, intervals)
     : roundScale(low, high, intervals);
 }
 
-const range = (values: ReadonlyArray<number>, write: Formatter) =>
-  `${write(Math.min(...values))} to ${write(Math.max(...values))}`;
+const range = ([low, high]: readonly [number, number], write: Formatter) =>
+  `${write(low)} to ${write(high)}`;
 
 // The y axis's name sits above the plot; the x axis's ticks and name below.
 const margin = { top: 28, right: 12, bottom: 38 };
@@ -217,19 +218,18 @@ export function ScatterChart({
   const fit = trend
     ? leastSquares(points.map((point) => [point.x, point.y] as const))
     : null;
-  const xs = points.map((point) => point.x);
-  const lowX = Math.min(...xs);
-  const highX = Math.max(...xs);
-  const ys = [
-    ...points.map((point) => point.y),
-    ...(fit
-      ? [fit.intercept + fit.slope * lowX, fit.intercept + fit.slope * highX]
-      : []),
-  ];
-  const yScale = spanOf(ys, 5);
+  const xs = extent(points.map((point) => point.x));
+  const ys = extent(points.map((point) => point.y));
+  const yScale = spanOf(
+    fit ? extent([...ys, ...xs.map((x) => fit.intercept + fit.slope * x)]) : ys,
+    5,
+  );
   const left = axisWidth(yScale, formatY);
   const plotHeight = height - margin.top - margin.bottom;
-  const largest = Math.max(0, ...points.map((point) => point.size ?? 0));
+  const largest = points.reduce(
+    (most, point) => Math.max(most, point.size ?? 0),
+    0,
+  );
   // Left to right, the order the keyboard reads them in.
   const order = points
     .map((_, i) => i)
@@ -338,10 +338,7 @@ export function ScatterChart({
       : []),
   ];
   const describeChart = points.length
-    ? `Scatter of ${points.length} ${points.length === 1 ? "point" : "points"}${groups.length > 1 ? ` in ${groups.length} groups: ${groups.join(", ")}` : ""}. ${xLabel} runs from ${range(xs, formatX)}; ${yLabel} from ${range(
-        points.map((point) => point.y),
-        formatY,
-      )}.${size !== undefined ? ` Each point's area is its ${sizeLabel.toLowerCase()}.` : ""}${fit ? ` The least-squares line has r = ${r}.` : ""}${omitted > 0 ? ` ${omitted} without both values ${omitted === 1 ? "is" : "are"} left out.` : ""}`
+    ? `Scatter of ${points.length} ${points.length === 1 ? "point" : "points"}${groups.length > 1 ? ` in ${groups.length} groups: ${groups.join(", ")}` : ""}. ${xLabel} runs from ${range(xs, formatX)}; ${yLabel} from ${range(ys, formatY)}.${size !== undefined ? ` Each point's area is its ${sizeLabel.toLowerCase()}.` : ""}${fit ? ` The least-squares line has r = ${r}.` : ""}${omitted > 0 ? ` ${omitted} without both values ${omitted === 1 ? "is" : "are"} left out.` : ""}`
     : "Scatter with no points.";
 
   return (
@@ -369,7 +366,7 @@ export function ScatterChart({
           />
         )
       }
-      table={{
+      getTable={() => ({
         columns: [
           ...(describe ? [{ label: "Point" }] : []),
           ...(groups.length ? [{ label: "Group" }] : []),
@@ -400,7 +397,7 @@ export function ScatterChart({
               ]
             : [];
         }),
-      }}
+      })}
     >
       {(width) => {
         const { plotWidth, xScale, xOf, yOf } = layout(width);
@@ -482,10 +479,10 @@ export function ScatterChart({
               </text>
               {fit && (
                 <line
-                  x1={xOf(lowX)}
-                  x2={xOf(highX)}
-                  y1={yOf(fit.intercept + fit.slope * lowX)}
-                  y2={yOf(fit.intercept + fit.slope * highX)}
+                  x1={xOf(xs[0])}
+                  x2={xOf(xs[1])}
+                  y1={yOf(fit.intercept + fit.slope * xs[0])}
+                  y2={yOf(fit.intercept + fit.slope * xs[1])}
                   stroke={ink.muted}
                   strokeWidth={1.5}
                   strokeDasharray="5 4"

@@ -5,6 +5,7 @@ import { useEffect, useEffectEvent, useId } from "react";
 import { chartColor, ink } from "./color.ts";
 import type { ChartColor } from "./color.ts";
 import { useInspection } from "./interaction.ts";
+import { extent, position } from "./scale.ts";
 
 export interface SparklineProps {
   /** The readings in order; null is a gap. */
@@ -83,7 +84,6 @@ export function Sparkline({
   const gradient = useId();
   const instructions = useId();
   const stroke = chartColor(slot);
-  const readings = values.filter(finite);
   // The readings a selection can rest on, in order.
   const observed = values.flatMap((value, index) =>
     finite(value) ? [index] : [],
@@ -175,19 +175,17 @@ export function Sparkline({
   useEffect(() => {
     report();
   }, [selected, keyboard]);
-  if (!readings.length) {
+  if (!observed.length) {
     return (
       <div {...stylex.props(s.empty, s.height(height))}>
         <span {...stylex.props(s.emptyText)}>No readings</span>
       </div>
     );
   }
-  const [bottom, top] = valueRange ?? [
-    Math.min(...readings),
-    Math.max(...readings),
-  ];
+  const [bottom, top] = valueRange ?? extent(values);
   const min = bars ? Math.min(0, bottom) : bottom;
   const max = bars ? Math.max(0, top) : top;
+  const scale = { minimum: min, maximum: max, ticks: [], log: false };
   // The drawing is 100 by 40 units, stretched to the element; 2 units of
   // room top and bottom keep the stroke's caps inside it.
   const y = (value: number) =>
@@ -195,7 +193,7 @@ export function Sparkline({
       ? bars
         ? 38
         : 20
-      : 38 - ((Math.min(max, Math.max(min, value)) - min) / (max - min)) * 36;
+      : 38 - position(scale, Math.min(max, Math.max(min, value))) * 36;
   // Runs of consecutive readings; a missing one ends a run.
   const runs: Array<Array<[number, number]>> = [];
   values.forEach((value, index) => {

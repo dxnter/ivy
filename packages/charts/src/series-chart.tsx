@@ -24,7 +24,7 @@ import { ChartFrame } from "./frame.tsx";
 import type { ChartBaseProps } from "./frame.tsx";
 import { Legend } from "./legend.tsx";
 import { Readout } from "./readout.tsx";
-import { scaleFor } from "./scale.ts";
+import { extent, scaleFor } from "./scale.ts";
 
 export interface SeriesChartProps extends ChartBaseProps {
   /** One datum per point along x, in order. */
@@ -206,9 +206,11 @@ export function SeriesChart({
     );
   const resolved = state === "ready" && !hasValues ? "empty" : state;
   const valueRange = (item: Series) => {
-    const values = data.map((datum) => datum[item.key]).filter(finite);
-    return values.length
-      ? `${item.label} runs from ${writeOf(item)(Math.min(...values))} to ${writeOf(item)(Math.max(...values))}`
+    const [low, high] = extent(
+      data.map((datum) => datum[item.key]).filter(finite),
+    );
+    return low !== Infinity
+      ? `${item.label} runs from ${writeOf(item)(low)} to ${writeOf(item)(high)}`
       : `${item.label} has no values`;
   };
   const width = axisWidth(scale, format);
@@ -259,7 +261,7 @@ export function SeriesChart({
           ? reading(inspection.index, inspection.keyboard)
           : (idle ?? (last >= 0 ? reading(last, false, true) : <Readout />))
       }
-      table={{
+      getTable={() => ({
         columns: [
           { label: xLabel },
           ...series.map((item) => ({ label: item.label, numeric: true })),
@@ -274,7 +276,7 @@ export function SeriesChart({
             }),
           ],
         })),
-      }}
+      })}
     >
       {(plotWidth) =>
         inspection.surface({

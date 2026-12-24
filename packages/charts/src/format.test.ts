@@ -140,6 +140,9 @@ describe("roundScale", () => {
     expect(roundScale(0, 0.034, 5, 0.01).ticks).toEqual([
       0, 0.01, 0.02, 0.03, 0.04,
     ]);
+    expect(roundScale(0.03, 0.07, 5, 0.01).ticks).toEqual([
+      0.03, 0.04, 0.05, 0.06, 0.07,
+    ]);
   });
 
   it("covers the readings at both ends", () => {
@@ -147,9 +150,32 @@ describe("roundScale", () => {
     expect(scale.minimum).toBeLessThanOrEqual(3);
     expect(scale.maximum).toBeGreaterThanOrEqual(1234);
   });
+
+  it("keeps round ticks distinct across a narrow range of large values", () => {
+    const start = 1e12;
+    for (const unit of [1, 1024]) {
+      const scale = roundScale(start * unit, (start + 22) * unit, 5, unit);
+      expect(scale.ticks.map((tick) => tick / unit - start)).toEqual([
+        0, 5, 10, 15, 20, 25,
+      ]);
+    }
+  });
+
+  it("covers values just beyond a round mark in either direction", () => {
+    const end = 1.000000000001;
+    expect(roundScale(0, end).ticks).toEqual([0, 0.5, 1, 1.5]);
+    expect(roundScale(0, -end).ticks).toEqual([-1.5, -1, -0.5, 0]);
+  });
 });
 
 describe("scaleFor", () => {
+  it("covers a series with 200,000 readings", () => {
+    const readings = Array.from({ length: 200_000 }, (_, i) => i);
+    expect(scaleFor(readings).ticks).toEqual([
+      0, 50_000, 100_000, 150_000, 200_000,
+    ]);
+  });
+
   it("starts at zero, so bars keep their proportions", () => {
     expect(scaleFor([40, 52, 47]).minimum).toBe(0);
     expect(scaleFor([40, 52, 47], { zero: false }).minimum).toBe(40);
