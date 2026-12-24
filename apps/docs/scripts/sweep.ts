@@ -454,6 +454,7 @@ const interactions = {
   header: "/components/page-header",
   filters: "/patterns/filtered-table",
   dialog: "/components/dialog",
+  toast: "/components/toast",
 };
 
 // Use the same families as the docs sidebar. A missing entry must fail
@@ -1390,6 +1391,22 @@ async function visit(
       await expectVisible(
         `!document.querySelector('[role=dialog] [aria-label="Status filter"]')`,
         "Reset left a condition behind",
+      );
+    } else if (page === interactions.toast) {
+      await click("Rename project");
+      await expectVisible(
+        `(() => {
+          const dismiss = document.querySelector('button[aria-label="Dismiss"]');
+          const toast = dismiss?.closest('[role="dialog"]');
+          const title = document.getElementById(toast?.getAttribute("aria-labelledby"));
+          if (!title || !dismiss) return false;
+          const center = element => {
+            const { top, height } = element.getBoundingClientRect();
+            return top + height / 2;
+          };
+          return Math.abs(center(title) - center(dismiss)) <= 1;
+        })()`,
+        "Toast title is not centered with its dismiss button",
       );
     } else if (page === interactions.dialog) {
       await click("Invite people");
