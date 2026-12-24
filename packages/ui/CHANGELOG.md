@@ -1,5 +1,11 @@
 # @dxnter/ui
 
+## 0.23.1
+
+### Patch Changes
+
+- 13a1057: Toasts without a description now center the title and icon vertically with the action and dismiss buttons, including on touchscreens.
+
 ## 0.23.0
 
 ### Patch Changes
