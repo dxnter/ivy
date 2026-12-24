@@ -110,6 +110,11 @@ export interface ChartFrameProps extends ChartBaseProps {
   readout?: ReactNode;
   /** The readings as a table, offered beneath the chart. */
   table?: ChartTable;
+  /**
+   * Instead of `table`, build the rows only while the table is open.
+   * Omit this when there are no rows. An explicit `table` takes precedence.
+   */
+  getTable?: () => ChartTable;
   /** Draws the plot at the width it is given. */
   children: (width: number) => ReactNode;
 }
@@ -124,7 +129,7 @@ export function ChartFrame({
   title,
   description,
   hideTitle = false,
-  summary,
+  summary: descriptionOfData,
   state = "ready",
   emptyMessage = "Nothing to show yet.",
   errorMessage = "This chart could not load.",
@@ -132,12 +137,14 @@ export function ChartFrame({
   legend,
   caption,
   readout,
-  table,
+  table: source,
+  getTable,
   breakpoints,
   heightRule,
   children,
   xstyle,
 }: ChartFrameProps) {
+  const summary = state === "ready" ? descriptionOfData : undefined;
   const titleId = useId();
   const summaryId = useId();
   const scope = useId();
@@ -148,6 +155,10 @@ export function ChartFrame({
   // reach a closed table's readings; the summary and readout still state
   // them.
   const [tableOpen, setTableOpen] = useState(false);
+  const hasTable =
+    state === "ready" &&
+    (source ? source.rows.length > 0 : getTable !== undefined);
+  const table = hasTable && tableOpen ? (source ?? getTable?.()) : undefined;
   // Until the plot is measured, on a server and in the render that
   // hydrates its page, the parts that depend on the width are rendered for
   // every span between breakpoints and chosen by container queries. Once
@@ -250,14 +261,14 @@ export function ChartFrame({
           {summary}
         </p>
       )}
-      {table && state === "ready" && table.rows.length > 0 && (
+      {hasTable && (
         <Disclosure
           summary="View as table"
           size="sm"
           open={tableOpen}
           onOpenChange={setTableOpen}
         >
-          {tableOpen && (
+          {table && (
             <Table
               density="compact"
               surface="raised"

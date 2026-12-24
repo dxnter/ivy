@@ -3,7 +3,7 @@ title: Autocomplete
 description: "Free text with suggestions: the person can take one or keep typing their own."
 ---
 
-import { Autocomplete, Field, Icon, useAsyncOptions } from "@dxnter/ui";
+import { Autocomplete, Field, Form, Icon, useAsyncOptions } from "@dxnter/ui";
 import { iconSearch } from "@dxnter/ui/icons";
 import { useState } from "react";
 
@@ -77,7 +77,7 @@ export function GoTo() {
       ]
     : [];
   return (
-    <form
+    <Form
       onSubmit={(event) => {
         event.preventDefault();
         setWent(`Searched for “${typed}”.`);
@@ -108,7 +108,7 @@ export function GoTo() {
           }
         />
       </Field>
-    </form>
+    </Form>
   );
 }
 
@@ -214,6 +214,9 @@ Enter with no suggestion highlighted submits the form.
 </Example>
 
 ```tsx
+import { Autocomplete, Field, Form, Icon } from "@dxnter/ui";
+import { iconSearch } from "@dxnter/ui/icons";
+
 const items = typed
   ? [
       { label: "Projects", items: projects },
@@ -222,7 +225,7 @@ const items = typed
     ]
   : [];
 
-<form onSubmit={search}>
+<Form onSubmit={search}>
   <Field label="Go to">
     <Autocomplete
       items={items}
@@ -235,7 +238,7 @@ const items = typed
       onSelect={open}
     />
   </Field>
-</form>;
+</Form>;
 ```
 
 `type="search"` gives a phone keyboard a Search key. As with

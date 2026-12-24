@@ -53,6 +53,10 @@ export function CalendarPopover({
 }) {
   const container = usePortalContainer();
   const surface = useRef<HTMLDivElement>(null);
+  const focusDate = () =>
+    surface.current?.querySelector<HTMLElement>(
+      '[data-day][tabindex="0"], [data-month][tabindex="0"]',
+    ) ?? true;
   const phone = usePhone();
   if (presentation === "sheet" || (presentation === "auto" && phone)) {
     return (
@@ -62,8 +66,11 @@ export function CalendarPopover({
         open={open}
         onOpenChange={onOpenChange}
         trigger={trigger}
+        initialFocus={focusDate}
       >
-        <CalendarFill value>{children}</CalendarFill>
+        <div ref={surface}>
+          <CalendarFill value>{children}</CalendarFill>
+        </div>
       </Sheet>
     );
   }
@@ -83,11 +90,7 @@ export function CalendarPopover({
             <BasePopover.Popup
               ref={surface}
               aria-label={label}
-              initialFocus={() =>
-                surface.current?.querySelector<HTMLElement>(
-                  '[data-day][tabindex="0"], [data-month][tabindex="0"]',
-                ) ?? true
-              }
+              initialFocus={focusDate}
               className={(state) => look(state).className}
               style={(state) => look(state).style}
             >

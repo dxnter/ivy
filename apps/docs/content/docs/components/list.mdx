@@ -14,6 +14,7 @@ import {
   ListRow,
   Menu,
   MenuItem,
+  Sheet,
   Skeleton,
 } from "@dxnter/ui";
 import {
@@ -361,6 +362,39 @@ buttons above it. `current` marks the row open beside the list, as in a
   current={open === "m2"}
 />
 ```
+
+A long title ends in an ellipsis. Pass the full text as `title` so the
+row’s button keeps its full name.
+
+## Open a sheet from a row
+
+Keep the [Sheet](/components/sheet) beside the list. Set `open` from the
+row's `onPress` and pass `onOpenChange` so Escape, a swipe or the close
+button can close the sheet. When a keyboard user opens the sheet, focus
+returns to the row on close. If the row can disappear, use `finalFocus`
+to return focus to a control that stays on the page.
+
+export function RowDetails() {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <List aria-label="Access keys">
+        <ListRow
+          title="Deploy key"
+          description="Read and write"
+          onPress={() => setOpen(true)}
+        />
+      </List>
+      <Sheet title="Deploy key" open={open} onOpenChange={setOpen}>
+        <p>This key can read and write releases.</p>
+      </Sheet>
+    </>
+  );
+}
+
+<Example layout="fill">
+  <RowDetails />
+</Example>
 
 ## Swipe actions
 

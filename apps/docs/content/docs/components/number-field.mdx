@@ -72,6 +72,12 @@ the value has any. `step` is how far a button press or an arrow key moves the
 value, 1 by default; Shift and Page Up and Page Down move by `largeStep`, 10
 by default, and Alt moves by `smallStep`.
 
+When focus leaves the input, a typed number outside the limits moves to
+the nearest limit. For example, with `min={1}`, typing 0 and tabbing away
+leaves 1. A step of 1 still lets a person type 2.75. If the value must be a
+whole number, check it with `Number.isInteger` before saving and give the
+[Field](/components/field) an error if it has a fraction.
+
 <Example layout="stack">
   <Field label="Discount" description="In steps of 5.">
     <NumberField defaultValue={15} min={0} max={100} step={5} largeStep={25} />

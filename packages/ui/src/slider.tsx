@@ -308,8 +308,11 @@ export function Slider<V extends SliderValue = number>({
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Base UI hands back the shape it was given: one number or a range, as V says
     onValueChange?.(next as V);
   };
+  // The root also reflects a surrounding Field's disabled state.
+  const isDisabled = () =>
+    disabled || root.current?.hasAttribute("data-disabled");
   const change = (raw: SliderValue, reason?: string) => {
-    if (disabled) {
+    if (isDisabled()) {
       return;
     }
     const next = snap(raw, reason);
@@ -326,8 +329,11 @@ export function Slider<V extends SliderValue = number>({
     apply(next);
   };
   const commit = (raw: SliderValue) => {
-    const next = snapping ? (settled.current ?? snap(raw) ?? raw) : raw;
+    const next = snapping ? settled.current : raw;
     settled.current = null;
+    if (next === null || isDisabled()) {
+      return;
+    }
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- as above, the value keeps the shape V gave it
     onValueCommitted?.(next as V);
   };
@@ -339,7 +345,7 @@ export function Slider<V extends SliderValue = number>({
     event: KeyboardEvent<HTMLInputElement>,
     index: number,
   ) => {
-    if (!snapping || disabled) {
+    if (!snapping || isDisabled()) {
       return;
     }
     const rtl =
@@ -414,15 +420,53 @@ export function Slider<V extends SliderValue = number>({
     return Math.min(max, Math.max(min, Number(snapped.toFixed(10))));
   };
 
+  // Page keys can leave the adjacent thumb between steps. Round the
+  // allowed interval inward on the same grid as valueAt. For uneven
+  // marks, snap checks the distance in stops instead.
+  const limitTouch = (at: number, index: number) => {
+    if (!range) {
+      return at;
+    }
+    const lower = values[index - 1] ?? -Infinity;
+    const upper = values[index + 1] ?? Infinity;
+    if (snapping) {
+      return Math.min(upper, Math.max(lower, at));
+    }
+    const gap = minStepsBetweenValues ?? 0;
+    const units = (value: number) =>
+      Number(((value - min) / trackStep).toFixed(10));
+    const low = min + (Math.ceil(units(lower)) + gap) * trackStep;
+    const high = min + (Math.floor(units(upper)) - gap) * trackStep;
+    // End can reach a maximum between steps. If no step fits, keep it.
+    if (Math.max(min, low) > Math.min(max, high)) {
+      return values[index] ?? at;
+    }
+    return Number(Math.min(high, Math.max(low, at)).toFixed(10));
+  };
+
   // A horizontal slider shares a phone's screen with vertical scrolling.
   // Base UI moves the value the moment a finger lands on the track, so a
   // scroll that starts on the slider would change it. Here a touch on the
   // track waits: if it moves along the track it scrubs, if it is a tap it
   // lands on release, and if the page scrolls (the browser cancels the
   // pointer) nothing changes. A touch on a thumb goes to Base UI at once.
-  const latest = useRef({ values, change, commit, valueAt, disabled });
+  const latest = useRef({
+    values,
+    change,
+    commit,
+    valueAt,
+    isDisabled,
+    limitTouch,
+  });
   useLayoutEffect(() => {
-    latest.current = { values, change, commit, valueAt, disabled };
+    latest.current = {
+      values,
+      change,
+      commit,
+      valueAt,
+      isDisabled,
+      limitTouch,
+    };
   });
   useEffect(() => {
     const element = root.current;
@@ -450,9 +494,7 @@ export function Slider<V extends SliderValue = number>({
       const now = latest.current;
       const at = now.valueAt(event.clientX, event.clientY);
       const next = [...now.values];
-      const lower = next[gesture.thumb - 1] ?? Number.NEGATIVE_INFINITY;
-      const upper = next[gesture.thumb + 1] ?? Number.POSITIVE_INFINITY;
-      next[gesture.thumb] = Math.min(upper, Math.max(lower, at));
+      next[gesture.thumb] = now.limitTouch(at, gesture.thumb);
       const shaped: SliderValue = next.length > 1 ? next : (next[0] ?? at);
       gesture.moved = shaped;
       setTouchScrub(gesture.thumb);
@@ -460,7 +502,7 @@ export function Slider<V extends SliderValue = number>({
     };
 
     const down = (event: PointerEvent) => {
-      if (event.pointerType !== "touch" || latest.current.disabled) {
+      if (event.pointerType !== "touch" || latest.current.isDisabled()) {
         return;
       }
       if (!onTrack(event.target)) {
@@ -566,7 +608,7 @@ export function Slider<V extends SliderValue = number>({
   const high = values.at(-1) ?? min;
   const filled = (v: number) => v >= low && v <= high;
 
-  const railLayers = (
+  const railLayers = (off: boolean) => (
     <>
       {secondaryValue !== undefined && (
         <div
@@ -585,7 +627,7 @@ export function Slider<V extends SliderValue = number>({
         {...stylex.props(
           s.indicator,
           tone === "neutral" && s.indicatorNeutral,
-          disabled && s.indicatorDisabled,
+          off && s.indicatorDisabled,
         )}
       />
       {spans?.map((span) => {
@@ -615,36 +657,8 @@ export function Slider<V extends SliderValue = number>({
       })}
     </>
   );
-  return (
-    <BaseSlider.Root
-      ref={root}
-      value={value}
-      onValueChange={(next, details) => change(next, details.reason)}
-      onValueCommitted={(next) => {
-        commit(next);
-        setTouching(false);
-      }}
-      min={min}
-      max={max}
-      step={trackStep}
-      largeStep={largeStep}
-      orientation={orientation}
-      disabled={disabled}
-      {...(minStepsBetweenValues === undefined || snapping
-        ? {}
-        : { minStepsBetweenValues })}
-      {...(name === undefined ? {} : { name })}
-      {...(form === undefined ? {} : { form })}
-      {...(locale === undefined ? {} : { locale })}
-      {...(format === undefined ? {} : { format })}
-      {...stylex.props(
-        s.root,
-        vertical && s.rootVertical,
-        labeled.length > 0 && !vertical && s.rootLabeled,
-        disabled && s.rootDisabled,
-        xstyle,
-      )}
-    >
+  const contents = (off: boolean) => (
+    <>
       {vertical && labeled.length > 0 && (
         <MarkLabels
           marks={labeled}
@@ -696,6 +710,7 @@ export function Slider<V extends SliderValue = number>({
         }}
         {...stylex.props(
           s.control,
+          off && s.controlDisabled,
           vertical ? s.controlVertical : s.controlHorizontal,
           controlSizes[size],
         )}
@@ -708,7 +723,7 @@ export function Slider<V extends SliderValue = number>({
           )}
         >
           {cutMask === undefined ? (
-            railLayers
+            railLayers(off)
           ) : (
             // The rail, its fills and spans, cut; the marks and thumbs whole.
             <div
@@ -716,7 +731,7 @@ export function Slider<V extends SliderValue = number>({
               {...stylex.props(s.cutRail)}
               style={{ maskImage: cutMask, WebkitMaskImage: cutMask }}
             >
-              {railLayers}
+              {railLayers(off)}
             </div>
           )}
           {normalizedMarks.map((mark) => (
@@ -729,7 +744,7 @@ export function Slider<V extends SliderValue = number>({
                 markSizes[size],
                 filled(mark.value) && s.markFilled,
                 filled(mark.value) && tone === "neutral" && s.markNeutral,
-                disabled && s.markDisabled,
+                off && s.markDisabled,
               )}
               style={
                 vertical
@@ -814,7 +829,7 @@ export function Slider<V extends SliderValue = number>({
                   s.thumb,
                   thumbSizes[size],
                   tone === "neutral" && s.thumbNeutral,
-                  disabled && s.thumbDisabled,
+                  off && s.thumbDisabled,
                   // Focus sits on the range input inside the thumb, so the
                   // thumb draws the ring while that focus is from a keyboard.
                   focusedThumb === index && s.thumbFocused,
@@ -832,7 +847,40 @@ export function Slider<V extends SliderValue = number>({
           chosen={snapping ? values : undefined}
         />
       )}
-    </BaseSlider.Root>
+    </>
+  );
+  return (
+    <BaseSlider.Root
+      ref={root}
+      value={value}
+      onValueChange={(next, details) => change(next, details.reason)}
+      onValueCommitted={(next) => {
+        commit(next);
+        setTouching(false);
+      }}
+      min={min}
+      max={max}
+      step={trackStep}
+      largeStep={largeStep}
+      orientation={orientation}
+      disabled={disabled}
+      {...(minStepsBetweenValues === undefined || snapping
+        ? {}
+        : { minStepsBetweenValues })}
+      {...(name === undefined ? {} : { name })}
+      {...(form === undefined ? {} : { form })}
+      {...(locale === undefined ? {} : { locale })}
+      {...(format === undefined ? {} : { format })}
+      {...stylex.props(
+        s.root,
+        vertical && s.rootVertical,
+        labeled.length > 0 && !vertical && s.rootLabeled,
+        xstyle,
+      )}
+      render={(props, state) => (
+        <div {...props}>{contents(state.disabled)}</div>
+      )}
+    />
   );
 }
 
@@ -1048,7 +1096,7 @@ const s = stylex.create({
     minHeight: 120,
   },
   rootLabeled: { paddingBottom: 4 },
-  rootDisabled: { cursor: "not-allowed" },
+  controlDisabled: { cursor: "not-allowed" },
   control: {
     position: "relative",
     display: "flex",

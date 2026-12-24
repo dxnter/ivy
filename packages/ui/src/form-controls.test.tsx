@@ -278,6 +278,26 @@ describe("NumberField", () => {
     expect(onValueChange).toHaveBeenLastCalledWith(0);
   });
 
+  it("stops Page Down at the minimum even without a maximum", () => {
+    const onValueChange = vi.fn();
+    const onValueCommitted = vi.fn();
+    render(
+      <NumberField
+        aria-label="Quantity"
+        defaultValue={2}
+        min={0}
+        onValueChange={onValueChange}
+        onValueCommitted={onValueCommitted}
+      />,
+    );
+    const input = screen.getByRole("textbox", { name: "Quantity" });
+    fireEvent.keyDown(input, { key: "PageDown" });
+    expect(onValueChange).toHaveBeenCalledWith(0);
+    expect(onValueCommitted).toHaveBeenCalledWith(0);
+    fireEvent.keyDown(input, { key: "PageDown" });
+    expect(onValueCommitted).toHaveBeenCalledOnce();
+  });
+
   it("writes the value with Intl options", () => {
     render(
       <NumberField
@@ -601,6 +621,54 @@ describe("Slider", () => {
     expect(screen.getByText("2026")).toBeTruthy();
   });
 
+  const touchTrack = () => {
+    const track = document.querySelector("[data-slider-thumb]")
+      ?.parentElement as HTMLElement;
+    const control = track.parentElement as HTMLElement;
+    vi.spyOn(control, "getBoundingClientRect").mockReturnValue(
+      DOMRect.fromRect({ x: 0, y: 0, width: 200, height: 44 }),
+    );
+    return track;
+  };
+
+  it("ignores track taps when the field disables the slider", () => {
+    const onValueChange = vi.fn();
+    const onValueCommitted = vi.fn();
+    const slider = (
+      <Slider
+        defaultValue={40}
+        onValueChange={onValueChange}
+        onValueCommitted={onValueCommitted}
+      />
+    );
+    const { rerender } = render(
+      <Field label="Volume" disabled>
+        {slider}
+      </Field>,
+    );
+    const track = touchTrack();
+    const tap = {
+      pointerType: "touch",
+      pointerId: 7,
+      clientX: 150,
+      clientY: 20,
+    };
+    fireEvent.pointerDown(track, tap);
+    fireEvent.pointerUp(track, tap);
+    expect(onValueChange).not.toHaveBeenCalled();
+    expect(onValueCommitted).not.toHaveBeenCalled();
+    rerender(<Field label="Volume">{slider}</Field>);
+    fireEvent.pointerDown(track, tap);
+    rerender(
+      <Field label="Volume" disabled>
+        {slider}
+      </Field>,
+    );
+    fireEvent.pointerUp(track, tap);
+    expect(onValueChange).not.toHaveBeenCalled();
+    expect(onValueCommitted).not.toHaveBeenCalled();
+  });
+
   it("leaves a vertical touch swipe to the page, and scrubs along the track", () => {
     const onValueChange = vi.fn();
     const onValueCommitted = vi.fn();
@@ -612,12 +680,7 @@ describe("Slider", () => {
         onValueCommitted={onValueCommitted}
       />,
     );
-    const track = document.querySelector("[data-slider-thumb]")
-      ?.parentElement as HTMLElement;
-    const control = track.parentElement as HTMLElement;
-    vi.spyOn(control, "getBoundingClientRect").mockReturnValue(
-      DOMRect.fromRect({ x: 0, y: 0, width: 200, height: 44 }),
-    );
+    const track = touchTrack();
     const touch = { pointerType: "touch", pointerId: 7, button: 0 };
     // A swipe that turns vertical: the browser scrolls and cancels it.
     fireEvent.pointerDown(track, { ...touch, clientX: 20, clientY: 20 });
@@ -686,12 +749,7 @@ describe("Slider", () => {
         onValueChange={onValueChange}
       />,
     );
-    const track = document.querySelector("[data-slider-thumb]")
-      ?.parentElement as HTMLElement;
-    const control = track.parentElement as HTMLElement;
-    vi.spyOn(control, "getBoundingClientRect").mockReturnValue(
-      DOMRect.fromRect({ x: 0, y: 0, width: 200, height: 44 }),
-    );
+    const track = touchTrack();
     const touch = { pointerType: "touch", pointerId: 3, button: 0 };
     // 70 is nearer 50 than 100.
     fireEvent.pointerDown(track, { ...touch, clientX: 140, clientY: 20 });
@@ -719,6 +777,121 @@ describe("Slider", () => {
     expect(onValueChange).toHaveBeenLastCalledWith(50);
     fireEvent.change(input, { target: { value: "48.5" } });
     expect(onValueChange).toHaveBeenLastCalledWith(25);
+  });
+
+  it("keeps a touch scrub the requested number of steps from the other thumb", () => {
+    const onValueChange = vi.fn();
+    const onValueCommitted = vi.fn();
+    render(
+      <Slider
+        aria-label="Price"
+        defaultValue={[20, 60]}
+        step={10}
+        minStepsBetweenValues={3}
+        onValueChange={onValueChange}
+        onValueCommitted={onValueCommitted}
+      />,
+    );
+    const track = touchTrack();
+    const touch = { pointerType: "touch", pointerId: 3, clientY: 20 };
+    fireEvent.pointerDown(track, { ...touch, clientX: 30 });
+    fireEvent.pointerMove(track, { ...touch, clientX: 120 });
+    fireEvent.pointerUp(track, { ...touch, clientX: 120 });
+    expect(onValueChange).toHaveBeenLastCalledWith([30, 60]);
+    expect(onValueCommitted).toHaveBeenLastCalledWith([30, 60]);
+  });
+
+  it("keeps touch scrubs on step after a page key moves the other thumb", () => {
+    const onValueCommitted = vi.fn();
+    render(
+      <Slider
+        aria-label="Price"
+        step={4}
+        defaultValue={[0, 20]}
+        minStepsBetweenValues={2}
+        onValueCommitted={onValueCommitted}
+      />,
+    );
+    fireEvent.keyDown(thumb("Price, maximum"), { key: "PageUp" });
+    expect(onValueCommitted).toHaveBeenLastCalledWith([0, 30]);
+    const track = touchTrack();
+    const touch = { pointerType: "touch", pointerId: 4, clientY: 20 };
+    fireEvent.pointerDown(track, { ...touch, clientX: 10 });
+    fireEvent.pointerMove(track, { ...touch, clientX: 56 });
+    fireEvent.pointerUp(track, { ...touch, clientX: 56 });
+    expect(onValueCommitted).toHaveBeenLastCalledWith([20, 30]);
+  });
+
+  it("keeps the endpoint when no regular step fits beside the other thumb", () => {
+    const onValueChange = vi.fn();
+    const onValueCommitted = vi.fn();
+    render(
+      <Slider
+        aria-label="Price"
+        step={8}
+        defaultValue={[80, 96]}
+        max={100}
+        minStepsBetweenValues={1}
+        onValueChange={onValueChange}
+        onValueCommitted={onValueCommitted}
+      />,
+    );
+    fireEvent.keyDown(thumb("Price, maximum"), { key: "End" });
+    fireEvent.keyDown(thumb("Price, minimum"), { key: "PageUp" });
+    expect(onValueCommitted).toHaveBeenLastCalledWith([90, 100]);
+    const track = touchTrack();
+    const touch = {
+      pointerType: "touch",
+      pointerId: 4,
+      clientX: 192,
+      clientY: 20,
+    };
+    fireEvent.pointerDown(track, touch);
+    fireEvent.pointerUp(track, touch);
+    expect(onValueChange).toHaveBeenLastCalledWith([90, 100]);
+    expect(onValueCommitted).toHaveBeenLastCalledWith([90, 100]);
+  });
+
+  it("does not commit a nudge rejected by the mark gap", () => {
+    const onValueChange = vi.fn();
+    const onValueCommitted = vi.fn();
+    render(
+      <Slider
+        aria-label="Plan"
+        step="marks"
+        defaultValue={[25, 50]}
+        minStepsBetweenValues={1}
+        marks={storage}
+        onValueChange={onValueChange}
+        onValueCommitted={onValueCommitted}
+      />,
+    );
+    fireEvent.change(thumb("Plan, minimum"), { target: { value: "25.5" } });
+    expect(onValueChange).not.toHaveBeenCalled();
+    expect(onValueCommitted).not.toHaveBeenCalled();
+  });
+
+  it("never commits a touch position rejected by the minimum mark gap", () => {
+    const onValueChange = vi.fn();
+    const onValueCommitted = vi.fn();
+    render(
+      <Slider
+        aria-label="Plan"
+        step="marks"
+        defaultValue={[25, 50]}
+        minStepsBetweenValues={1}
+        marks={storage}
+        onValueChange={onValueChange}
+        onValueCommitted={onValueCommitted}
+      />,
+    );
+    const track = touchTrack();
+    const touch = { pointerType: "touch", pointerId: 3, clientY: 20 };
+    fireEvent.pointerDown(track, { ...touch, clientX: 30 });
+    fireEvent.pointerMove(track, { ...touch, clientX: 100 });
+    fireEvent.pointerUp(track, { ...touch, clientX: 100 });
+    expect(onValueChange).not.toHaveBeenCalled();
+    expect(onValueCommitted).not.toHaveBeenCalled();
   });
 
   it("keeps the thumbs of a range on marks and apart", () => {

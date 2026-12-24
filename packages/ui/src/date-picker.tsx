@@ -98,42 +98,34 @@ export function DatePicker({
   const day = parseDay(value);
   const format = dateFormatting(calendar.locale);
   return (
-    <>
-      <CalendarPopover
-        open={open}
-        onOpenChange={(next) => setOpen(next && !readOnly)}
-        label="Choose a date"
-        presentation={presentation}
-        trigger={
-          <Trigger
-            text={day === null ? placeholder : format.date(day)}
-            size={size}
-            open={open}
-            disabled={disabled}
-            readOnly={readOnly}
-            ariaLabel={ariaLabel}
-            xstyle={xstyle}
-          />
-        }
-      >
-        <Calendar
-          {...calendar}
-          value={value}
-          onValueChange={(next) => {
-            setValue(next);
-            setOpen(false);
-            onValueChange?.(next);
-          }}
+    <CalendarPopover
+      open={open}
+      onOpenChange={(next) => setOpen(next && !readOnly)}
+      label="Choose a date"
+      presentation={presentation}
+      trigger={
+        <Trigger
+          text={day === null ? placeholder : format.date(day)}
+          input={{ name, value: day === null ? "" : (value ?? "") }}
+          size={size}
+          open={open}
+          disabled={disabled}
+          readOnly={readOnly}
+          ariaLabel={ariaLabel}
+          xstyle={xstyle}
         />
-      </CalendarPopover>
-      {name !== undefined && (
-        <input
-          type="hidden"
-          name={name}
-          value={day === null ? "" : (value ?? "")}
-        />
-      )}
-    </>
+      }
+    >
+      <Calendar
+        {...calendar}
+        value={value}
+        onValueChange={(next) => {
+          setValue(next);
+          setOpen(false);
+          onValueChange?.(next);
+        }}
+      />
+    </CalendarPopover>
   );
 }
 
@@ -176,54 +168,45 @@ export function DateRangePicker({
   const format = dateFormatting(calendar.locale);
   const chosen = start !== null && end !== null;
   return (
-    <>
-      <CalendarPopover
-        open={open}
-        onOpenChange={(next) => setOpen(next && !readOnly)}
-        label="Choose dates"
-        presentation={presentation}
-        trigger={
-          <Trigger
-            text={
-              chosen
-                ? format.range(Math.min(start, end), Math.max(start, end))
-                : placeholder
-            }
-            size={size}
-            open={open}
-            disabled={disabled}
-            readOnly={readOnly}
-            ariaLabel={ariaLabel}
-            xstyle={xstyle}
-          />
-        }
-      >
-        <RangeCalendar
-          {...calendar}
-          value={value}
-          onValueChange={(next) => {
-            setValue(next);
-            setOpen(false);
-            onValueChange?.(next);
-          }}
+    <CalendarPopover
+      open={open}
+      onOpenChange={(next) => setOpen(next && !readOnly)}
+      label="Choose dates"
+      presentation={presentation}
+      trigger={
+        <Trigger
+          text={
+            chosen
+              ? format.range(Math.min(start, end), Math.max(start, end))
+              : placeholder
+          }
+          input={{ name: startName, value: chosen ? (value?.start ?? "") : "" }}
+          endInput={{ name: endName, value: chosen ? (value?.end ?? "") : "" }}
+          size={size}
+          open={open}
+          disabled={disabled}
+          readOnly={readOnly}
+          ariaLabel={ariaLabel}
+          xstyle={xstyle}
         />
-      </CalendarPopover>
-      {startName !== undefined && (
-        <input
-          type="hidden"
-          name={startName}
-          value={chosen ? (value?.start ?? "") : ""}
-        />
-      )}
-      {endName !== undefined && (
-        <input
-          type="hidden"
-          name={endName}
-          value={chosen ? (value?.end ?? "") : ""}
-        />
-      )}
-    </>
+      }
+    >
+      <RangeCalendar
+        {...calendar}
+        value={value}
+        onValueChange={(next) => {
+          setValue(next);
+          setOpen(false);
+          onValueChange?.(next);
+        }}
+      />
+    </CalendarPopover>
   );
+}
+
+interface DateInput {
+  name: string | undefined;
+  value: string;
 }
 
 // The control box that opens the calendar. It is the field's control, so a
@@ -231,6 +214,8 @@ export function DateRangePicker({
 // screen reader hears the label, then the date, and voice control finds the
 // control by either (WCAG 2.5.3).
 function Trigger({
+  input,
+  endInput,
   text,
   size,
   open,
@@ -240,6 +225,8 @@ function Trigger({
   xstyle,
   ...popoverProps
 }: {
+  input: DateInput;
+  endInput?: DateInput;
   text: string | undefined;
   size: ControlSize;
   open: boolean;
@@ -269,17 +256,25 @@ function Trigger({
       {...(ariaLabel === undefined
         ? {}
         : { "aria-label": shown ? `${ariaLabel}, ${text}` : ariaLabel })}
-      render={(props) => (
-        <button
-          {...props}
-          type="button"
-          // A Field's label names the control; the date follows it.
-          aria-labelledby={
-            props["aria-labelledby"] === undefined || !shown
-              ? props["aria-labelledby"]
-              : `${props["aria-labelledby"]} ${valueId}`
-          }
-        />
+      render={(props, state) => (
+        <>
+          <button
+            {...props}
+            type="button"
+            // A Field's label names the control; the date follows it.
+            aria-labelledby={
+              props["aria-labelledby"] === undefined || !shown
+                ? props["aria-labelledby"]
+                : `${props["aria-labelledby"]} ${valueId}`
+            }
+          />
+          {input.name !== undefined && (
+            <input type="hidden" {...input} disabled={state.disabled} />
+          )}
+          {endInput?.name !== undefined && (
+            <input type="hidden" {...endInput} disabled={state.disabled} />
+          )}
+        </>
       )}
       className={(state) => look(state).className}
       style={(state) => look(state).style}

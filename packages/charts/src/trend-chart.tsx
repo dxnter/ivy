@@ -612,12 +612,6 @@ function TrendFigure({
     events.filter((item) => item.start <= at && item.end >= at);
   const eventLabel = (item: TrendAnnotation) =>
     `${item.label} at ${formatTime(item.start)}${item.start === item.end ? "" : ` – ${formatTime(item.end)}`}`;
-  const tableTimes = [
-    ...new Set([
-      ...times,
-      ...events.map((item) => Math.max(start, item.start)),
-    ]),
-  ].sort((a, b) => a - b);
   const write = (value: number | null | undefined) =>
     finite(value) ? format(value) : "No reading";
 
@@ -764,7 +758,10 @@ function TrendFigure({
       : []),
   ];
 
-  const describe = `${single ? "Line." : `${lines.length} lines: ${lines.map((line) => line.name).join(", ")}.`} Scale ${scale.ticks.length ? format(scale.minimum) : ""} to ${format(scale.maximum)}${scale.log ? ", logarithmic" : ""}, from ${formatTime(start)} to ${formatTime(end)}.${earlier.length ? ` ${previousLabel} is drawn as a dashed line.` : ""}${forecasting && forecast ? ` ${forecastLabel} after ${formatTime(forecast.from)} is drawn as a dashed line.` : ""}${threshold ? ` A line marks ${threshold.label}.` : ""}${instants.length ? ` ${annotationKey}: ${instants.length} ${instants.length === 1 ? "mark" : "marks"}.` : ""}${gaps.length ? ` ${gaps.length} ${gaps.length === 1 ? "stretch" : "stretches"} without readings.` : ""}${stale ? " These readings are not current." : ""}${lastSeen !== undefined && seenMarked ? ` ${seenLabel} marks ${formatTime(lastSeen.at)}; the readings up to it are muted.` : ""}`;
+  const describe =
+    resolved === "ready"
+      ? `${single ? "Line." : `${lines.length} lines: ${lines.map((line) => line.name).join(", ")}.`} Scale ${scale.ticks.length ? format(scale.minimum) : ""} to ${format(scale.maximum)}${scale.log ? ", logarithmic" : ""}, from ${formatTime(start)} to ${formatTime(end)}.${earlier.length ? ` ${previousLabel} is drawn as a dashed line.` : ""}${forecasting && forecast ? ` ${forecastLabel} after ${formatTime(forecast.from)} is drawn as a dashed line.` : ""}${threshold ? ` A line marks ${threshold.label}.` : ""}${instants.length ? ` ${annotationKey}: ${instants.length} ${instants.length === 1 ? "mark" : "marks"}.` : ""}${gaps.length ? ` ${gaps.length} ${gaps.length === 1 ? "stretch" : "stretches"} without readings.` : ""}${stale ? " These readings are not current." : ""}${lastSeen !== undefined && seenMarked ? ` ${seenLabel} marks ${formatTime(lastSeen.at)}; the readings up to it are muted.` : ""}`
+      : "";
   // Names that do not fit at the ends of the lines go in the key.
   const legendAt = (width: number) => {
     const items = [
@@ -797,7 +794,7 @@ function TrendFigure({
         }
         {...(named ? { breakpoints: labelsFit ? [labelsFrom] : [] } : {})}
         readout={readout}
-        table={{
+        getTable={() => ({
           columns: [
             { label: "Time" },
             ...lines.map((line) => ({
@@ -816,28 +813,35 @@ function TrendFigure({
               : []),
             ...(events.length ? [{ label: "Events" }] : []),
           ],
-          rows: tableTimes.map((at) => ({
-            key: String(at),
-            cells: [
-              formatTime(at),
-              // A forecast value has a column of its own, so a reading
-              // and a forecast never share one.
-              ...readingsAt(at).map((value) =>
-                isForecast(at) ? "" : write(value),
-              ),
-              ...(forecasting
-                ? [isForecast(at) ? write(readingsAt(at)[0]) : ""]
-                : []),
-              ...(earlier.length ? [write(previousAt(at))] : []),
-              ...(envelope.length
-                ? [write(spreads.get(at)?.[1]), write(spreads.get(at)?.[2])]
-                : []),
-              ...(events.length
-                ? [marksAt(at).map(eventLabel).join(", ")]
-                : []),
-            ],
-          })),
-        }}
+          rows: [
+            ...new Set([
+              ...times,
+              ...events.map((item) => Math.max(start, item.start)),
+            ]),
+          ]
+            .sort((a, b) => a - b)
+            .map((at) => ({
+              key: String(at),
+              cells: [
+                formatTime(at),
+                // A forecast value has a column of its own, so a reading
+                // and a forecast never share one.
+                ...readingsAt(at).map((value) =>
+                  isForecast(at) ? "" : write(value),
+                ),
+                ...(forecasting
+                  ? [isForecast(at) ? write(readingsAt(at)[0]) : ""]
+                  : []),
+                ...(earlier.length ? [write(previousAt(at))] : []),
+                ...(envelope.length
+                  ? [write(spreads.get(at)?.[1]), write(spreads.get(at)?.[2])]
+                  : []),
+                ...(events.length
+                  ? [marksAt(at).map(eventLabel).join(", ")]
+                  : []),
+              ],
+            })),
+        })}
       >
         {(width) => {
           const plotWidth = Math.max(1, width - left - rightOf(width));

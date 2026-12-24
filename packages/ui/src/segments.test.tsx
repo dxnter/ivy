@@ -27,6 +27,38 @@ const start = (name: string) => {
   return element;
 };
 
+describe("time and duration form submission", () => {
+  it.each(["enabled", "read-only", "disabled", "disabled by Field"])(
+    "submits the expected values when %s",
+    (state) => {
+      const props = {
+        disabled: state === "disabled",
+        readOnly: state === "read-only",
+      };
+      render(
+        <form aria-label="Schedule">
+          <Field label="Start" disabled={state === "disabled by Field"}>
+            <TimeField name="start" defaultValue="07:05" {...props} />
+          </Field>
+          <Field
+            label="Length"
+            name="length"
+            disabled={state === "disabled by Field"}
+          >
+            <DurationField defaultValue="PT1H30M" {...props} />
+          </Field>
+        </form>,
+      );
+      const form = screen.getByRole<HTMLFormElement>("form");
+      expect(Object.fromEntries(new FormData(form))).toEqual(
+        state === "enabled" || state === "read-only"
+          ? { start: "07:05", length: "PT1H30M" }
+          : {},
+      );
+    },
+  );
+});
+
 describe("TimeField", () => {
   it("is a group named by its field, with a spin button per segment", () => {
     render(

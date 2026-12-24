@@ -286,8 +286,12 @@ does.
 ## States
 
 <Example layout="stack">
-  <Field label="Brightness" description="Fixed while the display is off.">
-    <Slider defaultValue={70} disabled />
+  <Field
+    label="Brightness"
+    description="Fixed while the display is off."
+    disabled
+  >
+    <Slider defaultValue={70} />
   </Field>
   <Field label="Range, disabled">
     <Slider defaultValue={[20, 60]} disabled />

@@ -13,6 +13,28 @@ export interface Scale {
 // 0.30000000000000004).
 const tidy = (value: number) => Number(value.toPrecision(12));
 
+function linearScale(
+  ticks: ReadonlyArray<number>,
+  low: number,
+  high: number,
+): Scale | undefined {
+  const minimum = ticks[0];
+  const maximum = ticks.at(-1);
+  if (
+    minimum !== undefined &&
+    maximum !== undefined &&
+    minimum < maximum &&
+    minimum <= Math.min(low, high) &&
+    maximum >= Math.max(low, high) &&
+    ticks.every(
+      (tick, i) => Number.isFinite(tick) && tick > (ticks[i - 1] ?? -Infinity),
+    )
+  ) {
+    return { minimum, maximum, ticks, log: false };
+  }
+  return undefined;
+}
+
 /**
  * Round ticks for a linear scale: multiples of 1, 2 or 5 of a power of ten,
  * in at most `intervals` steps, the first at or below `low` and the last at
@@ -48,23 +70,25 @@ export function roundScale(
     Number.isFinite(low / unit) &&
     Number.isFinite(high / unit)
   ) {
+    // Remove conversion residue in both directions (0.07 / 0.01 exceeds
+    // 7 by one rounding error), without losing digits on narrow scales.
+    const clean = (value: number) => {
+      const rounded = tidy(value);
+      return Math.abs(rounded - value) <= Number.EPSILON * Math.abs(value)
+        ? rounded
+        : value;
+    };
     const inUnits = roundScale(
-      low / unit,
-      high / unit,
+      clean(low / unit),
+      clean(high / unit),
       intervals,
       1,
       minTickStep / unit,
     );
-    const ticks = inUnits.ticks.map((tick) => tidy(tick * unit));
-    const minimum = ticks[0] ?? 0;
-    const maximum = ticks.at(-1) ?? 0;
-    if (
-      ticks.every(Number.isFinite) &&
-      minimum < maximum &&
-      minimum <= Math.min(low, high) &&
-      maximum >= Math.max(low, high)
-    ) {
-      return { minimum, maximum, ticks, log: false };
+    const ticks = inUnits.ticks.map((tick) => clean(tick * unit));
+    const scale = linearScale(ticks, low, high);
+    if (scale) {
+      return scale;
     }
   }
   // At large magnitudes adding a fixed epsilon leaves the endpoint unchanged.
@@ -76,30 +100,50 @@ export function roundScale(
   );
   for (let attempt = 0; attempt < 6 && Number.isFinite(decade); attempt++) {
     for (const multiple of [1, 2, 5]) {
-      const step = tidy(multiple * 10 ** decade);
-      if (step < minTickStep) {
+      // Apply the decimal exponent once so 3 tenths is 0.3 and large
+      // neighboring marks retain all their significant digits.
+      const tick = (index: number) => Number(`${index * multiple}e${decade}`);
+      const step = tick(1);
+      if (step === 0 || step < minTickStep) {
         continue;
       }
-      const first = Math.floor(tidy(from / step));
-      const last = Math.ceil(tidy(to / step));
+      // Division can round either way at a mark. Compare the actual ticks.
+      let first = Math.round(from / step);
+      let last = Math.round(to / step);
+      if (tick(first) > from) {
+        first -= 1;
+      }
+      if (tick(last) < to) {
+        last += 1;
+      }
       if (last > first && last - first <= intervals) {
         const ticks = Array.from({ length: last - first + 1 }, (_, i) =>
-          tidy((first + i) * step),
+          tick(first + i),
         );
-        if (!ticks.every(Number.isFinite) || ticks[0] === ticks.at(-1)) {
-          continue;
+        const scale = linearScale(ticks, from, to);
+        if (scale) {
+          return scale;
         }
-        return {
-          minimum: ticks[0] ?? from,
-          maximum: ticks.at(-1) ?? to,
-          ticks,
-          log: false,
-        };
       }
     }
     decade += 1;
   }
   return { minimum: from, maximum: to, ticks: [from, to], log: false };
+}
+
+/** Finite endpoints without spreading a long series into one function call. */
+export function extent(
+  values: ReadonlyArray<number | null | undefined>,
+): [number, number] {
+  let low = Infinity;
+  let high = -Infinity;
+  for (const value of values) {
+    if (typeof value === "number" && Number.isFinite(value)) {
+      low = Math.min(low, value);
+      high = Math.max(high, value);
+    }
+  }
+  return [low, high];
 }
 
 /**
@@ -119,15 +163,10 @@ export function scaleFor(
     minTickStep?: number | undefined;
   } = {},
 ): Scale {
-  const finite = values.filter(
-    (value): value is number =>
-      typeof value === "number" && Number.isFinite(value),
-  );
-  if (!finite.length) {
+  let [low, high] = extent(values);
+  if (low === Infinity) {
     return roundScale(0, 1, intervals, 1, minTickStep);
   }
-  let low = Math.min(...finite);
-  let high = Math.max(...finite);
   if (zero) {
     low = Math.min(0, low);
     high = Math.max(0, high);

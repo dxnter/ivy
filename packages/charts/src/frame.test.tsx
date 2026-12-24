@@ -148,6 +148,25 @@ describe("ChartFrame", () => {
     expect(screen.getByRole("cell", { name: "1,204" })).toBeTruthy();
   });
 
+  it.each(["loading", "empty", "error"] as const)(
+    "leaves stale readings out of the accessible description while %s",
+    (state) => {
+      render(
+        <ChartFrame
+          title="Orders"
+          height={120}
+          state={state}
+          summary="North leads."
+        >
+          {() => null}
+        </ChartFrame>,
+      );
+      const figure = screen.getByRole("figure", { name: "Orders" });
+      expect(figure.hasAttribute("aria-describedby")).toBe(false);
+      expect(screen.queryByText("North leads.")).toBeNull();
+    },
+  );
+
   it("leaves the table out while loading", () => {
     render(
       <ChartFrame title="Orders" height={120} table={table} state="loading">

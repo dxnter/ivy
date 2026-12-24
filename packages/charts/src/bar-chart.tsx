@@ -27,7 +27,7 @@ import { ChartFrame } from "./frame.tsx";
 import type { ChartBaseProps } from "./frame.tsx";
 import { Legend } from "./legend.tsx";
 import { Readout, ReadoutSpace } from "./readout.tsx";
-import { scaleFor } from "./scale.ts";
+import { extent, scaleFor } from "./scale.ts";
 
 export interface BarChartProps extends ChartBaseProps {
   /** The selected category's raw x value, shared by every segment in a stack. */
@@ -360,11 +360,12 @@ export function BarChart({
     );
   const shown = comparing && priors.length > 0;
   const toCome = data.length - firstFuture;
+  const [low, high] = extent(values);
   const largest =
-    stacked && values.some((value) => value < 0)
-      ? `Stacks range from ${format(Math.min(...values))} to ${format(Math.max(...values))}`
+    stacked && low < 0
+      ? `Stacks range from ${format(low)} to ${format(high)}`
       : values.length
-        ? `The largest ${stacked ? "total" : "value"} is ${format(Math.max(...values))}`
+        ? `The largest ${stacked ? "total" : "value"} is ${format(high)}`
         : "";
   return (
     <ChartFrame
@@ -417,7 +418,7 @@ export function BarChart({
           )}
         </ReadoutSpace>
       }
-      table={{
+      getTable={() => ({
         columns: [
           { label: xLabel },
           ...series.map((item) => ({ label: item.label, numeric: true })),
@@ -444,7 +445,7 @@ export function BarChart({
             ...(shown ? [writeOrMissing(before(index), writePrior)] : []),
           ],
         })),
-      }}
+      })}
     >
       {(plotWidth) => {
         const nameWidth = labelWidth(categories, [

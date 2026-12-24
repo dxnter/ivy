@@ -188,7 +188,7 @@ const s = stylex.create({
     flexWrap: "wrap",
     alignItems: "center",
     gap: 8,
-    flexShrink: 0,
+    flexShrink: { default: 0, [narrow]: 1 },
   },
   bodyBesideTile: { flexBasis: { default: 0, [narrow]: "calc(100% - 50px)" } },
   actionsUnderText: { marginInlineStart: { default: 0, [narrow]: 50 } },

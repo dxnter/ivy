@@ -3,7 +3,16 @@ title: Form
 description: "A form that validates its fields: on submit, each invalid field shows its message and the first one takes focus."
 ---
 
-import { Button, Checkbox, Field, Form, Input, Select } from "@dxnter/ui";
+import {
+  Button,
+  Checkbox,
+  DatePicker,
+  Field,
+  Form,
+  Input,
+  NumberField,
+  Select,
+} from "@dxnter/ui";
 import { useState } from "react";
 
 export const regions = [
@@ -180,6 +189,57 @@ form submits as a native form does, to its `action`, once valid.
 The submit button is a [Button](/components/button) with `type="submit"`.
 While saving, set its `loading`, so it keeps its place and cannot be pressed
 twice.
+
+## Requiring a date
+
+A [NumberField](/components/number-field) can use `required`. A
+[DatePicker](/components/date-picker) opens from a button, so it has no
+native required constraint. Keep the date in state and check it before
+saving. Give the `Field` a name so the form can focus the picker when
+you set its error. Clear the error when a date is chosen.
+
+`onFormSubmit` reads registered controls. Use the state value for the
+date in that callback. For a native submission, give the picker a `name`
+to include its ISO date in `FormData`.
+
+export function Delivery() {
+  const [date, setDate] = useState("");
+  const [errors, setErrors] = useState({});
+  const [saved, setSaved] = useState("");
+  return (
+    <Form
+      errors={errors}
+      onFormSubmit={(values) => {
+        if (!date) {
+          setErrors({ delivery: "Choose a delivery date." });
+          return;
+        }
+        setSaved(`Delivery on ${date}. Quantity: ${values.quantity}.`);
+      }}
+    >
+      <Field label="Quantity" messages={{ valueMissing: "Enter a quantity." }}>
+        <NumberField name="quantity" min={1} required />
+      </Field>
+      <Field label="Delivery date" name="delivery">
+        <DatePicker
+          value={date || null}
+          onValueChange={(next) => {
+            setDate(next);
+            setErrors({});
+          }}
+        />
+      </Field>
+      <Button type="submit" variant="primary">
+        Schedule delivery
+      </Button>
+      <span role="status">{saved}</span>
+    </Form>
+  );
+}
+
+<Example layout="stack">
+  <Delivery />
+</Example>
 
 ## Errors from the server
 

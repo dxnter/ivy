@@ -17,6 +17,7 @@ export function Retry() {
   const [retrying, setRetrying] = useState(false);
   return (
     <EmptyState
+      role="alert"
       tone="danger"
       icon={iconCircleAlert}
       titleAs="p"
@@ -97,7 +98,11 @@ again as its action.
 </Example>
 
 ```tsx
+import { Button, EmptyState } from "@dxnter/ui";
+import { iconCircleAlert } from "@dxnter/ui/icons";
+
 <EmptyState
+  role="alert"
   tone="danger"
   icon={iconCircleAlert}
   title="Could not load activity"
@@ -107,7 +112,7 @@ again as its action.
       Try again
     </Button>
   }
-/>
+/>;
 ```
 
 Give a failure that replaces content that was there `role="alert"`, so it is
@@ -200,6 +205,7 @@ starts where the heading does.
       }
     />
     <EmptyState
+      role="alert"
       tone="danger"
       icon={iconCircleAlert}
       titleAs="p"
