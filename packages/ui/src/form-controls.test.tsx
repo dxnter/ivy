@@ -822,6 +822,36 @@ describe("Slider", () => {
     expect(onValueCommitted).toHaveBeenLastCalledWith([20, 30]);
   });
 
+  it("keeps the endpoint when no regular step fits beside the other thumb", () => {
+    const onValueChange = vi.fn();
+    const onValueCommitted = vi.fn();
+    render(
+      <Slider
+        aria-label="Price"
+        step={8}
+        defaultValue={[80, 96]}
+        max={100}
+        minStepsBetweenValues={1}
+        onValueChange={onValueChange}
+        onValueCommitted={onValueCommitted}
+      />,
+    );
+    fireEvent.keyDown(thumb("Price, maximum"), { key: "End" });
+    fireEvent.keyDown(thumb("Price, minimum"), { key: "PageUp" });
+    expect(onValueCommitted).toHaveBeenLastCalledWith([90, 100]);
+    const track = touchTrack();
+    const touch = {
+      pointerType: "touch",
+      pointerId: 4,
+      clientX: 192,
+      clientY: 20,
+    };
+    fireEvent.pointerDown(track, touch);
+    fireEvent.pointerUp(track, touch);
+    expect(onValueChange).toHaveBeenLastCalledWith([90, 100]);
+    expect(onValueCommitted).toHaveBeenLastCalledWith([90, 100]);
+  });
+
   it("does not commit a nudge rejected by the mark gap", () => {
     const onValueChange = vi.fn();
     const onValueCommitted = vi.fn();

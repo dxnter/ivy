@@ -437,6 +437,10 @@ export function Slider<V extends SliderValue = number>({
       Number(((value - min) / trackStep).toFixed(10));
     const low = min + (Math.ceil(units(lower)) + gap) * trackStep;
     const high = min + (Math.floor(units(upper)) - gap) * trackStep;
+    // End can reach a maximum between steps. If no step fits, keep it.
+    if (Math.max(min, low) > Math.min(max, high)) {
+      return values[index] ?? at;
+    }
     return Number(Math.min(high, Math.max(low, at)).toFixed(10));
   };
 
