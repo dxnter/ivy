@@ -131,6 +131,13 @@ describe("SearchField", () => {
     expect(document.activeElement).toBe(input);
   });
 
+  it("leaves Escape to the input method while composing", () => {
+    render(<SearchField aria-label="Search" defaultValue="north" />);
+    const input = screen.getByRole<HTMLInputElement>("searchbox");
+    fireEvent.keyDown(input, { key: "Escape", isComposing: true });
+    expect(input.value).toBe("north");
+  });
+
   it("clears with Escape, then lets Escape pass on when empty", () => {
     const onKeyDown = vi.fn();
     document.addEventListener("keydown", onKeyDown);

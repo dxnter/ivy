@@ -1439,6 +1439,8 @@ describe("useConfirm", () => {
     // Spaces around it do not.
     fireEvent.change(field, { target: { value: " Spare key " } });
     expect(remove.disabled).toBe(false);
+    fireEvent.keyDown(field, { key: "Enter", isComposing: true });
+    expect(onConfirm).not.toHaveBeenCalled();
     fireEvent.keyDown(field, { key: "Enter" });
     await waitFor(() => expect(onResult).toHaveBeenCalledWith(true));
     expect(onConfirm).toHaveBeenCalledOnce();

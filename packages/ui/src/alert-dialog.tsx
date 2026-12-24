@@ -172,7 +172,12 @@ export function AlertDialog({
                       autoCorrect="off"
                       spellCheck={false}
                       onKeyDown={(event) => {
-                        if (event.key === "Enter" && allowed && !busy) {
+                        if (
+                          event.key === "Enter" &&
+                          !event.nativeEvent.isComposing &&
+                          allowed &&
+                          !busy
+                        ) {
                           event.preventDefault();
                           void confirm();
                         }

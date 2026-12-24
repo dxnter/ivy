@@ -120,6 +120,7 @@ export function SearchField({
         // passes on, so it can still close a dialog around the field.
         if (
           event.key !== "Escape" ||
+          event.nativeEvent.isComposing ||
           event.defaultPrevented ||
           text === "" ||
           !editable

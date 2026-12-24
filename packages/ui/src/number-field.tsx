@@ -263,8 +263,8 @@ export function NumberField({
     const from = shownValue ?? shownMin ?? 0;
     const moved = from + (event.key === "PageUp" ? largeStep : -largeStep);
     const next = Math.min(
-      shownMax ?? moved,
-      Math.max(shownMin ?? moved, moved),
+      shownMax ?? Infinity,
+      Math.max(shownMin ?? -Infinity, moved),
     );
     if (next === shownValue) {
       return;
