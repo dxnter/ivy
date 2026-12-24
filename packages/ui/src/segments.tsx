@@ -136,7 +136,12 @@ export function SegmentGroup({
           >
             {children({ disabled: off, invalid: bad })}
             {fieldName !== undefined && (
-              <input type="hidden" name={fieldName} value={hiddenValue} />
+              <input
+                type="hidden"
+                name={fieldName}
+                value={hiddenValue}
+                disabled={off}
+              />
             )}
           </div>
         );

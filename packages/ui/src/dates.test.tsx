@@ -942,6 +942,39 @@ describe("MonthPicker, read-only", () => {
   });
 });
 
+describe("date picker form submission", () => {
+  it.each(["enabled", "read-only", "disabled", "disabled by Field"])(
+    "submits the expected dates when %s",
+    (state) => {
+      const props = {
+        disabled: state === "disabled",
+        readOnly: state === "read-only",
+      };
+      render(
+        <form aria-label="Booking">
+          <Field label="Due date" disabled={state === "disabled by Field"}>
+            <DatePicker name="due" defaultValue="2026-12-01" {...props} />
+          </Field>
+          <Field label="Stay" disabled={state === "disabled by Field"}>
+            <DateRangePicker
+              startName="from"
+              endName="to"
+              defaultValue={{ start: "2026-12-04", end: "2026-12-10" }}
+              {...props}
+            />
+          </Field>
+        </form>,
+      );
+      const form = screen.getByRole<HTMLFormElement>("form");
+      expect(Object.fromEntries(new FormData(form))).toEqual(
+        state === "enabled" || state === "read-only"
+          ? { due: "2026-12-01", from: "2026-12-04", to: "2026-12-10" }
+          : {},
+      );
+    },
+  );
+});
+
 describe("DatePicker", () => {
   it("is named by its field, then the date it shows, and described by the field", () => {
     render(
@@ -1125,6 +1158,11 @@ describe("DateRangePicker", () => {
     expect(
       within(sheet).getByRole("grid", { name: "December 2026" }),
     ).toBeTruthy();
+    await waitFor(() =>
+      expect(document.activeElement?.getAttribute("data-day")).toBe(
+        "2026-12-10",
+      ),
+    );
   });
 });
 
