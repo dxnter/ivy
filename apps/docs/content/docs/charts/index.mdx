@@ -106,8 +106,27 @@ holds the plot's height, so nothing below a chart moves when its data
 arrives, and the readout's line is held while loading.
 
 ```tsx
-<TrendChart title="Response time" points={[]} format={ms} timeZone="UTC" state="loading" />
-<TrendChart title="Response time" points={points} format={ms} timeZone="UTC" state="error" errorMessage="Could not load response times." />
+import { numberFormat, TrendChart } from "@dxnter/charts";
+
+const ms = numberFormat({ style: "unit", unit: "millisecond" });
+
+<>
+  <TrendChart
+    title="Response time"
+    points={[]}
+    format={ms}
+    timeZone="UTC"
+    state="loading"
+  />
+  <TrendChart
+    title="Response time"
+    points={[]}
+    format={ms}
+    timeZone="UTC"
+    state="error"
+    errorMessage="Could not load response times."
+  />
+</>;
 ```
 
 The list charts, [BarList](/charts/bar-list),
