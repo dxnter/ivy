@@ -29,7 +29,9 @@ export function Controlled() {
   const [date, setDate] = useState("2026-05-12");
   const [month, setMonth] = useState("2026-05");
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+    <div
+      style={{ display: "flex", flexDirection: "column", minWidth: 0, gap: 12 }}
+    >
       <Calendar
         aria-label="Appointment"
         value={date}

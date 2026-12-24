@@ -2056,6 +2056,8 @@ async function sweep(
   try {
     const jobs = pages.flatMap((page) =>
       (page.startsWith("/patterns/") ||
+      page === "/workbench/actions" ||
+      page === "/workbench/forms" ||
       page === "/components/metric-card" ||
       page === interactions.header
         ? [...modes, ...additionalModes]
