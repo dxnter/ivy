@@ -1,5 +1,11 @@
 # @dxnter/config
 
+## 0.23.0
+
+### Patch Changes
+
+- a24ab53: `ivy/button-label` now checks `UI.Button` when you import `* as UI` from `@dxnter/ui`. It also recognizes `UI.Badge`, `UI.Kbd` and `UI.ShortcutKeys` beside a label. If the rule flags a row with several parts, use `Pressable` and lay them out with `xstyle`.
+
 ## 0.22.1
 
 No changes in this release.

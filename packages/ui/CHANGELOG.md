@@ -1,5 +1,17 @@
 # @dxnter/ui
 
+## 0.23.0
+
+### Patch Changes
+
+- 4fb9836: `AlertDialog` no longer confirms a typed action when Enter accepts a character from an input method. Escape during composition leaves the text in `SearchField` intact.
+
+  `NumberField` respects its minimum on Page Down when no maximum is set. Touch gestures on a `Slider` respect the surrounding field's disabled state and the minimum distance between range thumbs. A slider no longer commits a rejected position between marks.
+- 766b5a1: Forms now omit values from DatePicker, DateRangePicker, TimeField and DurationField when disabled directly or through a Field. Read-only controls still submit their values.
+
+  When a date or month picker opens in a sheet, focus starts on the active day or month so you can navigate with the arrow keys immediately.
+- b481605: The buttons in `NextAction` wrap under the text when they cannot fit side by side in a narrow container.
+
 ## 0.22.1
 
 ### Patch Changes

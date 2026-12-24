@@ -1,5 +1,18 @@
 # @dxnter/charts
 
+## 0.23.0
+
+### Minor Changes
+
+- c904908: `ChartFrame` now accepts an optional `getTable` function in place of `table`. Pass `getTable={() => buildTable(readings)}` to build rows only while “View as table” is open. Trend, series, bar and scatter charts use this to avoid formatting every row on each pointer or keyboard move.
+
+  Charts leave the data summary out of the accessible description while loading, empty or showing an error. An empty trend no longer passes invalid dates to a custom time formatter.
+
+### Patch Changes
+
+- c904908: SeriesChart, BarChart, ScatterChart and Sparkline now find the ends of large data sets without overflowing the call stack. Linear axes keep tick marks distinct and cover every reading, including values just beyond a round mark. Sparkline keeps zero between opposite finite extremes in both line and bar charts.
+- Updated `@dxnter/ui` to 0.23.0.
+
 ## 0.22.1
 
 ### Patch Changes
