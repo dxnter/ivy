@@ -86,7 +86,14 @@ Then wrap the app in the providers it uses, as
 The `recommended` preset is Oxlint's rules plus Ivy's: colors come from
 tokens, an element Ivy has a component for uses the component, and interface
 copy follows Ivy's [writing rules](/foundations/writing). Every rule is an
-error.
+error. Keep types in a separate `import type` declaration, even when a
+value comes from the same package. Use `Array<Item>` for a list of items
+and braces around an early return.
+
+```ts
+import { TrendChart } from "@dxnter/charts";
+import type { TrendPoint } from "@dxnter/charts";
+```
 
 ```ts title="oxlint.config.ts"
 import { recommended } from "@dxnter/config/oxlint";
