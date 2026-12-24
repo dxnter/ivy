@@ -339,6 +339,7 @@ function ToastStack() {
                 className={(state) =>
                   stylex.props(
                     s.content,
+                    toast.description != null && s.withDescription,
                     state.behind && !state.expanded && s.behind,
                   ).className
                 }
@@ -484,7 +485,7 @@ const s = stylex.create({
   content: {
     boxSizing: "border-box",
     display: "flex",
-    alignItems: "flex-start",
+    alignItems: "center",
     gap: 10,
     paddingBlock: 10,
     paddingInlineStart: 12,
@@ -493,6 +494,8 @@ const s = stylex.create({
     transitionProperty: "opacity",
     transitionDuration: motion.panel,
   },
+  // Keep the icon and controls beside the title when a description follows.
+  withDescription: { alignItems: "flex-start" },
   behind: { opacity: 0 },
   icon: {
     display: "grid",
@@ -500,7 +503,7 @@ const s = stylex.create({
     width: 16,
     height: 20,
     flexShrink: 0,
-    marginTop: 2,
+    marginBlock: 2,
   },
   text: {
     display: "flex",
