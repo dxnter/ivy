@@ -179,7 +179,9 @@ function Mail() {
 A split view shows a list beside the detail of the item chosen in it, as a
 mail app or a file browser does, so a person can move through records
 without losing their place. It fills its container's height, and each pane
-scrolls on its own, so give it a parent with a height. For one record at a
+scrolls on its own, so give it a parent with a height. In a parent without
+one, the view grows with its taller pane and the page scrolls instead. A
+pane holds a scroll back from the page only while it has more to show. For one record at a
 time with no list beside it, open a page or a
 [Sheet](/components/sheet); for a list alone, use a [List](/components/list)
 or a [DataTable](/components/data-table).
@@ -200,6 +202,11 @@ list with a plain line between the panes.
 ```tsx
 <SplitView storageKey="inbox-split" list={…} detail={…} />
 ```
+
+`gap` puts space between the panes while they are side by side, half on
+each side of the line, so cards in the detail do not run up to it. Leave it
+at 0 when each pane pads itself, or when the list's rows should reach the
+line. Stacked, there is no line and no gap.
 
 `side="end"` puts the list after the detail. Right to left, the arrow keys
 follow the page's direction.
