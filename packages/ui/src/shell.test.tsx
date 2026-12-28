@@ -2207,6 +2207,62 @@ describe("SplitView", () => {
     },
   );
 
+  // Chrome stops a scroll at any box with overscroll-behavior set, even one
+  // with nothing to scroll, so a pane holds the page still only while it
+  // scrolls on its own.
+  it("stops a scroll at a pane only while the pane overflows", () => {
+    containerWidth(1000);
+    const observers: Array<() => void> = [];
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(callback: () => void) {
+          observers.push(callback);
+        }
+        observe() {}
+        disconnect() {}
+      },
+    );
+    let tall = false;
+    const height = vi
+      .spyOn(HTMLElement.prototype, "scrollHeight", "get")
+      .mockImplementation(function (this: HTMLElement) {
+        return tall && this.getAttribute("aria-label") === "List" ? 1000 : 0;
+      });
+    const client = vi
+      .spyOn(HTMLElement.prototype, "clientHeight", "get")
+      .mockReturnValue(600);
+    onTestFinished(() => {
+      height.mockRestore();
+      client.mockRestore();
+      vi.unstubAllGlobals();
+    });
+    render(<SplitView list="Files" detail="Preview" />);
+    const list = screen.getByRole("region", { name: "List" });
+    const detail = screen.getByRole("region", { name: "Details" });
+    const fits = { list: list.className, detail: detail.className };
+    tall = true;
+    act(() => observers.forEach((measure) => measure()));
+    expect(list.className).not.toBe(fits.list);
+    expect(detail.className).toBe(fits.detail);
+    tall = false;
+    act(() => observers.forEach((measure) => measure()));
+    expect(list.className).toBe(fits.list);
+  });
+
+  it("keeps the gap out of the detail's room", () => {
+    containerWidth(1000);
+    const { rerender } = render(
+      <SplitView maxSize={900} list="Files" detail="Preview" />,
+    );
+    const splitter = screen.getByRole("separator");
+    expect(splitter.getAttribute("aria-valuemax")).toBe("68");
+    rerender(
+      <SplitView maxSize={900} gap={24} list="Files" detail="Preview" />,
+    );
+    expect(splitter.getAttribute("aria-valuemax")).toBe("66");
+  });
+
   it("stacks in a narrow container: the list, then the detail with Back", async () => {
     containerWidth(390);
     render(<Inbox stacked />);

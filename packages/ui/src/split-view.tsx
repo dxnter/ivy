@@ -117,6 +117,14 @@ export interface SplitViewProps {
    */
   minDetailSize?: number;
   /**
+   * Space between the panes, in pixels, while they are side by side: half
+   * on each side of the splitter's line, so the panes' content does not
+   * run up to it. Leave it at 0 when the panes pad themselves, or when rows
+   * should reach the line.
+   * @default 0
+   */
+  gap?: number;
+  /**
    * Shows the splitter, to drag and key.
    * @default true
    */
@@ -203,6 +211,43 @@ function parseStored(raw: string | null) {
 }
 
 /**
+ * Whether the pane holds more than it shows, and so scrolls on its own. A
+ * pane only stops a scroll from carrying on to the page while it does:
+ * Chrome stops it at any box with `overscroll-behavior` set, even one with
+ * nothing to scroll, so a view as tall as its panes would hold the page
+ * still under the pointer.
+ */
+function useScrollsOwn(ref: { current: HTMLElement | null }) {
+  const [scrolls, setScrolls] = useState(false);
+  useEffect(() => {
+    const element = ref.current;
+    if (!element || typeof ResizeObserver === "undefined") {
+      return;
+    }
+    const measure = () =>
+      setScrolls(element.scrollHeight > element.clientHeight + 1);
+    // The pane resizes with the view; what it holds, with its content.
+    const resizes = new ResizeObserver(measure);
+    const observeAll = () => {
+      resizes.disconnect();
+      resizes.observe(element);
+      for (const child of element.children) {
+        resizes.observe(child);
+      }
+      measure();
+    };
+    observeAll();
+    const swaps = new MutationObserver(observeAll);
+    swaps.observe(element, { childList: true });
+    return () => {
+      resizes.disconnect();
+      swaps.disconnect();
+    };
+  }, [ref]);
+  return scrolls;
+}
+
+/**
  * A list and the detail of what is chosen in it, side by side with a
  * splitter between them, or stacked one at a time in a narrow container.
  *
@@ -229,6 +274,7 @@ export function SplitView({
   minSize = 220,
   maxSize = 560,
   minDetailSize = 320,
+  gap = 0,
   resizable = true,
   collapsible = false,
   collapsed: collapsedProp,
@@ -257,6 +303,8 @@ export function SplitView({
   const root = useRef<HTMLDivElement>(null);
   const listPane = useRef<HTMLElement>(null);
   const detailPane = useRef<HTMLElement>(null);
+  const listScrolls = useScrollsOwn(listPane);
+  const detailScrolls = useScrollsOwn(detailPane);
   const listId = useId();
   const [width, setWidth] = useState<number | null>(null);
   const [rtl, setRtl] = useState(false);
@@ -288,7 +336,10 @@ export function SplitView({
   const listOnly = hideDetailWhenClosed && !detailOpen;
   const upper = Math.max(
     minSize,
-    Math.min(maxSize, (width ?? Number.POSITIVE_INFINITY) - minDetailSize),
+    Math.min(
+      maxSize,
+      (width ?? Number.POSITIVE_INFINITY) - minDetailSize - gap,
+    ),
   );
   const clamp = (value: number) =>
     Math.round(Math.min(upper, Math.max(minSize, value)));
@@ -528,7 +579,7 @@ export function SplitView({
     if (unmeasured) {
       // `shown`, with the view's width as the CSS sees it.
       return s.listWidthUnmeasured(
-        `min(max(${minSize}px, min(${maxSize}px, 100% - ${minDetailSize}px)), ${Math.max(minSize, size)}px)`,
+        `min(max(${minSize}px, min(${maxSize}px, 100% - ${minDetailSize + gap}px)), ${Math.max(minSize, size)}px)`,
       );
     }
     return s.listWidth(shown);
@@ -558,6 +609,7 @@ export function SplitView({
       }}
       {...stylex.props(
         s.pane,
+        listScrolls && s.contain,
         s.list,
         listWidth(),
         hiddenBy(listStackedHidden, listSideHidden),
@@ -592,6 +644,7 @@ export function SplitView({
       }}
       {...stylex.props(
         s.splitter,
+        !collapsed && s.spaced,
         unmeasured && s.stackedHidden,
         stylex.defaultMarker(),
       )}
@@ -620,6 +673,7 @@ export function SplitView({
       hidden={detailHidden}
       {...stylex.props(
         s.pane,
+        detailScrolls && s.contain,
         s.detail,
         hiddenBy(detailStackedHidden, detailSideHidden),
       )}
@@ -650,7 +704,12 @@ export function SplitView({
       <div
         ref={root}
         data-stacked={stacked ? "" : undefined}
-        {...stylex.props(s.root, dragging && s.dragging, xstyle)}
+        {...stylex.props(
+          s.root,
+          s.gap(`${gap}px`),
+          dragging && s.dragging,
+          xstyle,
+        )}
       >
         {parts}
       </div>
@@ -679,15 +738,17 @@ const s = stylex.create({
     width: { default: width, [stackedQuery]: "100%" },
     flexGrow: { default: null, [stackedQuery]: 1 },
   }),
+  // Set on every view, so a view inside another's pane does not take its gap.
+  gap: (gap: string) => ({ "--ivy-split-view-gap": gap }),
   dragging: { cursor: "col-resize", userSelect: "none" },
   pane: {
     boxSizing: "border-box",
     minWidth: 0,
     minHeight: 0,
     overflowY: "auto",
-    overscrollBehavior: "contain",
     outlineStyle: "none",
   },
+  contain: { overscrollBehavior: "contain" },
   list: { flexShrink: 0 },
   listWidth: (width: number) => ({ width }),
   fill: { flexGrow: 1, width: "100%" },
@@ -704,6 +765,13 @@ const s = stylex.create({
     touchAction: "none",
     outlineStyle: "none",
     WebkitTapHighlightColor: "transparent",
+  },
+  // The gap, split around the line; the target stays centered on it.
+  spaced: {
+    marginInline: {
+      default: "calc(var(--ivy-split-view-gap) / 2 - 4px)",
+      [media.coarse]: "calc(var(--ivy-split-view-gap) / 2 - 11.5px)",
+    },
   },
   line: {
     position: "absolute",
@@ -730,6 +798,7 @@ const s = stylex.create({
   edge: {
     flexShrink: 0,
     width: 1,
+    marginInline: "calc(var(--ivy-split-view-gap) / 2)",
     backgroundColor: color.strokeSubtle,
   },
 });
