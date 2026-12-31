@@ -4,7 +4,8 @@ import type { Tokens } from "./semantic.ts";
 
 // Ivy's tokens for a native app written in Kotlin with Compose. Colors become
 // sRGB `Color` literals for both themes; CSS pixels become sp for type and dp
-// for shape and space, one to one; tracking stays in em. Shadows, the control
+// for shape and space, one to one; tracking stays in em; durations become
+// milliseconds and the easing a `CubicBezierEasing`. Shadows, the control
 // heights and the font stacks stay on the web: Compose draws elevation its own
 // way, a native app sizes its controls for its own input, and it bundles its
 // fonts as resources (docs/design/decisions/0021-kotlin-tokens.md). The
@@ -48,7 +49,28 @@ const ems = (value: string) => {
   return number.startsWith("-") ? `(${number}).em` : `${number}.em`;
 };
 
-const groupNames = ["IvyText", "IvyRadius", "IvySpace"] as const;
+const millis = (value: string) => {
+  const match = /^(\d+)ms$/.exec(value);
+  if (match === null) {
+    throw new Error(`Not a duration in milliseconds: ${value}`);
+  }
+  return match[1] ?? "";
+};
+
+const easing = (value: string) => {
+  const match = /^cubic-bezier\(([^)]*)\)$/.exec(value);
+  const points = (match?.[1] ?? "").split(",").map((point) => point.trim());
+  if (
+    match === null ||
+    points.length !== 4 ||
+    points.some((p) => !/^-?\d*\.?\d+$/.test(p))
+  ) {
+    throw new Error(`Not a cubic-bezier easing: ${value}`);
+  }
+  return `CubicBezierEasing(${points.map((point) => `${Number(point)}f`).join(", ")})`;
+};
+
+const groupNames = ["IvyText", "IvyRadius", "IvySpace", "IvyMotion"] as const;
 type Group = (typeof groupNames)[number];
 
 // Each theme-free property's place in the Kotlin file, or null for one that
@@ -70,8 +92,13 @@ function place(
   if (name.startsWith("space-")) {
     return ["IvySpace", `s${name.slice(6)}`, pixels(value, "dp")];
   }
+  if (name === "motion-ease") {
+    return ["IvyMotion", "ease", easing(value)];
+  }
+  if (name.startsWith("motion-")) {
+    return ["IvyMotion", camel(name.slice(7)), millis(value)];
+  }
   if (
-    name.startsWith("motion-") ||
     name.startsWith("font-") ||
     name.startsWith("control-") ||
     name === "row"
@@ -88,6 +115,8 @@ const groupDocs: Record<Group, (face: string) => string> = {
     "/** Corner radii: a control, a card inside a screen, a frame around one. */",
   IvySpace: () =>
     "/** Spacing on a 4 dp base: `s4` is `--ivy-space-4`, 16 dp. */",
+  IvyMotion: () =>
+    "/** Durations in milliseconds, for a color change, an entrance and a panel, and their easing. */",
 };
 
 export interface KotlinOptions {
@@ -100,7 +129,7 @@ export interface KotlinOptions {
 
 /**
  * A Kotlin file of Ivy's tokens: `IvyColors.Light` and `IvyColors.Dark`, then
- * `IvyText`, `IvyRadius` and `IvySpace`. A property keeps its web name in
+ * `IvyText`, `IvyRadius`, `IvySpace` and `IvyMotion`. A property keeps its web name in
  * camel case, so `--ivy-text-primary` is `textPrimary`.
  */
 export function kotlinTokens(
@@ -128,6 +157,7 @@ export function kotlinTokens(
     IvyText: [],
     IvyRadius: [],
     IvySpace: [],
+    IvyMotion: [],
   };
   for (const [name, value] of Object.entries(rest)) {
     const placed = place(name, value);
@@ -142,6 +172,7 @@ export function kotlinTokens(
     options.header,
     `package ${options.packageName}`,
     [
+      "import androidx.compose.animation.core.CubicBezierEasing",
       "import androidx.compose.ui.graphics.Color",
       "import androidx.compose.ui.unit.dp",
       "import androidx.compose.ui.unit.em",
