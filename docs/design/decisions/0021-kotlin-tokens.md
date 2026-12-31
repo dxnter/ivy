@@ -15,6 +15,11 @@ version as its web front end and the staleness test covers it like the CSS.
   sp, and `trackingHeading` in em.
 - **Shape and space**: `IvyRadius` and `IvySpace` in dp, one CSS pixel to one
   dp. `IvySpace.s4` is `--ivy-space-4`.
+- **Motion**: `IvyMotion`, the color-change, entrance and panel durations as
+  whole milliseconds for `tween`, and their easing as a `CubicBezierEasing`.
+  The web sets the durations to zero for reduced motion; a native app follows
+  its platform's setting instead, which Compose reads as the animator duration
+  scale.
 - **Names** keep the web's in camel case: `--ivy-text-primary` is
   `textPrimary`, `--ivy-radius-card` is `IvyRadius.card`.
 - The file is laid out as ktfmt lays it out, so a Kotlin project's format
@@ -37,4 +42,6 @@ in the Kotlin file, or kept out of it, on purpose.
 
 - One pixel to one dp keeps the ratios between values. An app read from across
   a room may scale the ramp up as a whole, but takes its steps from this file.
+  The same holds for motion: it may stretch the durations as a whole, and
+  keeps their order and the curve.
 - Components stay native. The file carries values, not composables.

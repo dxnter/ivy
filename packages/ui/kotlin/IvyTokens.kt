@@ -2,6 +2,7 @@
 
 package io.github.dxnter.ivy
 
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
@@ -261,4 +262,12 @@ object IvySpace {
     val s10 = 40.dp
     val s12 = 48.dp
     val s16 = 64.dp
+}
+
+/** Durations in milliseconds, for a color change, an entrance and a panel, and their easing. */
+object IvyMotion {
+    val fast = 100
+    val enter = 160
+    val panel = 240
+    val ease = CubicBezierEasing(0.2f, 0f, 0f, 1f)
 }

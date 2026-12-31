@@ -34,6 +34,8 @@ describe("kotlinTokens", () => {
         "space-4": "16px",
         "control-md": "32px",
         "font-sans": options.face,
+        "motion-fast": "100ms",
+        "motion-ease": "cubic-bezier(0.2, 0, 0, 1)",
       },
       options,
     );
@@ -43,7 +45,18 @@ describe("kotlinTokens", () => {
     expect(file).toContain("val card = 10.dp");
     expect(file).toContain("val s4 = 16.dp");
     expect(file).toContain("textPrimary = Color(0xFFFFFFFF)");
+    expect(file).toContain("val fast = 100");
+    expect(file).toContain("val ease = CubicBezierEasing(0.2f, 0f, 0f, 1f)");
     expect(file).not.toMatch(/shadowRaised|controlMd|fontSans/);
+  });
+
+  it("fails on a motion value it cannot carry", () => {
+    expect(() =>
+      kotlinTokens(light, dark, { "motion-fast": "0.1s" }, options),
+    ).toThrow("Not a duration in milliseconds");
+    expect(() =>
+      kotlinTokens(light, dark, { "motion-ease": "ease-out" }, options),
+    ).toThrow("Not a cubic-bezier easing");
   });
 
   it("fails on a property it has no rule for", () => {
